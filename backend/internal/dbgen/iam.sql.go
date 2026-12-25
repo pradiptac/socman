@@ -134,8 +134,8 @@ func (q *Queries) HasCoveringMembership(ctx context.Context, arg HasCoveringMemb
 }
 
 const insertAssignmentIfNew = `-- name: InsertAssignmentIfNew :one
-INSERT INTO iam.role_assignments (user_id, role_id, scope_type, tenant_id, society_id, valid_until, granted_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO iam.role_assignments (user_id, role_id, scope_type, tenant_id, society_id, scope_id, valid_until, granted_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 ON CONFLICT (user_id, role_id, scope_type, tenant_id, society_id, scope_id) WHERE status <> 'revoked'
 DO NOTHING
 RETURNING id
@@ -147,6 +147,7 @@ type InsertAssignmentIfNewParams struct {
 	ScopeType  string
 	TenantID   *uuid.UUID
 	SocietyID  *uuid.UUID
+	ScopeID    *uuid.UUID
 	ValidUntil *time.Time
 	GrantedBy  *uuid.UUID
 }
@@ -158,6 +159,7 @@ func (q *Queries) InsertAssignmentIfNew(ctx context.Context, arg InsertAssignmen
 		arg.ScopeType,
 		arg.TenantID,
 		arg.SocietyID,
+		arg.ScopeID,
 		arg.ValidUntil,
 		arg.GrantedBy,
 	)
@@ -203,12 +205,29 @@ func (q *Queries) InsertMembershipIfNew(ctx context.Context, arg InsertMembershi
 	return i, err
 }
 
+const isGateOf = `-- name: IsGateOf :one
+SELECT EXISTS (SELECT 1 FROM security.gates WHERE id = $1 AND society_id = $2 AND status = 'active')
+`
+
+type IsGateOfParams struct {
+	ID        uuid.UUID
+	SocietyID uuid.UUID
+}
+
+func (q *Queries) IsGateOf(ctx context.Context, arg IsGateOfParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isGateOf, arg.ID, arg.SocietyID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listAssignments = `-- name: ListAssignments :many
 SELECT a.id, a.user_id, u.display_name, r.code AS role_code, r.name AS role_name, a.scope_type,
-    a.valid_from, a.valid_until, a.created_at
+    a.valid_from, a.valid_until, a.created_at, g.name AS gate_name
 FROM iam.role_assignments a
 JOIN iam.roles r ON r.id = a.role_id
 JOIN identity.users u ON u.id = a.user_id
+LEFT JOIN security.gates g ON a.scope_type = 'gate' AND g.id = a.scope_id
 WHERE a.tenant_id = $1 AND a.society_id IS NOT DISTINCT FROM $2::uuid
     AND a.status <> 'revoked' AND (a.created_at, a.id) < ($3::timestamptz, $4::uuid)
 ORDER BY a.created_at DESC, a.id DESC
@@ -233,6 +252,7 @@ type ListAssignmentsRow struct {
 	ValidFrom   time.Time
 	ValidUntil  *time.Time
 	CreatedAt   time.Time
+	GateName    *string
 }
 
 func (q *Queries) ListAssignments(ctx context.Context, arg ListAssignmentsParams) ([]ListAssignmentsRow, error) {
@@ -260,6 +280,7 @@ func (q *Queries) ListAssignments(ctx context.Context, arg ListAssignmentsParams
 			&i.ValidFrom,
 			&i.ValidUntil,
 			&i.CreatedAt,
+			&i.GateName,
 		); err != nil {
 			return nil, err
 		}

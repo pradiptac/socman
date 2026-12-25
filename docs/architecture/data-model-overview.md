@@ -85,6 +85,35 @@ erDiagram
 The view `property.current_links` says who is linked to which unit today, with or without a login, and
 `resident.current_vehicles` which vehicles still count.
 
+## Phase 4 tables
+
+```mermaid
+erDiagram
+  SOCIETIES ||--o{ GATES : has
+  GATES ||--o{ SHIFTS : "guarded in"
+  GATES ||--o{ DEVICES : keeps
+  DEVICES ||--o{ OFFLINE_BUNDLES : "is given"
+  SHIFTS ||--o{ OFFLINE_BUNDLES : "works with"
+  UNITS ||--o{ PASSES : invites
+  PASSES ||--o{ CREDENTIALS : "shown as"
+  HELPERS ||--o{ CREDENTIALS : "shown as"
+  HELPERS ||--o{ HELPER_ENGAGEMENTS : works
+  UNITS ||--o{ HELPER_ENGAGEMENTS : employs
+  PASSES |o--o{ VISITS : "used for"
+  HELPERS |o--o{ VISITS : comes
+  UNITS |o--o{ VISITS : receives
+  VISITS |o--o{ GATE_EVENTS : "happened as"
+  GATE_EVENTS ||--o| EVENT_REVIEWS : "looked at in"
+  GATES ||--o{ PARCELS : keeps
+  UNITS ||--o{ PARCELS : gets
+  SOCIETIES ||--o{ BLOCKLIST : refuses
+  INCIDENTS ||--o{ INCIDENT_UPDATES : "followed up in"
+```
+
+The view `property.unit_hosts` says who answers for a unit today: its household or, while it stands empty, its owners.
+Its `since` tells one household from the next. Passes, visits, parcels and engagements keep it as `household_since`, so
+whoever moves in later does not see them.
+
 ## Conventions
 
 - UUID keys, `timestamptz` in UTC, money as `bigint` minor units with a currency code.

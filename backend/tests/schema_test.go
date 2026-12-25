@@ -37,7 +37,7 @@ func TestMigrationsReverse(t *testing.T) {
 	defer pool.Close()
 	var left int
 	must(t, pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_namespace WHERE nspname IN ('platform', 'identity', 'iam', 'integrations', 'audit',
-		'resident', 'property', 'documents', 'organization', 'communications')`).Scan(&left))
+		'resident', 'property', 'documents', 'organization', 'communications', 'security')`).Scan(&left))
 	if left != 0 {
 		t.Errorf("%d schemas were left behind", left)
 	}
@@ -67,6 +67,9 @@ func TestDatabaseRules(t *testing.T) {
 		{"audit delete by the owner", `DELETE FROM audit.audit_events`, nil},
 		{"audit truncate by the owner", `TRUNCATE audit.audit_events`, nil},
 		{"security event delete by the owner", `DELETE FROM audit.security_events`, nil},
+		{"gate event update by the owner", `UPDATE security.gate_events SET reason = 'x'`, nil},
+		{"gate event delete by the owner", `DELETE FROM security.gate_events`, nil},
+		{"gate event truncate by the owner", `TRUNCATE security.gate_events CASCADE`, nil},
 		{"platform role inside a tenant", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type, tenant_id) SELECT $1, id, 'platform', $2 FROM iam.roles LIMIT 1`, []any{p.ID, a}},
 		{"tenant role without a tenant", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type) SELECT $1, id, 'tenant' FROM iam.roles LIMIT 1`, []any{p.ID}},
 		{"self-granted role", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type, granted_by) SELECT $1, id, 'platform', $1 FROM iam.roles LIMIT 1`, []any{p.ID}},
@@ -95,6 +98,8 @@ func TestAPILoginHasOnlyWhatItNeeds(t *testing.T) {
 		`UPDATE iam.role_permissions SET access = 'any'`,
 		`INSERT INTO iam.permissions (code, description, is_read) VALUES ('a.b.c', 'x', true)`,
 		`DELETE FROM iam.role_assignments`,
+		`UPDATE security.gate_events SET flag = NULL`,
+		`DELETE FROM security.visits`,
 		`DELETE FROM platform.tenants`,
 		`ALTER TABLE platform.tenants DISABLE ROW LEVEL SECURITY`,
 		`CREATE TABLE platform.x (id int)`,

@@ -1,0 +1,436 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+
+import { ActionDialog, Done, FormDialog, Input } from "@/components/forms";
+import {
+  Badge,
+  Button,
+  Empty,
+  Loaded,
+  LoadMore,
+  PageHeader,
+  Panel,
+  Section,
+} from "@/components/ui";
+import { api, call, type Gate, type GateDevice, type Shift } from "@/lib/api/client";
+import { text } from "@/lib/forms";
+import { formatDate } from "@/lib/format";
+import { useCurrent } from "@/lib/session";
+import { useDialogs } from "@/lib/use-dialogs";
+import { usePages } from "@/lib/use-pages";
+
+import { newDeviceKey, readServerKey } from "./offline/seal";
+import { forgetDevice, readDevice, saveDevice } from "./offline/store";
+import { atTime } from "./words";
+
+type Open =
+  | { name: "add" }
+  | { name: "rename" | "close" | "open" | "register"; gate: Gate }
+  | { name: "withdraw"; device: GateDevice }
+  | { name: "end"; shift: Shift };
+
+const named = z.object({ name: text(80) });
+
+export function useGates(enabled = true) {
+  const { societyId } = useCurrent();
+  return useQuery({
+    queryKey: ["gates", societyId],
+    queryFn: async () =>
+      (await call(api.GET("/societies/{societyId}/gates", { params: { path: { societyId } } })))
+        .data,
+    enabled,
+  });
+}
+
+export function Gates() {
+  const { can, may, societyId } = useCurrent();
+  const { open, done, show, close, finish } = useDialogs<Open>();
+  const gates = useGates();
+  const manages = may("security.gate.manage");
+  const prepares = may("security.device.manage");
+  return (
+    <>
+      <PageHeader
+        title="Gates"
+        intro="Where guards work, who is on shift, and which devices can go on without a connection."
+        action={
+          manages && (
+            <Button variant="primary" onClick={() => show({ name: "add" })}>
+              Add a gate
+            </Button>
+          )
+        }
+      />
+      <Done message={done} />
+      <div className="space-y-10">
+        <Loaded query={gates}>
+          {(rows) => (
+            <Panel>
+              {rows.length === 0 ? (
+                <Empty>There is no gate yet. Guards need one to start a shift.</Empty>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {rows.map((gate) => (
+                    <li
+                      key={gate.id}
+                      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3"
+                    >
+                      <p className="text-xl font-semibold">
+                        {gate.name} {gate.status === "closed" && <Badge>Closed</Badge>}
+                      </p>
+                      <div className="flex flex-wrap gap-x-4">
+                        {prepares && gate.status === "active" && (
+                          <Button variant="quiet" onClick={() => show({ name: "register", gate })}>
+                            Use this device here<span className="sr-only"> at {gate.name}</span>
+                          </Button>
+                        )}
+                        {manages && (
+                          <>
+                            <Button variant="quiet" onClick={() => show({ name: "rename", gate })}>
+                              Rename<span className="sr-only"> {gate.name}</span>
+                            </Button>
+                            <Button
+                              variant="quiet"
+                              onClick={() =>
+                                show({ name: gate.status === "active" ? "close" : "open", gate })
+                              }
+                            >
+                              {gate.status === "active" ? "Close" : "Open again"}
+                              <span className="sr-only"> {gate.name}</span>
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          )}
+        </Loaded>
+        {can("security.shift.view") && <Shifts onEnd={(shift) => show({ name: "end", shift })} />}
+        {can("security.device.manage") && (
+          <Devices onWithdraw={(device) => show({ name: "withdraw", device })} />
+        )}
+      </div>
+
+      {open?.name === "add" && (
+        <FormDialog
+          title="Add a gate"
+          schema={named}
+          defaults={{ name: "" }}
+          save="Add gate"
+          onClose={close}
+          onSave={async (body) => {
+            await call(
+              api.POST("/societies/{societyId}/gates", { params: { path: { societyId } }, body }),
+            );
+            await finish(`${body.name} was added. Give guards the role for it under “People”.`);
+          }}
+        >
+          {(form) => <Input form={form} name="name" label="Name" hint="Such as Main gate." />}
+        </FormDialog>
+      )}
+      {open?.name === "rename" && (
+        <FormDialog
+          title={`Rename ${open.gate.name}`}
+          schema={named}
+          defaults={{ name: open.gate.name }}
+          save="Save name"
+          onClose={close}
+          onSave={async ({ name }) => {
+            await change(open.gate, { name });
+            await finish(`The gate is now called ${name}.`);
+          }}
+        >
+          {(form) => <Input form={form} name="name" label="Name" />}
+        </FormDialog>
+      )}
+      {open?.name === "close" && (
+        <ActionDialog
+          title={`Close ${open.gate.name}?`}
+          confirm="Close gate"
+          onClose={close}
+          onSave={async () => {
+            await change(open.gate, { status: "closed" });
+            await finish(`${open.gate.name} is closed.`);
+          }}
+        >
+          <p>Nobody can start a shift there until it is open again. What was recorded stays.</p>
+        </ActionDialog>
+      )}
+      {open?.name === "open" && (
+        <ActionDialog
+          title={`Open ${open.gate.name} again?`}
+          confirm="Open gate"
+          tone="primary"
+          onClose={close}
+          onSave={async () => {
+            await change(open.gate, { status: "active" });
+            await finish(`${open.gate.name} is open again.`);
+          }}
+        >
+          <p>Guards of this gate can start their shifts there.</p>
+        </ActionDialog>
+      )}
+      {open?.name === "register" && (
+        <Register
+          gate={open.gate}
+          onClose={close}
+          onDone={() =>
+            finish(
+              `This device now belongs to ${open.gate.name}. It is ready to work without a connection as soon as a guard starts a shift on it.`,
+            )
+          }
+        />
+      )}
+      {open?.name === "withdraw" && (
+        <ActionDialog
+          title={`Withdraw ${open.device.name}?`}
+          confirm="Withdraw device"
+          onClose={close}
+          onSave={async () => {
+            await call(
+              api.DELETE("/gate-devices/{deviceId}", {
+                params: { path: { deviceId: open.device.id } },
+              }),
+            );
+            if ((await readDevice())?.id === open.device.id) await forgetDevice();
+            await finish(`${open.device.name} was withdrawn.`);
+          }}
+        >
+          <p>
+            It gets no more passes, and what it recorded without a connection and has not sent is no
+            longer accepted. If it was lost, also end the sign-in of whoever used it.
+          </p>
+        </ActionDialog>
+      )}
+      {open?.name === "end" && (
+        <ActionDialog
+          title={`End the shift of ${open.shift.guard_name}?`}
+          confirm="End shift"
+          onClose={close}
+          onSave={async () => {
+            await call(
+              api.POST("/shifts/{shiftId}/end", { params: { path: { shiftId: open.shift.id } } }),
+            );
+            await finish(`The shift of ${open.shift.guard_name} was ended.`);
+          }}
+        >
+          <p>For a guard who left without doing so. They can start a new one at any time.</p>
+        </ActionDialog>
+      )}
+    </>
+  );
+}
+
+const change = ({ id, name, status, version }: Gate, to: Partial<Gate>) =>
+  call(
+    api.PATCH("/gates/{gateId}", {
+      params: { path: { gateId: id } },
+      body: { name, status, version, ...to },
+    }),
+  );
+
+function Register({
+  gate,
+  onClose,
+  onDone,
+}: {
+  gate: Gate;
+  onClose: () => void;
+  onDone: () => Promise<unknown>;
+}) {
+  const client = useQueryClient();
+  const now = useThisDevice();
+  if (now.data === undefined) return null;
+  return (
+    <FormDialog
+      title={`Use this device at ${gate.name}`}
+      schema={named}
+      defaults={{ name: "" }}
+      save="Use this device"
+      onClose={onClose}
+      onSave={async ({ name }) => {
+        // The private half stays in this browser. Nobody can read it, and no copy exists.
+        const { pair, publicKey } = await newDeviceKey();
+        const { data } = await call(
+          api.POST("/gates/{gateId}/devices", {
+            params: { path: { gateId: gate.id } },
+            body: { name, public_key: publicKey },
+          }),
+        );
+        await forgetDevice();
+        await saveDevice({
+          id: data.id,
+          name,
+          gateId: gate.id,
+          gateName: gate.name,
+          pair,
+          serverKey: await readServerKey(data.server_key),
+        });
+        await client.invalidateQueries({ queryKey: ["this-device"] });
+        await onDone();
+      }}
+    >
+      {(form) => (
+        <>
+          <p>
+            Do this only on a device that stays at the gate. During a shift it keeps the passes of
+            the day, encrypted, so that guards can go on when the connection fails.
+          </p>
+          {now.data && (
+            <p className="font-medium">
+              Until now this device belonged to {now.data.gateName}. Entries that it has not sent
+              yet are lost.
+            </p>
+          )}
+          <Input form={form} name="name" label="Name of the device" hint="Such as Tablet 1." />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+const useThisDevice = () =>
+  useQuery({
+    queryKey: ["this-device"],
+    // Some browsers keep nothing in private windows.
+    queryFn: async () => (await readDevice().catch(() => undefined)) ?? null,
+    networkMode: "always",
+  });
+
+function Devices({ onWithdraw }: { onWithdraw: (device: GateDevice) => void }) {
+  const { may, societyId } = useCurrent();
+  const here = useThisDevice();
+  const devices = useQuery({
+    queryKey: ["gate-devices", societyId],
+    queryFn: async () =>
+      (
+        await call(
+          api.GET("/societies/{societyId}/gate-devices", { params: { path: { societyId } } }),
+        )
+      ).data,
+  });
+  return (
+    <Section title="Devices that can work without a connection">
+      <Loaded query={devices}>
+        {(rows) => (
+          <Panel>
+            {rows.length === 0 ? (
+              <Empty>
+                No device is prepared. Open this page on the device that stays at the gate, and
+                choose “Use this device here”.
+              </Empty>
+            ) : (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Device</th>
+                    <th scope="col">Gate</th>
+                    <th scope="col">Last used</th>
+                    <th scope="col">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((device) => (
+                    <tr key={device.id}>
+                      <td>
+                        <span className="font-semibold">{device.name}</span>{" "}
+                        {here.data?.id === device.id && <Badge>This device</Badge>}
+                        <p className="text-sm text-muted">
+                          Prepared by {device.registered_by}, {formatDate(device.registered_at)}
+                        </p>
+                      </td>
+                      <td data-label="Gate">{device.gate_name}</td>
+                      <td data-label="Last used">
+                        {device.last_seen_at ? atTime(device.last_seen_at) : "Not yet"}
+                      </td>
+                      <td className="sm:text-right">
+                        {may("security.device.manage") && (
+                          <Button variant="quiet" onClick={() => onWithdraw(device)}>
+                            Withdraw<span className="sr-only"> {device.name}</span>
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Panel>
+        )}
+      </Loaded>
+    </Section>
+  );
+}
+
+function Shifts({ onEnd }: { onEnd: (shift: Shift) => void }) {
+  const { may, societyId } = useCurrent();
+  const shifts = usePages(["shifts", societyId], (cursor) =>
+    call(
+      api.GET("/societies/{societyId}/shifts", {
+        params: { path: { societyId }, query: { cursor } },
+      }),
+    ),
+  );
+  return (
+    <Section title="Shifts">
+      <Loaded query={shifts}>
+        {(rows) => (
+          <Panel>
+            {rows.length === 0 ? (
+              <Empty>Nobody has worked at a gate yet.</Empty>
+            ) : (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Guard</th>
+                    <th scope="col">Gate</th>
+                    <th scope="col">Started</th>
+                    <th scope="col">Ended</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((shift) => (
+                    <tr key={shift.id}>
+                      <td>
+                        <span className="font-semibold">{shift.guard_name}</span>
+                        {shift.handover_note && (
+                          <p className="text-sm whitespace-pre-line text-muted">
+                            {shift.handover_note}
+                          </p>
+                        )}
+                      </td>
+                      <td data-label="Gate">{shift.gate_name}</td>
+                      <td data-label="Started">{atTime(shift.started_at)}</td>
+                      <td data-label="Ended">
+                        {shift.ended_at ? (
+                          atTime(shift.ended_at)
+                        ) : (
+                          <span className="flex flex-wrap items-center gap-x-3">
+                            <Badge attention>On shift now</Badge>
+                            {may("security.shift.manage") && (
+                              <Button variant="quiet" onClick={() => onEnd(shift)}>
+                                End<span className="sr-only"> the shift of {shift.guard_name}</span>
+                              </Button>
+                            )}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <LoadMore query={shifts} words="Show earlier shifts" />
+          </Panel>
+        )}
+      </Loaded>
+    </Section>
+  );
+}

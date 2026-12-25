@@ -21,8 +21,8 @@ A request is allowed only if every step passes:
 | `own` | Only records the user owns | "Own", "Own bills", "Own report" |
 | `assigned` | Only records assigned to the user | "Assigned", "Own shift" |
 
-"Limited" and "Gate-minimum" describe hidden fields, not hidden rows. They become narrower response
-shapes in the phase that builds the screen.
+"Limited" and "Gate-minimum" describe hidden fields, not hidden rows. They are narrower response shapes: the gate has its
+own, without contact details.
 
 ## Scopes
 
@@ -41,7 +41,7 @@ A wider scope covers a narrower one, with two exceptions:
 | Society admin, society accounting | "Configured" | No access; grant the accountant role explicitly |
 | Society admin, club accounting | "No default" | No access |
 | President and treasurer, procurement approval | "A if policy" / "A financial" | `procurement.purchase_order.approve`; thresholds in Phase 8 |
-| Guard, resident directory | "Gate-minimum" | No access until the masked view exists (Phase 4) |
+| Guard, resident directory | "Gate-minimum" | No access. They find a unit by number or name at their gate, and see names only |
 
 Roles from §3 without a seeded template are added with the module that gives them something to do.
 
@@ -79,6 +79,27 @@ Roles from §3 without a seeded template are added with the module that gives th
   asking, so it gives them nothing more.
 - **Messages and email settings need no permission.** Everyone reads what they were told themselves.
 - Staff of the office have no access to the directory. They have the register.
+
+## Added in Phase 4
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `security.gate.view` | Gates | Gate guard (own gate), security supervisor, society admin |
+| `security.gate.manage` | Add, rename and close gates | Society admin |
+| `security.shift.view`, `security.shift.manage` | Who works where; end the shift of someone else | Security supervisor, society admin |
+| `security.device.manage` | Let a device work without a connection, and withdraw it | Security supervisor, society admin |
+| `security.blocklist.manage` | Decide who is not let in, with the reason; block household help | Security supervisor, society admin |
+| `security.override.review` | Review exceptions at the gates | Security supervisor, society admin |
+| `security.parcel.view` | Parcels | Resident (own), gate guard, security supervisor, society admin |
+| `security.parcel.record` | Take in and hand over parcels | Gate guard, security supervisor |
+| `visitor.contact.view` | The phone number of a visitor | Security supervisor, society admin |
+| `resident.helper.view`, `resident.helper.manage` | Household help | Resident (own), security supervisor, society admin |
+
+- **`gate_guard` belongs to one gate**, which is chosen when the role is given. Someone who works at two gates gets it twice.
+- **At a gate, permission is not enough:** entries, exits and parcels also need an open shift there.
+- **A guard no longer has `society.notice.view`.** Notices belong to the society and the role to a gate, so it never worked.
+- **Nobody reviews an exception of their own.**
+- A supervisor may answer for a household, and must say why. The household can read it.
 
 ## MFA
 

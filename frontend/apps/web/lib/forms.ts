@@ -62,6 +62,13 @@ export const day = z.string().min(1, "Choose a date.");
 export const optionalDay = z.string().transform((value) => value || null);
 export const chosen = (message: string) => z.string().min(1, message);
 
+export const headcount = z
+  .string()
+  .trim()
+  .regex(/^\d+$/, "Enter a number from 1 to 50.")
+  .transform(Number)
+  .refine((count) => count >= 1 && count <= 50, "Enter a number from 1 to 50.");
+
 /** A percentage as basis points, worked out on the digits so that nothing is rounded. */
 export const share = z
   .string()

@@ -1,0 +1,167 @@
+"use client";
+
+import Link from "next/link";
+
+import { Done } from "@/components/forms";
+import {
+  Badge,
+  Button,
+  Empty,
+  Loaded,
+  LoadMore,
+  PageHeader,
+  Panel,
+  Section,
+} from "@/components/ui";
+import { atTime, passStatus, visitPurposes, visitStatus } from "@/features/gate/words";
+import { api, call, type VisitListItem } from "@/lib/api/client";
+import { useCurrent } from "@/lib/session";
+import { useDialogs } from "@/lib/use-dialogs";
+import { usePages } from "@/lib/use-pages";
+
+import { CodeDialog } from "./code";
+import { InviteDialog, type Invited } from "./invite-dialog";
+import { whenOf } from "./schedule";
+
+export function useVisits(waiting = false) {
+  const { societyId } = useCurrent();
+  return usePages(["visits", societyId, waiting], (cursor) =>
+    call(
+      api.GET("/societies/{societyId}/visits", {
+        params: { path: { societyId }, query: { waiting: waiting || undefined, cursor } },
+      }),
+    ),
+  );
+}
+
+export function Visitors() {
+  const { me, may, can, societyId } = useCurrent();
+  const { open, done, show, close, finish } = useDialogs<
+    { name: "invite" } | { name: "code"; invited: Invited }
+  >();
+  const invites = can("visitor.pass.create");
+  const passes = usePages(["passes", societyId], (cursor) =>
+    call(
+      api.GET("/societies/{societyId}/visitor-passes", {
+        params: { path: { societyId }, query: { cursor } },
+      }),
+    ),
+  );
+  const visits = useVisits();
+  return (
+    <>
+      <PageHeader
+        title="Visitors"
+        intro={
+          invites
+            ? "Invite someone and send them the code. The gate then lets them in without asking you."
+            : "Whom residents invited, and who came."
+        }
+        action={
+          may("visitor.pass.create") && (
+            <Button variant="primary" onClick={() => show({ name: "invite" })}>
+              Invite a visitor
+            </Button>
+          )
+        }
+      />
+      <Done message={done} />
+      <div className="space-y-10">
+        <Section title="Invitations">
+          <Loaded query={passes}>
+            {(rows) => (
+              <Panel>
+                {rows.length === 0 ? (
+                  <Empty>Nobody has been invited yet.</Empty>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {rows.map((pass) => (
+                      <li key={pass.id} className="px-4 py-3">
+                        <p className="flex flex-wrap items-center gap-x-3">
+                          <Link href={`/visitors/${pass.id}`} className="link">
+                            {pass.visitor_name}
+                          </Link>
+                          <Badge>{passStatus[pass.status]}</Badge>
+                        </p>
+                        <p className="text-sm text-muted">
+                          {pass.unit_code}, {whenOf(pass)}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <LoadMore query={passes} />
+              </Panel>
+            )}
+          </Loaded>
+        </Section>
+        <Section title="Who came">
+          <Loaded query={visits}>
+            {(rows) => (
+              <Panel>
+                {rows.length === 0 ? (
+                  <Empty>Nobody has come yet.</Empty>
+                ) : (
+                  <VisitList rows={rows} />
+                )}
+                <LoadMore query={visits} />
+              </Panel>
+            )}
+          </Loaded>
+        </Section>
+      </div>
+      {open?.name === "invite" && (
+        <InviteDialog
+          onClose={close}
+          onDone={(invited) => finish(`${invited.name} is invited.`, { name: "code", invited })}
+        />
+      )}
+      {open?.name === "code" && (
+        <CodeDialog
+          code={open.invited.code}
+          name={open.invited.name}
+          about={`You are invited to ${me.context.society_name}: ${open.invited.when}.`}
+          onClose={close}
+        />
+      )}
+    </>
+  );
+}
+
+function VisitList({ rows }: { rows: VisitListItem[] }) {
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          <th scope="col">Visitor</th>
+          <th scope="col">Unit</th>
+          <th scope="col">Came</th>
+          <th scope="col">Left</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((visit) => (
+          <tr key={visit.id}>
+            <td>
+              <Link href={`/visits/${visit.id}`} className="link">
+                {visit.visitor_name}
+              </Link>
+              <p className="text-sm text-muted">{visitPurposes[visit.purpose]}</p>
+            </td>
+            <td data-label="Unit">{visit.unit_code}</td>
+            <td data-label="Came">
+              {visit.entered_at ? (
+                atTime(visit.entered_at)
+              ) : (
+                <Badge attention={visit.status === "waiting"}>{visitStatus[visit.status]}</Badge>
+              )}
+            </td>
+            <td data-label="Left">
+              {visit.left_at ? atTime(visit.left_at) : visit.entered_at ? "Still inside" : ""}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

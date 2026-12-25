@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phases 1 to 3. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 to 4. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -33,7 +33,17 @@ Scope: Phases 1 to 3. Extend it in each phase. "Tested" names where the control 
 | The office looks through emergency contacts | Each look is audited, and the screen says so before | `tests/resident_app_test.go` |
 | Someone moves a person into a unit that is not theirs | Only verified owners and occupants can ask, about that unit, and the office decides | `tests/resident_app_test.go` |
 | A message reaches someone who may not read it | The audience is worked out from today's access, and again before each email | `tests/notification_test.go` |
-| Personal data on a shared or lost phone | The service worker keeps one page without data; sign-out ends the session | `resident.spec.ts` |
+| Personal data on a shared or lost phone | The service worker keeps pages without data; sign-out ends the session. Gate devices: ADR-0015 | `resident.spec.ts` |
+| A pass is used again, after its time, or after it was cancelled | Checked under a lock when someone comes in; each refusal is recorded | `tests/gate_test.go` |
+| Someone tries codes until one works | Tokens are random; wrong digits are counted per guard and then refused for a while | `tests/gate_test.go` |
+| Stolen database opens the gate | Only hashes of codes, the short ones keyed; phone numbers of visitors encrypted | `tests/gate_test.go` |
+| A guard acts at another gate, or after work | The role names the gate, and each action needs an open shift there | `tests/gate_test.go`, `gate.spec.ts` |
+| A guard collects contact details of residents | The gate never shows them. A number for a call needs consent, a waiting visitor and leaves a trace | `tests/gate_test.go`, `gate.spec.ts` |
+| A guard lets someone in and hides it | Events cannot be changed; exceptions need a reason and go to a supervisor who was not involved | `tests/gate_test.go` |
+| New residents see the visitors of the people before them | Everything belongs to one household, not to the unit | `tests/gate_test.go` |
+| A gate device is stolen | Data of one shift, encrypted with a key the browser never gives out, for four hours; a supervisor withdraws it | `gate.spec.ts`, `tests/gate_test.go` |
+| Forged or repeated entries of a device | Signed by a registered device, and tied to a shift; each entry counts once | `tests/gate_test.go` |
+| A device's clock is set back to keep an old pass alive | The server refuses new data for a wrong clock, corrects the times and flags them | `tests/gate_test.go`, `rules.test.ts` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
@@ -48,5 +58,10 @@ Scope: Phases 1 to 3. Extend it in each phase. "Tested" names where the control 
 - A society admin can record an owner and verify them alone. Societies with two administrators may want to forbid
   that; it is one flag in `property.verification`.
 - Emergency contacts and vehicles of former residents stay on record until retention periods are decided (Phase 9).
+- The log of visitors is kept without an end until retention periods are decided (Phase 9).
+- The guard's own phone keeps the number of a resident it called, which the resident agreed to (ADR-0014).
+- Devices without a connection cannot see each other: a pass for one visit could be used at two gates. A supervisor sees
+  it afterwards.
+- Whoever takes over a guard's unlocked device during a shift can act as that guard until the shift or sign-in is ended.
 - Email carries the title of a notice or meeting. Titles should not name people; nothing enforces that.
 - Support staff have no route into customer data. The approved, time-limited route is Phase 11.

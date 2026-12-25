@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button, ConfirmDialog, Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
 import { api, call, type RoleAssignment } from "@/lib/api/client";
 import { formatDate } from "@/lib/format";
-import { useRoles } from "@/lib/roles";
+import { isRoleOf, useRoles } from "@/lib/roles";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
@@ -68,7 +68,10 @@ function Assignments() {
                   {rows.map((a) => (
                     <tr key={a.id}>
                       <td className="font-semibold">{a.display_name}</td>
-                      <td data-label="Role">{a.role_name}</td>
+                      <td data-label="Role">
+                        {a.role_name}
+                        {a.gate_name && <span className="text-muted">, {a.gate_name}</span>}
+                      </td>
                       <td data-label="From">{formatDate(a.valid_from)}</td>
                       <td data-label="Until">
                         {a.valid_until ? formatDate(a.valid_until) : "No end date"}
@@ -160,7 +163,7 @@ function RoleGuide() {
         {(list) => (
           <Panel className="divide-y divide-line">
             {list
-              .filter((role) => role.assignable_scopes.includes(me.context.kind))
+              .filter((role) => isRoleOf(role, me.context.kind))
               .map((role) => (
                 <details key={role.code} className="group px-4 py-3">
                   <summary className="cursor-pointer">

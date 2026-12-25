@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CommunityOS API
-  version: 0.3.0
+  version: 0.4.0
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
   description: |
     Every operation states who may call it:
@@ -26,6 +26,8 @@ tags:
   - {name: Residents, description: The register of people and organisations}
   - {name: Governance, description: 'Committees, meetings, resolutions, notices and approvals'}
   - {name: Notifications, description: What the signed-in person is told}
+  - {name: Visitors, description: 'Passes, visits and household help'}
+  - {name: Gate, description: 'Gates, guards, parcels, incidents and work without a connection'}
   - {name: Access, description: Members and roles}
   - {name: Audit, description: Audit trail}
 security:
@@ -3087,6 +3089,1355 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
+  /societies/{societyId}/gates:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listGates
+      tags: [Gate]
+      summary: List the gates
+      description: Ordered by name.
+      x-access: permitted
+      x-permission: security.gate.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Gate'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addGate
+      tags: [Gate]
+      summary: Add a gate
+      x-access: permitted
+      x-permission: security.gate.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewGate'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /gates/{gateId}:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateGate
+      tags: [Gate]
+      summary: Rename, close or reopen a gate
+      x-access: permitted
+      x-permission: security.gate.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GateChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /me/shift:
+    get:
+      operationId: getMyShift
+      tags: [Gate]
+      summary: Show the caller's open shift and the gates where they may work
+      x-access: permitted
+      x-permission: visitor.entry.record
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/MyShift'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /me/shift/end:
+    post:
+      operationId: endMyShift
+      tags: [Gate]
+      summary: End the caller's shift
+      x-access: permitted
+      x-permission: visitor.entry.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShiftEnd'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /gates/{gateId}/shifts:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: startShift
+      tags: [Gate]
+      summary: Start a shift at a gate
+      description: Nothing else can be recorded at a gate without one.
+      x-access: permitted
+      x-permission: visitor.entry.record
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/shifts:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listShifts
+      tags: [Gate]
+      summary: List shifts
+      x-access: permitted
+      x-permission: security.shift.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Shift'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /shifts/{shiftId}/end:
+    parameters:
+      - {name: shiftId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endShift
+      tags: [Gate]
+      summary: End the shift of someone who forgot to
+      x-access: permitted
+      x-permission: security.shift.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /gates/{gateId}/desk:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getDesk
+      tags: [Gate]
+      summary: Show who is waiting and who is inside
+      description: Includes people who came to another gate. Needs a shift at this one.
+      x-access: permitted
+      x-permission: visitor.event.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Desk'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /gates/{gateId}/units:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: findGateUnits
+      tags: [Gate]
+      summary: Find the unit that a visitor wants to go to
+      description: At most 20. Shows names and units and nothing else about the people who live here.
+      x-access: permitted
+      x-permission: visitor.entry.record
+      parameters:
+        - {name: search, in: query, required: true, schema: {type: string}, description: Part of a unit number or a name}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/GateUnit'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /gates/{gateId}/checks:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: checkCode
+      tags: [Gate]
+      summary: Look up a code without recording an entry
+      description: A code that does not let anyone in is refused with `409`, and the attempt is recorded.
+      x-access: permitted
+      x-permission: visitor.entry.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShownCode'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/CheckedCode'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /gates/{gateId}/walk-ins:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: askHousehold
+      tags: [Gate]
+      summary: Register someone without a pass and ask the household
+      x-access: permitted
+      x-permission: visitor.entry.record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewWalkIn'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /gates/{gateId}/calls:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: callHousehold
+      tags: [Gate]
+      summary: Get a number to phone the household of a waiting visitor
+      description: Only of someone who agreed to it. Every call is recorded. Hand the number to the phone; do not show it.
+      x-access: permitted
+      x-permission: visitor.entry.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VisitRef'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/GateCall'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /gates/{gateId}/entries:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: recordEntry
+      tags: [Gate]
+      summary: Let someone in
+      description: With a code, or for a visitor whom the household was asked about. Five minutes after asking, the guard may decide with a reason. Two gates that use one pass at once get one success.
+      x-access: permitted
+      x-permission: visitor.entry.record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Arrival'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /gates/{gateId}/overrides:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: recordOverride
+      tags: [Gate]
+      summary: Let someone in past every check
+      description: For emergencies. The supervisors are told and have to review it.
+      x-access: permitted
+      x-permission: visitor.entry.record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewOverride'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /gates/{gateId}/exits:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: recordExit
+      tags: [Gate]
+      summary: Record that someone left
+      description: At any gate, whichever one they came in by.
+      x-access: permitted
+      x-permission: visitor.exit.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Departure'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /gates/{gateId}/refusals:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: turnAway
+      tags: [Gate]
+      summary: Record that a visitor did not come in
+      x-access: permitted
+      x-permission: visitor.entry.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TurnedAway'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/visitor-passes:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPasses
+      tags: [Visitors]
+      summary: List visitor passes
+      description: Residents get those of their household.
+      x-access: permitted
+      x-permission: visitor.pass.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/VisitorPass'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /units/{unitId}/visitor-passes:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: createPass
+      tags: [Visitors]
+      summary: Invite a visitor
+      description: The code is in this answer only. Nobody can look it up later.
+      x-access: permitted
+      x-permission: visitor.pass.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVisitorPass'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/NewGateCode'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /visitor-passes/{passId}:
+    parameters:
+      - {name: passId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPass
+      tags: [Visitors]
+      summary: Show a visitor pass
+      x-access: permitted
+      x-permission: visitor.pass.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/VisitorPassDetail'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /visitor-passes/{passId}/code:
+    parameters:
+      - {name: passId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: renewPassCode
+      tags: [Visitors]
+      summary: Replace the code of a pass
+      description: The old code stops working at once.
+      x-access: permitted
+      x-permission: visitor.pass.create
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/GateCode'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /visitor-passes/{passId}/revoke:
+    parameters:
+      - {name: passId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: revokePass
+      tags: [Visitors]
+      summary: Cancel a pass
+      x-access: permitted
+      x-permission: visitor.pass.create
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/visits:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listVisits
+      tags: [Visitors]
+      summary: List who came
+      description: Residents get the visitors of their household.
+      x-access: permitted
+      x-permission: visitor.pass.view
+      parameters:
+        - {name: waiting, in: query, schema: {type: boolean}, description: Only those who wait for an answer now}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/VisitListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /visits/{visitId}:
+    parameters:
+      - {name: visitId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getVisit
+      tags: [Visitors]
+      summary: Show a visit and what happened
+      x-access: permitted
+      x-permission: visitor.pass.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Visit'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /visits/{visitId}/approve:
+    parameters:
+      - {name: visitId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveVisit
+      tags: [Visitors]
+      summary: Say that a waiting visitor may come in
+      description: Someone who answers in place of the household has to give a reason.
+      x-access: permitted
+      x-permission: visitor.pass.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VisitAnswer'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /visits/{visitId}/deny:
+    parameters:
+      - {name: visitId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: denyVisit
+      tags: [Visitors]
+      summary: Say that a waiting visitor may not come in
+      x-access: permitted
+      x-permission: visitor.pass.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VisitAnswer'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/gate-events:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listGateEvents
+      tags: [Gate]
+      summary: List what happened at the gates
+      description: Nobody can change or remove these events.
+      x-access: permitted
+      x-permission: visitor.event.view
+      parameters:
+        - {name: to_review, in: query, schema: {type: boolean}, description: Only exceptions that nobody has reviewed}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/GateEvent'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /gate-events/{eventId}/review:
+    parameters:
+      - {name: eventId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: reviewGateEvent
+      tags: [Gate]
+      summary: Review an exception
+      description: Not by the person who caused it.
+      x-access: permitted
+      x-permission: security.override.review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewEventReview'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/helpers:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listHelpers
+      tags: [Visitors]
+      summary: List household help
+      description: Residents get those who work for their household.
+      x-access: permitted
+      x-permission: resident.helper.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/HelperListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /units/{unitId}/helpers:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addHelper
+      tags: [Visitors]
+      summary: Register someone who works for a household
+      description: A phone number that is known already means the same person.
+      x-access: permitted
+      x-permission: resident.helper.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewHelper'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/AddedHelper'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /helpers/{helperId}:
+    parameters:
+      - {name: helperId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getHelper
+      tags: [Visitors]
+      summary: Show a helper and the days they came
+      x-access: permitted
+      x-permission: resident.helper.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Helper'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /helpers/{helperId}/code:
+    parameters:
+      - {name: helperId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: renewHelperCode
+      tags: [Visitors]
+      summary: Replace the code of a helper
+      description: The old code stops working at once.
+      x-access: permitted
+      x-permission: resident.helper.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/GateCode'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /helpers/{helperId}/block:
+    parameters:
+      - {name: helperId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: blockHelper
+      tags: [Visitors]
+      summary: Keep a helper out
+      x-access: permitted
+      x-permission: security.blocklist.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /helpers/{helperId}/unblock:
+    parameters:
+      - {name: helperId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: unblockHelper
+      tags: [Visitors]
+      summary: Let a helper in again
+      x-access: permitted
+      x-permission: security.blocklist.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /helper-engagements/{engagementId}/end:
+    parameters:
+      - {name: engagementId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endEngagement
+      tags: [Visitors]
+      summary: Record that a helper no longer works for a household
+      x-access: permitted
+      x-permission: resident.helper.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/blocklist:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listBlocklist
+      tags: [Gate]
+      summary: List people and vehicles that are not let in
+      x-access: permitted
+      x-permission: security.blocklist.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/BlocklistEntry'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addToBlocklist
+      tags: [Gate]
+      summary: Stop letting someone in
+      description: Needs a phone number or a vehicle.
+      x-access: permitted
+      x-permission: security.blocklist.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewBlocklistEntry'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /blocklist/{blocklistEntryId}:
+    parameters:
+      - {name: blocklistEntryId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: removeFromBlocklist
+      tags: [Gate]
+      summary: Let someone in again
+      x-access: permitted
+      x-permission: security.blocklist.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/parcels:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listParcels
+      tags: [Gate]
+      summary: List parcels
+      description: Residents get those for their household.
+      x-access: permitted
+      x-permission: security.parcel.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Parcel'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /gates/{gateId}/parcels:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listGateParcels
+      tags: [Gate]
+      summary: List the parcels that wait at a gate
+      x-access: permitted
+      x-permission: security.parcel.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Parcel'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: receiveParcel
+      tags: [Gate]
+      summary: Take in a parcel
+      description: The household is told.
+      x-access: permitted
+      x-permission: security.parcel.record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewParcel'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /parcels/{parcelId}/hand-over:
+    parameters:
+      - {name: parcelId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: handOverParcel
+      tags: [Gate]
+      summary: Hand over a parcel
+      x-access: permitted
+      x-permission: security.parcel.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ParcelHandover'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /parcels/{parcelId}/return:
+    parameters:
+      - {name: parcelId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: returnParcel
+      tags: [Gate]
+      summary: Give a parcel back to the courier
+      x-access: permitted
+      x-permission: security.parcel.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/incidents:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listIncidents
+      tags: [Gate]
+      summary: List incidents
+      description: Guards and residents get those they reported.
+      x-access: permitted
+      x-permission: security.incident.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/IncidentListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: reportIncident
+      tags: [Gate]
+      summary: Report an incident
+      x-access: permitted
+      x-permission: security.incident.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewIncident'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /incidents/{incidentId}:
+    parameters:
+      - {name: incidentId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getIncident
+      tags: [Gate]
+      summary: Show an incident
+      x-access: permitted
+      x-permission: security.incident.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Incident'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /incidents/{incidentId}/updates:
+    parameters:
+      - {name: incidentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: updateIncident
+      tags: [Gate]
+      summary: Add a note to an incident, and close or reopen it
+      x-access: permitted
+      x-permission: security.incident.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewIncidentUpdate'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/gate-devices:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listGateDevices
+      tags: [Gate]
+      summary: List the devices that may work without a connection
+      x-access: permitted
+      x-permission: security.device.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/GateDevice'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /gates/{gateId}/devices:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: registerGateDevice
+      tags: [Gate]
+      summary: Let this device work at a gate without a connection
+      x-access: permitted
+      x-permission: security.device.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewGateDevice'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/RegisteredGateDevice'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /gate-devices/{deviceId}:
+    parameters:
+      - {name: deviceId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: revokeGateDevice
+      tags: [Gate]
+      summary: Withdraw a device
+      description: It gets nothing more, and what it still sends is refused.
+      x-access: permitted
+      x-permission: security.device.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /gate-devices/{deviceId}/bundle:
+    parameters:
+      - {name: deviceId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: getOfflineBundle
+      tags: [Gate]
+      summary: Get what a device needs for a few hours without a connection
+      description: The payload is a signed `OfflineBundleRequest`, and the answer a signed `OfflineBundle`.
+      x-access: permitted
+      x-permission: visitor.entry.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SignedPayload'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/SignedPayload'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /gate-devices/{deviceId}/sync:
+    parameters:
+      - {name: deviceId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: syncOfflineEvents
+      tags: [Gate]
+      summary: Send what a device recorded without a connection
+      description: The payload is a signed `OfflineEvents`. Sending an event again changes nothing. What broke a rule is recorded with a flag for the supervisor.
+      x-access: permitted
+      x-permission: visitor.entry.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SignedPayload'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/SyncedEvents'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
 components:
   securitySchemes:
     session: {type: apiKey, in: cookie, name: cos_access}
@@ -3724,11 +5075,12 @@ components:
     Sharing:
       type: object
       additionalProperties: false
-      required: [listed, phone, email]
+      required: [listed, phone, email, gate_calls]
       properties:
         listed: {type: boolean}
         phone: {type: boolean}
         email: {type: boolean}
+        gate_calls: {type: boolean, description: 'The gate may phone them about a visitor. Apart from the directory'}
     MyRecord:
       type: object
       additionalProperties: false
@@ -3832,7 +5184,7 @@ components:
       required: [id, topic, title, path, created_at, read_at]
       properties:
         id: {type: string, format: uuid}
-        topic: {type: string, enum: [notices, meetings, approvals, requests]}
+        topic: {type: string, enum: [notices, meetings, approvals, requests, gate]}
         title: {type: string}
         path: {type: string, description: Where the web app shows more}
         created_at: {type: string, format: date-time}
@@ -3852,11 +5204,12 @@ components:
     NotificationPreferences:
       type: object
       additionalProperties: false
-      required: [notice_emails, meeting_emails, approval_emails]
+      required: [notice_emails, meeting_emails, approval_emails, gate_emails]
       properties:
         notice_emails: {type: boolean}
         meeting_emails: {type: boolean}
         approval_emails: {type: boolean}
+        gate_emails: {type: boolean}
     NotificationPreferencesChange:
       type: object
       additionalProperties: false
@@ -3864,6 +5217,7 @@ components:
         notice_emails: {type: boolean}
         meeting_emails: {type: boolean}
         approval_emails: {type: boolean}
+        gate_emails: {type: boolean}
     Approval:
       type: object
       additionalProperties: false
@@ -4261,10 +5615,11 @@ components:
         email: {type: string}
         display_name: {type: string}
         roles: {type: array, items: {type: string}}
+        gate_id: {type: [string, 'null'], format: uuid, description: Needed for a role that belongs to one gate}
     RoleAssignment:
       type: object
       additionalProperties: false
-      required: [id, user_id, display_name, role, role_name, scope, valid_from, valid_until]
+      required: [id, user_id, display_name, role, role_name, scope, gate_name, valid_from, valid_until]
       properties:
         id: {type: string, format: uuid}
         user_id: {type: string, format: uuid}
@@ -4272,6 +5627,7 @@ components:
         role: {type: string}
         role_name: {type: string}
         scope: {type: string}
+        gate_name: {type: [string, 'null'], description: Set for a role that belongs to one gate}
         valid_from: {type: string, format: date-time}
         valid_until: {type: [string, 'null'], format: date-time}
     NewRoleAssignment:
@@ -4281,6 +5637,7 @@ components:
       properties:
         user_id: {type: string, format: uuid}
         role: {type: string}
+        gate_id: {type: [string, 'null'], format: uuid, description: Needed for a role that belongs to one gate}
         valid_until: {type: [string, 'null'], format: date-time}
     AuditEvent:
       type: object
@@ -4299,3 +5656,642 @@ components:
         outcome: {type: string, enum: [success, denied, failure]}
         request_id: {type: [string, 'null']}
         metadata: {type: object, additionalProperties: true}
+    Gate:
+      type: object
+      additionalProperties: false
+      required: [id, name, status, version]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    NewGate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string}
+    GateChange:
+      type: object
+      additionalProperties: false
+      required: [name, status, version]
+      properties:
+        name: {type: string}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    Handover:
+      type: object
+      additionalProperties: false
+      required: [note, by, at]
+      properties:
+        note: {type: [string, 'null']}
+        by: {type: string}
+        at: {type: string, format: date-time}
+    OpenShift:
+      type: object
+      additionalProperties: false
+      required: [id, gate_id, gate_name, started_at, handover]
+      properties:
+        id: {type: string, format: uuid}
+        gate_id: {type: string, format: uuid}
+        gate_name: {type: string}
+        started_at: {type: string, format: date-time}
+        handover: {oneOf: [{$ref: '#/components/schemas/Handover'}, {type: 'null'}]}
+    MyShift:
+      type: object
+      additionalProperties: false
+      required: [shift, gates]
+      properties:
+        shift: {oneOf: [{$ref: '#/components/schemas/OpenShift'}, {type: 'null'}]}
+        gates: {type: array, items: {$ref: '#/components/schemas/Gate'}}
+    ShiftEnd:
+      type: object
+      additionalProperties: false
+      properties:
+        handover_note: {type: [string, 'null'], description: For the next guard at this gate}
+    Shift:
+      type: object
+      additionalProperties: false
+      required: [id, gate_name, guard_name, started_at, ended_at, handover_note]
+      properties:
+        id: {type: string, format: uuid}
+        gate_name: {type: string}
+        guard_name: {type: string}
+        started_at: {type: string, format: date-time}
+        ended_at: {type: [string, 'null'], format: date-time}
+        handover_note: {type: [string, 'null']}
+    DeskVisit:
+      type: object
+      additionalProperties: false
+      required: [id, kind, visitor_name, purpose, party_size, registration, status, units, host_names, asked_at, answer_by, entered_at, entry_gate_name, can_call]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [pass, walk_in, helper, override]}
+        visitor_name: {type: string}
+        purpose: {type: string, enum: [guest, delivery, service, helper, emergency, other]}
+        party_size: {type: integer}
+        registration: {type: [string, 'null']}
+        status: {type: string, enum: [waiting, approved, denied, turned_away, inside, left, lapsed]}
+        units: {type: string}
+        host_names: {type: string}
+        asked_at: {type: string, format: date-time}
+        answer_by: {type: [string, 'null'], format: date-time, description: From then on the guard may decide}
+        entered_at: {type: [string, 'null'], format: date-time}
+        entry_gate_name: {type: [string, 'null']}
+        can_call: {type: boolean, description: Someone in the household agreed to be phoned by the gate}
+    Desk:
+      type: object
+      additionalProperties: false
+      required: [now, visits]
+      properties:
+        now: {type: string, format: date-time, description: 'The time of the server, to count down by'}
+        visits: {type: array, items: {$ref: '#/components/schemas/DeskVisit'}}
+    GateUnit:
+      type: object
+      additionalProperties: false
+      required: [id, code, building_name, host_names]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        building_name: {type: string}
+        host_names: {type: string}
+    ShownCode:
+      type: object
+      description: One of the two
+      additionalProperties: false
+      properties:
+        token: {type: [string, 'null'], description: What the QR code holds}
+        code: {type: [string, 'null'], description: The six digits}
+    CheckedCode:
+      type: object
+      additionalProperties: false
+      required: [kind, name, purpose, party_size, registration, units, host_names, inside_visit_id, inside_since]
+      properties:
+        kind: {type: string, enum: [pass, helper]}
+        name: {type: string}
+        purpose: {type: string, enum: [guest, delivery, service, helper, emergency, other]}
+        party_size: {type: integer}
+        registration: {type: [string, 'null']}
+        units: {type: string}
+        host_names: {type: string}
+        inside_visit_id: {type: [string, 'null'], format: uuid, description: 'Set for someone who is inside, whose exit can be recorded'}
+        inside_since: {type: [string, 'null'], format: date-time}
+    NewWalkIn:
+      type: object
+      additionalProperties: false
+      required: [unit_id, visitor_name, purpose]
+      properties:
+        unit_id: {type: string, format: uuid}
+        visitor_name: {type: string}
+        purpose: {type: string, enum: [guest, delivery, service, other]}
+        party_size: {type: integer, minimum: 1, maximum: 50}
+        phone: {type: [string, 'null']}
+        registration: {type: [string, 'null']}
+    VisitRef:
+      type: object
+      additionalProperties: false
+      required: [visit_id]
+      properties:
+        visit_id: {type: string, format: uuid}
+    GateCall:
+      type: object
+      additionalProperties: false
+      required: [name, phone]
+      properties:
+        name: {type: string}
+        phone: {type: string}
+    Arrival:
+      type: object
+      description: Either a code or a visit
+      additionalProperties: false
+      properties:
+        token: {type: [string, 'null']}
+        code: {type: [string, 'null']}
+        visit_id: {type: [string, 'null'], format: uuid}
+        party_size: {type: [integer, 'null'], description: At most as many as the pass or the household allows}
+        registration: {type: [string, 'null'], description: If they came in another vehicle}
+        reason: {type: [string, 'null'], description: Needed when the household did not answer}
+    NewOverride:
+      type: object
+      additionalProperties: false
+      required: [visitor_name, reason]
+      properties:
+        visitor_name: {type: string}
+        party_size: {type: integer, minimum: 1, maximum: 50}
+        registration: {type: [string, 'null']}
+        unit_id: {type: [string, 'null'], format: uuid}
+        reason: {type: string}
+    Departure:
+      type: object
+      description: Either a code or a visit
+      additionalProperties: false
+      properties:
+        token: {type: [string, 'null']}
+        code: {type: [string, 'null']}
+        visit_id: {type: [string, 'null'], format: uuid}
+    TurnedAway:
+      type: object
+      additionalProperties: false
+      required: [visit_id]
+      properties:
+        visit_id: {type: string, format: uuid}
+        reason: {type: [string, 'null']}
+    VisitorPass:
+      type: object
+      additionalProperties: false
+      required: [id, unit_id, unit_code, visitor_name, purpose, party_size, registration, single_use, first_day, last_day, weekdays, from_minute, until_minute, status, created_by_name, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        visitor_name: {type: string}
+        purpose: {type: string, enum: [guest, delivery, service, other]}
+        party_size: {type: integer}
+        registration: {type: [string, 'null']}
+        single_use: {type: boolean}
+        first_day: {type: string, format: date}
+        last_day: {type: string, format: date}
+        weekdays: {type: [array, 'null'], items: {type: integer, minimum: 1, maximum: 7}, description: 'Days of the week, 1 for Monday. Null means every day'}
+        from_minute: {type: integer, minimum: 0, maximum: 1439, description: Minutes after midnight}
+        until_minute: {type: integer, minimum: 1, maximum: 1440, description: 'Minutes after midnight. If it is not after the start, it is on the next day'}
+        status: {type: string, enum: [active, used, cancelled, over]}
+        created_by_name: {type: string}
+        created_at: {type: string, format: date-time}
+    VisitorPassDetail:
+      type: object
+      additionalProperties: false
+      required: [id, unit_id, unit_code, visitor_name, purpose, party_size, registration, single_use, first_day, last_day, weekdays, from_minute, until_minute, status, created_by_name, created_at, phone, can_change]
+      properties:
+        id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        visitor_name: {type: string}
+        purpose: {type: string, enum: [guest, delivery, service, other]}
+        party_size: {type: integer}
+        registration: {type: [string, 'null']}
+        single_use: {type: boolean}
+        first_day: {type: string, format: date}
+        last_day: {type: string, format: date}
+        weekdays: {type: [array, 'null'], items: {type: integer, minimum: 1, maximum: 7}, description: 'Days of the week, 1 for Monday. Null means every day'}
+        from_minute: {type: integer, minimum: 0, maximum: 1439, description: Minutes after midnight}
+        until_minute: {type: integer, minimum: 1, maximum: 1440, description: 'Minutes after midnight. If it is not after the start, it is on the next day'}
+        status: {type: string, enum: [active, used, cancelled, over]}
+        created_by_name: {type: string}
+        created_at: {type: string, format: date-time}
+        phone: {type: [string, 'null'], description: Null for someone who may not see it}
+        can_change: {type: boolean}
+    NewVisitorPass:
+      type: object
+      additionalProperties: false
+      required: [visitor_name, purpose, single_use, first_day, last_day, from_minute, until_minute]
+      properties:
+        visitor_name: {type: string}
+        purpose: {type: string, enum: [guest, delivery, service, other]}
+        party_size: {type: integer, minimum: 1, maximum: 50}
+        phone: {type: [string, 'null']}
+        registration: {type: [string, 'null']}
+        single_use: {type: boolean}
+        first_day: {type: string, format: date}
+        last_day: {type: string, format: date}
+        weekdays: {type: [array, 'null'], items: {type: integer, minimum: 1, maximum: 7}, description: 'Days of the week, 1 for Monday. Null means every day'}
+        from_minute: {type: integer, minimum: 0, maximum: 1439, description: Minutes after midnight}
+        until_minute: {type: integer, minimum: 1, maximum: 1440, description: 'Minutes after midnight. If it is not after the start, it is on the next day'}
+    GateCode:
+      type: object
+      additionalProperties: false
+      required: [token, digits]
+      properties:
+        token: {type: string, description: For the QR code}
+        digits: {type: string, description: To say or type instead}
+    NewGateCode:
+      type: object
+      additionalProperties: false
+      required: [id, token, digits]
+      properties:
+        id: {type: string, format: uuid}
+        token: {type: string}
+        digits: {type: string}
+    VisitListItem:
+      type: object
+      additionalProperties: false
+      required: [id, kind, visitor_name, purpose, party_size, registration, status, unit_code, created_at, answer_by, entered_at, entry_gate_name, left_at, exit_gate_name]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [pass, walk_in, helper, override]}
+        visitor_name: {type: string}
+        purpose: {type: string, enum: [guest, delivery, service, helper, emergency, other]}
+        party_size: {type: integer}
+        registration: {type: [string, 'null']}
+        status: {type: string, enum: [waiting, approved, denied, turned_away, inside, left, lapsed]}
+        unit_code: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        answer_by: {type: [string, 'null'], format: date-time}
+        entered_at: {type: [string, 'null'], format: date-time}
+        entry_gate_name: {type: [string, 'null']}
+        left_at: {type: [string, 'null'], format: date-time}
+        exit_gate_name: {type: [string, 'null']}
+    VisitEvent:
+      type: object
+      additionalProperties: false
+      required: [id, kind, reason, flag, occurred_at, offline, gate_name, actor_name]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [asked, approved, denied, entered, left, turned_away, refused]}
+        reason: {type: [string, 'null']}
+        flag: {type: [string, 'null'], enum: [emergency, no_answer, offline_used, offline_revoked, offline_closed, offline_blocked, offline_expired, offline_clock, offline_unknown, null], description: Why a supervisor has to look at it}
+        occurred_at: {type: string, format: date-time}
+        offline: {type: boolean, description: 'Recorded without a connection, so the server had confirmed nothing'}
+        gate_name: {type: [string, 'null']}
+        actor_name: {type: string}
+    Visit:
+      type: object
+      additionalProperties: false
+      required: [id, kind, visitor_name, purpose, party_size, registration, status, unit_code, created_at, answer_by, entered_at, entry_gate_name, left_at, exit_gate_name, phone, can_answer, answer_needs_reason, events]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [pass, walk_in, helper, override]}
+        visitor_name: {type: string}
+        purpose: {type: string, enum: [guest, delivery, service, helper, emergency, other]}
+        party_size: {type: integer}
+        registration: {type: [string, 'null']}
+        status: {type: string, enum: [waiting, approved, denied, turned_away, inside, left, lapsed]}
+        unit_code: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        answer_by: {type: [string, 'null'], format: date-time}
+        entered_at: {type: [string, 'null'], format: date-time}
+        entry_gate_name: {type: [string, 'null']}
+        left_at: {type: [string, 'null'], format: date-time}
+        exit_gate_name: {type: [string, 'null']}
+        phone: {type: [string, 'null'], description: Null for someone who may not see it}
+        can_answer: {type: boolean}
+        answer_needs_reason: {type: boolean, description: The caller does not belong to the household}
+        events: {type: array, items: {$ref: '#/components/schemas/VisitEvent'}}
+    VisitAnswer:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: {type: [string, 'null']}
+    EventReview:
+      type: object
+      additionalProperties: false
+      required: [note, by, at]
+      properties:
+        note: {type: string}
+        by: {type: string}
+        at: {type: string, format: date-time}
+    GateEvent:
+      type: object
+      additionalProperties: false
+      required: [id, kind, reason, flag, occurred_at, received_at, visit_id, visitor_name, unit_code, gate_name, actor_name, device_name, device_time, review]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [asked, approved, denied, entered, left, turned_away, refused]}
+        reason: {type: [string, 'null'], description: 'For a refusal one of unknown, used, cancelled, closed, inside, blocked and no_work'}
+        flag: {type: [string, 'null'], enum: [emergency, no_answer, offline_used, offline_revoked, offline_closed, offline_blocked, offline_expired, offline_clock, offline_unknown, null], description: Why a supervisor has to look at it}
+        occurred_at: {type: string, format: date-time}
+        received_at: {type: string, format: date-time}
+        visit_id: {type: [string, 'null'], format: uuid}
+        visitor_name: {type: [string, 'null']}
+        unit_code: {type: [string, 'null']}
+        gate_name: {type: [string, 'null']}
+        actor_name: {type: string}
+        device_name: {type: [string, 'null'], description: Set for what a device recorded without a connection}
+        device_time: {type: [string, 'null'], format: date-time}
+        review: {oneOf: [{$ref: '#/components/schemas/EventReview'}, {type: 'null'}]}
+    NewEventReview:
+      type: object
+      additionalProperties: false
+      required: [note]
+      properties:
+        note: {type: string}
+    Engagement:
+      type: object
+      additionalProperties: false
+      required: [id, unit_id, unit_code, since]
+      properties:
+        id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        since: {type: string, format: date-time}
+    HelperListItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, kind, engagements, blocked, inside_since, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        kind: {type: string, enum: [cleaner, cook, driver, childcare, nurse, gardener, other]}
+        engagements: {type: array, items: {$ref: '#/components/schemas/Engagement'}}
+        blocked: {type: boolean}
+        inside_since: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+    Attendance:
+      type: object
+      additionalProperties: false
+      required: [visit_id, entered_at, left_at]
+      properties:
+        visit_id: {type: string, format: uuid}
+        entered_at: {type: string, format: date-time}
+        left_at: {type: [string, 'null'], format: date-time}
+    Helper:
+      type: object
+      additionalProperties: false
+      required: [id, name, kind, engagements, blocked, inside_since, created_at, phone, blocked_reason, days, can_change, can_block]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        kind: {type: string, enum: [cleaner, cook, driver, childcare, nurse, gardener, other]}
+        engagements: {type: array, items: {$ref: '#/components/schemas/Engagement'}}
+        blocked: {type: boolean}
+        inside_since: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+        phone: {type: [string, 'null'], description: Null for someone who may not see it}
+        blocked_reason: {type: [string, 'null']}
+        days: {type: array, items: {$ref: '#/components/schemas/Attendance'}}
+        can_change: {type: boolean}
+        can_block: {type: boolean}
+    NewHelper:
+      type: object
+      additionalProperties: false
+      required: [name, kind]
+      properties:
+        name: {type: string}
+        kind: {type: string, enum: [cleaner, cook, driver, childcare, nurse, gardener, other]}
+        phone: {type: [string, 'null']}
+    AddedHelper:
+      type: object
+      additionalProperties: false
+      required: [id, code]
+      properties:
+        id: {type: string, format: uuid}
+        code: {oneOf: [{$ref: '#/components/schemas/GateCode'}, {type: 'null'}], description: 'Null for someone who already works here: the code that they have goes on working'}
+    BlocklistEntry:
+      type: object
+      additionalProperties: false
+      required: [id, name, phone, registration, reason, added_by, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        phone: {type: [string, 'null']}
+        registration: {type: [string, 'null']}
+        reason: {type: string}
+        added_by: {type: string}
+        created_at: {type: string, format: date-time}
+    NewBlocklistEntry:
+      type: object
+      additionalProperties: false
+      required: [name, reason]
+      properties:
+        name: {type: string}
+        phone: {type: [string, 'null']}
+        registration: {type: [string, 'null']}
+        reason: {type: string}
+    Parcel:
+      type: object
+      additionalProperties: false
+      required: [id, unit_code, gate_name, carrier, description, status, received_at, closed_at, closing_note]
+      properties:
+        id: {type: string, format: uuid}
+        unit_code: {type: string}
+        gate_name: {type: string}
+        carrier: {type: string}
+        description: {type: [string, 'null']}
+        status: {type: string, enum: [at_gate, handed_over, returned]}
+        received_at: {type: string, format: date-time}
+        closed_at: {type: [string, 'null'], format: date-time}
+        closing_note: {type: [string, 'null'], description: 'Who took it, or why it went back'}
+    NewParcel:
+      type: object
+      additionalProperties: false
+      required: [unit_id, carrier]
+      properties:
+        unit_id: {type: string, format: uuid}
+        carrier: {type: string}
+        description: {type: [string, 'null']}
+    ParcelHandover:
+      type: object
+      additionalProperties: false
+      required: [to]
+      properties:
+        to: {type: string}
+    IncidentListItem:
+      type: object
+      additionalProperties: false
+      required: [id, category, title, urgent, status, gate_name, reported_by, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string, enum: [intrusion, theft, damage, safety, dispute, other]}
+        title: {type: string}
+        urgent: {type: boolean}
+        status: {type: string, enum: [open, closed]}
+        gate_name: {type: [string, 'null']}
+        reported_by: {type: string}
+        created_at: {type: string, format: date-time}
+    IncidentUpdate:
+      type: object
+      additionalProperties: false
+      required: [id, status, note, by, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        status: {type: string, enum: [open, closed]}
+        note: {type: string}
+        by: {type: string}
+        created_at: {type: string, format: date-time}
+    Incident:
+      type: object
+      additionalProperties: false
+      required: [id, category, title, urgent, status, gate_name, reported_by, created_at, description, updates, can_update]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string, enum: [intrusion, theft, damage, safety, dispute, other]}
+        title: {type: string}
+        urgent: {type: boolean}
+        status: {type: string, enum: [open, closed]}
+        gate_name: {type: [string, 'null']}
+        reported_by: {type: string}
+        created_at: {type: string, format: date-time}
+        description: {type: string}
+        updates: {type: array, items: {$ref: '#/components/schemas/IncidentUpdate'}}
+        can_update: {type: boolean}
+    NewIncident:
+      type: object
+      additionalProperties: false
+      required: [category, title, description]
+      properties:
+        gate_id: {type: [string, 'null'], format: uuid, description: Where it happened. A guard has to give theirs}
+        category: {type: string, enum: [intrusion, theft, damage, safety, dispute, other]}
+        title: {type: string}
+        description: {type: string}
+        urgent: {type: boolean}
+    NewIncidentUpdate:
+      type: object
+      additionalProperties: false
+      required: [status, note]
+      properties:
+        status: {type: string, enum: [open, closed]}
+        note: {type: string}
+    GateDevice:
+      type: object
+      additionalProperties: false
+      required: [id, name, gate_id, gate_name, registered_by, registered_at, last_seen_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        gate_id: {type: string, format: uuid}
+        gate_name: {type: string}
+        registered_by: {type: string}
+        registered_at: {type: string, format: date-time}
+        last_seen_at: {type: [string, 'null'], format: date-time}
+    NewGateDevice:
+      type: object
+      additionalProperties: false
+      required: [name, public_key]
+      properties:
+        name: {type: string}
+        public_key: {type: string, format: byte, description: 'P-256, uncompressed point'}
+    RegisteredGateDevice:
+      type: object
+      additionalProperties: false
+      required: [id, server_key]
+      properties:
+        id: {type: string, format: uuid}
+        server_key: {type: string, format: byte, description: Checks the signature of a bundle}
+    SignedPayload:
+      type: object
+      additionalProperties: false
+      required: [payload, signature]
+      properties:
+        payload: {type: string, description: JSON as text}
+        signature: {type: string, format: byte, description: 'ECDSA with P-256 and SHA-256 over the payload, as two numbers of 32 bytes'}
+    OfflineBundleRequest:
+      type: object
+      additionalProperties: false
+      required: [device_id, sent_at]
+      properties:
+        device_id: {type: string, format: uuid}
+        sent_at: {type: string, format: date-time}
+    OfflineSpan:
+      type: object
+      additionalProperties: false
+      required: [from, until]
+      properties:
+        from: {type: string, format: date-time}
+        until: {type: string, format: date-time}
+    OfflinePass:
+      type: object
+      additionalProperties: false
+      required: [credential_id, token_hash, kind, name, purpose, party_size, registration, units, host_names, single_use, open]
+      properties:
+        credential_id: {type: string, format: uuid}
+        token_hash: {type: string, description: SHA-256 of the token in base64}
+        kind: {type: string, enum: [pass, helper]}
+        name: {type: string}
+        purpose: {type: string, enum: [guest, delivery, service, helper, emergency, other]}
+        party_size: {type: integer}
+        registration: {type: [string, 'null']}
+        units: {type: string}
+        host_names: {type: string}
+        single_use: {type: boolean}
+        open: {type: array, items: {$ref: '#/components/schemas/OfflineSpan'}}
+    OfflineVisit:
+      type: object
+      additionalProperties: false
+      required: [visit_id, token_hash, name, units, party_size, registration, entered_at]
+      properties:
+        visit_id: {type: string, format: uuid}
+        token_hash: {type: [string, 'null']}
+        name: {type: string}
+        units: {type: string}
+        party_size: {type: integer}
+        registration: {type: [string, 'null']}
+        entered_at: {type: string, format: date-time}
+    OfflineBundle:
+      type: object
+      additionalProperties: false
+      required: [device_id, shift_id, gate_name, guard_name, issued_at, expires_at, passes, inside]
+      properties:
+        device_id: {type: string, format: uuid}
+        shift_id: {type: string, format: uuid}
+        gate_name: {type: string}
+        guard_name: {type: string}
+        issued_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        passes: {type: array, items: {$ref: '#/components/schemas/OfflinePass'}}
+        inside: {type: array, items: {$ref: '#/components/schemas/OfflineVisit'}}
+    OfflineEvent:
+      type: object
+      additionalProperties: false
+      required: [id, kind, at]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [entered, left]}
+        at: {type: string, format: date-time, description: By the clock of the device}
+        credential_id: {type: [string, 'null'], format: uuid, description: 'What the person showed. Without it, they came in for a reason'}
+        visitor_name: {type: string}
+        party_size: {type: integer}
+        registration: {type: [string, 'null']}
+        reason: {type: string}
+        visit_id: {type: [string, 'null'], format: uuid}
+        entry_event_id: {type: [string, 'null'], format: uuid}
+    OfflineEvents:
+      type: object
+      additionalProperties: false
+      required: [device_id, shift_id, sent_at, events]
+      properties:
+        device_id: {type: string, format: uuid}
+        shift_id: {type: string, format: uuid}
+        sent_at: {type: string, format: date-time}
+        events: {type: array, items: {$ref: '#/components/schemas/OfflineEvent'}}
+    SyncedEvent:
+      type: object
+      additionalProperties: false
+      required: [id, flag]
+      properties:
+        id: {type: string, format: uuid}
+        flag: {type: [string, 'null'], enum: [emergency, no_answer, offline_used, offline_revoked, offline_closed, offline_blocked, offline_expired, offline_clock, offline_unknown, null], description: Why a supervisor has to look at it}
+    SyncedEvents:
+      type: object
+      additionalProperties: false
+      required: [events]
+      properties:
+        events: {type: array, items: {$ref: '#/components/schemas/SyncedEvent'}}

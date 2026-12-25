@@ -62,7 +62,7 @@ export function MyDetails() {
               </p>
               <EmergencyContacts residentId={record.id} />
             </Section>
-            <NeighboursSee record={record} />
+            <Choices record={record} />
           </div>
         )}
       </Loaded>
@@ -96,7 +96,7 @@ export function MyDetails() {
   );
 }
 
-function NeighboursSee({ record }: { record: MyRecord }) {
+function Choices({ record }: { record: MyRecord }) {
   const { may, societyId } = useCurrent();
   const client = useQueryClient();
   const save = useMutation({
@@ -110,9 +110,23 @@ function NeighboursSee({ record }: { record: MyRecord }) {
   const now = save.isPending ? save.variables : record.sharing;
   const locked = !may("resident.self.manage");
   return (
-    <Section title="What neighbours see">
-      <div className="space-y-3">
-        <FormError message={save.error ? errorMessage(save.error) : undefined} />
+    <>
+      <Section title="At the gate">
+        <Panel>
+          <Toggle
+            label="The gate may phone me when someone is waiting"
+            hint={
+              record.phone
+                ? "The guard gets your number for one call, and only while a visitor waits for your answer."
+                : "Add your phone number first."
+            }
+            checked={now.gate_calls}
+            disabled={locked || (!record.phone && !now.gate_calls)}
+            onChange={(gate_calls) => save.mutate({ ...now, gate_calls })}
+          />
+        </Panel>
+      </Section>
+      <Section title="What neighbours see">
         <Panel className="divide-y divide-line">
           <Toggle
             label="List me among the neighbours"
@@ -120,7 +134,9 @@ function NeighboursSee({ record }: { record: MyRecord }) {
             checked={now.listed}
             disabled={locked}
             onChange={(listed) =>
-              save.mutate(listed ? { ...now, listed } : { listed, phone: false, email: false })
+              save.mutate(
+                listed ? { ...now, listed } : { ...now, listed, phone: false, email: false },
+              )
             }
           />
           <Toggle
@@ -136,10 +152,13 @@ function NeighboursSee({ record }: { record: MyRecord }) {
             onChange={(email) => save.mutate({ ...now, email })}
           />
         </Panel>
-        <p role="status" className="text-muted">
-          {save.isSuccess && "Saved."}
-        </p>
-      </div>
-    </Section>
+        <div className="mt-3">
+          <FormError message={save.error ? errorMessage(save.error) : undefined} />
+          <p role="status" className="text-muted">
+            {save.isSuccess && "Saved."}
+          </p>
+        </div>
+      </Section>
+    </>
   );
 }

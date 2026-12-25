@@ -55,6 +55,28 @@ const (
 	MoveRequestView        = "property.move_request.view"
 	MoveRequestCreate      = "property.move_request.create"
 	MoveRequestDecide      = "property.move_request.decide"
+
+	PassView        = "visitor.pass.view"
+	PassCreate      = "visitor.pass.create"
+	PassApprove     = "visitor.pass.approve"
+	GateEventView   = "visitor.event.view"
+	EntryRecord     = "visitor.entry.record"
+	ExitRecord      = "visitor.exit.record"
+	ContactView     = "visitor.contact.view"
+	GateView        = "security.gate.view"
+	GateManage      = "security.gate.manage"
+	ShiftView       = "security.shift.view"
+	ShiftManage     = "security.shift.manage"
+	DeviceManage    = "security.device.manage"
+	BlocklistManage = "security.blocklist.manage"
+	OverrideReview  = "security.override.review"
+	ParcelView      = "security.parcel.view"
+	ParcelRecord    = "security.parcel.record"
+	IncidentView    = "security.incident.view"
+	IncidentCreate  = "security.incident.create"
+	IncidentManage  = "security.incident.manage"
+	HelperView      = "resident.helper.view"
+	HelperManage    = "resident.helper.manage"
 )
 
 // Kinds of context a session can be in.

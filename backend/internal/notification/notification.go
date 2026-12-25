@@ -30,6 +30,7 @@ const (
 	Notices   = "notices"
 	Meetings  = "meetings"
 	Approvals = "approvals"
+	Gate      = "gate"
 	// Requests are answers to what the person asked for.
 	Requests = "requests"
 )
@@ -38,6 +39,7 @@ const (
 const (
 	SubjectNotice   = "notice"
 	SubjectApproval = "approval"
+	SubjectWaiting  = "waiting_visit"
 )
 
 // Announcement is something to tell people. It must hold nothing that not all of them may read.
@@ -185,6 +187,7 @@ type Preferences struct {
 	NoticeEmails   bool `json:"notice_emails"`
 	MeetingEmails  bool `json:"meeting_emails"`
 	ApprovalEmails bool `json:"approval_emails"`
+	GateEmails     bool `json:"gate_emails"`
 }
 
 func (s *Service) Preferences(ctx context.Context, p *authorization.Principal) (out Preferences, err error) {
@@ -198,9 +201,9 @@ func (s *Service) Preferences(ctx context.Context, p *authorization.Principal) (
 func preferences(ctx context.Context, q *dbgen.Queries, p *authorization.Principal) (Preferences, error) {
 	row, err := q.GetMessagePreferences(ctx, dbgen.GetMessagePreferencesParams{SocietyID: p.SocietyID, UserID: p.UserID})
 	if database.IsNoRows(err) {
-		return Preferences{true, true, true}, nil
+		return Preferences{true, true, true, true}, nil
 	}
-	return Preferences{row.NoticeEmails, row.MeetingEmails, row.ApprovalEmails}, err
+	return Preferences{row.NoticeEmails, row.MeetingEmails, row.ApprovalEmails, row.GateEmails}, err
 }
 
 // PreferencesChange leaves alone what it does not mention.
@@ -208,6 +211,7 @@ type PreferencesChange struct {
 	NoticeEmails   *bool `json:"notice_emails"`
 	MeetingEmails  *bool `json:"meeting_emails"`
 	ApprovalEmails *bool `json:"approval_emails"`
+	GateEmails     *bool `json:"gate_emails"`
 }
 
 func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal, change PreferencesChange) error {
@@ -217,7 +221,7 @@ func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal
 			return err
 		}
 		in := before
-		for to, from := range map[*bool]*bool{&in.NoticeEmails: change.NoticeEmails, &in.MeetingEmails: change.MeetingEmails, &in.ApprovalEmails: change.ApprovalEmails} {
+		for to, from := range map[*bool]*bool{&in.NoticeEmails: change.NoticeEmails, &in.MeetingEmails: change.MeetingEmails, &in.ApprovalEmails: change.ApprovalEmails, &in.GateEmails: change.GateEmails} {
 			if from != nil {
 				*to = *from
 			}
@@ -227,14 +231,14 @@ func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal
 		}
 		if err := q.SetMessagePreferences(ctx, dbgen.SetMessagePreferencesParams{
 			TenantID: p.TenantID, SocietyID: p.SocietyID, UserID: p.UserID,
-			NoticeEmails: in.NoticeEmails, MeetingEmails: in.MeetingEmails, ApprovalEmails: in.ApprovalEmails,
+			NoticeEmails: in.NoticeEmails, MeetingEmails: in.MeetingEmails, ApprovalEmails: in.ApprovalEmails, GateEmails: in.GateEmails,
 		}); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, audit.Event{
 			TenantID: &p.TenantID, SocietyID: &p.SocietyID, ActorID: &p.UserID, Action: "notification.preferences.update",
 			ResourceType: "user", ResourceID: &p.UserID, Outcome: audit.Success,
-			Metadata: map[string]any{"notice_emails": in.NoticeEmails, "meeting_emails": in.MeetingEmails, "approval_emails": in.ApprovalEmails},
+			Metadata: map[string]any{"notice_emails": in.NoticeEmails, "meeting_emails": in.MeetingEmails, "approval_emails": in.ApprovalEmails, "gate_emails": in.GateEmails},
 		})
 	})
 }

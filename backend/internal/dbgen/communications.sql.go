@@ -117,7 +117,7 @@ func (q *Queries) GetDelivery(ctx context.Context, id uuid.UUID) (GetDeliveryRow
 }
 
 const getMessagePreferences = `-- name: GetMessagePreferences :one
-SELECT tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, updated_at FROM communications.message_preferences WHERE society_id = $1 AND user_id = $2
+SELECT tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, updated_at, gate_emails FROM communications.message_preferences WHERE society_id = $1 AND user_id = $2
 `
 
 type GetMessagePreferencesParams struct {
@@ -136,6 +136,7 @@ func (q *Queries) GetMessagePreferences(ctx context.Context, arg GetMessagePrefe
 		&i.MeetingEmails,
 		&i.ApprovalEmails,
 		&i.UpdatedAt,
+		&i.GateEmails,
 	)
 	return i, err
 }
@@ -378,10 +379,10 @@ func (q *Queries) RetryEmailsAbout(ctx context.Context, arg RetryEmailsAboutPara
 }
 
 const setMessagePreferences = `-- name: SetMessagePreferences :exec
-INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, gate_emails)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (society_id, user_id) DO UPDATE SET notice_emails = EXCLUDED.notice_emails,
-    meeting_emails = EXCLUDED.meeting_emails, approval_emails = EXCLUDED.approval_emails, updated_at = now()
+    meeting_emails = EXCLUDED.meeting_emails, approval_emails = EXCLUDED.approval_emails, gate_emails = EXCLUDED.gate_emails, updated_at = now()
 `
 
 type SetMessagePreferencesParams struct {
@@ -391,6 +392,7 @@ type SetMessagePreferencesParams struct {
 	NoticeEmails   bool
 	MeetingEmails  bool
 	ApprovalEmails bool
+	GateEmails     bool
 }
 
 func (q *Queries) SetMessagePreferences(ctx context.Context, arg SetMessagePreferencesParams) error {
@@ -401,6 +403,7 @@ func (q *Queries) SetMessagePreferences(ctx context.Context, arg SetMessagePrefe
 		arg.NoticeEmails,
 		arg.MeetingEmails,
 		arg.ApprovalEmails,
+		arg.GateEmails,
 	)
 	return err
 }

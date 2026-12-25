@@ -33,9 +33,25 @@ export function navigation(me: Me): NavItem[] {
 }
 
 function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem | false)[] {
+  if (onlyGuard(me)) {
+    // Their role belongs to a gate. Lists of the whole society are closed to them.
+    return [
+      { href: "/gate", label: "Gate" },
+      { href: "/messages", label: "Messages" },
+      { href: "/incidents", label: "Incidents" },
+    ];
+  }
   return [
     { href: "/", label: "Home" },
     { href: "/messages", label: "Messages" },
+    can("visitor.entry.record") && { href: "/gate", label: "Gate" },
+    can("visitor.pass.view") && { href: "/visitors", label: "Visitors" },
+    can("resident.helper.view") && { href: "/helpers", label: "Household help" },
+    can("security.parcel.view") && { href: "/parcels", label: "Parcels" },
+    can("security.incident.view") && { href: "/incidents", label: "Incidents" },
+    can("security.override.review") && { href: "/gate-log", label: "Gate log" },
+    can("security.blocklist.manage") && { href: "/blocklist", label: "Not let in" },
+    can("security.shift.view") && { href: "/gates", label: "Gates" },
     decides(can) && { href: "/approvals", label: "Approvals" },
     can("society.notice.view") && { href: "/notices", label: "Notices" },
     can("property.unit.view") && {
@@ -60,6 +76,10 @@ export const decides = (can: (permission: string) => boolean) =>
 
 /** True for someone who is here only because of a unit, and so sees only their own. */
 export const onlyResident = (me: Me) => me.roles.every((role) => role === "resident");
+
+/** True for someone who works at gates and does nothing else here. */
+export const onlyGuard = (me: Me) =>
+  me.roles.length > 0 && me.roles.every((role) => role === "gate_guard");
 
 /** Where a signed-in person must go before anything else, or null when they can carry on. */
 export function requiredStep(me: Me | null): "/login" | "/verify" | "/workspaces" | null {

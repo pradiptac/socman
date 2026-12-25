@@ -42,6 +42,14 @@ export function Emails() {
       can("society.committee.view"),
     ],
     ["approval_emails", "Decisions", "When something waits for your decision.", decides(can)],
+    [
+      "gate_emails",
+      "The gate",
+      can("visitor.pass.create")
+        ? "When a visitor waits for your answer, comes in, or a parcel arrives."
+        : "When a guard makes an exception or reports an incident.",
+      can("visitor.pass.create") || can("security.override.review"),
+    ],
   ];
   return (
     <>

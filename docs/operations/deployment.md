@@ -24,6 +24,8 @@ comes with Phase 11.
   objects in this bucket and nothing else. Browsers download through signed links from `S3_PUBLIC_ENDPOINT`.
 - **Serve `/sw.js` and `/offline.html` as they are**, without a long cache lifetime, so that a new service worker reaches
   every phone.
+- **Allow the camera for the site itself** (`Permissions-Policy: camera=(self)`, which the web container sends). Browsers
+  offer the camera, and the keys of gate devices, only over https.
 - `APP_ENV=production` requires https (for the storage address too), marks cookies `Secure`, requires TLS for SMTP, and refuses `seed` and
   `migrate down`.
 
@@ -43,7 +45,8 @@ The api and worker must never use the owner: row security does not apply to it.
 ## First release
 
 1. Set every variable of `.env.example` from a secret manager. Back up `ENCRYPTION_KEY` separately: without it
-   every authenticator enrolment is lost.
+   every authenticator enrolment, the six-digit gate codes and the phone numbers of visitors are lost, and every gate
+   device has to be prepared again.
 2. `migrate up`, then start api, worker, web and edge.
 3. `migrate platform-user -email you@example.com -name "Your Name"` emails the first administrator an
    invitation. Platform staff can be created only this way.

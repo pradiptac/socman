@@ -11,6 +11,6 @@
   pages are small and private, so there is little to cache.
 - **Nothing personal is stored for offline use.** The app can be installed. Its service worker (`public/sw.js`) keeps
   one page, which says that there is no connection. It stores no screens and never touches answers of the API, because
-  a phone may be shared or lost. The gate in Phase 4 needs offline work and is the time to decide on more.
+  a phone may be shared or lost. The one exception is a registered device at a gate, with rules of its own (ADR-0015).
 - **Name plates.** The workspace is shown as an enamel name plate, blue for a society, green for a management
   company and purple for platform staff. Staff of several societies must never wonder where they are.

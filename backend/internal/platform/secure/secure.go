@@ -86,7 +86,10 @@ func (h *Hasher) Verify(ctx context.Context, password, hash string) (bool, error
 const keyVersion byte = 1
 
 // Box encrypts small secrets at rest with AES-256-GCM.
-type Box struct{ aead cipher.AEAD }
+type Box struct {
+	aead cipher.AEAD
+	mac  []byte
+}
 
 func NewBox(key []byte) (*Box, error) {
 	if len(key) != 32 {
@@ -100,7 +103,11 @@ func NewBox(key []byte) (*Box, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Box{aead: aead}, nil
+	mac, err := derive(key, "fingerprint")
+	if err != nil {
+		return nil, err
+	}
+	return &Box{aead: aead, mac: mac}, nil
 }
 
 // Seal binds the ciphertext to its owner, so it cannot be moved to another row.

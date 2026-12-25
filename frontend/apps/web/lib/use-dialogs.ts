@@ -22,9 +22,9 @@ export function useDialogs<T extends { name: string }>() {
       setOpen(dialog);
     },
     close,
-    /** Closes the dialog, says what happened and reads everything on the screen again. */
-    finish(message: string) {
-      close();
+    /** Closes the dialog or goes on to the next, says what happened and reads the whole screen again. */
+    finish(message: string, next?: T) {
+      setOpen(next);
       setDone(message);
       return client.invalidateQueries();
     },

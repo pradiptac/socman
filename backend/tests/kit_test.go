@@ -411,12 +411,31 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	manager := scalar[uuid.UUID](e, `INSERT INTO platform.tenants (code, name, tenant_type, status, timezone, default_currency)
 		VALUES ('m-' || gen_random_uuid(), 'Manager', 'management_company', 'active', 'UTC', 'INR') RETURNING id`)
 	link := add("platform.management_links", "manager_tenant_id, offered_by", "$3, $4", manager, by.ID)
+	gate := add("security.gates", "name", "'Main gate'")
+	shift := add("security.shifts", "gate_id, user_id", "$3, $4", gate, by.ID)
+	pass := add("security.passes", "unit_id, household_since, visitor_name, purpose, single_use, first_day, last_day, from_minute, until_minute, created_by",
+		"$3, '2020-01-01', 'Meera', 'guest', true, '2030-01-01', '2030-01-01', 0, 1440, $4", unit, by.ID)
+	add("security.credentials", "pass_id, token_hash, code_hash", "$3, sha256(gen_random_uuid()::text::bytea), sha256('code')", pass)
+	helper := add("security.helpers", "name, kind, created_by", "'Lakshmi', 'cook', $3", by.ID)
+	engagement := add("security.helper_engagements", "helper_id, unit_id, household_since, created_by", "$3, $4, '2020-01-01', $5", helper, unit, by.ID)
+	visit := add("security.visits", "kind, unit_id, household_since, visitor_name, purpose, status, answer_by, created_by",
+		"'walk_in', $3, '2020-01-01', 'Courier', 'delivery', 'waiting', now() + interval '5 minutes', $4", unit, by.ID)
+	device := add("security.devices", "gate_id, name, public_key, registered_by", "$3, 'Tablet', '', $4", gate, by.ID)
+	add("security.offline_bundles", "device_id, shift_id, expires_at", "$3, $4, now()", device, shift)
+	event := add("security.gate_events", "visit_id, gate_id, kind, actor_id, reason, flag", "$3, $4, 'entered', $5, 'Ambulance', 'emergency'", visit, gate, by.ID)
+	e.exec(`INSERT INTO security.event_reviews (tenant_id, society_id, event_id, note, reviewed_by) VALUES ($1, $2, $3, 'Fine', $4)`, tenant, society, event, by.ID)
+	blocked := add("security.blocklist", "name, registration, reason, created_by", "'Someone', 'KA01ZZ9999', 'Theft', $3", by.ID)
+	parcel := add("security.parcels", "unit_id, gate_id, carrier, received_by", "$3, $4, 'Post', $5", unit, gate, by.ID)
+	incident := add("security.incidents", "category, title, description, reported_by", "'theft', 'Bicycle', 'It is gone.', $3", by.ID)
+	add("security.incident_updates", "incident_id, status, note, created_by", "$3, 'open', 'Asked around.', $4", incident, by.ID)
 	organization := scalar[uuid.UUID](e, `INSERT INTO platform.organizations (tenant_id, name, organization_type) VALUES ($1, 'Branch', 'management_company') RETURNING id`, tenant)
 	return map[string]uuid.UUID{
 		"{residentId}": resident, "{unitId}": unit, "{ownershipId}": ownership, "{occupancyId}": occupancy, "{householdMemberId}": member,
 		"{buildingId}": building, "{floorId}": floor, "{committeeId}": committee, "{committeeMemberId}": term, "{meetingId}": meeting,
 		"{resolutionId}": resolution, "{noticeId}": notice, "{managementLinkId}": link, "{organizationId}": organization,
 		"{emergencyContactId}": contact, "{vehicleId}": vehicle, "{moveRequestId}": move, "{notificationId}": told,
+		"{gateId}": gate, "{shiftId}": shift, "{passId}": pass, "{visitId}": visit, "{eventId}": event, "{helperId}": helper, "{engagementId}": engagement,
+		"{blocklistEntryId}": blocked, "{parcelId}": parcel, "{incidentId}": incident, "{deviceId}": device,
 	}
 }
 
@@ -426,6 +445,7 @@ type client struct {
 	jar    *cookiejar.Jar
 	header http.Header
 	secret string // Of the authenticator app, once enrolled.
+	used   string // The code that completed the enrolment.
 }
 
 func (e *env) client() *client {
@@ -568,9 +588,10 @@ func (c *client) enrol() []string {
 	c.e.t.Helper()
 	out := data[struct{ Secret string }](c.do("POST", "/auth/mfa/enrol", map[string]string{"password": password}).want(200))
 	c.secret = out.Secret
+	c.used = c.code(0)
 	return data[struct {
 		Codes []string `json:"recovery_codes"`
-	}](c.verify(c.code(0)).want(200)).Codes
+	}](c.verify(c.used).want(200)).Codes
 }
 
 // code is what the authenticator app shows, offset by a number of 30-second periods.

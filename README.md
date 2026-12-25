@@ -1,11 +1,12 @@
 # CommunityOS
 
-Runs housing societies: people, units, owners, committees, notices and an app for residents today; visitors,
+Runs housing societies: people, units, owners, committees, notices, gates and visitors, and an app for residents today;
 maintenance, accounts and clubs in the phases to come. One installation serves many management companies and societies, kept strictly apart.
 
-**Status:** Phases 1 to 3 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
+**Status:** Phases 1 to 4 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
 owners and occupants with their history, committees, meetings, resolutions, notices, and management companies; for
-residents an installable app with messages, neighbours, vehicles and requests to the office.
+residents an installable app with messages, neighbours, vehicles and requests to the office; at the gates shifts,
+visitor passes with QR codes, household help, parcels, incidents and work without a connection.
 
 - Plan: [master blueprint](docs/master-development-blueprint.md), and
   [what the review changed in it](docs/architecture/blueprint-review.md)
@@ -35,6 +36,9 @@ Every seeded person has the password `communityos-dev`:
 | `president@example.com`, `secretary@example.com` | Committee members of the first society, who need no two-step verification |
 | `owner@example.com` | An owner who rents their flat out |
 | `resident@example.com` | A tenant in one society who owns a flat in another |
+| `guard@example.com`, `guard.back@example.com` | A guard at the main gate, and one at the back gate |
+| `supervisor@example.com` | Who supervises the guards, and prepares devices for the gates |
+| `host@example.com` | An owner who lives there, to answer for visitors |
 | `sunrise.admin@example.com` | A society of another customer |
 | `bright.admin@example.com` | A management company that Sunrise could hire |
 

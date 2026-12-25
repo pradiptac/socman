@@ -49,7 +49,7 @@ func TestMFALogin(t *testing.T) {
 	c.verify("000000").wantCode(422, "INVALID_CODE")
 	c.verify("").wantCode(422, "INVALID_CODE")
 	c.verify(c.code(-5)).wantCode(422, "INVALID_CODE")
-	c.verify(c.code(0)).wantCode(422, "INVALID_CODE") // Used during enrolment.
+	c.verify(first.used).wantCode(422, "INVALID_CODE")
 	before := c.cookie("cos_access")
 	next := c.code(1)
 	c.verify(next).want(200)

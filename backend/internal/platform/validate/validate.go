@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -27,6 +28,16 @@ func Clean(s *string) *string {
 	}
 	t := strings.TrimSpace(*s)
 	return &t
+}
+
+// Plate gives a registration number one spelling: capital letters and digits.
+func Plate(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return unicode.ToUpper(r)
+		}
+		return -1
+	}, s)
 }
 
 type Validator struct{ details []apperr.Detail }

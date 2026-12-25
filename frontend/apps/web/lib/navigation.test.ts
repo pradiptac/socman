@@ -40,6 +40,24 @@ describe("navigation", () => {
     expect(labels({ ...me, roles: ["resident", "treasurer"] })).toContain("Units");
   });
 
+  it("offers a guard only what belongs to the gate", () => {
+    const me = person("society", [
+      "visitor.entry.record",
+      "visitor.pass.view",
+      "security.parcel.view",
+      "security.incident.view",
+    ]);
+    expect(labels({ ...me, roles: ["gate_guard"] })).toEqual(["Gate", "Messages", "Incidents"]);
+    expect(labels({ ...me, roles: ["security_supervisor"] })).toEqual([
+      "Home",
+      "Messages",
+      "Gate",
+      "Visitors",
+      "Parcels",
+      "Incidents",
+    ]);
+  });
+
   it("shows platform staff only platform screens", () => {
     const me = person("platform", ["platform.tenant.view", "platform.audit.view"]);
     expect(labels(me)).toEqual(["Customer accounts", "Audit trail"]);

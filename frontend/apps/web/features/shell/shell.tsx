@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Plate } from "@/components/plate";
 import { Button, Dialog, FormError, Loaded, Notice, PageHeader } from "@/components/ui";
 import { WorkspaceList } from "@/features/auth/workspace-list";
+import { clearDevice } from "@/features/gate/offline/sync";
 import { useUnread } from "@/features/messages/messages";
 import { errorMessage, type Me } from "@/lib/api/client";
 import { contextKey, contextLabel, useContexts, useSwitchContext } from "@/lib/contexts";
@@ -37,6 +38,11 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const signOut = useSignOut();
+  const leave = async () => {
+    // Entries that cannot be sent now stay, encrypted, for the next guard.
+    await clearDevice().catch(() => {});
+    await signOut();
+  };
   const [switching, setSwitching] = useState(false);
   const [menuAt, setMenuAt] = useState<string>(); // The menu closes by itself when the path changes.
   const menuOpen = menuAt === path;
@@ -51,6 +57,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
     <li key={href}>
       <Link
         href={href}
+        onClick={() => setMenuAt(undefined)} // Also when it leads to the same screen.
         aria-current={
           path === href ? "page" : href !== "/" && path.startsWith(`${href}/`) ? "true" : undefined
         }
@@ -118,7 +125,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
               <li>
                 <button
                   type="button"
-                  onClick={() => signOut()}
+                  onClick={leave}
                   className="w-full rounded-md px-3 py-2 text-left font-medium hover:bg-wall"
                 >
                   Sign out

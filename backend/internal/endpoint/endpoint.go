@@ -60,6 +60,13 @@ func Change[In, T any](rec Record, fn func(context.Context, *authorization.Princ
 	}
 }
 
+// Make sends the body to fn and answers with what it made, for records that come with more than an ID.
+func Make[In, T any](rec Record, fn func(context.Context, *authorization.Principal, uuid.UUID, In) (T, error)) httpx.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		return withBody(w, r, rec, http.StatusCreated, fn)
+	}
+}
+
 // Create sends the body to fn and answers with the ID of what it created.
 func Create[In any](rec Record, fn func(context.Context, *authorization.Principal, uuid.UUID, In) (uuid.UUID, error)) httpx.HandlerFunc {
 	return CreateOnce(rec, func(ctx context.Context, p *authorization.Principal, id uuid.UUID, in In, _ string) (uuid.UUID, error) {

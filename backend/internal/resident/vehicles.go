@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/google/uuid"
 
@@ -76,7 +75,7 @@ func (s *Service) Vehicles(ctx context.Context, p *authorization.Principal, soci
 			onlyFor = &p.UserID
 		}
 		rows, err := q.ListVehicles(ctx, dbgen.ListVehiclesParams{
-			SocietyID: societyID, UnitID: unit, Search: strings.TrimSpace(search), Plate: plate(search), OnlyFor: onlyFor, BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
+			SocietyID: societyID, UnitID: unit, Search: strings.TrimSpace(search), Plate: validate.Plate(search), OnlyFor: onlyFor, BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
 		})
 		page = httpx.NewPage(rows, c,
 			func(r dbgen.ListVehiclesRow) (time.Time, uuid.UUID) { return r.CreatedAt, r.ID },
@@ -108,7 +107,7 @@ func (s *Service) AddVehicle(ctx context.Context, p *authorization.Principal, so
 			return err
 		}
 		if in.Registration = validate.Clean(in.Registration); in.Registration != nil {
-			*in.Registration = plate(*in.Registration)
+			*in.Registration = validate.Plate(*in.Registration)
 		}
 		in.Description = validate.Clean(in.Description)
 		linked, err := q.IsLinkedToUnit(ctx, dbgen.IsLinkedToUnitParams{ResidentID: in.ResidentID, UnitID: in.UnitID})
@@ -165,14 +164,4 @@ func (s *Service) RemoveVehicle(ctx context.Context, p *authorization.Principal,
 		}
 		return record(ctx, q, p, "resident.vehicle.remove", v.SocietyID, v.ResidentID, map[string]any{"vehicle_id": id, "kind": v.Kind})
 	})
-}
-
-// plate gives a registration number one spelling: capital letters and digits.
-func plate(s string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			return unicode.ToUpper(r)
-		}
-		return -1
-	}, s)
 }

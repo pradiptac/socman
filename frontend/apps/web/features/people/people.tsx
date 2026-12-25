@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import {
@@ -21,11 +21,12 @@ import {
   PageHeader,
   Panel,
 } from "@/components/ui";
+import { useGates } from "@/features/gate/gates";
 import { api, call, type Member } from "@/lib/api/client";
 import { contextLabel } from "@/lib/contexts";
 import { email, showErrors, text, useIdempotencyKey } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
-import { useRoles } from "@/lib/roles";
+import { belongsToGate, isRoleOf, useRoles } from "@/lib/roles";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
@@ -185,11 +186,24 @@ function useAssignableRoles(enabled = true) {
   const roles = useRoles(enabled);
   return {
     ...roles,
-    data: roles.data?.filter((role) => role.assignable_scopes.includes(me.context.kind)),
+    data: roles.data?.filter((role) => isRoleOf(role, me.context.kind)),
   };
 }
 
-const invitation = z.object({ display_name: text(120), email, roles: z.array(z.string()) });
+/** The gates at which someone can work, for the roles that belong to one. */
+function useGateChoice(enabled: boolean) {
+  const gates = useGates(enabled);
+  return gates.data?.filter((gate) => gate.status === "active") ?? [];
+}
+
+const chooseGate = "Choose the gate.";
+
+const invitation = z.object({
+  display_name: text(120),
+  email,
+  roles: z.array(z.string()),
+  gate_id: z.string(),
+});
 
 function Invite({
   place,
@@ -204,12 +218,17 @@ function Invite({
 }) {
   const key = useIdempotencyKey();
   const roles = useAssignableRoles(withRoles);
-  const { register, handleSubmit, setError, formState } = useForm({
+  const { register, handleSubmit, setError, control, formState } = useForm({
     resolver: zodResolver(invitation),
-    defaultValues: { display_name: "", email: "", roles: [] as string[] },
+    defaultValues: { display_name: "", email: "", roles: [] as string[], gate_id: "" },
   });
   const { errors, isSubmitting } = formState;
-  const submit = handleSubmit(async (body) => {
+  const chosen = useWatch({ control, name: "roles" });
+  const atGate = !!roles.data?.some((role) => belongsToGate(role) && chosen.includes(role.code));
+  const gates = useGateChoice(atGate);
+  const submit = handleSubmit(async ({ gate_id, ...values }) => {
+    if (atGate && !gate_id) return setError("gate_id", { message: chooseGate });
+    const body = { ...values, gate_id: atGate ? gate_id : null };
     try {
       await call(
         api.POST("/iam/memberships", {
@@ -219,7 +238,7 @@ function Invite({
       );
       onDone(body.display_name);
     } catch (error) {
-      showErrors(error, setError, ["display_name", "email"]);
+      showErrors(error, setError, ["display_name", "email", "gate_id"]);
     }
   });
   return (
@@ -263,6 +282,20 @@ function Invite({
             </Loaded>
           </fieldset>
         )}
+        {atGate && (
+          <Field label="Gate" error={errors.gate_id?.message}>
+            {(props) => (
+              <select {...props} {...register("gate_id")}>
+                <option value="">Choose a gate</option>
+                {gates.map((gate) => (
+                  <option key={gate.id} value={gate.id}>
+                    {gate.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
         <DialogActions onCancel={onClose}>
           <Button type="submit" variant="primary" busy={isSubmitting}>
             Invite
@@ -273,7 +306,11 @@ function Invite({
   );
 }
 
-const roleForm = z.object({ role: z.string().min(1, "Choose a role."), until: z.string() });
+const roleForm = z.object({
+  role: z.string().min(1, "Choose a role."),
+  gate_id: z.string(),
+  until: z.string(),
+});
 
 function GiveRole({
   member,
@@ -287,18 +324,23 @@ function GiveRole({
   onDone: (role: string) => void;
 }) {
   const roles = useAssignableRoles();
-  const { register, handleSubmit, setError, formState } = useForm({
+  const { register, handleSubmit, setError, control, formState } = useForm({
     resolver: zodResolver(roleForm),
-    defaultValues: { role: "", until: "" },
+    defaultValues: { role: "", gate_id: "", until: "" },
   });
   const { errors, isSubmitting } = formState;
-  const submit = handleSubmit(async ({ role, until }) => {
+  const picked = useWatch({ control, name: "role" });
+  const atGate = !!roles.data?.some((role) => belongsToGate(role) && role.code === picked);
+  const gates = useGateChoice(atGate);
+  const submit = handleSubmit(async ({ role, gate_id, until }) => {
+    if (atGate && !gate_id) return setError("gate_id", { message: chooseGate });
     try {
       await call(
         api.POST("/iam/role-assignments", {
           body: {
             user_id: member.user_id,
             role,
+            gate_id: atGate ? gate_id : null,
             // Through the end of the chosen day, where the administrator is.
             valid_until: until ? new Date(`${until}T23:59:59`).toISOString() : null,
           },
@@ -306,7 +348,7 @@ function GiveRole({
       );
       onDone(roles.data?.find((r) => r.code === role)?.name ?? role);
     } catch (error) {
-      showErrors(error, setError, ["role"]);
+      showErrors(error, setError, ["role", "gate_id"]);
     }
   });
   return (
@@ -328,6 +370,20 @@ function GiveRole({
                 </select>
               )}
             </Field>
+            {atGate && (
+              <Field label="Gate" error={errors.gate_id?.message}>
+                {(props) => (
+                  <select {...props} {...register("gate_id")}>
+                    <option value="">Choose a gate</option>
+                    {gates.map((gate) => (
+                      <option key={gate.id} value={gate.id}>
+                        {gate.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            )}
             <Field
               label="Last day (optional)"
               hint="The role ends by itself after this day."

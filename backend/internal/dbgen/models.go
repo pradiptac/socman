@@ -61,6 +61,7 @@ type CommunicationsMessagePreference struct {
 	MeetingEmails  bool
 	ApprovalEmails bool
 	UpdatedAt      time.Time
+	GateEmails     bool
 }
 
 type CommunicationsNotification struct {
@@ -591,6 +592,16 @@ type PropertyUnit struct {
 	UpdatedAt  time.Time
 }
 
+type PropertyUnitHost struct {
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	UnitID      uuid.UUID
+	ResidentID  uuid.UUID
+	UserID      *uuid.UUID
+	DisplayName string
+	Since       pgtype.Date
+}
+
 type ResidentConsent struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -664,4 +675,234 @@ type ResidentVehicle struct {
 	CreatedBy    uuid.UUID
 	CreatedAt    time.Time
 	RemovedAt    *time.Time
+}
+
+type SecurityBlocklist struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	Name         string
+	PhoneSealed  []byte
+	PhoneHash    []byte
+	Registration *string
+	Reason       string
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	RemovedAt    *time.Time
+}
+
+type SecurityCredential struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	PassID     *uuid.UUID
+	HelperID   *uuid.UUID
+	TokenHash  []byte
+	CodeHash   []byte
+	CreatedAt  time.Time
+	ReplacedAt *time.Time
+}
+
+type SecurityCurrentEngagement struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	HelperID       uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	EndedAt        *time.Time
+}
+
+type SecurityDevice struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	GateID       uuid.UUID
+	Name         string
+	PublicKey    []byte
+	RegisteredBy uuid.UUID
+	RegisteredAt time.Time
+	LastSeenAt   *time.Time
+	RevokedAt    *time.Time
+	RevokedBy    *uuid.UUID
+}
+
+type SecurityEventReview struct {
+	EventID    uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	Note       string
+	ReviewedBy uuid.UUID
+	ReviewedAt time.Time
+}
+
+type SecurityGate struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Name      string
+	Status    string
+	Version   int32
+	CreatedAt time.Time
+}
+
+type SecurityGateEvent struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	VisitID       *uuid.UUID
+	GateID        *uuid.UUID
+	Kind          string
+	ActorID       uuid.UUID
+	Reason        *string
+	Flag          *string
+	OccurredAt    time.Time
+	ReceivedAt    time.Time
+	DeviceID      *uuid.UUID
+	DeviceEventID *uuid.UUID
+	DeviceTime    *time.Time
+}
+
+type SecurityHelper struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	Name          string
+	Kind          string
+	PhoneSealed   []byte
+	PhoneHash     []byte
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+	BlockedAt     *time.Time
+	BlockedReason *string
+}
+
+type SecurityHelperEngagement struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	HelperID       uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	EndedAt        *time.Time
+}
+
+type SecurityIncident struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	GateID      *uuid.UUID
+	Category    string
+	Title       string
+	Description string
+	Urgent      bool
+	Status      string
+	ReportedBy  uuid.UUID
+	CreatedAt   time.Time
+}
+
+type SecurityIncidentUpdate struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	IncidentID uuid.UUID
+	Status     string
+	Note       string
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+}
+
+type SecurityOfflineBundle struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	DeviceID      uuid.UUID
+	ShiftID       uuid.UUID
+	FirstIssuedAt time.Time
+	IssuedAt      time.Time
+	ExpiresAt     time.Time
+}
+
+type SecurityParcel struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	GateID         uuid.UUID
+	Carrier        string
+	Description    *string
+	Status         string
+	ReceivedBy     uuid.UUID
+	ReceivedAt     time.Time
+	ClosedBy       *uuid.UUID
+	ClosedAt       *time.Time
+	ClosingNote    *string
+}
+
+type SecurityPass struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	VisitorName    string
+	Purpose        string
+	PartySize      int32
+	Registration   *string
+	PhoneSealed    []byte
+	PhoneHash      []byte
+	SingleUse      bool
+	FirstDay       pgtype.Date
+	LastDay        pgtype.Date
+	Weekdays       []int16
+	FromMinute     int16
+	UntilMinute    int16
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	RevokedAt      *time.Time
+	RevokedBy      *uuid.UUID
+}
+
+type SecurityShift struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	GateID       uuid.UUID
+	UserID       uuid.UUID
+	StartedAt    time.Time
+	EndedAt      *time.Time
+	EndedBy      *uuid.UUID
+	HandoverNote *string
+}
+
+type SecurityVisit struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	Kind           string
+	PassID         *uuid.UUID
+	HelperID       *uuid.UUID
+	UnitID         *uuid.UUID
+	HouseholdSince pgtype.Date
+	VisitorName    string
+	Purpose        string
+	PartySize      int32
+	Registration   *string
+	PhoneSealed    []byte
+	PhoneHash      []byte
+	Status         string
+	AnswerBy       *time.Time
+	AnsweredAt     *time.Time
+	AnsweredBy     *uuid.UUID
+	EnteredAt      *time.Time
+	EntryGateID    *uuid.UUID
+	LeftAt         *time.Time
+	ExitGateID     *uuid.UUID
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
 }

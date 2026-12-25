@@ -22,13 +22,17 @@ const (
 	shareName  = "directory"
 	sharePhone = "directory_phone"
 	shareEmail = "directory_email"
+	gateCalls  = "gate_calls"
 )
 
-// Sharing is what other residents see of someone. Without Listed they see nothing.
+// Sharing is what other residents see of someone. Without Listed they see nothing. GateCalls stands on its
+// own: the gate may phone the person about a visitor, and the guard's phone then shows the number.
 type Sharing struct {
 	Listed bool `json:"listed"`
 	Phone  bool `json:"phone"`
 	Email  bool `json:"email"`
+
+	GateCalls bool `json:"gate_calls"`
 }
 
 // Self is a resident's own record.
@@ -58,7 +62,7 @@ func (s *Service) Self(ctx context.Context, p *authorization.Principal) (out Sel
 		shows := func(purpose string) bool { return slices.Contains(purposes, purpose) }
 		out = Self{
 			r.ID, r.DisplayName, r.Email, r.Phone, r.Version,
-			Sharing{shows(shareName), shows(sharePhone), shows(shareEmail)},
+			Sharing{shows(shareName), shows(sharePhone), shows(shareEmail), shows(gateCalls)},
 			slices.DeleteFunc(units, func(l Link) bool { return !l.Current }), check,
 		}
 		return err
@@ -96,7 +100,7 @@ func (s *Service) SetSharing(ctx context.Context, p *authorization.Principal, in
 		for _, c := range []struct {
 			given   bool
 			purpose string
-		}{{in.Listed, shareName}, {in.Listed && in.Phone, sharePhone}, {in.Listed && in.Email, shareEmail}} {
+		}{{in.Listed, shareName}, {in.Listed && in.Phone, sharePhone}, {in.Listed && in.Email, shareEmail}, {in.GateCalls, gateCalls}} {
 			if c.given {
 				purposes = append(purposes, c.purpose)
 			}

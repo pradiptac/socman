@@ -60,7 +60,7 @@ func TestNoCrossTenantAccess(t *testing.T) {
 		}
 		tried++
 	}
-	if tried < 90 {
+	if tried < 130 {
 		t.Fatalf("only %d endpoints were tried", tried)
 	}
 	if scalar[int](e, `SELECT count(*) FROM iam.memberships WHERE id = $1 AND status = 'active'`, membership) != 1 {

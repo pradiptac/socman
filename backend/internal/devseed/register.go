@@ -178,6 +178,10 @@ func register(ctx context.Context, q *dbgen.Queries, tenant, lakeview, palm uuid
 	if err != nil {
 		return err
 	}
+	hema, err := login("host@example.com", "Hema Host")
+	if err != nil {
+		return err
+	}
 	author, err := login("lakeview.admin@example.com", "")
 	if err != nil {
 		return err
@@ -196,6 +200,7 @@ func register(ctx context.Context, q *dbgen.Queries, tenant, lakeview, palm uuid
 	treasurer := s.resident("person", "Tara Treasurer", ptr("treasurer@example.com"), tara)
 	president := s.resident("person", "Prem President", ptr("president@example.com"), prem)
 	secretary := s.resident("person", "Sara Secretary", ptr("secretary@example.com"), sara)
+	host := s.resident("person", "Hema Host", ptr("host@example.com"), hema)
 	firm := s.resident("organisation", "Bright Homes LLP", ptr("office@brighthomes.example.com"), nil)
 
 	s.owns(units["A-101"], "A-101", former, 10000, on(2016, 4, 1), on(2021, 7, 1), true)
@@ -209,6 +214,8 @@ func register(ctx context.Context, q *dbgen.Queries, tenant, lakeview, palm uuid
 	s.lives(units["A-103"], "owner_occupied", on(2017, 3, 1), never, housemate{president, "primary"})
 	s.owns(units["A-201"], "A-201", secretary, 10000, on(2019, 6, 1), never, true)
 	s.lives(units["A-201"], "owner_occupied", on(2019, 6, 1), never, housemate{secretary, "primary"})
+	s.owns(units["B-201"], "B-201", host, 10000, on(2020, 9, 1), never, true)
+	s.lives(units["B-201"], "owner_occupied", on(2020, 9, 1), never, housemate{host, "primary"})
 	s.owns(units["B-101"], "B-101", firm, 10000, on(2024, 2, 1), never, false)
 	if s.err != nil {
 		return s.err

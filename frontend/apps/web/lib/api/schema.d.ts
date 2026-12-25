@@ -1990,6 +1990,996 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/societies/{societyId}/gates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the gates
+     * @description Ordered by name.
+     */
+    get: operations["listGates"];
+    put?: never;
+    /** Add a gate */
+    post: operations["addGate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Rename, close or reopen a gate */
+    patch: operations["updateGate"];
+    trace?: never;
+  };
+  "/me/shift": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Show the caller's open shift and the gates where they may work */
+    get: operations["getMyShift"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/shift/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End the caller's shift */
+    post: operations["endMyShift"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/shifts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start a shift at a gate
+     * @description Nothing else can be recorded at a gate without one.
+     */
+    post: operations["startShift"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/shifts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List shifts */
+    get: operations["listShifts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/shifts/{shiftId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shiftId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End the shift of someone who forgot to */
+    post: operations["endShift"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/desk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show who is waiting and who is inside
+     * @description Includes people who came to another gate. Needs a shift at this one.
+     */
+    get: operations["getDesk"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/units": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Find the unit that a visitor wants to go to
+     * @description At most 20. Shows names and units and nothing else about the people who live here.
+     */
+    get: operations["findGateUnits"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/checks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Look up a code without recording an entry
+     * @description A code that does not let anyone in is refused with `409`, and the attempt is recorded.
+     */
+    post: operations["checkCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/walk-ins": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Register someone without a pass and ask the household */
+    post: operations["askHousehold"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/calls": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get a number to phone the household of a waiting visitor
+     * @description Only of someone who agreed to it. Every call is recorded. Hand the number to the phone; do not show it.
+     */
+    post: operations["callHousehold"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/entries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Let someone in
+     * @description With a code, or for a visitor whom the household was asked about. Five minutes after asking, the guard may decide with a reason. Two gates that use one pass at once get one success.
+     */
+    post: operations["recordEntry"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/overrides": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Let someone in past every check
+     * @description For emergencies. The supervisors are told and have to review it.
+     */
+    post: operations["recordOverride"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/exits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record that someone left
+     * @description At any gate, whichever one they came in by.
+     */
+    post: operations["recordExit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/refusals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record that a visitor did not come in */
+    post: operations["turnAway"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/visitor-passes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List visitor passes
+     * @description Residents get those of their household.
+     */
+    get: operations["listPasses"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/units/{unitId}/visitor-passes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Invite a visitor
+     * @description The code is in this answer only. Nobody can look it up later.
+     */
+    post: operations["createPass"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/visitor-passes/{passId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        passId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a visitor pass */
+    get: operations["getPass"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/visitor-passes/{passId}/code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        passId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Replace the code of a pass
+     * @description The old code stops working at once.
+     */
+    post: operations["renewPassCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/visitor-passes/{passId}/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        passId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel a pass */
+    post: operations["revokePass"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/visits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List who came
+     * @description Residents get the visitors of their household.
+     */
+    get: operations["listVisits"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/visits/{visitId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        visitId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a visit and what happened */
+    get: operations["getVisit"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/visits/{visitId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        visitId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Say that a waiting visitor may come in
+     * @description Someone who answers in place of the household has to give a reason.
+     */
+    post: operations["approveVisit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/visits/{visitId}/deny": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        visitId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Say that a waiting visitor may not come in */
+    post: operations["denyVisit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/gate-events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List what happened at the gates
+     * @description Nobody can change or remove these events.
+     */
+    get: operations["listGateEvents"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gate-events/{eventId}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        eventId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Review an exception
+     * @description Not by the person who caused it.
+     */
+    post: operations["reviewGateEvent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/helpers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List household help
+     * @description Residents get those who work for their household.
+     */
+    get: operations["listHelpers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/units/{unitId}/helpers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Register someone who works for a household
+     * @description A phone number that is known already means the same person.
+     */
+    post: operations["addHelper"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helpers/{helperId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a helper and the days they came */
+    get: operations["getHelper"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helpers/{helperId}/code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Replace the code of a helper
+     * @description The old code stops working at once.
+     */
+    post: operations["renewHelperCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helpers/{helperId}/block": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Keep a helper out */
+    post: operations["blockHelper"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helpers/{helperId}/unblock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Let a helper in again */
+    post: operations["unblockHelper"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helper-engagements/{engagementId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record that a helper no longer works for a household */
+    post: operations["endEngagement"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/blocklist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List people and vehicles that are not let in */
+    get: operations["listBlocklist"];
+    put?: never;
+    /**
+     * Stop letting someone in
+     * @description Needs a phone number or a vehicle.
+     */
+    post: operations["addToBlocklist"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/blocklist/{blocklistEntryId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        blocklistEntryId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Let someone in again */
+    delete: operations["removeFromBlocklist"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/parcels": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List parcels
+     * @description Residents get those for their household.
+     */
+    get: operations["listParcels"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/parcels": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    /** List the parcels that wait at a gate */
+    get: operations["listGateParcels"];
+    put?: never;
+    /**
+     * Take in a parcel
+     * @description The household is told.
+     */
+    post: operations["receiveParcel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/parcels/{parcelId}/hand-over": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        parcelId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Hand over a parcel */
+    post: operations["handOverParcel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/parcels/{parcelId}/return": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        parcelId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Give a parcel back to the courier */
+    post: operations["returnParcel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/incidents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List incidents
+     * @description Guards and residents get those they reported.
+     */
+    get: operations["listIncidents"];
+    put?: never;
+    /** Report an incident */
+    post: operations["reportIncident"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/incidents/{incidentId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        incidentId: string;
+      };
+      cookie?: never;
+    };
+    /** Show an incident */
+    get: operations["getIncident"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/incidents/{incidentId}/updates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        incidentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a note to an incident, and close or reopen it */
+    post: operations["updateIncident"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/gate-devices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List the devices that may work without a connection */
+    get: operations["listGateDevices"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/devices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Let this device work at a gate without a connection */
+    post: operations["registerGateDevice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gate-devices/{deviceId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Withdraw a device
+     * @description It gets nothing more, and what it still sends is refused.
+     */
+    delete: operations["revokeGateDevice"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gate-devices/{deviceId}/bundle": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get what a device needs for a few hours without a connection
+     * @description The payload is a signed `OfflineBundleRequest`, and the answer a signed `OfflineBundle`.
+     */
+    post: operations["getOfflineBundle"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gate-devices/{deviceId}/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send what a device recorded without a connection
+     * @description The payload is a signed `OfflineEvents`. Sending an event again changes nothing. What broke a rule is recorded with a flag for the supervisor.
+     */
+    post: operations["syncOfflineEvents"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2553,6 +3543,8 @@ export interface components {
       listed: boolean;
       phone: boolean;
       email: boolean;
+      /** @description The gate may phone them about a visitor. Apart from the directory */
+      gate_calls: boolean;
     };
     MyRecord: {
       /** Format: uuid */
@@ -2676,7 +3668,7 @@ export interface components {
       /** Format: uuid */
       id: string;
       /** @enum {string} */
-      topic: "notices" | "meetings" | "approvals" | "requests";
+      topic: "notices" | "meetings" | "approvals" | "requests" | "gate";
       title: string;
       /** @description Where the web app shows more */
       path: string;
@@ -2696,11 +3688,13 @@ export interface components {
       notice_emails: boolean;
       meeting_emails: boolean;
       approval_emails: boolean;
+      gate_emails: boolean;
     };
     NotificationPreferencesChange: {
       notice_emails?: boolean;
       meeting_emails?: boolean;
       approval_emails?: boolean;
+      gate_emails?: boolean;
     };
     Approval: {
       /** Format: uuid */
@@ -3094,6 +4088,11 @@ export interface components {
       email: string;
       display_name: string;
       roles?: string[];
+      /**
+       * Format: uuid
+       * @description Needed for a role that belongs to one gate
+       */
+      gate_id?: string | null;
     };
     RoleAssignment: {
       /** Format: uuid */
@@ -3104,6 +4103,8 @@ export interface components {
       role: string;
       role_name: string;
       scope: string;
+      /** @description Set for a role that belongs to one gate */
+      gate_name: string | null;
       /** Format: date-time */
       valid_from: string;
       /** Format: date-time */
@@ -3113,6 +4114,11 @@ export interface components {
       /** Format: uuid */
       user_id: string;
       role: string;
+      /**
+       * Format: uuid
+       * @description Needed for a role that belongs to one gate
+       */
+      gate_id?: string | null;
       /** Format: date-time */
       valid_until?: string | null;
     };
@@ -3139,6 +4145,707 @@ export interface components {
       metadata: {
         [key: string]: unknown;
       };
+    };
+    Gate: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    NewGate: {
+      name: string;
+    };
+    GateChange: {
+      name: string;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    Handover: {
+      note: string | null;
+      by: string;
+      /** Format: date-time */
+      at: string;
+    };
+    OpenShift: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      gate_id: string;
+      gate_name: string;
+      /** Format: date-time */
+      started_at: string;
+      handover: components["schemas"]["Handover"] | null;
+    };
+    MyShift: {
+      shift: components["schemas"]["OpenShift"] | null;
+      gates: components["schemas"]["Gate"][];
+    };
+    ShiftEnd: {
+      /** @description For the next guard at this gate */
+      handover_note?: string | null;
+    };
+    Shift: {
+      /** Format: uuid */
+      id: string;
+      gate_name: string;
+      guard_name: string;
+      /** Format: date-time */
+      started_at: string;
+      /** Format: date-time */
+      ended_at: string | null;
+      handover_note: string | null;
+    };
+    DeskVisit: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "pass" | "walk_in" | "helper" | "override";
+      visitor_name: string;
+      /** @enum {string} */
+      purpose: "guest" | "delivery" | "service" | "helper" | "emergency" | "other";
+      party_size: number;
+      registration: string | null;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "denied" | "turned_away" | "inside" | "left" | "lapsed";
+      units: string;
+      host_names: string;
+      /** Format: date-time */
+      asked_at: string;
+      /**
+       * Format: date-time
+       * @description From then on the guard may decide
+       */
+      answer_by: string | null;
+      /** Format: date-time */
+      entered_at: string | null;
+      entry_gate_name: string | null;
+      /** @description Someone in the household agreed to be phoned by the gate */
+      can_call: boolean;
+    };
+    Desk: {
+      /**
+       * Format: date-time
+       * @description The time of the server, to count down by
+       */
+      now: string;
+      visits: components["schemas"]["DeskVisit"][];
+    };
+    GateUnit: {
+      /** Format: uuid */
+      id: string;
+      code: string;
+      building_name: string;
+      host_names: string;
+    };
+    /** @description One of the two */
+    ShownCode: {
+      /** @description What the QR code holds */
+      token?: string | null;
+      /** @description The six digits */
+      code?: string | null;
+    };
+    CheckedCode: {
+      /** @enum {string} */
+      kind: "pass" | "helper";
+      name: string;
+      /** @enum {string} */
+      purpose: "guest" | "delivery" | "service" | "helper" | "emergency" | "other";
+      party_size: number;
+      registration: string | null;
+      units: string;
+      host_names: string;
+      /**
+       * Format: uuid
+       * @description Set for someone who is inside, whose exit can be recorded
+       */
+      inside_visit_id: string | null;
+      /** Format: date-time */
+      inside_since: string | null;
+    };
+    NewWalkIn: {
+      /** Format: uuid */
+      unit_id: string;
+      visitor_name: string;
+      /** @enum {string} */
+      purpose: "guest" | "delivery" | "service" | "other";
+      party_size?: number;
+      phone?: string | null;
+      registration?: string | null;
+    };
+    VisitRef: {
+      /** Format: uuid */
+      visit_id: string;
+    };
+    GateCall: {
+      name: string;
+      phone: string;
+    };
+    /** @description Either a code or a visit */
+    Arrival: {
+      token?: string | null;
+      code?: string | null;
+      /** Format: uuid */
+      visit_id?: string | null;
+      /** @description At most as many as the pass or the household allows */
+      party_size?: number | null;
+      /** @description If they came in another vehicle */
+      registration?: string | null;
+      /** @description Needed when the household did not answer */
+      reason?: string | null;
+    };
+    NewOverride: {
+      visitor_name: string;
+      party_size?: number;
+      registration?: string | null;
+      /** Format: uuid */
+      unit_id?: string | null;
+      reason: string;
+    };
+    /** @description Either a code or a visit */
+    Departure: {
+      token?: string | null;
+      code?: string | null;
+      /** Format: uuid */
+      visit_id?: string | null;
+    };
+    TurnedAway: {
+      /** Format: uuid */
+      visit_id: string;
+      reason?: string | null;
+    };
+    VisitorPass: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      visitor_name: string;
+      /** @enum {string} */
+      purpose: "guest" | "delivery" | "service" | "other";
+      party_size: number;
+      registration: string | null;
+      single_use: boolean;
+      /** Format: date */
+      first_day: string;
+      /** Format: date */
+      last_day: string;
+      /** @description Days of the week, 1 for Monday. Null means every day */
+      weekdays: number[] | null;
+      /** @description Minutes after midnight */
+      from_minute: number;
+      /** @description Minutes after midnight. If it is not after the start, it is on the next day */
+      until_minute: number;
+      /** @enum {string} */
+      status: "active" | "used" | "cancelled" | "over";
+      created_by_name: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    VisitorPassDetail: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      visitor_name: string;
+      /** @enum {string} */
+      purpose: "guest" | "delivery" | "service" | "other";
+      party_size: number;
+      registration: string | null;
+      single_use: boolean;
+      /** Format: date */
+      first_day: string;
+      /** Format: date */
+      last_day: string;
+      /** @description Days of the week, 1 for Monday. Null means every day */
+      weekdays: number[] | null;
+      /** @description Minutes after midnight */
+      from_minute: number;
+      /** @description Minutes after midnight. If it is not after the start, it is on the next day */
+      until_minute: number;
+      /** @enum {string} */
+      status: "active" | "used" | "cancelled" | "over";
+      created_by_name: string;
+      /** Format: date-time */
+      created_at: string;
+      /** @description Null for someone who may not see it */
+      phone: string | null;
+      can_change: boolean;
+    };
+    NewVisitorPass: {
+      visitor_name: string;
+      /** @enum {string} */
+      purpose: "guest" | "delivery" | "service" | "other";
+      party_size?: number;
+      phone?: string | null;
+      registration?: string | null;
+      single_use: boolean;
+      /** Format: date */
+      first_day: string;
+      /** Format: date */
+      last_day: string;
+      /** @description Days of the week, 1 for Monday. Null means every day */
+      weekdays?: number[] | null;
+      /** @description Minutes after midnight */
+      from_minute: number;
+      /** @description Minutes after midnight. If it is not after the start, it is on the next day */
+      until_minute: number;
+    };
+    GateCode: {
+      /** @description For the QR code */
+      token: string;
+      /** @description To say or type instead */
+      digits: string;
+    };
+    NewGateCode: {
+      /** Format: uuid */
+      id: string;
+      token: string;
+      digits: string;
+    };
+    VisitListItem: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "pass" | "walk_in" | "helper" | "override";
+      visitor_name: string;
+      /** @enum {string} */
+      purpose: "guest" | "delivery" | "service" | "helper" | "emergency" | "other";
+      party_size: number;
+      registration: string | null;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "denied" | "turned_away" | "inside" | "left" | "lapsed";
+      unit_code: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      answer_by: string | null;
+      /** Format: date-time */
+      entered_at: string | null;
+      entry_gate_name: string | null;
+      /** Format: date-time */
+      left_at: string | null;
+      exit_gate_name: string | null;
+    };
+    VisitEvent: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "asked" | "approved" | "denied" | "entered" | "left" | "turned_away" | "refused";
+      reason: string | null;
+      /**
+       * @description Why a supervisor has to look at it
+       * @enum {string|null}
+       */
+      flag:
+        | "emergency"
+        | "no_answer"
+        | "offline_used"
+        | "offline_revoked"
+        | "offline_closed"
+        | "offline_blocked"
+        | "offline_expired"
+        | "offline_clock"
+        | "offline_unknown"
+        | null;
+      /** Format: date-time */
+      occurred_at: string;
+      /** @description Recorded without a connection, so the server had confirmed nothing */
+      offline: boolean;
+      gate_name: string | null;
+      actor_name: string;
+    };
+    Visit: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "pass" | "walk_in" | "helper" | "override";
+      visitor_name: string;
+      /** @enum {string} */
+      purpose: "guest" | "delivery" | "service" | "helper" | "emergency" | "other";
+      party_size: number;
+      registration: string | null;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "denied" | "turned_away" | "inside" | "left" | "lapsed";
+      unit_code: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      answer_by: string | null;
+      /** Format: date-time */
+      entered_at: string | null;
+      entry_gate_name: string | null;
+      /** Format: date-time */
+      left_at: string | null;
+      exit_gate_name: string | null;
+      /** @description Null for someone who may not see it */
+      phone: string | null;
+      can_answer: boolean;
+      /** @description The caller does not belong to the household */
+      answer_needs_reason: boolean;
+      events: components["schemas"]["VisitEvent"][];
+    };
+    VisitAnswer: {
+      reason?: string | null;
+    };
+    EventReview: {
+      note: string;
+      by: string;
+      /** Format: date-time */
+      at: string;
+    };
+    GateEvent: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "asked" | "approved" | "denied" | "entered" | "left" | "turned_away" | "refused";
+      /** @description For a refusal one of unknown, used, cancelled, closed, inside, blocked and no_work */
+      reason: string | null;
+      /**
+       * @description Why a supervisor has to look at it
+       * @enum {string|null}
+       */
+      flag:
+        | "emergency"
+        | "no_answer"
+        | "offline_used"
+        | "offline_revoked"
+        | "offline_closed"
+        | "offline_blocked"
+        | "offline_expired"
+        | "offline_clock"
+        | "offline_unknown"
+        | null;
+      /** Format: date-time */
+      occurred_at: string;
+      /** Format: date-time */
+      received_at: string;
+      /** Format: uuid */
+      visit_id: string | null;
+      visitor_name: string | null;
+      unit_code: string | null;
+      gate_name: string | null;
+      actor_name: string;
+      /** @description Set for what a device recorded without a connection */
+      device_name: string | null;
+      /** Format: date-time */
+      device_time: string | null;
+      review: components["schemas"]["EventReview"] | null;
+    };
+    NewEventReview: {
+      note: string;
+    };
+    Engagement: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /** Format: date-time */
+      since: string;
+    };
+    HelperListItem: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      kind: "cleaner" | "cook" | "driver" | "childcare" | "nurse" | "gardener" | "other";
+      engagements: components["schemas"]["Engagement"][];
+      blocked: boolean;
+      /** Format: date-time */
+      inside_since: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    Attendance: {
+      /** Format: uuid */
+      visit_id: string;
+      /** Format: date-time */
+      entered_at: string;
+      /** Format: date-time */
+      left_at: string | null;
+    };
+    Helper: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      kind: "cleaner" | "cook" | "driver" | "childcare" | "nurse" | "gardener" | "other";
+      engagements: components["schemas"]["Engagement"][];
+      blocked: boolean;
+      /** Format: date-time */
+      inside_since: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** @description Null for someone who may not see it */
+      phone: string | null;
+      blocked_reason: string | null;
+      days: components["schemas"]["Attendance"][];
+      can_change: boolean;
+      can_block: boolean;
+    };
+    NewHelper: {
+      name: string;
+      /** @enum {string} */
+      kind: "cleaner" | "cook" | "driver" | "childcare" | "nurse" | "gardener" | "other";
+      phone?: string | null;
+    };
+    AddedHelper: {
+      /** Format: uuid */
+      id: string;
+      /** @description Null for someone who already works here: the code that they have goes on working */
+      code: components["schemas"]["GateCode"] | null;
+    };
+    BlocklistEntry: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      phone: string | null;
+      registration: string | null;
+      reason: string;
+      added_by: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    NewBlocklistEntry: {
+      name: string;
+      phone?: string | null;
+      registration?: string | null;
+      reason: string;
+    };
+    Parcel: {
+      /** Format: uuid */
+      id: string;
+      unit_code: string;
+      gate_name: string;
+      carrier: string;
+      description: string | null;
+      /** @enum {string} */
+      status: "at_gate" | "handed_over" | "returned";
+      /** Format: date-time */
+      received_at: string;
+      /** Format: date-time */
+      closed_at: string | null;
+      /** @description Who took it, or why it went back */
+      closing_note: string | null;
+    };
+    NewParcel: {
+      /** Format: uuid */
+      unit_id: string;
+      carrier: string;
+      description?: string | null;
+    };
+    ParcelHandover: {
+      to: string;
+    };
+    IncidentListItem: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      category: "intrusion" | "theft" | "damage" | "safety" | "dispute" | "other";
+      title: string;
+      urgent: boolean;
+      /** @enum {string} */
+      status: "open" | "closed";
+      gate_name: string | null;
+      reported_by: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    IncidentUpdate: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      status: "open" | "closed";
+      note: string;
+      by: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    Incident: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      category: "intrusion" | "theft" | "damage" | "safety" | "dispute" | "other";
+      title: string;
+      urgent: boolean;
+      /** @enum {string} */
+      status: "open" | "closed";
+      gate_name: string | null;
+      reported_by: string;
+      /** Format: date-time */
+      created_at: string;
+      description: string;
+      updates: components["schemas"]["IncidentUpdate"][];
+      can_update: boolean;
+    };
+    NewIncident: {
+      /**
+       * Format: uuid
+       * @description Where it happened. A guard has to give theirs
+       */
+      gate_id?: string | null;
+      /** @enum {string} */
+      category: "intrusion" | "theft" | "damage" | "safety" | "dispute" | "other";
+      title: string;
+      description: string;
+      urgent?: boolean;
+    };
+    NewIncidentUpdate: {
+      /** @enum {string} */
+      status: "open" | "closed";
+      note: string;
+    };
+    GateDevice: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: uuid */
+      gate_id: string;
+      gate_name: string;
+      registered_by: string;
+      /** Format: date-time */
+      registered_at: string;
+      /** Format: date-time */
+      last_seen_at: string | null;
+    };
+    NewGateDevice: {
+      name: string;
+      /**
+       * Format: byte
+       * @description P-256, uncompressed point
+       */
+      public_key: string;
+    };
+    RegisteredGateDevice: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * Format: byte
+       * @description Checks the signature of a bundle
+       */
+      server_key: string;
+    };
+    SignedPayload: {
+      /** @description JSON as text */
+      payload: string;
+      /**
+       * Format: byte
+       * @description ECDSA with P-256 and SHA-256 over the payload, as two numbers of 32 bytes
+       */
+      signature: string;
+    };
+    OfflineBundleRequest: {
+      /** Format: uuid */
+      device_id: string;
+      /** Format: date-time */
+      sent_at: string;
+    };
+    OfflineSpan: {
+      /** Format: date-time */
+      from: string;
+      /** Format: date-time */
+      until: string;
+    };
+    OfflinePass: {
+      /** Format: uuid */
+      credential_id: string;
+      /** @description SHA-256 of the token in base64 */
+      token_hash: string;
+      /** @enum {string} */
+      kind: "pass" | "helper";
+      name: string;
+      /** @enum {string} */
+      purpose: "guest" | "delivery" | "service" | "helper" | "emergency" | "other";
+      party_size: number;
+      registration: string | null;
+      units: string;
+      host_names: string;
+      single_use: boolean;
+      open: components["schemas"]["OfflineSpan"][];
+    };
+    OfflineVisit: {
+      /** Format: uuid */
+      visit_id: string;
+      token_hash: string | null;
+      name: string;
+      units: string;
+      party_size: number;
+      registration: string | null;
+      /** Format: date-time */
+      entered_at: string;
+    };
+    OfflineBundle: {
+      /** Format: uuid */
+      device_id: string;
+      /** Format: uuid */
+      shift_id: string;
+      gate_name: string;
+      guard_name: string;
+      /** Format: date-time */
+      issued_at: string;
+      /** Format: date-time */
+      expires_at: string;
+      passes: components["schemas"]["OfflinePass"][];
+      inside: components["schemas"]["OfflineVisit"][];
+    };
+    OfflineEvent: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "entered" | "left";
+      /**
+       * Format: date-time
+       * @description By the clock of the device
+       */
+      at: string;
+      /**
+       * Format: uuid
+       * @description What the person showed. Without it, they came in for a reason
+       */
+      credential_id?: string | null;
+      visitor_name?: string;
+      party_size?: number;
+      registration?: string | null;
+      reason?: string;
+      /** Format: uuid */
+      visit_id?: string | null;
+      /** Format: uuid */
+      entry_event_id?: string | null;
+    };
+    OfflineEvents: {
+      /** Format: uuid */
+      device_id: string;
+      /** Format: uuid */
+      shift_id: string;
+      /** Format: date-time */
+      sent_at: string;
+      events: components["schemas"]["OfflineEvent"][];
+    };
+    SyncedEvent: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description Why a supervisor has to look at it
+       * @enum {string|null}
+       */
+      flag:
+        | "emergency"
+        | "no_answer"
+        | "offline_used"
+        | "offline_revoked"
+        | "offline_closed"
+        | "offline_blocked"
+        | "offline_expired"
+        | "offline_clock"
+        | "offline_unknown"
+        | null;
+    };
+    SyncedEvents: {
+      events: components["schemas"]["SyncedEvent"][];
     };
   };
   responses: {
@@ -7015,6 +8722,1606 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
+    };
+  };
+  listGates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Gate"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addGate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewGate"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateGate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GateChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getMyShift: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MyShift"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  endMyShift: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShiftEnd"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  startShift: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listShifts: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Shift"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  endShift: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shiftId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getDesk: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Desk"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  findGateUnits: {
+    parameters: {
+      query: {
+        /** @description Part of a unit number or a name */
+        search: string;
+      };
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GateUnit"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  checkCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShownCode"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CheckedCode"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  askHousehold: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewWalkIn"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  callHousehold: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VisitRef"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GateCall"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  recordEntry: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Arrival"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  recordOverride: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewOverride"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  recordExit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Departure"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  turnAway: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TurnedAway"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listPasses: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VisitorPass"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createPass: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVisitorPass"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NewGateCode"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPass: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        passId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VisitorPassDetail"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  renewPassCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        passId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GateCode"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  revokePass: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        passId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listVisits: {
+    parameters: {
+      query?: {
+        /** @description Only those who wait for an answer now */
+        waiting?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VisitListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getVisit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        visitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Visit"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  approveVisit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        visitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VisitAnswer"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  denyVisit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        visitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VisitAnswer"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listGateEvents: {
+    parameters: {
+      query?: {
+        /** @description Only exceptions that nobody has reviewed */
+        to_review?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GateEvent"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  reviewGateEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        eventId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewEventReview"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listHelpers: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["HelperListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addHelper: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewHelper"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AddedHelper"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getHelper: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Helper"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  renewHelperCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GateCode"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  blockHelper: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  unblockHelper: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  endEngagement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listBlocklist: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BlocklistEntry"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addToBlocklist: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewBlocklistEntry"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeFromBlocklist: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        blocklistEntryId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listParcels: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Parcel"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listGateParcels: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Parcel"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  receiveParcel: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewParcel"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  handOverParcel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        parcelId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ParcelHandover"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  returnParcel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        parcelId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listIncidents: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["IncidentListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  reportIncident: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewIncident"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getIncident: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        incidentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Incident"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateIncident: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        incidentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewIncidentUpdate"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listGateDevices: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GateDevice"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  registerGateDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewGateDevice"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RegisteredGateDevice"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  revokeGateDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getOfflineBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignedPayload"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SignedPayload"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  syncOfflineEvents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignedPayload"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SyncedEvents"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
     };
   };
 }

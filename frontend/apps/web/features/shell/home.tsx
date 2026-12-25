@@ -4,26 +4,32 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { Done } from "@/components/forms";
 import { Empty, Loaded, PageHeader, Panel, Section } from "@/components/ui";
 import { useApprovals } from "@/features/governance/approvals";
 import { useMeetings } from "@/features/governance/meetings";
 import { NoticeList, useNotices } from "@/features/governance/notices";
+import { useParcels } from "@/features/gate/parcels";
 import { useRequests } from "@/features/household/requests";
 import { requestKinds } from "@/features/household/words";
 import { useUnread } from "@/features/messages/messages";
+import { useGateEvents } from "@/features/gate/gate-log";
+import { atTime, people, visitPurposes } from "@/features/gate/words";
 import { floorName, uses } from "@/features/property/words";
+import { Answer } from "@/features/visitors/answer";
 import { api, call } from "@/lib/api/client";
 import { formatDateTime, formatDay } from "@/lib/format";
-import { decides, navigation, onlyResident } from "@/lib/navigation";
+import { decides, navigation, onlyGuard, onlyResident } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
+import { useQuery } from "@tanstack/react-query";
 
 /** In a society: what is new and what waits. Elsewhere: the first screen of the person's role. */
 export function Home() {
   const router = useRouter();
   const { me, can } = useCurrent();
   const links = navigation(me).filter((item) => item.href !== "/");
-  const first = me.context.kind === "society" ? undefined : links[0]?.href;
+  const first = me.context.kind === "society" && !onlyGuard(me) ? undefined : links[0]?.href;
 
   useEffect(() => {
     if (first) router.replace(first);
@@ -42,7 +48,10 @@ export function Home() {
         }
       />
       <div className="space-y-10">
+        {can("visitor.pass.create") && <AtTheGate />}
         <NewMessages />
+        {can("visitor.pass.create") && <MyParcels />}
+        {can("security.override.review") && <ToReview />}
         {decides(can) && <Waiting />}
         {can("property.unit.view") && onlyResident(me) && <MyUnits />}
         {can("society.notice.view") && <LatestNotices />}
@@ -50,6 +59,88 @@ export function Home() {
         {can("property.move_request.create") && <OpenRequests />}
       </div>
     </>
+  );
+}
+
+/** Someone waits for an answer, so this comes before everything else. */
+function AtTheGate() {
+  const { me, societyId } = useCurrent();
+  const [done, setDone] = useState<string>();
+  const visits = useQuery({
+    queryKey: ["waiting-visits", societyId],
+    queryFn: async () =>
+      (
+        await call(
+          api.GET("/societies/{societyId}/visits", {
+            params: { path: { societyId }, query: { waiting: true } },
+          }),
+        )
+      ).data,
+    // They have five minutes to answer.
+    staleTime: 0,
+    refetchInterval: 10_000,
+  });
+  const waiting = visits.data ?? [];
+  if (waiting.length === 0) return <Done message={done} />;
+  return (
+    <Section title="Waiting at the gate">
+      <Panel>
+        <ul className="divide-y divide-line">
+          {waiting.map((visit) => (
+            <li key={visit.id} className="space-y-3 border-l-4 border-marigold px-4 py-4">
+              <p>
+                <Link href={`/visits/${visit.id}`} className="link text-xl">
+                  {visit.visitor_name}
+                </Link>
+                <span className="block text-muted">
+                  {[
+                    visitPurposes[visit.purpose],
+                    people(visit.party_size),
+                    `for ${visit.unit_code}`,
+                    `since ${atTime(visit.created_at)}`,
+                  ].join(", ")}
+                </span>
+              </p>
+              {/* Whoever has another role as well may see visitors of others. They answer on the next screen. */}
+              {!me.context.read_only && onlyResident(me) && (
+                <Answer visitId={visit.id} name={visit.visitor_name} onDone={setDone} />
+              )}
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </Section>
+  );
+}
+
+function MyParcels() {
+  const parcels = useParcels();
+  const count = parcels.data?.filter((parcel) => parcel.status === "at_gate").length ?? 0;
+  if (count === 0) return null;
+  return (
+    <p className="rounded-md border-l-4 border-accent bg-white px-4 py-3">
+      <Link href="/parcels" className="link">
+        {count === 1 ? "1 parcel waits" : `${count} parcels wait`} for you at the gate
+      </Link>
+    </p>
+  );
+}
+
+function ToReview() {
+  const events = useGateEvents(true);
+  const count = events.data?.length ?? 0;
+  if (count === 0) return null;
+  const more = events.hasNextPage ? "More than " : "";
+  return (
+    <p className="rounded-md border-l-4 border-marigold bg-marigold-soft px-4 py-3">
+      <Link href="/gate-log" className="link">
+        {more}
+        {count === 1
+          ? "1 exception at the gates waits"
+          : `${count} exceptions at the gates wait`}{" "}
+        for a review
+      </Link>
+    </p>
   );
 }
 

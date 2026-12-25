@@ -93,6 +93,33 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 		if err := register(ctx, q, greenfield, lakeview, palm, &people); err != nil {
 			return err
 		}
+		var gates []uuid.UUID
+		for _, name := range []string{"Main gate", "Back gate"} {
+			id, err := q.CreateGate(ctx, dbgen.CreateGateParams{TenantID: greenfield, SocietyID: lakeview, Name: name})
+			if err != nil {
+				return err
+			}
+			gates = append(gates, id)
+		}
+		guard := func(email, name, role string, gate *uuid.UUID) error {
+			_, err := members.AddMemberTx(ctx, q, staff, greenfield, lakeview, authorization.NewMember{Email: email, DisplayName: name, Roles: []string{role}, GateID: gate})
+			if err != nil {
+				return err
+			}
+			u, err := q.GetUserByEmail(ctx, email)
+			people = append(people, u.ID)
+			return err
+		}
+		if err := errors.Join(
+			guard("supervisor@example.com", "Sunita Supervisor", "security_supervisor", nil),
+			guard("guard@example.com", "Gopal Guard", "gate_guard", &gates[0]),
+			guard("guard.back@example.com", "Bina Guard", "gate_guard", &gates[1]),
+		); err != nil {
+			return err
+		}
+		if err := gatehouse(ctx, q, greenfield, lakeview, gates[0]); err != nil {
+			return err
+		}
 		for _, id := range people {
 			if err := errors.Join(q.SetPassword(ctx, dbgen.SetPasswordParams{UserID: id, PasswordHash: hash}), q.ActivateUser(ctx, id)); err != nil {
 				return err

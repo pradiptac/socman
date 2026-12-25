@@ -53,6 +53,27 @@ test("a society administrator manages people and roles, in their society only", 
     page.getByText("Vikram Secretary was removed from Palm Grove Heights."),
   ).toBeVisible();
 
+  // A guard works at one gate, so the role asks for it.
+  await page.getByRole("link", { name: "Gates" }).click();
+  await page.getByRole("button", { name: "Add a gate" }).click();
+  await page.getByLabel("Name").fill("North gate");
+  await page.getByRole("dialog").getByRole("button", { name: "Add gate" }).click();
+  await expect(page.getByText("North gate was added.")).toBeVisible();
+  await page.getByRole("link", { name: "People" }).click();
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Gita Guard");
+  await page.getByLabel("Email").fill("gita@example.com");
+  await page.getByRole("checkbox", { name: "Gate guard" }).check();
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByText("Choose the gate.")).toBeVisible();
+  await page.getByLabel("Gate", { exact: true }).selectOption("North gate");
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByText("Gita Guard was added to Palm Grove Heights.")).toBeVisible();
+  await page.getByRole("link", { name: "Roles" }).click();
+  await expect(page.getByRole("row", { name: /Gita Guard/ })).toContainText(
+    "Gate guard, North gate",
+  );
+
   // Another customer's administrator opens the address of this society.
   await page.getByRole("link", { name: "Society details" }).click();
   await expect(page.getByRole("heading", { name: "Palm Grove Heights" })).toBeVisible();

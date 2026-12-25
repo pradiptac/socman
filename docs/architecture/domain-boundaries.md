@@ -31,5 +31,6 @@ Each module owns its tables. Another module reads them through the owner's Go se
 3. A module publishes facts through the outbox. It does not call another module's worker.
 4. Ownership and occupancy are dated relationships. They are never stored as roles.
 5. `organization`, `property` and `resident` describe one society together and may join each other's tables when they
-   read. Each still writes only its own.
+   read. Each still writes only its own. `security` may read units and `property.unit_hosts`, the view of who answers for a
+   unit today; `iam` may read the name of a gate, and whether it exists, for roles that belong to one.
 6. Whoever changes something says so with `notification.Announce`. Only `notification` decides who is told and how.

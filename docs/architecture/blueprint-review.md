@@ -16,7 +16,7 @@ Each row was reproduced against PostgreSQL 16, not found by reading alone.
 | # | Failure | Fix |
 |---|---|---|
 | S1 | `citext` is used but the extension is never created; `identity.users` and 17 dependent statements fail | Drop `citext`; keep the `lower(email)` unique index |
-| S2 | `visitor_events` references `visitor_passes(tenant_id, society_id, id)`, which has no unique constraint | Add it (Phase 4) |
+| S2 | `visitor_events` references `visitor_passes(tenant_id, society_id, id)`, which has no unique constraint | Add it (**done, Phase 4**) |
 | S3 | `bookings` references `facility_slots` on five columns with no unique constraint | Add it (Phase 7) |
 | S4 | `payment_allocations` references `payments` and `invoices` on three columns with no unique constraints | Add both (Phase 6) |
 
@@ -45,8 +45,8 @@ And one that it wrongly rejects:
 | S13 | No `version` column, although §9.1 requires optimistic concurrency | Added per editable table (**started, Phase 1**) |
 | S14 | Refresh token stored on the session row; reuse detection needs history | `identity.refresh_tokens` (**done, Phase 1**) |
 | S15 | Outbox has no next-attempt, error or dead-letter columns, though §14 needs them | Added (**done, Phase 1**) |
-| S16 | `visitor_events` has no device event ID, device time or offline flag, though §11.2 needs them | Phase 4 |
-| S17 | `visitor_passes` has no OTP hash, although §7.4 requires OTP validation | Phase 4 |
+| S16 | `visitor_events` has no device event ID, device time or offline flag, though §11.2 needs them | **Done, Phase 4** |
+| S17 | `visitor_passes` has no OTP hash, although §7.4 requires OTP validation | **Done, Phase 4** |
 | S18 | `journal_lines` permits a line with zero debit and zero credit | Phase 6 |
 
 ## 2. Contradictions in the text
@@ -87,7 +87,7 @@ accountant still has to confirm Q4 before Phase 6.
 | Q5 | Can residents sign themselves up? | §10.1 implies yes, §9.2 implies no | Invitation only. Adding a request-to-join flow later is easy | Phase 3 |
 
 Lower-stakes choices to settle in their own phase: what happens when a host does not answer the gate
-(Phase 4), rounding and payment allocation order (Phase 6), refund tiers (Phase 7), retention periods
+(settled, section 7), rounding and payment allocation order (Phase 6), refund tiers (Phase 7), retention periods
 (Phase 9), and payment, SMS and WhatsApp providers (Phases 6 and 9).
 
 ## 5. What Phase 2 built differently
@@ -116,6 +116,22 @@ except for notices that ask for confirmation.
 | Profile photo and copies of identity documents | Not built | No stated use, and a copy can leak (ADR-0013) |
 | Offline use | Only a page that says there is no connection | Nothing personal may stay on a phone (ADR-0007) |
 | Approval timeouts and escalation | Not built. Open requests show on the home screen of whoever decides | The blueprint names no periods. Decide with maintenance in Phase 5 |
+
+## 7. What Phase 4 built differently
+
+The owner approved on 2026-12-25: without an answer a visitor waits, the guard can phone, and after five minutes the guard
+decides and gives a reason; a guard sees names and units and calls without being shown the number; a registered device may
+check the passes of the day without a connection; and no photographs until a retention period and the legal side are settled.
+
+| Blueprint | Built | Why |
+|---|---|---|
+| `visitors` as a table of people | The name is on the pass and the visit | A register of everybody who ever came serves no stated use |
+| `visitor_events` with S2, S16 and S17 | `security.gate_events`, `security.passes`, `security.credentials` | A code can be replaced without changing the pass, and household help has codes too |
+| `deliveries`, `domestic_help`, `watchlists` | `parcels`, `helpers`, `blocklist` | A delivery that comes in is a visit. Only a parcel that waits is something else |
+| `/visitor-passes/validate`, `/visitor-events/…` | Under `/gates/{gateId}/…` | The path says at which gate it happens, and is checked against the shift |
+| Resident, vehicle and helper photographs | Not built | See above |
+| Calls through the application | The guard's own phone dials, after the resident agreed | Telephony, SMS and push need the providers of Phase 9 (ADR-0014) |
+| Gate barriers and readers | Phase 10 | The core works with a camera or a hand scanner |
 
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

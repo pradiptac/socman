@@ -30,6 +30,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
 	"github.com/pradiptac/socman/backend/internal/property"
 	"github.com/pradiptac/socman/backend/internal/resident"
+	"github.com/pradiptac/socman/backend/internal/security"
 	"github.com/pradiptac/socman/backend/internal/tenancy"
 )
 
@@ -53,6 +54,10 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 	if err != nil {
 		return nil, err
 	}
+	signer, err := secure.NewSigner(cfg.EncryptionKey)
+	if err != nil {
+		return nil, err
+	}
 	people := identity.NewService(db, hasher, box, cfg.PublicURL)
 	members := authorization.NewService(db, people)
 	tenants := tenancy.NewService(db, members)
@@ -64,7 +69,8 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 	s := &Server{
 		db: db, log: log, cfg: cfg, identity: people, registry: prometheus.NewRegistry(),
 		routes: slices.Concat(people.Routes(), members.Routes(), tenants.Routes(), approval.NewService(db).Routes(),
-			resident.NewService(db, members).Routes(), property.NewService(db, files).Routes(), organization.NewService(db).Routes(), notification.NewService(db).Routes()),
+			resident.NewService(db, members).Routes(), property.NewService(db, files).Routes(), organization.NewService(db).Routes(), notification.NewService(db).Routes(),
+			security.NewService(db, box, signer).Routes()),
 		duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
 			Name: "http_request_duration_seconds",
 			Help: "Time to answer API requests.", Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 1.5, 2.5, 5, 10},

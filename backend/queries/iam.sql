@@ -87,8 +87,8 @@ SELECT EXISTS (
         AND (m.society_id IS NULL OR m.society_id = sqlc.narg('society_id')::uuid));
 
 -- name: InsertAssignmentIfNew :one
-INSERT INTO iam.role_assignments (user_id, role_id, scope_type, tenant_id, society_id, valid_until, granted_by)
-VALUES (@user_id, @role_id, @scope_type, @tenant_id, @society_id, @valid_until, @granted_by)
+INSERT INTO iam.role_assignments (user_id, role_id, scope_type, tenant_id, society_id, scope_id, valid_until, granted_by)
+VALUES (@user_id, @role_id, @scope_type, @tenant_id, @society_id, @scope_id, @valid_until, @granted_by)
 ON CONFLICT (user_id, role_id, scope_type, tenant_id, society_id, scope_id) WHERE status <> 'revoked'
 DO NOTHING
 RETURNING id;
@@ -99,10 +99,11 @@ WHERE a.id = @id;
 
 -- name: ListAssignments :many
 SELECT a.id, a.user_id, u.display_name, r.code AS role_code, r.name AS role_name, a.scope_type,
-    a.valid_from, a.valid_until, a.created_at
+    a.valid_from, a.valid_until, a.created_at, g.name AS gate_name
 FROM iam.role_assignments a
 JOIN iam.roles r ON r.id = a.role_id
 JOIN identity.users u ON u.id = a.user_id
+LEFT JOIN security.gates g ON a.scope_type = 'gate' AND g.id = a.scope_id
 WHERE a.tenant_id = @tenant_id AND a.society_id IS NOT DISTINCT FROM sqlc.narg('society_id')::uuid
     AND a.status <> 'revoked' AND (a.created_at, a.id) < (@before_at::timestamptz, @before_id::uuid)
 ORDER BY a.created_at DESC, a.id DESC
@@ -121,3 +122,6 @@ WHERE a.user_id = @user_id AND a.tenant_id = @tenant_id AND a.status <> 'revoked
         SELECT 1 FROM iam.memberships m
         WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id AND m.status <> 'ended'
             AND (m.society_id IS NULL OR m.society_id = a.society_id));
+
+-- name: IsGateOf :one
+SELECT EXISTS (SELECT 1 FROM security.gates WHERE id = @id AND society_id = @society_id AND status = 'active');
