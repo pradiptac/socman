@@ -1,0 +1,25 @@
+version: "2"
+run:
+  timeout: 5m
+linters:
+  default: standard
+  enable: [bodyclose, contextcheck, errorlint, gosec, misspell, noctx, revive, rowserrcheck, sqlclosecheck, unconvert, unparam,]
+  settings:
+    revive:
+      rules:
+        - {name: exported, disabled: true}
+        - {name: package-comments}
+        - {name: context-as-argument}
+        - {name: error-strings}
+        - {name: indent-error-flow}
+  exclusions:
+    generated: lax
+    paths: [internal/dbgen]
+    rules:
+      - {path: _test\.go, linters: [gosec, unparam, noctx, bodyclose]}
+formatters:
+  enable: [gofumpt, goimports]
+  settings:
+    goimports: {local-prefixes: [github.com/pradiptac/socman]}
+  exclusions:
+    paths: [internal/dbgen]

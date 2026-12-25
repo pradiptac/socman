@@ -1,0 +1,37 @@
+// Package reqctx carries facts about the current request to the audit trail and the logs.
+package reqctx
+
+import (
+	"context"
+	"net/netip"
+)
+
+type Info struct {
+	RequestID string
+	IP        netip.Addr
+	UserAgent string
+}
+
+type key struct{}
+
+func With(ctx context.Context, info Info) context.Context { return context.WithValue(ctx, key{}, info) }
+
+// From returns the zero Info outside a request.
+func From(ctx context.Context) Info {
+	info, _ := ctx.Value(key{}).(Info)
+	return info
+}
+
+// Columns returns the values as nullable database columns.
+func (i Info) Columns() (requestID *string, ip *netip.Addr, userAgent *string) {
+	if i.RequestID != "" {
+		requestID = &i.RequestID
+	}
+	if i.IP.IsValid() {
+		ip = &i.IP
+	}
+	if i.UserAgent != "" {
+		userAgent = &i.UserAgent
+	}
+	return requestID, ip, userAgent
+}

@@ -1,0 +1,152 @@
+// Command migrate manages the database: schema, first platform administrator and development data.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"strconv"
+
+	"github.com/golang-migrate/migrate/v4"
+
+	"github.com/pradiptac/socman/backend/internal/authorization"
+	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/devseed"
+	"github.com/pradiptac/socman/backend/internal/identity"
+	"github.com/pradiptac/socman/backend/internal/platform/config"
+	"github.com/pradiptac/socman/backend/internal/platform/database"
+	"github.com/pradiptac/socman/backend/internal/platform/secure"
+	"github.com/pradiptac/socman/backend/internal/schema"
+)
+
+const usage = `Usage: migrate <command>
+
+  up                      Apply every pending migration
+  down [n]                Reverse the last n migrations (default 1; refused in production)
+  version                 Show the current schema version
+  platform-user           Make someone platform staff and email them an invitation
+      -email a@b.c -name "Full Name" [-role platform_super_admin]
+  seed                    Add invented development data (refused in production)
+
+up, down and version use MIGRATION_DATABASE_URL, the login that owns the schema.
+`
+
+func main() {
+	if err := run(context.Background(), os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "migrate:", err)
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context, args []string) error {
+	if len(args) == 0 {
+		fmt.Fprint(os.Stderr, usage)
+		return errors.New("no command given")
+	}
+	switch args[0] {
+	case "up", "down", "version":
+		return migrateSchema(args)
+	case "platform-user", "seed":
+		return people(ctx, args)
+	default:
+		fmt.Fprint(os.Stderr, usage)
+		return fmt.Errorf("unknown command %q", args[0])
+	}
+}
+
+func migrateSchema(args []string) (err error) {
+	url := os.Getenv("MIGRATION_DATABASE_URL")
+	if url == "" {
+		return errors.New("MIGRATION_DATABASE_URL is not set")
+	}
+	if args[0] == "up" {
+		if err := schema.Up(url); err != nil {
+			return err
+		}
+	}
+	m, err := schema.Open(url)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		sourceErr, dbErr := m.Close()
+		err = errors.Join(err, sourceErr, dbErr)
+	}()
+	if args[0] == "down" {
+		if os.Getenv("APP_ENV") == "production" {
+			return errors.New("down is refused in production: write a forward migration instead")
+		}
+		n := 1
+		if len(args) > 1 {
+			if n, err = strconv.Atoi(args[1]); err != nil || n < 1 {
+				return errors.New("down needs a positive number")
+			}
+		}
+		if err := m.Steps(-n); err != nil {
+			return err
+		}
+	}
+	version, dirty, err := m.Version()
+	if errors.Is(err, migrate.ErrNilVersion) {
+		fmt.Println("schema version: none")
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	fmt.Printf("schema version: %d\n", version)
+	if dirty {
+		return errors.New("the last migration failed part-way; see docs/runbooks/migrations.md")
+	}
+	return nil
+}
+
+func people(ctx context.Context, args []string) error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	db, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	hasher, err := secure.NewHasher(secure.DefaultParams)
+	if err != nil {
+		return err
+	}
+	box, err := secure.NewBox(cfg.EncryptionKey)
+	if err != nil {
+		return err
+	}
+	members := authorization.NewService(db, identity.NewService(db, hasher, box, cfg.PublicURL))
+
+	if args[0] == "seed" {
+		if cfg.Env != "development" && cfg.Env != "test" {
+			return errors.New("seed is refused outside development")
+		}
+		if err := devseed.Run(ctx, db, members, hasher); err != nil {
+			return err
+		}
+		fmt.Printf("development data is in place; every seeded person's password is %q\n", devseed.Password)
+		return nil
+	}
+
+	flags := flag.NewFlagSet("platform-user", flag.ContinueOnError)
+	email := flags.String("email", "", "email address")
+	name := flags.String("name", "", "full name")
+	role := flags.String("role", "platform_super_admin", "platform role")
+	if err := flags.Parse(args[1:]); err != nil {
+		return err
+	}
+	if err := db.SystemTx(ctx, func(q *dbgen.Queries) error {
+		_, err := members.GrantPlatformRole(ctx, q, *email, *name, *role)
+		return err
+	}); err != nil {
+		return err
+	}
+	fmt.Println("done; the worker sends an invitation if this person has no password yet")
+	return nil
+}

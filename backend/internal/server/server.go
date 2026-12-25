@@ -1,0 +1,211 @@
+// Package server assembles the modules into the API.
+package server
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
+	"github.com/pradiptac/socman/backend/internal/audit"
+	"github.com/pradiptac/socman/backend/internal/authorization"
+	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/identity"
+	"github.com/pradiptac/socman/backend/internal/platform/apperr"
+	"github.com/pradiptac/socman/backend/internal/platform/config"
+	"github.com/pradiptac/socman/backend/internal/platform/database"
+	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/secure"
+	"github.com/pradiptac/socman/backend/internal/tenancy"
+)
+
+// BasePath prefixes every endpoint.
+const BasePath = "/api/v1"
+
+const requestTimeout = 30 * time.Second
+
+type Server struct {
+	db       *database.DB
+	log      *slog.Logger
+	cfg      config.Config
+	identity *identity.Service
+	routes   []httpx.Route
+	registry *prometheus.Registry
+	duration *prometheus.HistogramVec
+}
+
+func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Logger) (*Server, error) {
+	box, err := secure.NewBox(cfg.EncryptionKey)
+	if err != nil {
+		return nil, err
+	}
+	people := identity.NewService(db, hasher, box, cfg.PublicURL)
+	members := authorization.NewService(db, people)
+	tenants := tenancy.NewService(db, members)
+
+	s := &Server{
+		db: db, log: log, cfg: cfg, identity: people, registry: prometheus.NewRegistry(),
+		routes: slices.Concat(people.Routes(), members.Routes(), tenants.Routes()),
+		duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
+			Name: "http_request_duration_seconds",
+			Help: "Time to answer API requests.", Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 1.5, 2.5, 5, 10},
+		},
+			[]string{"method", "route", "status"}),
+	}
+	s.registry.MustRegister(s.duration, collectors.NewGoCollector(),
+		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	return s, nil
+}
+
+// Routes lists every endpoint with its requirement.
+func (s *Server) Routes() []httpx.Route { return s.routes }
+
+// Handler is the public API.
+func (s *Server) Handler() (http.Handler, error) {
+	csrf := http.NewCrossOriginProtection()
+	// The web server forwards API calls under its own host name, so the browser's origin is not ours.
+	if err := csrf.AddTrustedOrigin(s.cfg.PublicURL.Scheme + "://" + s.cfg.PublicURL.Host); err != nil {
+		return nil, err
+	}
+	csrf.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		httpx.Fail(w, r, s.log, apperr.New(http.StatusForbidden, "CROSS_ORIGIN", "This request came from another site."))
+	}))
+
+	r := chi.NewRouter()
+	r.Use(httpx.RequestInfo(s.cfg.TrustedProxies), httpx.Recover(s.log), httpx.Headers, csrf.Handler)
+	r.NotFound(func(w http.ResponseWriter, r *http.Request) { httpx.Fail(w, r, s.log, apperr.NotFound("address")) })
+	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
+		httpx.Fail(w, r, s.log, apperr.New(http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", "This address does not support "+r.Method+"."))
+	})
+	for _, route := range s.routes {
+		if (route.Access == httpx.Permitted) != (route.Permission != "") {
+			return nil, errors.New("route " + route.Method + " " + route.Path + " declares its permission wrongly")
+		}
+		r.Method(route.Method, BasePath+route.Path, s.serve(route))
+	}
+	return r, nil
+}
+
+func (s *Server) serve(route httpx.Route) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
+		defer cancel()
+		rec := &recorder{ResponseWriter: w, status: http.StatusOK}
+
+		p, err := s.admit(ctx, route, r)
+		if err == nil {
+			if p != nil {
+				ctx = authorization.WithPrincipal(ctx, p)
+			}
+			err = route.Handler(rec, r.WithContext(ctx))
+		}
+		if err != nil {
+			s.recordDenial(ctx, p, route, err)
+			httpx.Fail(rec, r.WithContext(ctx), s.log, err)
+		}
+
+		took := time.Since(start)
+		status := strconv.Itoa(rec.status)
+		s.duration.WithLabelValues(route.Method, route.Path, status).Observe(took.Seconds())
+		attrs := []any{"method", route.Method, "route", route.Path, "status", rec.status, "duration_ms", took.Milliseconds()}
+		if p != nil {
+			attrs = append(attrs, "user_id", p.UserID, "tenant_id", authorization.Ref(p.TenantID), "society_id", authorization.Ref(p.SocietyID))
+		}
+		s.log.InfoContext(ctx, "request", attrs...)
+	})
+}
+
+// admit applies the route's declared requirement.
+func (s *Server) admit(ctx context.Context, route httpx.Route, r *http.Request) (*authorization.Principal, error) {
+	if route.Access == httpx.Public {
+		return nil, nil
+	}
+	p, err := s.identity.Authenticate(ctx, s.identity.AccessToken(r))
+	if err != nil {
+		return nil, err
+	}
+	if p.MFAPending() && route.Access != httpx.HalfSignedIn {
+		return p, apperr.MFARequired(route.Permission)
+	}
+	if route.Access == httpx.Permitted {
+		return p, p.RequireSomewhere(route.Permission)
+	}
+	return p, nil
+}
+
+// recordDenial keeps a trace of every refused permission.
+func (s *Server) recordDenial(ctx context.Context, p *authorization.Principal, route httpx.Route, err error) {
+	var e *apperr.Error
+	if p == nil || !errors.As(err, &e) || e.Denied == "" {
+		return
+	}
+	if err := s.db.SystemTx(ctx, func(q *dbgen.Queries) error {
+		return audit.Record(ctx, q, audit.Event{
+			TenantID: authorization.Ref(p.TenantID), SocietyID: authorization.Ref(p.SocietyID),
+			ActorID: &p.UserID, Action: e.Denied, ResourceType: "route", Outcome: audit.Denied,
+			Metadata: map[string]any{"method": route.Method, "route": route.Path, "code": e.Code},
+		})
+	}); err != nil {
+		s.log.ErrorContext(ctx, "could not record a denied request", "error", err)
+	}
+}
+
+type recorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *recorder) WriteHeader(status int) {
+	r.status = status
+	r.ResponseWriter.WriteHeader(status)
+}
+
+// OpsHandler serves health and metrics on a port that must stay private.
+func OpsHandler(registry *prometheus.Registry, ready func(context.Context) error, log *slog.Logger) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok\n")) })
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if err := ready(ctx); err != nil {
+			log.WarnContext(ctx, "not ready", "error", err)
+			http.Error(w, "not ready", http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte("ok\n"))
+	})
+	mux.Handle("GET /metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{}))
+	return mux
+}
+
+// Registry holds the API's metrics.
+func (s *Server) Registry() *prometheus.Registry { return s.registry }
+
+// Run serves handler until ctx ends, then lets open requests finish.
+func Run(ctx context.Context, addr string, handler http.Handler, log *slog.Logger) error {
+	srv := &http.Server{
+		Addr: addr, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second,
+		WriteTimeout: requestTimeout + 5*time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 32 << 10,
+		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelWarn),
+	}
+	failed := make(chan error, 1)
+	go func() { failed <- srv.ListenAndServe() }()
+	log.InfoContext(ctx, "listening", "addr", addr)
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+	}
+	stop, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+	defer cancel()
+	return srv.Shutdown(stop)
+}

@@ -1,0 +1,115 @@
+-- name: ListGrants :many
+-- Grants that count in the given context: current, unrevoked, and backed by an active membership.
+SELECT a.id AS assignment_id, r.code AS role_code, r.requires_mfa, a.scope_type, a.tenant_id,
+    a.society_id, a.scope_id, p.code AS permission, p.is_read, p.inherits_to_club, rp.access
+FROM iam.role_assignments a
+JOIN iam.roles r ON r.id = a.role_id
+JOIN iam.role_permissions rp ON rp.role_id = r.id
+JOIN iam.permissions p ON p.id = rp.permission_id
+WHERE a.user_id = @user_id AND a.status = 'active'
+    AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
+    AND a.tenant_id IS NOT DISTINCT FROM sqlc.narg('tenant_id')::uuid
+    AND (a.society_id IS NULL OR a.society_id = sqlc.narg('society_id')::uuid)
+    AND (a.scope_type = 'platform' OR EXISTS (
+        SELECT 1 FROM iam.memberships m
+        WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
+            AND (m.society_id IS NULL OR m.society_id = a.society_id)
+            AND m.status = 'active' AND m.valid_from <= now()
+            AND (m.valid_until IS NULL OR m.valid_until > now())));
+
+-- name: ListDenies :many
+SELECT p.code AS permission, d.society_id
+FROM iam.authorization_policies d
+JOIN iam.permissions p ON p.id = d.permission_id
+WHERE d.user_id = @user_id AND d.tenant_id = @tenant_id
+    AND (d.society_id IS NULL OR d.society_id = sqlc.narg('society_id')::uuid)
+    AND d.valid_from <= now() AND (d.valid_until IS NULL OR d.valid_until > now());
+
+-- name: ListUserContexts :many
+SELECT uc.kind, uc.tenant_id, uc.society_id, COALESCE(t.name, '') AS tenant_name,
+    COALESCE(s.name, '') AS society_name
+FROM iam.user_contexts uc
+LEFT JOIN platform.tenants t ON t.id = uc.tenant_id
+LEFT JOIN platform.societies s ON s.id = uc.society_id
+WHERE uc.user_id = @user_id
+ORDER BY uc.kind = 'platform' DESC, t.name, s.name NULLS FIRST;
+
+-- name: ListRoles :many
+SELECT r.code, r.name, r.description, r.assignable_scopes, r.requires_mfa,
+    COALESCE(jsonb_agg(jsonb_build_object('permission', p.code, 'access', rp.access) ORDER BY p.code), '[]')::jsonb AS permissions
+FROM iam.roles r
+LEFT JOIN iam.role_permissions rp ON rp.role_id = r.id
+LEFT JOIN iam.permissions p ON p.id = rp.permission_id
+GROUP BY r.id ORDER BY r.name;
+
+-- name: ListPermissions :many
+SELECT code, description, is_read, inherits_to_club FROM iam.permissions ORDER BY code;
+
+-- name: GetRoleByCode :one
+SELECT * FROM iam.roles WHERE code = @code;
+
+-- name: InsertMembershipIfNew :one
+INSERT INTO iam.memberships (user_id, tenant_id, society_id, created_by)
+VALUES (@user_id, @tenant_id, @society_id, @created_by)
+ON CONFLICT (user_id, tenant_id, society_id) WHERE status <> 'ended' DO NOTHING
+RETURNING *;
+
+-- name: GetMembership :one
+SELECT * FROM iam.memberships WHERE id = @id;
+
+-- name: EndMembership :execrows
+UPDATE iam.memberships SET status = 'ended', valid_until = GREATEST(now(), valid_from + interval '1 microsecond')
+WHERE id = @id AND status <> 'ended';
+
+-- name: ListMemberships :many
+-- A null society lists tenant-wide members only.
+SELECT m.id, m.user_id, m.society_id, m.status, m.created_at, u.display_name, u.primary_email,
+    u.status AS user_status
+FROM iam.memberships m
+JOIN identity.users u ON u.id = m.user_id
+WHERE m.tenant_id = @tenant_id AND m.society_id IS NOT DISTINCT FROM sqlc.narg('society_id')::uuid
+    AND m.status <> 'ended' AND (m.created_at, m.id) < (@before_at::timestamptz, @before_id::uuid)
+ORDER BY m.created_at DESC, m.id DESC
+LIMIT @row_limit;
+
+-- name: HasCoveringMembership :one
+SELECT EXISTS (
+    SELECT 1 FROM iam.memberships m
+    WHERE m.user_id = @user_id AND m.tenant_id = @tenant_id AND m.status = 'active'
+        AND (m.society_id IS NULL OR m.society_id = sqlc.narg('society_id')::uuid));
+
+-- name: InsertAssignmentIfNew :one
+INSERT INTO iam.role_assignments (user_id, role_id, scope_type, tenant_id, society_id, valid_until, granted_by)
+VALUES (@user_id, @role_id, @scope_type, @tenant_id, @society_id, @valid_until, @granted_by)
+ON CONFLICT (user_id, role_id, scope_type, tenant_id, society_id, scope_id) WHERE status <> 'revoked'
+DO NOTHING
+RETURNING id;
+
+-- name: GetAssignment :one
+SELECT a.*, r.code AS role_code FROM iam.role_assignments a JOIN iam.roles r ON r.id = a.role_id
+WHERE a.id = @id;
+
+-- name: ListAssignments :many
+SELECT a.id, a.user_id, u.display_name, r.code AS role_code, r.name AS role_name, a.scope_type,
+    a.valid_from, a.valid_until, a.created_at
+FROM iam.role_assignments a
+JOIN iam.roles r ON r.id = a.role_id
+JOIN identity.users u ON u.id = a.user_id
+WHERE a.tenant_id = @tenant_id AND a.society_id IS NOT DISTINCT FROM sqlc.narg('society_id')::uuid
+    AND a.status <> 'revoked' AND (a.created_at, a.id) < (@before_at::timestamptz, @before_id::uuid)
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT @row_limit;
+
+-- name: RevokeAssignment :execrows
+UPDATE iam.role_assignments SET status = 'revoked', revoked_at = now(), revoked_by = @revoked_by
+WHERE id = @id AND status <> 'revoked';
+
+-- name: RevokeUncoveredAssignments :execrows
+-- After a membership ends, roles that depended on it are revoked for good, so that inviting the person
+-- again does not bring them back.
+UPDATE iam.role_assignments a SET status = 'revoked', revoked_at = now(), revoked_by = @revoked_by
+WHERE a.user_id = @user_id AND a.tenant_id = @tenant_id AND a.status <> 'revoked'
+    AND NOT EXISTS (
+        SELECT 1 FROM iam.memberships m
+        WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id AND m.status <> 'ended'
+            AND (m.society_id IS NULL OR m.society_id = a.society_id));

@@ -1,0 +1,95 @@
+// Package devseed fills a development database with invented people and places.
+package devseed
+
+import (
+	"context"
+	"errors"
+
+	"github.com/google/uuid"
+
+	"github.com/pradiptac/socman/backend/internal/authorization"
+	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/platform/database"
+	"github.com/pradiptac/socman/backend/internal/platform/secure"
+)
+
+// Password is the same for every seeded person. It is public, so Run must never reach production.
+const Password = "communityos-dev" //nolint:gosec // Published development data.
+
+// Run does nothing when the data is already there.
+func Run(ctx context.Context, db *database.DB, members *authorization.Service, hasher *secure.Hasher) error {
+	hash, err := hasher.Hash(ctx, Password)
+	if err != nil {
+		return err
+	}
+	err = db.SystemTx(ctx, func(q *dbgen.Queries) error {
+		staff, err := members.GrantPlatformRole(ctx, q, "platform@example.com", "Asha Platform", "platform_super_admin")
+		if err != nil {
+			return err
+		}
+		people := []uuid.UUID{staff}
+
+		tenant := func(code, name, kind string) (uuid.UUID, error) {
+			t, err := q.CreateTenant(ctx, dbgen.CreateTenantParams{Code: code, Name: name, TenantType: kind, Timezone: "Asia/Kolkata", DefaultCurrency: "INR"})
+			if err != nil {
+				return uuid.Nil, err
+			}
+			_, err = q.SetTenantStatus(ctx, dbgen.SetTenantStatusParams{Status: "active", ID: t.ID, FromStatuses: []string{"provisioning"}})
+			return t.ID, err
+		}
+		society := func(tenantID uuid.UUID, code, name, jurisdiction string) (uuid.UUID, error) {
+			s, err := q.CreateSociety(ctx, dbgen.CreateSocietyParams{TenantID: tenantID, Code: code, Name: name, JurisdictionCode: jurisdiction, Timezone: "Asia/Kolkata", Currency: "INR"})
+			return s.ID, err
+		}
+		member := func(tenantID, societyID uuid.UUID, email, name string, roles ...string) error {
+			if _, err := members.AddMemberTx(ctx, q, staff, tenantID, societyID, authorization.NewMember{Email: email, DisplayName: name, Roles: roles}); err != nil {
+				return err
+			}
+			u, err := q.GetUserByEmail(ctx, email)
+			people = append(people, u.ID)
+			return err
+		}
+
+		greenfield, err := tenant("greenfield", "Greenfield Property Management", "management_company")
+		if err != nil {
+			return err
+		}
+		lakeview, err := society(greenfield, "lakeview", "Lakeview Residency", "IN-KA")
+		if err != nil {
+			return err
+		}
+		palm, err := society(greenfield, "palm-grove", "Palm Grove Heights", "IN-KA")
+		if err != nil {
+			return err
+		}
+		sunrise, err := tenant("sunrise", "Sunrise Cooperative Housing", "direct_customer")
+		if err != nil {
+			return err
+		}
+		sunriseSociety, err := society(sunrise, "sunrise", "Sunrise Cooperative Housing Society", "IN-MH")
+		if err != nil {
+			return err
+		}
+		if err := errors.Join(
+			member(greenfield, uuid.Nil, "manager@example.com", "Meera Manager", "tenant_admin"),
+			member(greenfield, lakeview, "lakeview.admin@example.com", "Arjun Admin", "society_admin"),
+			member(greenfield, lakeview, "treasurer@example.com", "Tara Treasurer", "treasurer", "resident"),
+			member(greenfield, lakeview, "resident@example.com", "Rohan Resident", "resident"),
+			member(greenfield, palm, "resident@example.com", "Rohan Resident", "resident"),
+			member(greenfield, palm, "palm.admin@example.com", "Priya Admin", "society_admin"),
+			member(sunrise, sunriseSociety, "sunrise.admin@example.com", "Sunil Admin", "society_admin"),
+		); err != nil {
+			return err
+		}
+		for _, id := range people {
+			if err := errors.Join(q.SetPassword(ctx, dbgen.SetPasswordParams{UserID: id, PasswordHash: hash}), q.ActivateUser(ctx, id)); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if database.IsUniqueViolation(err) {
+		return nil
+	}
+	return err
+}

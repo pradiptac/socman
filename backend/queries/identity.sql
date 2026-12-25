@@ -1,0 +1,167 @@
+-- name: GetUser :one
+SELECT * FROM identity.users WHERE id = @id;
+
+-- name: GetUserByEmail :one
+SELECT * FROM identity.users WHERE lower(primary_email) = lower(@email::text);
+
+-- name: InsertUserIfNew :one
+-- Returns no row when the address is already registered.
+INSERT INTO identity.users (display_name, primary_email)
+VALUES (@display_name, @email::text)
+ON CONFLICT ((lower(primary_email))) WHERE primary_email IS NOT NULL DO NOTHING
+RETURNING *;
+
+-- name: ActivateUser :exec
+UPDATE identity.users
+SET status = 'active', email_verified_at = COALESCE(email_verified_at, now()), updated_at = now()
+WHERE id = @id AND status IN ('pending', 'active');
+
+-- name: GetPasswordHash :one
+SELECT password_hash::text FROM identity.credentials
+WHERE user_id = @user_id AND credential_type = 'password';
+
+-- name: SetPassword :exec
+INSERT INTO identity.credentials (user_id, credential_type, password_hash)
+VALUES (@user_id, 'password', @password_hash::text)
+ON CONFLICT (user_id) WHERE credential_type = 'password'
+DO UPDATE SET password_hash = EXCLUDED.password_hash, last_changed_at = now();
+
+-- name: CreateSession :one
+INSERT INTO identity.sessions (user_id, access_token_hash, access_expires_at, expires_at, ip_address, user_agent)
+VALUES (@user_id, @access_token_hash, now() + @access_ttl::interval, now() + @session_ttl::interval,
+    @ip_address, @user_agent)
+RETURNING id;
+
+-- name: GetLiveSession :one
+-- context_valid turns false as soon as the membership behind the active context ends.
+SELECT s.id, s.user_id, s.mfa_verified_at, s.active_context, s.active_tenant_id, s.active_society_id,
+    u.display_name, u.primary_email,
+    COALESCE(t.name, '') AS tenant_name, COALESCE(t.status, '') AS tenant_status,
+    COALESCE(c.name, '') AS society_name, COALESCE(c.status, '') AS society_status,
+    EXISTS (SELECT 1 FROM identity.mfa_factors f
+        WHERE f.user_id = s.user_id AND f.confirmed_at IS NOT NULL) AS mfa_enrolled,
+    EXISTS (SELECT 1 FROM iam.user_contexts uc
+        WHERE uc.user_id = s.user_id AND uc.kind = s.active_context
+            AND uc.tenant_id IS NOT DISTINCT FROM s.active_tenant_id
+            AND uc.society_id IS NOT DISTINCT FROM s.active_society_id) AS context_valid
+FROM identity.sessions s
+JOIN identity.users u ON u.id = s.user_id AND u.status = 'active'
+LEFT JOIN platform.tenants t ON t.id = s.active_tenant_id
+LEFT JOIN platform.societies c ON c.id = s.active_society_id
+WHERE s.access_token_hash = @access_token_hash AND s.revoked_at IS NULL
+    AND s.access_expires_at > now() AND s.expires_at > now();
+
+-- name: TouchSession :exec
+UPDATE identity.sessions SET last_seen_at = now()
+WHERE id = @id AND last_seen_at < now() - interval '1 minute';
+
+-- name: SetSessionAccessToken :exec
+UPDATE identity.sessions
+SET access_token_hash = @access_token_hash, access_expires_at = now() + @access_ttl::interval,
+    last_seen_at = now()
+WHERE id = @id;
+
+-- name: SetSessionContext :exec
+UPDATE identity.sessions
+SET active_context = @kind, active_tenant_id = @tenant_id, active_society_id = @society_id
+WHERE id = @id;
+
+-- name: MarkSessionMFAVerified :exec
+UPDATE identity.sessions SET mfa_verified_at = now() WHERE id = @id;
+
+-- name: ListLiveSessions :many
+SELECT id, created_at, last_seen_at, expires_at, ip_address, user_agent
+FROM identity.sessions
+WHERE user_id = @user_id AND revoked_at IS NULL AND expires_at > now()
+ORDER BY last_seen_at DESC;
+
+-- name: RevokeSession :execrows
+UPDATE identity.sessions SET revoked_at = now(), revoke_reason = @reason::text
+WHERE id = @id AND user_id = @user_id AND revoked_at IS NULL;
+
+-- name: RevokeOtherSessions :exec
+-- Pass a null keep_id to revoke them all.
+UPDATE identity.sessions SET revoked_at = now(), revoke_reason = @reason::text
+WHERE user_id = @user_id AND revoked_at IS NULL AND id IS DISTINCT FROM sqlc.narg('keep_id')::uuid;
+
+-- name: CreateRefreshToken :exec
+INSERT INTO identity.refresh_tokens (session_id, token_hash, expires_at)
+SELECT s.id, @token_hash, LEAST(now() + @idle_ttl::interval, s.expires_at)
+FROM identity.sessions s WHERE s.id = @session_id;
+
+-- name: RetireRefreshTokens :exec
+UPDATE identity.refresh_tokens SET used_at = now() WHERE session_id = @session_id AND used_at IS NULL;
+
+-- name: LockRefreshToken :one
+-- Locking the session serialises concurrent refreshes, so exactly one of them wins.
+SELECT s.id AS session_id, s.user_id,
+    (r.expires_at > now() AND s.expires_at > now() AND s.revoked_at IS NULL AND u.status = 'active')::boolean AS live
+FROM identity.refresh_tokens r
+JOIN identity.sessions s ON s.id = r.session_id
+JOIN identity.users u ON u.id = s.user_id
+WHERE r.token_hash = @token_hash
+FOR UPDATE OF s;
+
+-- name: ClaimRefreshToken :execrows
+UPDATE identity.refresh_tokens SET used_at = now() WHERE token_hash = @token_hash AND used_at IS NULL;
+
+-- name: RefreshTokenJustUsed :one
+SELECT (used_at > now() - @grace::interval)::boolean FROM identity.refresh_tokens
+WHERE token_hash = @token_hash;
+
+-- name: GetMFAFactor :one
+SELECT * FROM identity.mfa_factors WHERE user_id = @user_id FOR UPDATE;
+
+-- name: StartMFAFactor :exec
+INSERT INTO identity.mfa_factors (user_id, pending_ciphertext) VALUES (@user_id, @pending_ciphertext)
+ON CONFLICT (user_id) DO UPDATE SET pending_ciphertext = EXCLUDED.pending_ciphertext;
+
+-- name: ConfirmMFAFactor :exec
+UPDATE identity.mfa_factors
+SET secret_ciphertext = pending_ciphertext, pending_ciphertext = NULL, confirmed_at = now(),
+    last_used_step = @step
+WHERE user_id = @user_id AND pending_ciphertext IS NOT NULL;
+
+-- name: AcceptMFAStep :execrows
+-- Each time step is accepted once, which defeats replay of an observed code.
+UPDATE identity.mfa_factors SET last_used_step = @step
+WHERE user_id = @user_id AND last_used_step < @step;
+
+-- name: DeleteRecoveryCodes :exec
+DELETE FROM identity.recovery_codes WHERE user_id = @user_id;
+
+-- name: AddRecoveryCode :exec
+INSERT INTO identity.recovery_codes (user_id, code_hash) VALUES (@user_id, @code_hash);
+
+-- name: UseRecoveryCode :execrows
+UPDATE identity.recovery_codes SET used_at = now()
+WHERE user_id = @user_id AND code_hash = @code_hash AND used_at IS NULL;
+
+-- name: CreatePasswordLink :exec
+INSERT INTO identity.password_links (user_id, purpose, token_hash, expires_at)
+VALUES (@user_id, @purpose, @token_hash, now() + @ttl::interval);
+
+-- name: ClaimPasswordLink :one
+UPDATE identity.password_links l SET used_at = now()
+FROM identity.users u
+WHERE l.token_hash = @token_hash AND l.used_at IS NULL AND l.expires_at > now()
+    AND u.id = l.user_id AND u.status IN ('pending', 'active')
+RETURNING l.user_id;
+
+-- name: VoidPasswordLinks :exec
+UPDATE identity.password_links SET used_at = now() WHERE user_id = @user_id AND used_at IS NULL;
+
+-- name: CountAuthAttempt :one
+INSERT INTO identity.auth_throttles (key, attempts, window_ends_at)
+VALUES (@key, 1, now() + @time_window::interval)
+ON CONFLICT (key) DO UPDATE SET
+    attempts = CASE WHEN auth_throttles.window_ends_at <= now() THEN 1 ELSE auth_throttles.attempts + 1 END,
+    window_ends_at = CASE WHEN auth_throttles.window_ends_at <= now() THEN EXCLUDED.window_ends_at
+        ELSE auth_throttles.window_ends_at END
+RETURNING attempts, window_ends_at;
+
+-- name: ClearAuthAttempts :exec
+DELETE FROM identity.auth_throttles WHERE key = ANY(@keys::text[]);
+
+-- name: PurgeExpiredThrottles :execrows
+DELETE FROM identity.auth_throttles WHERE window_ends_at <= now();

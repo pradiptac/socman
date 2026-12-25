@@ -1,0 +1,45 @@
+// Package schema applies the embedded migrations.
+package schema
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/golang-migrate/migrate/v4"
+	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5" // Registers the pgx5 scheme.
+	"github.com/golang-migrate/migrate/v4/source/iofs"
+
+	"github.com/pradiptac/socman/backend/migrations"
+)
+
+// Open connects as the owner of the schema. Close the result when done.
+func Open(url string) (*migrate.Migrate, error) {
+	source, err := iofs.New(migrations.FS, ".")
+	if err != nil {
+		return nil, err
+	}
+	_, rest, ok := strings.Cut(url, "://")
+	if !ok {
+		return nil, errors.New("the database address must be a URL")
+	}
+	m, err := migrate.NewWithSourceInstance("iofs", source, "pgx5://"+rest)
+	if err != nil {
+		return nil, fmt.Errorf("open schema: %w", err)
+	}
+	return m, nil
+}
+
+// Up applies every pending migration. Being up to date is not an error.
+func Up(url string) error {
+	m, err := Open(url)
+	if err != nil {
+		return err
+	}
+	err = m.Up()
+	if errors.Is(err, migrate.ErrNoChange) {
+		err = nil
+	}
+	sourceErr, dbErr := m.Close()
+	return errors.Join(err, sourceErr, dbErr)
+}

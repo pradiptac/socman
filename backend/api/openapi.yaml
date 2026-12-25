@@ -1,0 +1,1170 @@
+openapi: 3.1.0
+info:
+  title: CommunityOS API
+  version: 0.1.0
+  license: {name: Proprietary, identifier: LicenseRef-Proprietary}
+  description: |
+    Every operation states who may call it:
+
+    - `x-access: public`: no session needed.
+    - `x-access: half_signed_in`: a session that may still have to pass two-step verification.
+    - `x-access: signed_in`: a complete session. The operation concerns the caller's own account.
+    - `x-access: permitted`: also needs `x-permission` in the active workspace.
+
+    The server works out the tenant and society from the session. IDs in a path are checked against it,
+    and a record outside it is reported as `404`.
+
+    Lists are ordered newest first. Pass `meta.next_cursor` as `cursor` to get the next page.
+servers:
+  - url: /api/v1
+tags:
+  - {name: Sign-in, description: 'Sessions, passwords and two-step verification'}
+  - {name: Me, description: The signed-in user}
+  - {name: Platform, description: 'Customer accounts, managed by platform staff'}
+  - {name: Societies, description: Societies of a customer account}
+  - {name: Access, description: Members and roles}
+  - {name: Audit, description: Audit trail}
+security:
+  - session: []
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      tags: [Sign-in]
+      summary: Sign in with email and password
+      description: Sets the session cookies. If `mfa.enrolled` is true and `mfa.verified` is false, call `verifyMfa` next.
+      x-access: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Login'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Me'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [Sign-in]
+      summary: Sign out
+      description: Succeeds even without a session.
+      x-access: public
+      security: []
+      responses:
+        '204': {description: Done}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /auth/refresh:
+    post:
+      operationId: refresh
+      tags: [Sign-in]
+      summary: Renew the session
+      description: A refresh token works once. `409 REFRESH_RACE` means another tab just refreshed; repeat the original request.
+      x-access: public
+      security: []
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /auth/password/forgot:
+    post:
+      operationId: forgotPassword
+      tags: [Sign-in]
+      summary: Ask for a password reset email
+      description: Always answers the same way, whether or not the account exists.
+      x-access: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ForgotPassword'}
+      responses:
+        '202': {description: Accepted}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /auth/password/reset:
+    post:
+      operationId: resetPassword
+      tags: [Sign-in]
+      summary: Set a password with an emailed link
+      description: Also accepts invitation links. Ends every session of the user.
+      x-access: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ResetPassword'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '410': {$ref: '#/components/responses/Gone'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /auth/mfa/enrol:
+    post:
+      operationId: enrolMfa
+      tags: [Sign-in]
+      summary: Start setting up two-step verification
+      description: Nothing changes until `verifyMfa` receives a code made with the new secret.
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Password'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Enrolment'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /auth/mfa/verify:
+    post:
+      operationId: verifyMfa
+      tags: [Sign-in]
+      summary: Enter a verification or recovery code
+      description: Renews the session cookies. Returns recovery codes only when it completes an enrolment.
+      x-access: half_signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Code'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/RecoveryCodes'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /auth/sessions:
+    get:
+      operationId: listSessions
+      tags: [Sign-in]
+      summary: List your signed-in devices
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Session'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /auth/sessions/{sessionId}:
+    parameters:
+      - {name: sessionId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: revokeSession
+      tags: [Sign-in]
+      summary: Sign out one of your devices
+      x-access: signed_in
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /me:
+    get:
+      operationId: getMe
+      tags: [Me]
+      summary: Get your profile, workspace and permissions
+      x-access: half_signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Me'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+  /me/contexts:
+    get:
+      operationId: listContexts
+      tags: [Me]
+      summary: List the workspaces you can enter
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Context'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /me/contexts/switch:
+    post:
+      operationId: switchContext
+      tags: [Me]
+      summary: Enter a workspace
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SwitchContext'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Me'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /platform/tenants:
+    get:
+      operationId: listTenants
+      tags: [Platform]
+      summary: List customer accounts
+      x-access: permitted
+      x-permission: platform.tenant.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/TenantListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: createTenant
+      tags: [Platform]
+      summary: Create a customer account and invite its first administrator
+      x-access: permitted
+      x-permission: platform.tenant.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewTenant'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Tenant'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/tenants/{tenantId}:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getTenant
+      tags: [Platform]
+      summary: Get a customer account
+      x-access: permitted
+      x-permission: platform.tenant.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Tenant'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateTenant
+      tags: [Platform]
+      summary: Edit a customer account
+      x-access: permitted
+      x-permission: platform.tenant.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TenantChange'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Tenant'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/tenants/{tenantId}/suspend:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: suspendTenant
+      tags: [Platform]
+      summary: Suspend a customer account
+      description: Members can still read their records but cannot change them.
+      x-access: permitted
+      x-permission: platform.tenant.suspend
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Tenant'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/tenants/{tenantId}/activate:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: activateTenant
+      tags: [Platform]
+      summary: Activate a customer account
+      x-access: permitted
+      x-permission: platform.tenant.suspend
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Tenant'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /platform/audit/events:
+    get:
+      operationId: listPlatformAuditEvents
+      tags: [Audit]
+      summary: List platform audit events
+      x-access: permitted
+      x-permission: platform.audit.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/AuditEvent'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /tenants/{tenantId}/societies:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listSocieties
+      tags: [Societies]
+      summary: List societies
+      x-access: permitted
+      x-permission: tenant.society.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Society'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createSociety
+      tags: [Societies]
+      summary: Add a society
+      x-access: permitted
+      x-permission: tenant.society.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewSociety'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Society'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getSociety
+      tags: [Societies]
+      summary: Get a society
+      x-access: permitted
+      x-permission: society.settings.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Society'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateSociety
+      tags: [Societies]
+      summary: Edit a society
+      x-access: permitted
+      x-permission: society.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SocietyChange'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Society'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /iam/roles:
+    get:
+      operationId: listRoles
+      tags: [Access]
+      summary: List roles and their permissions
+      x-access: permitted
+      x-permission: iam.role.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Role'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /iam/permissions:
+    get:
+      operationId: listPermissions
+      tags: [Access]
+      summary: List every permission
+      x-access: permitted
+      x-permission: iam.role.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Permission'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /iam/memberships:
+    get:
+      operationId: listMembers
+      tags: [Access]
+      summary: List members of this workspace
+      x-access: permitted
+      x-permission: iam.membership.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Member'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: addMember
+      tags: [Access]
+      summary: Invite someone to this workspace
+      description: Giving roles at the same time also needs `iam.role.assign`.
+      x-access: permitted
+      x-permission: iam.membership.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewMember'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /iam/memberships/{membershipId}:
+    parameters:
+      - {name: membershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: removeMember
+      tags: [Access]
+      summary: Remove a member
+      description: Also revokes the roles that depended on the membership.
+      x-access: permitted
+      x-permission: iam.membership.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /iam/role-assignments:
+    get:
+      operationId: listRoleAssignments
+      tags: [Access]
+      summary: List who holds which role here
+      x-access: permitted
+      x-permission: iam.role.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/RoleAssignment'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: assignRole
+      tags: [Access]
+      summary: Give a member a role
+      description: The role applies to the active workspace. Nobody can give a role to themselves.
+      x-access: permitted
+      x-permission: iam.role.assign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewRoleAssignment'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /iam/role-assignments/{assignmentId}:
+    parameters:
+      - {name: assignmentId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: revokeRole
+      tags: [Access]
+      summary: Take a role away
+      x-access: permitted
+      x-permission: iam.role.assign
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /audit/events:
+    get:
+      operationId: listAuditEvents
+      tags: [Audit]
+      summary: List audit events of this workspace
+      x-access: permitted
+      x-permission: audit.event.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/AuditEvent'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: cos_access}
+  parameters:
+    Cursor: {name: cursor, in: query, schema: {type: string}, description: '`meta.next_cursor` of the previous page'}
+    Limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      schema: {type: string, maxLength: 200}
+      description: Repeating a request with the same key within 24 hours returns the first answer and does nothing else.
+  responses:
+    BadRequest:
+      description: 'The request could not be read'
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Unauthenticated:
+      description: 'No live session, or wrong credentials'
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Forbidden:
+      description: '`FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `SELF_ASSIGNMENT` or `CROSS_ORIGIN`'
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    NotFound:
+      description: 'No such record in the active workspace'
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Conflict:
+      description: 'The record changed or is not in a state that allows this'
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Gone:
+      description: 'The link expired or was used'
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Invalid:
+      description: '`details` names each invalid field'
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    TooManyAttempts:
+      description: 'Too many attempts; wait 15 minutes'
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+  schemas:
+    Meta:
+      type: object
+      additionalProperties: false
+      required: [request_id]
+      properties:
+        request_id: {type: string}
+        next_cursor: {type: string, description: Absent on the last page}
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {$ref: '#/components/schemas/ErrorBody'}
+    ErrorBody:
+      type: object
+      additionalProperties: false
+      required: [code, message, details, request_id]
+      properties:
+        code: {type: string, description: Stable; safe to switch on}
+        message: {type: string, description: Safe to show to the user}
+        details: {type: array, items: {$ref: '#/components/schemas/FieldError'}}
+        request_id: {type: string}
+    FieldError:
+      type: object
+      additionalProperties: false
+      required: [field, message]
+      properties:
+        field: {type: string}
+        message: {type: string}
+    Login:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: {type: string}
+        password: {type: string}
+    ForgotPassword:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: {type: string}
+    ResetPassword:
+      type: object
+      additionalProperties: false
+      required: [token, password]
+      properties:
+        token: {type: string}
+        password: {type: string, description: 12 to 128 characters}
+    Password:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password: {type: string}
+    Code:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: {type: string, description: Six digits from the app or a recovery code}
+    Reason:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string}
+    Enrolment:
+      type: object
+      additionalProperties: false
+      required: [secret, otpauth_uri]
+      properties:
+        secret: {type: string}
+        otpauth_uri: {type: string}
+    RecoveryCodes:
+      type: object
+      additionalProperties: false
+      required: [recovery_codes]
+      properties:
+        recovery_codes: {type: array, items: {type: string}}
+    Created:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: {type: string, format: uuid}
+    Session:
+      type: object
+      additionalProperties: false
+      required: [id, current, created_at, last_seen_at, expires_at, ip_address, user_agent]
+      properties:
+        id: {type: string, format: uuid}
+        current: {type: boolean}
+        created_at: {type: string, format: date-time}
+        last_seen_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        ip_address: {type: [string, 'null']}
+        user_agent: {type: [string, 'null']}
+    Context:
+      type: object
+      additionalProperties: false
+      required: [kind, tenant_id, tenant_name, society_id, society_name]
+      properties:
+        kind: {type: string, enum: [none, platform, tenant, society]}
+        tenant_id: {type: [string, 'null'], format: uuid}
+        tenant_name: {type: string}
+        society_id: {type: [string, 'null'], format: uuid}
+        society_name: {type: string}
+    ActiveContext:
+      type: object
+      additionalProperties: false
+      required: [kind, tenant_id, tenant_name, society_id, society_name, read_only]
+      properties:
+        kind: {type: string, enum: [none, platform, tenant, society]}
+        tenant_id: {type: [string, 'null'], format: uuid}
+        tenant_name: {type: string}
+        society_id: {type: [string, 'null'], format: uuid}
+        society_name: {type: string}
+        read_only: {type: boolean, description: True while the account is suspended}
+    SwitchContext:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [platform, tenant, society]}
+        tenant_id: {type: [string, 'null'], format: uuid}
+        society_id: {type: [string, 'null'], format: uuid}
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, display_name, email]
+      properties:
+        id: {type: string, format: uuid}
+        display_name: {type: string}
+        email: {type: string}
+    Mfa:
+      type: object
+      additionalProperties: false
+      required: [enrolled, verified, needed]
+      properties:
+        enrolled: {type: boolean}
+        verified: {type: boolean}
+        needed: {type: boolean, description: A role here gives nothing until this session is verified}
+    Me:
+      type: object
+      additionalProperties: false
+      required: [user, context, roles, permissions, mfa]
+      properties:
+        user: {$ref: '#/components/schemas/User'}
+        context: {$ref: '#/components/schemas/ActiveContext'}
+        roles: {type: array, items: {type: string}}
+        permissions: {type: array, items: {type: string}, description: For showing and hiding controls. The server checks again on every call.}
+        mfa: {$ref: '#/components/schemas/Mfa'}
+    Tenant:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        tenant_type: {type: string, enum: [direct_customer, reseller, management_company]}
+        status: {type: string, enum: [provisioning, active, suspended, closed]}
+        status_reason: {type: [string, 'null']}
+        timezone: {type: string}
+        default_currency: {type: string}
+        version: {type: integer}
+        created_at: {type: string, format: date-time}
+    TenantListItem:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at, society_count]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        tenant_type: {type: string, enum: [direct_customer, reseller, management_company]}
+        status: {type: string, enum: [provisioning, active, suspended, closed]}
+        status_reason: {type: [string, 'null']}
+        timezone: {type: string}
+        default_currency: {type: string}
+        version: {type: integer}
+        created_at: {type: string, format: date-time}
+        society_count: {type: integer}
+    NewTenant:
+      type: object
+      additionalProperties: false
+      required: [code, name, tenant_type, timezone, default_currency, admin_email, admin_name]
+      properties:
+        code: {type: string}
+        name: {type: string}
+        tenant_type: {type: string, enum: [direct_customer, reseller, management_company]}
+        timezone: {type: string}
+        default_currency: {type: string}
+        admin_email: {type: string}
+        admin_name: {type: string}
+    TenantChange:
+      type: object
+      additionalProperties: false
+      required: [name, timezone, version]
+      properties:
+        name: {type: string}
+        timezone: {type: string}
+        version: {type: integer}
+    Society:
+      type: object
+      additionalProperties: false
+      required: [id, tenant_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, status, version, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        tenant_id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        registered_name: {type: [string, 'null']}
+        registration_number: {type: [string, 'null']}
+        jurisdiction_code: {type: string}
+        timezone: {type: string}
+        currency: {type: string}
+        status: {type: string, enum: [onboarding, active, suspended, archived]}
+        version: {type: integer}
+        created_at: {type: string, format: date-time}
+    NewSociety:
+      type: object
+      additionalProperties: false
+      required: [code, name, jurisdiction_code, timezone, currency]
+      properties:
+        code: {type: string}
+        name: {type: string}
+        jurisdiction_code: {type: string, description: 'ISO 3166 code, such as IN-KA'}
+        timezone: {type: string}
+        currency: {type: string}
+    SocietyChange:
+      type: object
+      additionalProperties: false
+      required: [name, timezone, version]
+      properties:
+        name: {type: string}
+        registered_name: {type: [string, 'null']}
+        registration_number: {type: [string, 'null']}
+        timezone: {type: string}
+        version: {type: integer}
+    RolePermission:
+      type: object
+      additionalProperties: false
+      required: [permission, access]
+      properties:
+        permission: {type: string}
+        access: {type: string, enum: [any, own, assigned]}
+    Role:
+      type: object
+      additionalProperties: false
+      required: [code, name, description, assignable_scopes, requires_mfa, permissions]
+      properties:
+        code: {type: string}
+        name: {type: string}
+        description: {type: string}
+        assignable_scopes: {type: array, items: {type: string}}
+        requires_mfa: {type: boolean}
+        permissions: {type: array, items: {$ref: '#/components/schemas/RolePermission'}}
+    Permission:
+      type: object
+      additionalProperties: false
+      required: [code, description, read, inherits_to_club]
+      properties:
+        code: {type: string}
+        description: {type: string}
+        read: {type: boolean}
+        inherits_to_club: {type: boolean}
+    Member:
+      type: object
+      additionalProperties: false
+      required: [id, user_id, display_name, email, pending, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        user_id: {type: string, format: uuid}
+        display_name: {type: string}
+        email: {type: [string, 'null']}
+        pending: {type: boolean}
+        created_at: {type: string, format: date-time}
+    NewMember:
+      type: object
+      additionalProperties: false
+      required: [email, display_name]
+      properties:
+        email: {type: string}
+        display_name: {type: string}
+        roles: {type: array, items: {type: string}}
+    RoleAssignment:
+      type: object
+      additionalProperties: false
+      required: [id, user_id, display_name, role, role_name, scope, valid_from, valid_until]
+      properties:
+        id: {type: string, format: uuid}
+        user_id: {type: string, format: uuid}
+        display_name: {type: string}
+        role: {type: string}
+        role_name: {type: string}
+        scope: {type: string}
+        valid_from: {type: string, format: date-time}
+        valid_until: {type: [string, 'null'], format: date-time}
+    NewRoleAssignment:
+      type: object
+      additionalProperties: false
+      required: [user_id, role]
+      properties:
+        user_id: {type: string, format: uuid}
+        role: {type: string}
+        valid_until: {type: [string, 'null'], format: date-time}
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      required: [id, occurred_at, actor_id, actor_name, action, resource_type, resource_id, society_id, outcome, request_id, metadata]
+      properties:
+        id: {type: string, format: uuid}
+        occurred_at: {type: string, format: date-time}
+        actor_id: {type: [string, 'null'], format: uuid}
+        actor_name: {type: [string, 'null']}
+        action: {type: string}
+        resource_type: {type: string}
+        resource_id: {type: [string, 'null'], format: uuid}
+        society_id: {type: [string, 'null'], format: uuid}
+        outcome: {type: string, enum: [success, denied, failure]}
+        request_id: {type: [string, 'null']}
+        metadata: {type: object, additionalProperties: true}

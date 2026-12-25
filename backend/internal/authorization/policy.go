@@ -1,0 +1,246 @@
+// Package authorization decides what a signed-in user may do. The decision itself is in this file and
+// touches no database, so every rule can be tested directly. See docs/architecture/rbac-matrix.md.
+package authorization
+
+import (
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/pradiptac/socman/backend/internal/platform/apperr"
+)
+
+// Permissions that code refers to. The full registry is in the database.
+const (
+	PlatformTenantView    = "platform.tenant.view"
+	PlatformTenantManage  = "platform.tenant.manage"
+	PlatformTenantSuspend = "platform.tenant.suspend"
+	PlatformAuditView     = "platform.audit.view"
+	TenantSocietyView     = "tenant.society.view"
+	TenantSocietyCreate   = "tenant.society.create"
+	RoleView              = "iam.role.view"
+	RoleAssign            = "iam.role.assign"
+	MembershipView        = "iam.membership.view"
+	MembershipManage      = "iam.membership.manage"
+	SocietySettingsView   = "society.settings.view"
+	SocietySettingsManage = "society.settings.manage"
+	AuditEventView        = "audit.event.view"
+)
+
+// Kinds of context a session can be in.
+const (
+	ContextNone     = "none"
+	ContextPlatform = "platform"
+	ContextTenant   = "tenant"
+	ContextSociety  = "society"
+)
+
+// Scope types of a role assignment.
+const (
+	ScopePlatform   = "platform"
+	ScopeTenant     = "tenant"
+	ScopeSociety    = "society"
+	ScopeDepartment = "department"
+	ScopeBuilding   = "building"
+	ScopeUnit       = "unit"
+	ScopeGate       = "gate"
+	ScopeClub       = "club"
+	ScopeFacility   = "facility"
+	ScopeAssigned   = "assigned_resource"
+)
+
+// Access conditions of a role's permission.
+const (
+	AccessAny      = "any"
+	AccessOwn      = "own"
+	AccessAssigned = "assigned"
+)
+
+// Grant is one permission a user holds through one role assignment.
+type Grant struct {
+	Role           string
+	RequiresMFA    bool
+	Permission     string
+	Read           bool
+	InheritsToClub bool
+	Access         string
+	Scope          string
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	ScopeID        uuid.UUID
+}
+
+// Principal is the signed-in user in their active context.
+type Principal struct {
+	SessionID   uuid.UUID
+	UserID      uuid.UUID
+	DisplayName string
+	Email       string
+
+	Context     string
+	TenantID    uuid.UUID
+	TenantName  string
+	SocietyID   uuid.UUID
+	SocietyName string
+	// ReadOnly is set while the tenant or society is suspended.
+	ReadOnly bool
+
+	MFAEnrolled   bool
+	MFAVerifiedAt *time.Time
+
+	Grants []Grant
+	Denied []string
+}
+
+// MFAPending means the user has set up two-step verification but this session has not passed it.
+func (p *Principal) MFAPending() bool { return p.MFAEnrolled && p.MFAVerifiedAt == nil }
+
+// Resource says where a record sits and whose it is. Leave out what does not apply.
+type Resource struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	DepartmentID uuid.UUID
+	BuildingID   uuid.UUID
+	UnitID       uuid.UUID
+	GateID       uuid.UUID
+	ClubID       uuid.UUID
+	FacilityID   uuid.UUID
+	Owners       []uuid.UUID
+	Assignees    []uuid.UUID
+}
+
+// Here is the place the principal is working in, for actions that concern no particular record.
+func (p *Principal) Here() Resource { return Resource{TenantID: p.TenantID, SocietyID: p.SocietyID} }
+
+// Require returns nil if the principal may use the permission on the resource.
+func (p *Principal) Require(permission string, r Resource) error {
+	if !p.inContext(r) {
+		return apperr.Forbidden(permission)
+	}
+	return p.decide(permission, func(g Grant) bool { return g.covers(r) && g.accepts(p.UserID, r) })
+}
+
+// RequireSomewhere is the coarse check made before a handler runs. It passes when the permission is
+// held for any record in the context; the handler must still call Require on the record itself.
+func (p *Principal) RequireSomewhere(permission string) error {
+	return p.decide(permission, func(Grant) bool { return true })
+}
+
+func (p *Principal) decide(permission string, applies func(Grant) bool) error {
+	if slices.Contains(p.Denied, permission) {
+		return apperr.Forbidden(permission)
+	}
+	needsMFA, suspended := false, false
+	for _, g := range p.Grants {
+		switch {
+		case g.Permission != permission || !applies(g):
+		case g.Scope == ScopePlatform && !strings.HasPrefix(permission, "platform."):
+			// Platform staff hold nothing inside a customer's data, whatever a role may list.
+		case p.ReadOnly && !g.Read:
+			suspended = true
+		case g.RequiresMFA && p.MFAVerifiedAt == nil:
+			needsMFA = true
+		default:
+			return nil
+		}
+	}
+	switch {
+	case suspended:
+		e := apperr.Forbidden(permission)
+		e.Code, e.Message = "ACCOUNT_SUSPENDED", "This account is suspended. You can view records but not change them."
+		return e
+	case needsMFA:
+		return apperr.MFARequired(permission)
+	default:
+		return apperr.Forbidden(permission)
+	}
+}
+
+// inContext keeps a session inside the tenant and society it is working in.
+func (p *Principal) inContext(r Resource) bool {
+	return r.TenantID == p.TenantID && (p.SocietyID == uuid.Nil || r.SocietyID == p.SocietyID)
+}
+
+// covers reports whether the resource lies inside the grant's scope. Unknown scopes cover nothing.
+func (g Grant) covers(r Resource) bool {
+	if g.Scope == ScopePlatform {
+		return r.TenantID == uuid.Nil
+	}
+	if g.TenantID == uuid.Nil || g.TenantID != r.TenantID {
+		return false
+	}
+	if g.Scope != ScopeTenant && (g.SocietyID == uuid.Nil || g.SocietyID != r.SocietyID) {
+		return false
+	}
+	// A club keeps its own books and staff, so wider grants stop at its edge. ADR-0003.
+	if r.ClubID != uuid.Nil && g.Scope != ScopeClub && g.Scope != ScopeFacility && g.Scope != ScopeAssigned {
+		return g.InheritsToClub && (g.Scope == ScopeTenant || g.Scope == ScopeSociety)
+	}
+	within := func(id uuid.UUID) bool { return g.ScopeID != uuid.Nil && g.ScopeID == id }
+	switch g.Scope {
+	case ScopeTenant, ScopeSociety:
+		return true
+	case ScopeDepartment:
+		return within(r.DepartmentID)
+	case ScopeBuilding:
+		return within(r.BuildingID)
+	case ScopeUnit:
+		return within(r.UnitID)
+	case ScopeGate:
+		return within(r.GateID)
+	case ScopeClub:
+		return within(r.ClubID)
+	case ScopeFacility:
+		return within(r.FacilityID)
+	case ScopeAssigned:
+		return within(r.ID)
+	default:
+		return false
+	}
+}
+
+func (g Grant) accepts(user uuid.UUID, r Resource) bool {
+	switch g.Access {
+	case AccessAny:
+		return true
+	case AccessOwn:
+		return slices.Contains(r.Owners, user)
+	case AccessAssigned:
+		return slices.Contains(r.Assignees, user)
+	default:
+		return false
+	}
+}
+
+// Permissions lists what the principal can use somewhere in this context. The web client uses it to
+// decide what to show; it is never a substitute for Require.
+func (p *Principal) Permissions() []string {
+	out := []string{}
+	for _, g := range p.Grants {
+		if !slices.Contains(out, g.Permission) && p.RequireSomewhere(g.Permission) == nil {
+			out = append(out, g.Permission)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// Roles lists the codes of the roles that apply in this context.
+func (p *Principal) Roles() []string {
+	out := []string{}
+	for _, g := range p.Grants {
+		if !slices.Contains(out, g.Role) {
+			out = append(out, g.Role)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// MFANeeded reports whether a role in this context is waiting for an MFA-verified session.
+func (p *Principal) MFANeeded() bool {
+	return p.MFAVerifiedAt == nil && slices.ContainsFunc(p.Grants, func(g Grant) bool { return g.RequiresMFA })
+}
