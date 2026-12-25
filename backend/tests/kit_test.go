@@ -12,6 +12,7 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	"mime/multipart"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -56,6 +57,12 @@ var (
 	contract   validator.Validator
 	hasher     *secure.Hasher
 	hashed     string
+	// The storage of docker-compose.yml. Only the tests about files reach it.
+	storageURL = &url.URL{Scheme: "http", Host: "localhost:7070"}
+	storage    = config.Storage{
+		Endpoint: storageURL, PublicEndpoint: storageURL, Region: "us-east-1", Bucket: "communityos",
+		AccessKey: "local-storage", SecretKey: "local-storage-secret",
+	}
 )
 
 func TestMain(m *testing.M) {
@@ -167,7 +174,7 @@ func newEnv(t *testing.T) *env {
 	t.Cleanup(db.Close)
 
 	public, _ := url.Parse("http://app.test")
-	cfg := config.Config{Env: "test", PublicURL: public, EncryptionKey: bytes.Repeat([]byte{1}, 32)}
+	cfg := config.Config{Env: "test", PublicURL: public, EncryptionKey: bytes.Repeat([]byte{1}, 32), Storage: storage}
 	buf := &bytes.Buffer{}
 	log := slog.New(slog.NewTextHandler(&lockedWriter{w: buf}, nil))
 	srv, err := server.New(cfg, db, hasher, log)
@@ -319,6 +326,81 @@ func (e *env) platformPerson(name, role string) person {
 	return p
 }
 
+// resident puts someone on a society's register, with a login if user is given.
+func (e *env) resident(tenant, society uuid.UUID, name string, user *person) uuid.UUID {
+	e.t.Helper()
+	var login *uuid.UUID
+	if user != nil {
+		login = &user.ID
+	}
+	return scalar[uuid.UUID](e, `INSERT INTO resident.residents (tenant_id, society_id, kind, display_name, email, phone, user_id)
+		VALUES ($1, $2, 'person', $3, lower($3) || '@home.test', '+91 98 0000 0000', $4) RETURNING id`, tenant, society, name, login)
+}
+
+// unit adds a unit in the tower of a society.
+func (e *env) unit(tenant, society uuid.UUID, code string) uuid.UUID {
+	e.t.Helper()
+	building := scalar[uuid.UUID](e, `INSERT INTO property.buildings (tenant_id, society_id, code, name) VALUES ($1, $2, 'T', 'Tower')
+		ON CONFLICT (society_id, code) DO UPDATE SET name = 'Tower' RETURNING id`, tenant, society)
+	return scalar[uuid.UUID](e, `INSERT INTO property.units (tenant_id, society_id, building_id, code, unit_type)
+		VALUES ($1, $2, $3, $4, 'apartment') RETURNING id`, tenant, society, building, code)
+}
+
+// owns records a verified ownership since 2020.
+func (e *env) owns(tenant, society, unit, resident uuid.UUID, by person) uuid.UUID {
+	e.t.Helper()
+	return scalar[uuid.UUID](e, `INSERT INTO property.ownerships (tenant_id, society_id, unit_id, resident_id, valid_from, verification_status, created_by)
+		VALUES ($1, $2, $3, $4, '2020-01-01', 'verified', $5) RETURNING id`, tenant, society, unit, resident, by.ID)
+}
+
+// lives records a household of one since 2020.
+func (e *env) lives(tenant, society, unit, resident uuid.UUID, by person) (occupancy, member uuid.UUID) {
+	e.t.Helper()
+	occupancy = scalar[uuid.UUID](e, `INSERT INTO property.occupancies (tenant_id, society_id, unit_id, occupancy_type, valid_from, created_by)
+		VALUES ($1, $2, $3, 'rented', '2020-01-01', $4) RETURNING id`, tenant, society, unit, by.ID)
+	member = scalar[uuid.UUID](e, `INSERT INTO property.household_members (tenant_id, society_id, occupancy_id, resident_id, relationship, valid_from, created_by)
+		VALUES ($1, $2, $3, $4, 'primary', '2020-01-01', $5) RETURNING id`, tenant, society, occupancy, resident, by.ID)
+	return occupancy, member
+}
+
+// records puts at least one row into every table about a society. It returns the IDs by path parameter.
+func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID {
+	e.t.Helper()
+	add := func(table, columns, values string, args ...any) uuid.UUID {
+		e.t.Helper()
+		return scalar[uuid.UUID](e, `INSERT INTO `+table+` (tenant_id, society_id, `+columns+`) VALUES ($1, $2, `+values+`) RETURNING id`,
+			append([]any{tenant, society}, args...)...)
+	}
+	resident := e.resident(tenant, society, "Someone", nil)
+	unit := e.unit(tenant, society, "T-1")
+	ownership := e.owns(tenant, society, unit, resident, by)
+	occupancy, member := e.lives(tenant, society, unit, resident, by)
+	building := scalar[uuid.UUID](e, `SELECT building_id FROM property.units WHERE id = $1`, unit)
+	floor := add("property.floors", "building_id, floor_number", "$3, 1", building)
+	file := add("documents.files", "storage_key, file_name, content_type, size_bytes, sha256, uploaded_by",
+		"gen_random_uuid()::text, 'deed.pdf', 'application/pdf', 1, sha256(''), $3", by.ID)
+	e.exec(`UPDATE property.ownerships SET proof_file_id = $1 WHERE id = $2`, file, ownership)
+	committee := add("organization.committees", "name", "'Managing committee'")
+	term := add("organization.committee_members", "committee_id, resident_id, position, valid_from, created_by", "$3, $4, 'member', '2020-01-01', $5", committee, resident, by.ID)
+	meeting := add("organization.meetings", "kind, title, starts_at, created_by", "'general', 'Annual meeting', '2020-01-01', $3", by.ID)
+	add("organization.agenda_items", "meeting_id, position, title", "$3, 1, 'Budget'", meeting)
+	add("organization.meeting_minutes", "meeting_id, revision, body, recorded_by", "$3, 1, 'Agreed.', $4", meeting, by.ID)
+	resolution := add("organization.resolutions", "title, body, created_by", "'Paint', 'Paint the gate.', $3", by.ID)
+	add("organization.approval_requests", "subject_type, subject_id, summary, permission, requested_by",
+		"'resolution', $3, 'Paint', 'society.resolution.approve', $4", resolution, by.ID)
+	notice := add("organization.notices", "category, title, body, created_by", "'general', 'Water', 'Off at noon.', $3", by.ID)
+	e.exec(`INSERT INTO organization.notice_reads (tenant_id, society_id, notice_id, user_id) VALUES ($1, $2, $3, $4)`, tenant, society, notice, by.ID)
+	manager := scalar[uuid.UUID](e, `INSERT INTO platform.tenants (code, name, tenant_type, status, timezone, default_currency)
+		VALUES ('m-' || gen_random_uuid(), 'Manager', 'management_company', 'active', 'UTC', 'INR') RETURNING id`)
+	link := add("platform.management_links", "manager_tenant_id, offered_by", "$3, $4", manager, by.ID)
+	organization := scalar[uuid.UUID](e, `INSERT INTO platform.organizations (tenant_id, name, organization_type) VALUES ($1, 'Branch', 'management_company') RETURNING id`, tenant)
+	return map[string]uuid.UUID{
+		"{residentId}": resident, "{unitId}": unit, "{ownershipId}": ownership, "{occupancyId}": occupancy, "{householdMemberId}": member,
+		"{buildingId}": building, "{floorId}": floor, "{committeeId}": committee, "{committeeMemberId}": term, "{meetingId}": meeting,
+		"{resolutionId}": resolution, "{noticeId}": notice, "{managementLinkId}": link, "{organizationId}": organization,
+	}
+}
+
 // client is one browser.
 type client struct {
 	e      *env
@@ -351,13 +433,35 @@ func (c *client) do(method, path string, body any) response {
 }
 
 func (c *client) raw(method, path string, body []byte) response {
+	c.e.t.Helper()
+	contentType := ""
+	if body != nil {
+		contentType = "application/json"
+	}
+	return c.send(method, path, contentType, body)
+}
+
+// upload sends a file the way a browser form does.
+func (c *client) upload(path, name string, content []byte) response {
+	c.e.t.Helper()
+	var b bytes.Buffer
+	form := multipart.NewWriter(&b)
+	part, err := form.CreateFormFile("file", name)
+	must(c.e.t, err)
+	_, err = part.Write(content)
+	must(c.e.t, err)
+	must(c.e.t, form.Close())
+	return c.send("PUT", path, form.FormDataContentType(), b.Bytes())
+}
+
+func (c *client) send(method, path, contentType string, body []byte) response {
 	t := c.e.t
 	t.Helper()
 	req, err := http.NewRequestWithContext(t.Context(), method, c.e.http.URL+"/api/v1"+path, bytes.NewReader(body))
 	must(t, err)
 	maps.Copy(req.Header, c.header)
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
 	res, err := (&http.Client{Jar: c.jar}).Do(req)
 	must(t, err)

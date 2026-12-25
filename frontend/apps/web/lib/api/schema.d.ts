@@ -367,6 +367,1073 @@ export interface paths {
     patch: operations["updateSociety"];
     trace?: never;
   };
+  "/societies/{societyId}/buildings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List buildings */
+    get: operations["listBuildings"];
+    put?: never;
+    /** Add a building */
+    post: operations["createBuilding"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/buildings/{buildingId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        buildingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a building */
+    patch: operations["updateBuilding"];
+    trace?: never;
+  };
+  "/buildings/{buildingId}/floors": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        buildingId: string;
+      };
+      cookie?: never;
+    };
+    /** List the floors of a building */
+    get: operations["listFloors"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/buildings/{buildingId}/units": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        buildingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add units to a building
+     * @description Adds all of them or none, and any floor that is missing.
+     */
+    post: operations["addUnits"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/floors/{floorId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        floorId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Name a floor */
+    patch: operations["updateFloor"];
+    trace?: never;
+  };
+  "/societies/{societyId}/units": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List units
+     * @description Ordered by number, so that A-2 comes before A-10. A resident gets only their own units.
+     */
+    get: operations["listUnits"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/units/{unitId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a unit with today's owners and occupants */
+    get: operations["getUnit"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a unit */
+    patch: operations["updateUnit"];
+    trace?: never;
+  };
+  "/units/{unitId}/ownerships": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List everyone who ever owned a unit
+     * @description Latest start first. Not for residents.
+     */
+    get: operations["listOwnerships"];
+    put?: never;
+    /**
+     * Add an owner
+     * @description Opens a request to verify the ownership.
+     */
+    post: operations["addOwnership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/units/{unitId}/transfer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Transfer a unit to new owners
+     * @description Ends every ownership on a day and starts the new ones on it.
+     */
+    post: operations["transferUnit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ownerships/{ownershipId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ownershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End an ownership */
+    post: operations["endOwnership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ownerships/{ownershipId}/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ownershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm an ownership
+     * @description From then on the owner can use the app for this unit.
+     */
+    post: operations["verifyOwnership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ownerships/{ownershipId}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ownershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject an ownership that is wrong
+     * @description The entry stays readable with the reason, but no longer counts.
+     */
+    post: operations["rejectOwnership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ownerships/{ownershipId}/proof": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ownershipId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to the proof of ownership
+     * @description The link works for one minute. Every call is audited.
+     */
+    get: operations["getOwnershipProof"];
+    /**
+     * Attach the proof of ownership
+     * @description Can be replaced until the ownership is confirmed or rejected.
+     */
+    put: operations["attachOwnershipProof"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/units/{unitId}/occupancies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List everyone who ever lived in a unit
+     * @description Latest start first. Not for residents.
+     */
+    get: operations["listOccupancies"];
+    put?: never;
+    /** Record who moves in */
+    post: operations["moveIn"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occupancies/{occupancyId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occupancyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record that a household moves out
+     * @description Ends it for every member too. Their access to the app ends on that day.
+     */
+    post: operations["moveOut"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/occupancies/{occupancyId}/members": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occupancyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add someone to a household */
+    post: operations["addHouseholdMember"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/household-members/{householdMemberId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        householdMemberId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record that one person leaves a household */
+    post: operations["endHouseholdMember"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/residents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List people and organisations
+     * @description Ordered by name.
+     */
+    get: operations["listResidents"];
+    put?: never;
+    /** Add a person or organisation */
+    post: operations["createResident"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/residents/{residentId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a person or organisation */
+    get: operations["getResident"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a person or organisation */
+    patch: operations["updateResident"];
+    trace?: never;
+  };
+  "/residents/{residentId}/invitation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Invite a person to the app
+     * @description Can be repeated until they accept. What they see follows from the units they own or live in.
+     */
+    post: operations["inviteResident"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/residents/{residentId}/login": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Stop a person's access as a resident */
+    delete: operations["detachResidentLogin"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/approvals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List what waits for a decision here
+     * @description Only the kinds of decision that the caller may take in the active society.
+     */
+    get: operations["listApprovals"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/committees": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List committees */
+    get: operations["listCommittees"];
+    put?: never;
+    /** Create a committee */
+    post: operations["createCommittee"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/committees/{committeeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        committeeId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a committee with every term */
+    get: operations["getCommittee"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change or dissolve a committee */
+    patch: operations["updateCommittee"];
+    trace?: never;
+  };
+  "/committees/{committeeId}/members": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        committeeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record a term on a committee
+     * @description Gives no permissions. Roles do that.
+     */
+    post: operations["startTerm"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/committee-members/{committeeMemberId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        committeeMemberId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End a term */
+    post: operations["endTerm"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/meetings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List meetings
+     * @description Committee meetings appear only for those who take part in the committee.
+     */
+    get: operations["listMeetings"];
+    put?: never;
+    /** Schedule a meeting */
+    post: operations["createMeeting"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{meetingId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a meeting */
+    get: operations["getMeeting"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a scheduled meeting */
+    patch: operations["updateMeeting"];
+    trace?: never;
+  };
+  "/meetings/{meetingId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel a meeting */
+    post: operations["cancelMeeting"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{meetingId}/minutes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record or correct the minutes
+     * @description A correction is a new revision; earlier ones stay.
+     */
+    post: operations["recordMinutes"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/resolutions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List resolutions
+     * @description Unpublished ones appear only for those who take part in the committee.
+     */
+    get: operations["listResolutions"];
+    put?: never;
+    /** Draft a resolution */
+    post: operations["createResolution"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/resolutions/{resolutionId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a resolution */
+    get: operations["getResolution"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a draft */
+    patch: operations["updateResolution"];
+    trace?: never;
+  };
+  "/resolutions/{resolutionId}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask for approval */
+    post: operations["submitResolution"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/resolutions/{resolutionId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a resolution
+     * @description Gives it the next number. `403 SELF_APPROVAL` for the person who asked.
+     */
+    post: operations["approveResolution"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/resolutions/{resolutionId}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send a resolution back to draft */
+    post: operations["rejectResolution"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/resolutions/{resolutionId}/publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Publish an approved resolution */
+    post: operations["publishResolution"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/resolutions/{resolutionId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Withdraw a resolution that is not approved yet */
+    post: operations["withdrawResolution"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/notices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List notices
+     * @description Drafts, expired and withdrawn notices appear only for those who write or publish them.
+     */
+    get: operations["listNotices"];
+    put?: never;
+    /** Draft a notice */
+    post: operations["createNotice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notices/{noticeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a notice */
+    get: operations["getNotice"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a draft notice */
+    patch: operations["updateNotice"];
+    trace?: never;
+  };
+  "/notices/{noticeId}/publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Publish a notice to the society */
+    post: operations["publishNotice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notices/{noticeId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Withdraw a notice */
+    post: operations["withdrawNotice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notices/{noticeId}/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Remember that the caller read or acknowledged a notice */
+    post: operations["readNotice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenants/{tenantId}/organizations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /** List the companies of an account */
+    get: operations["listOrganizations"];
+    put?: never;
+    /** Add a company */
+    post: operations["createOrganization"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a company */
+    patch: operations["updateOrganization"];
+    trace?: never;
+  };
+  "/societies/{societyId}/organization": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Say which company of the account runs a society */
+    put: operations["placeSociety"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/management-links": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List the management companies let into a society */
+    get: operations["listSocietyLinks"];
+    put?: never;
+    /** Ask a management company to work in a society */
+    post: operations["offerManagement"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/management-links/{managementLinkId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        managementLinkId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * End a management company's access
+     * @description Works at once and needs no agreement.
+     */
+    post: operations["endManagement"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenants/{tenantId}/management-links": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /** List the societies of other accounts that let this company in */
+    get: operations["listCompanyLinks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/management-links/{managementLinkId}/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        managementLinkId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Accept a society */
+    post: operations["acceptManagement"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/management-links/{managementLinkId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        managementLinkId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decline a society or give it back */
+    post: operations["declineManagement"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/management-links/{managementLinkId}/staff": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        managementLinkId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Give one of the company's people a role in the society */
+    post: operations["sendStaff"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/management-links/{managementLinkId}/staff/{userId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        managementLinkId: string;
+        userId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** End the access of one of the company's people */
+    delete: operations["recallStaff"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/iam/roles": {
     parameters: {
       query?: never;
@@ -674,6 +1741,11 @@ export interface components {
       id: string;
       /** Format: uuid */
       tenant_id: string;
+      /**
+       * Format: uuid
+       * @description The company of the account that runs it
+       */
+      organization_id: string | null;
       code: string;
       name: string;
       registered_name: string | null;
@@ -702,6 +1774,629 @@ export interface components {
       timezone: string;
       version: number;
     };
+    End: {
+      /**
+       * Format: date
+       * @description The first day that no longer counts
+       */
+      valid_until: string;
+    };
+    Building: {
+      /** Format: uuid */
+      id: string;
+      code: string;
+      name: string;
+      unit_count: number;
+      version: number;
+    };
+    NewBuilding: {
+      /** @description Short, such as A */
+      code: string;
+      name: string;
+    };
+    BuildingChange: {
+      code: string;
+      name: string;
+      version: number;
+    };
+    Floor: {
+      /** Format: uuid */
+      id: string;
+      /** @description 0 is the ground floor */
+      number: number;
+      name: string | null;
+      unit_count: number;
+      version: number;
+    };
+    FloorChange: {
+      name: string | null;
+      version: number;
+    };
+    UnitListItem: {
+      /** Format: uuid */
+      id: string;
+      code: string;
+      /** @enum {string} */
+      unit_type: "apartment" | "house" | "shop" | "office" | "other";
+      /** @enum {string} */
+      status: "active" | "retired";
+      /** Format: uuid */
+      building_id: string;
+      building_name: string;
+      floor_number: number | null;
+      /** @description Today's owners, separated by commas */
+      owner_names: string;
+      /** @enum {string} */
+      occupancy: "vacant" | "owner_occupied" | "rented" | "commercial";
+    };
+    NewUnit: {
+      code: string;
+      /** @enum {string} */
+      unit_type: "apartment" | "house" | "shop" | "office" | "other";
+      floor_number?: number | null;
+      area_sq_m?: number | null;
+    };
+    NewUnits: {
+      units: components["schemas"]["NewUnit"][];
+    };
+    UnitsAdded: {
+      count: number;
+    };
+    UnitChange: {
+      code: string;
+      /** @enum {string} */
+      unit_type: "apartment" | "house" | "shop" | "office" | "other";
+      floor_number: number | null;
+      area_sq_m: number | null;
+      /** @enum {string} */
+      status: "active" | "retired";
+      version: number;
+    };
+    Unit: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      society_id: string;
+      /** Format: uuid */
+      building_id: string;
+      building_name: string;
+      floor_number: number | null;
+      floor_name: string | null;
+      code: string;
+      /** @enum {string} */
+      unit_type: "apartment" | "house" | "shop" | "office" | "other";
+      area_sq_m: number | null;
+      /** @enum {string} */
+      status: "active" | "retired";
+      version: number;
+      /** @description Whether the caller may list past owners and occupants */
+      history_visible: boolean;
+      ownerships: components["schemas"]["Ownership"][];
+      occupancy: components["schemas"]["Occupancy"] | null;
+    };
+    Ownership: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      resident_id: string;
+      display_name: string;
+      email: string | null;
+      phone: string | null;
+      /** @enum {string} */
+      kind: "person" | "organisation";
+      has_login: boolean;
+      /** @description Hundredths of a percent; null when not known */
+      share_basis_points: number | null;
+      /** Format: date */
+      valid_from: string;
+      /**
+       * Format: date
+       * @description The first day that no longer counts
+       */
+      valid_until: string | null;
+      /** @enum {string} */
+      verification_status: "pending" | "verified" | "rejected";
+      rejected_reason: string | null;
+      proof_file_name: string | null;
+    };
+    Share: {
+      /** Format: uuid */
+      resident_id: string;
+      share_basis_points?: number | null;
+    };
+    NewOwnership: {
+      /** Format: uuid */
+      resident_id: string;
+      /** Format: date */
+      valid_from: string;
+      share_basis_points?: number | null;
+      /** Format: date */
+      valid_until?: string | null;
+    };
+    Transfer: {
+      /** Format: date */
+      on: string;
+      owners: components["schemas"]["Share"][];
+    };
+    TransferResult: {
+      ended: number;
+      added: number;
+    };
+    Download: {
+      url: string;
+      file_name: string;
+      /** Format: date-time */
+      expires_at: string;
+    };
+    Occupancy: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      occupancy_type: "owner_occupied" | "rented" | "commercial";
+      /** Format: date */
+      valid_from: string;
+      /**
+       * Format: date
+       * @description The first day that no longer counts
+       */
+      valid_until: string | null;
+      /** @description Null for an owner who does not live here */
+      members: components["schemas"]["HouseholdMember"][] | null;
+    };
+    HouseholdMember: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      resident_id: string;
+      display_name: string;
+      email: string | null;
+      phone: string | null;
+      has_login: boolean;
+      /** @enum {string} */
+      relationship:
+        "primary" | "spouse" | "child" | "parent" | "relative" | "flatmate" | "employee" | "other";
+      /** Format: date */
+      valid_from: string;
+      /**
+       * Format: date
+       * @description The first day that no longer counts
+       */
+      valid_until: string | null;
+    };
+    MovingMember: {
+      /** Format: uuid */
+      resident_id: string;
+      /** @enum {string} */
+      relationship:
+        "primary" | "spouse" | "child" | "parent" | "relative" | "flatmate" | "employee" | "other";
+    };
+    NewOccupancy: {
+      /** @enum {string} */
+      occupancy_type: "owner_occupied" | "rented" | "commercial";
+      /** Format: date */
+      valid_from: string;
+      /** Format: date */
+      valid_until?: string | null;
+      members: components["schemas"]["MovingMember"][];
+    };
+    NewHouseholdMember: {
+      /** Format: uuid */
+      resident_id: string;
+      /** @enum {string} */
+      relationship:
+        "primary" | "spouse" | "child" | "parent" | "relative" | "flatmate" | "employee" | "other";
+      /** Format: date */
+      valid_from: string;
+      /** Format: date */
+      valid_until?: string | null;
+    };
+    ResidentListItem: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "person" | "organisation";
+      display_name: string;
+      email: string | null;
+      phone: string | null;
+      has_login: boolean;
+      /** @description Unit numbers, separated by commas */
+      current_units: string;
+    };
+    Resident: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "person" | "organisation";
+      display_name: string;
+      email: string | null;
+      phone: string | null;
+      /** @enum {string} */
+      login: "none" | "invited" | "active";
+      version: number;
+      /** Format: date-time */
+      created_at: string;
+      units: components["schemas"]["ResidentUnit"][];
+    };
+    ResidentUnit: {
+      /** @enum {string} */
+      relation:
+        | "owner"
+        | "primary"
+        | "spouse"
+        | "child"
+        | "parent"
+        | "relative"
+        | "flatmate"
+        | "employee"
+        | "other";
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      building_name: string;
+      /** Format: date */
+      valid_from: string;
+      /**
+       * Format: date
+       * @description The first day that no longer counts
+       */
+      valid_until: string | null;
+      /** @enum {string} */
+      verification_status: "pending" | "verified" | "rejected";
+      current: boolean;
+    };
+    NewResident: {
+      /** @enum {string} */
+      kind: "person" | "organisation";
+      display_name: string;
+      email?: string | null;
+      phone?: string | null;
+    };
+    ResidentChange: {
+      display_name: string;
+      email: string | null;
+      phone: string | null;
+      version: number;
+    };
+    Approval: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "ownership" | "resolution";
+      /** Format: uuid */
+      subject_id: string;
+      /**
+       * Format: uuid
+       * @description For an ownership
+       */
+      unit_id: string | null;
+      summary: string;
+      requested_by: string;
+      /** Format: date-time */
+      requested_at: string;
+      /** @description False when someone else has to decide, because the caller asked */
+      can_decide: boolean;
+    };
+    CommitteeListItem: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      purpose: string | null;
+      /** @enum {string} */
+      status: "active" | "dissolved";
+      member_count: number;
+    };
+    Committee: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      purpose: string | null;
+      /** @enum {string} */
+      status: "active" | "dissolved";
+      version: number;
+      terms: components["schemas"]["Term"][];
+    };
+    Term: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      resident_id: string;
+      display_name: string;
+      /** @enum {string} */
+      position:
+        "president" | "vice_president" | "secretary" | "joint_secretary" | "treasurer" | "member";
+      /** Format: date */
+      valid_from: string;
+      /**
+       * Format: date
+       * @description The first day that no longer counts
+       */
+      valid_until: string | null;
+      current: boolean;
+    };
+    NewCommittee: {
+      name: string;
+      purpose?: string | null;
+    };
+    CommitteeChange: {
+      name: string;
+      purpose: string | null;
+      /** @enum {string} */
+      status: "active" | "dissolved";
+      version: number;
+    };
+    NewTerm: {
+      /** Format: uuid */
+      resident_id: string;
+      /** @enum {string} */
+      position:
+        "president" | "vice_president" | "secretary" | "joint_secretary" | "treasurer" | "member";
+      /** Format: date */
+      valid_from: string;
+      /** Format: date */
+      valid_until?: string | null;
+    };
+    MeetingListItem: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "committee" | "general" | "special_general";
+      committee_name: string | null;
+      title: string;
+      /** Format: date-time */
+      starts_at: string;
+      venue: string | null;
+      /** @enum {string} */
+      status: "scheduled" | "held" | "cancelled";
+      has_minutes: boolean;
+    };
+    Meeting: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "committee" | "general" | "special_general";
+      /** Format: uuid */
+      committee_id: string | null;
+      committee_name: string | null;
+      title: string;
+      /** Format: date-time */
+      starts_at: string;
+      venue: string | null;
+      /** @enum {string} */
+      status: "scheduled" | "held" | "cancelled";
+      cancel_reason: string | null;
+      version: number;
+      agenda: string[];
+      /** @description Every revision, newest first */
+      minutes: components["schemas"]["Minutes"][];
+    };
+    Minutes: {
+      revision: number;
+      body: string;
+      /** Format: date-time */
+      recorded_at: string;
+      recorded_by: string;
+    };
+    NewMinutes: {
+      body: string;
+    };
+    NewMeeting: {
+      /** @enum {string} */
+      kind: "committee" | "general" | "special_general";
+      /** Format: uuid */
+      committee_id?: string | null;
+      title: string;
+      /** Format: date-time */
+      starts_at: string;
+      venue?: string | null;
+      agenda: string[];
+    };
+    MeetingChange: {
+      title: string;
+      /** Format: date-time */
+      starts_at: string;
+      venue: string | null;
+      agenda: string[];
+      version: number;
+    };
+    ResolutionListItem: {
+      /** Format: uuid */
+      id: string;
+      /** @description Given on approval */
+      number: number | null;
+      title: string;
+      /** @enum {string} */
+      status: "draft" | "in_review" | "approved" | "published" | "withdrawn";
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      approved_at: string | null;
+      /** Format: date-time */
+      published_at: string | null;
+    };
+    Resolution: {
+      /** Format: uuid */
+      id: string;
+      number: number | null;
+      /** Format: uuid */
+      meeting_id: string | null;
+      meeting_title: string | null;
+      title: string;
+      body: string;
+      /** @enum {string} */
+      status: "draft" | "in_review" | "approved" | "published" | "withdrawn";
+      version: number;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      approved_at: string | null;
+      /** Format: date-time */
+      published_at: string | null;
+      decisions: components["schemas"]["Decision"][];
+    };
+    Decision: {
+      /** @enum {string} */
+      status: "pending" | "approved" | "rejected" | "withdrawn";
+      requested_by: string;
+      requested_by_you: boolean;
+      /** Format: date-time */
+      requested_at: string;
+      /** @description Empty while it waits */
+      decided_by: string;
+      /** Format: date-time */
+      decided_at: string | null;
+      reason: string | null;
+    };
+    NewResolution: {
+      /** Format: uuid */
+      meeting_id?: string | null;
+      title: string;
+      body: string;
+    };
+    ResolutionChange: {
+      /** Format: uuid */
+      meeting_id: string | null;
+      title: string;
+      body: string;
+      version: number;
+    };
+    NoticeListItem: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      category: "general" | "maintenance" | "meeting" | "safety" | "event";
+      title: string;
+      needs_acknowledgement: boolean;
+      /** @enum {string} */
+      status: "draft" | "published" | "withdrawn";
+      /**
+       * Format: date
+       * @description The last day on which it is shown
+       */
+      expires_on: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      published_at: string | null;
+      /** Format: date-time */
+      read_at: string | null;
+      /** Format: date-time */
+      acknowledged_at: string | null;
+    };
+    Notice: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      category: "general" | "maintenance" | "meeting" | "safety" | "event";
+      title: string;
+      needs_acknowledgement: boolean;
+      /** @enum {string} */
+      status: "draft" | "published" | "withdrawn";
+      /**
+       * Format: date
+       * @description The last day on which it is shown
+       */
+      expires_on: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      published_at: string | null;
+      /** Format: date-time */
+      read_at: string | null;
+      /** Format: date-time */
+      acknowledged_at: string | null;
+      body: string;
+      version: number;
+      /** @description Empty for a draft */
+      published_by: string;
+      withdrawn_reason: string | null;
+      reads: components["schemas"]["NoticeReads"] | null;
+    };
+    NoticeReads: {
+      read: number;
+      acknowledged: number;
+    };
+    NewNotice: {
+      /** @enum {string} */
+      category: "general" | "maintenance" | "meeting" | "safety" | "event";
+      title: string;
+      body: string;
+      needs_acknowledgement: boolean;
+      /**
+       * Format: date
+       * @description The last day on which it is shown
+       */
+      expires_on?: string | null;
+    };
+    NoticeChange: {
+      /** @enum {string} */
+      category: "general" | "maintenance" | "meeting" | "safety" | "event";
+      title: string;
+      body: string;
+      needs_acknowledgement: boolean;
+      /** Format: date */
+      expires_on: string | null;
+      version: number;
+    };
+    NoticeReading: {
+      acknowledge: boolean;
+    };
+    Organization: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      status: "active" | "archived";
+      society_count: number;
+      version: number;
+    };
+    NewOrganization: {
+      name: string;
+    };
+    OrganizationChange: {
+      name: string;
+      /** @enum {string} */
+      status: "active" | "archived";
+      version: number;
+    };
+    SocietyPlacement: {
+      /** Format: uuid */
+      organization_id: string | null;
+      version: number;
+    };
+    ManagementLink: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      society_id: string;
+      society_name: string;
+      /** @description The account that the society belongs to */
+      account_name: string;
+      company_name: string;
+      /** @enum {string} */
+      status: "offered" | "active" | "ended";
+      /** Format: date-time */
+      offered_at: string;
+      /** Format: date-time */
+      accepted_at: string | null;
+      /** Format: date-time */
+      ended_at: string | null;
+      end_reason: string | null;
+      staff: components["schemas"]["LinkStaff"][];
+    };
+    LinkStaff: {
+      /** Format: uuid */
+      user_id: string;
+      display_name: string;
+      role_names: string;
+    };
+    NewManagementLink: {
+      company_code: string;
+    };
+    StaffAssignment: {
+      /** Format: uuid */
+      user_id: string;
+      role: string;
+    };
     RolePermission: {
       permission: string;
       /** @enum {string} */
@@ -729,6 +2424,8 @@ export interface components {
       display_name: string;
       email: string | null;
       pending: boolean;
+      /** @description Sent by a management company */
+      from_company: boolean;
       /** Format: date-time */
       created_at: string;
     };
@@ -802,7 +2499,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description `FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `SELF_ASSIGNMENT` or `CROSS_ORIGIN` */
+    /** @description `FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `SELF_ASSIGNMENT`, `SELF_APPROVAL` or `CROSS_ORIGIN` */
     Forbidden: {
       headers: {
         [name: string]: unknown;
@@ -831,6 +2528,15 @@ export interface components {
     };
     /** @description The link expired or was used */
     Gone: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+    /** @description The file is larger than 10 MB */
+    TooLarge: {
       headers: {
         [name: string]: unknown;
       };
@@ -1540,6 +3246,2101 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  listBuildings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Building"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createBuilding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewBuilding"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateBuilding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        buildingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BuildingChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listFloors: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        buildingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Floor"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addUnits: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        buildingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewUnits"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UnitsAdded"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateFloor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        floorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FloorChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listUnits: {
+    parameters: {
+      query?: {
+        /** @description Part of the number */
+        search?: string;
+        building_id?: string;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UnitListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getUnit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Unit"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateUnit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UnitChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listOwnerships: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Ownership"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addOwnership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewOwnership"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  transferUnit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Transfer"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TransferResult"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  endOwnership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ownershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["End"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  verifyOwnership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ownershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  rejectOwnership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ownershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getOwnershipProof: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ownershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  attachOwnershipProof: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ownershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listOccupancies: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Occupancy"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  moveIn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewOccupancy"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  moveOut: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occupancyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["End"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addHouseholdMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        occupancyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewHouseholdMember"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  endHouseholdMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        householdMemberId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["End"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listResidents: {
+    parameters: {
+      query?: {
+        /** @description Part of a name or email address */
+        search?: string;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ResidentListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createResident: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewResident"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getResident: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Resident"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateResident: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResidentChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  inviteResident: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  detachResidentLogin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listApprovals: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Approval"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  listCommittees: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CommitteeListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createCommittee: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewCommittee"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getCommittee: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        committeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Committee"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateCommittee: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        committeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CommitteeChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  startTerm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        committeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewTerm"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  endTerm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        committeeMemberId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["End"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listMeetings: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MeetingListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createMeeting: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewMeeting"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getMeeting: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Meeting"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateMeeting: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MeetingChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelMeeting: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  recordMinutes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewMinutes"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listResolutions: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ResolutionListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createResolution: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewResolution"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getResolution: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Resolution"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateResolution: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResolutionChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  submitResolution: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  approveResolution: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  rejectResolution: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  publishResolution: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  withdrawResolution: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listNotices: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NoticeListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createNotice: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewNotice"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Notice"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NoticeChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  publishNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  withdrawNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  readNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NoticeReading"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listOrganizations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Organization"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createOrganization: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewOrganization"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateOrganization: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrganizationChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  placeSociety: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SocietyPlacement"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listSocietyLinks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagementLink"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  offerManagement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewManagementLink"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  endManagement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        managementLinkId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listCompanyLinks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagementLink"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  acceptManagement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        managementLinkId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  declineManagement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        managementLinkId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  sendStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        managementLinkId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffAssignment"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  recallStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        managementLinkId: string;
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   listRoles: {

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AuditAuditEvent struct {
@@ -40,6 +41,19 @@ type AuditSecurityEvent struct {
 	OccurredAt time.Time
 }
 
+type DocumentsFile struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	StorageKey  string
+	FileName    string
+	ContentType string
+	SizeBytes   int64
+	Sha256      []byte
+	UploadedBy  uuid.UUID
+	CreatedAt   time.Time
+}
+
 type IamAuthorizationPolicy struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
@@ -54,16 +68,23 @@ type IamAuthorizationPolicy struct {
 	CreatedAt    time.Time
 }
 
+type IamCurrentMembership struct {
+	UserID    uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID *uuid.UUID
+}
+
 type IamMembership struct {
-	ID         uuid.UUID
-	UserID     uuid.UUID
-	TenantID   uuid.UUID
-	SocietyID  *uuid.UUID
-	Status     string
-	ValidFrom  time.Time
-	ValidUntil *time.Time
-	CreatedBy  *uuid.UUID
-	CreatedAt  time.Time
+	ID               uuid.UUID
+	UserID           uuid.UUID
+	TenantID         uuid.UUID
+	SocietyID        *uuid.UUID
+	Status           string
+	ValidFrom        time.Time
+	ValidUntil       *time.Time
+	CreatedBy        *uuid.UUID
+	CreatedAt        time.Time
+	ManagementLinkID *uuid.UUID
 }
 
 type IamPermission struct {
@@ -227,6 +248,145 @@ type IntegrationsOutboxEvent struct {
 	LastError      *string
 }
 
+type OrganizationAgendaItem struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	MeetingID uuid.UUID
+	Position  int32
+	Title     string
+}
+
+type OrganizationApprovalRequest struct {
+	ID                  uuid.UUID
+	TenantID            uuid.UUID
+	SocietyID           uuid.UUID
+	SubjectType         string
+	SubjectID           uuid.UUID
+	Summary             string
+	Permission          string
+	SelfDecisionAllowed bool
+	Status              string
+	RequestedBy         uuid.UUID
+	RequestedAt         time.Time
+	DecidedBy           *uuid.UUID
+	DecidedAt           *time.Time
+	Reason              *string
+}
+
+type OrganizationCommittee struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Name      string
+	Purpose   *string
+	Status    string
+	Version   int32
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type OrganizationCommitteeMember struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	CommitteeID uuid.UUID
+	ResidentID  uuid.UUID
+	Position    string
+	ValidFrom   pgtype.Date
+	ValidUntil  pgtype.Date
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+}
+
+type OrganizationMeeting struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	CommitteeID  *uuid.UUID
+	Kind         string
+	Title        string
+	StartsAt     time.Time
+	Venue        *string
+	Status       string
+	CancelReason *string
+	Version      int32
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type OrganizationMeetingMinute struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	MeetingID  uuid.UUID
+	Revision   int32
+	Body       string
+	RecordedBy uuid.UUID
+	RecordedAt time.Time
+}
+
+type OrganizationNotice struct {
+	ID                   uuid.UUID
+	TenantID             uuid.UUID
+	SocietyID            uuid.UUID
+	Category             string
+	Title                string
+	Body                 string
+	NeedsAcknowledgement bool
+	Status               string
+	ExpiresOn            pgtype.Date
+	Version              int32
+	CreatedBy            uuid.UUID
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	PublishedBy          *uuid.UUID
+	PublishedAt          *time.Time
+	WithdrawnReason      *string
+}
+
+type OrganizationNoticeRead struct {
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	NoticeID       uuid.UUID
+	UserID         uuid.UUID
+	ReadAt         time.Time
+	AcknowledgedAt *time.Time
+}
+
+type OrganizationResolution struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	MeetingID   *uuid.UUID
+	Number      *int32
+	Title       string
+	Body        string
+	Status      string
+	Version     int32
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	ApprovedAt  *time.Time
+	PublishedAt *time.Time
+}
+
+type PlatformManagementLink struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	ManagerTenantID uuid.UUID
+	Status          string
+	OfferedBy       uuid.UUID
+	OfferedAt       time.Time
+	AcceptedBy      *uuid.UUID
+	AcceptedAt      *time.Time
+	EndedBy         *uuid.UUID
+	EndedAt         *time.Time
+	EndReason       *string
+}
+
 type PlatformOrganization struct {
 	ID               uuid.UUID
 	TenantID         uuid.UUID
@@ -269,4 +429,104 @@ type PlatformTenant struct {
 	Version         int32
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+}
+
+type PropertyBuilding struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Code      string
+	Name      string
+	Version   int32
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type PropertyCurrentAccess struct {
+	UserID    *uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	UnitID    uuid.UUID
+	Relation  string
+}
+
+type PropertyFloor struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BuildingID  uuid.UUID
+	FloorNumber int32
+	Name        *string
+	Version     int32
+	CreatedAt   time.Time
+}
+
+type PropertyHouseholdMember struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	OccupancyID  uuid.UUID
+	ResidentID   uuid.UUID
+	Relationship string
+	ValidFrom    pgtype.Date
+	ValidUntil   pgtype.Date
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+}
+
+type PropertyOccupancy struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	UnitID        uuid.UUID
+	OccupancyType string
+	ValidFrom     pgtype.Date
+	ValidUntil    pgtype.Date
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+}
+
+type PropertyOwnership struct {
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	SocietyID          uuid.UUID
+	UnitID             uuid.UUID
+	ResidentID         uuid.UUID
+	ShareBasisPoints   *int32
+	ValidFrom          pgtype.Date
+	ValidUntil         pgtype.Date
+	VerificationStatus string
+	ProofFileID        *uuid.UUID
+	CreatedBy          uuid.UUID
+	CreatedAt          time.Time
+}
+
+type PropertyUnit struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	BuildingID uuid.UUID
+	FloorID    *uuid.UUID
+	Code       string
+	UnitType   string
+	AreaSqM    *float64
+	Status     string
+	Version    int32
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type ResidentResident struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Kind        string
+	DisplayName string
+	Email       *string
+	Phone       *string
+	UserID      *uuid.UUID
+	Version     int32
+	CreatedBy   *uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }

@@ -1,21 +1,29 @@
 -- name: ListGrants :many
--- Grants that count in the given context: current, unrevoked, and backed by an active membership.
-SELECT a.id AS assignment_id, r.code AS role_code, r.requires_mfa, a.scope_type, a.tenant_id,
-    a.society_id, a.scope_id, p.code AS permission, p.is_read, p.inherits_to_club, rp.access
-FROM iam.role_assignments a
-JOIN iam.roles r ON r.id = a.role_id
+-- Grants that count in the given context: assignments that are current, unrevoked and backed by an active
+-- membership, and the resident role for whoever owns or lives in a unit of the society today.
+WITH held AS (
+    SELECT a.role_id, a.scope_type, a.tenant_id, a.society_id, a.scope_id
+    FROM iam.role_assignments a
+    WHERE a.user_id = @user_id AND a.status = 'active'
+        AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
+        AND a.tenant_id IS NOT DISTINCT FROM sqlc.narg('tenant_id')::uuid
+        AND (a.society_id IS NULL OR a.society_id = sqlc.narg('society_id')::uuid)
+        AND (a.scope_type = 'platform' OR EXISTS (
+            SELECT 1 FROM iam.current_memberships m
+            WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
+                AND (m.society_id IS NULL OR m.society_id = a.society_id)))
+    UNION
+    SELECT r.id, 'society', c.tenant_id, c.society_id, NULL::uuid
+    FROM property.current_access c, iam.roles r
+    WHERE r.code = 'resident' AND c.user_id = @user_id AND c.tenant_id = sqlc.narg('tenant_id')::uuid
+        AND c.society_id = sqlc.narg('society_id')::uuid
+)
+SELECT r.code AS role_code, r.requires_mfa, h.scope_type, h.tenant_id,
+    h.society_id, h.scope_id, p.code AS permission, p.is_read, p.inherits_to_club, rp.access
+FROM held h
+JOIN iam.roles r ON r.id = h.role_id
 JOIN iam.role_permissions rp ON rp.role_id = r.id
-JOIN iam.permissions p ON p.id = rp.permission_id
-WHERE a.user_id = @user_id AND a.status = 'active'
-    AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
-    AND a.tenant_id IS NOT DISTINCT FROM sqlc.narg('tenant_id')::uuid
-    AND (a.society_id IS NULL OR a.society_id = sqlc.narg('society_id')::uuid)
-    AND (a.scope_type = 'platform' OR EXISTS (
-        SELECT 1 FROM iam.memberships m
-        WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
-            AND (m.society_id IS NULL OR m.society_id = a.society_id)
-            AND m.status = 'active' AND m.valid_from <= now()
-            AND (m.valid_until IS NULL OR m.valid_until > now())));
+JOIN iam.permissions p ON p.id = rp.permission_id;
 
 -- name: ListDenies :many
 SELECT p.code AS permission, d.society_id
@@ -64,7 +72,7 @@ WHERE id = @id AND status <> 'ended';
 -- name: ListMemberships :many
 -- A null society lists tenant-wide members only.
 SELECT m.id, m.user_id, m.society_id, m.status, m.created_at, u.display_name, u.primary_email,
-    u.status AS user_status
+    u.status AS user_status, (m.management_link_id IS NOT NULL)::boolean AS from_company
 FROM iam.memberships m
 JOIN identity.users u ON u.id = m.user_id
 WHERE m.tenant_id = @tenant_id AND m.society_id IS NOT DISTINCT FROM sqlc.narg('society_id')::uuid

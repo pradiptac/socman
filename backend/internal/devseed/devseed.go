@@ -73,12 +73,15 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 		if err := errors.Join(
 			member(greenfield, uuid.Nil, "manager@example.com", "Meera Manager", "tenant_admin"),
 			member(greenfield, lakeview, "lakeview.admin@example.com", "Arjun Admin", "society_admin"),
-			member(greenfield, lakeview, "treasurer@example.com", "Tara Treasurer", "treasurer", "resident"),
-			member(greenfield, lakeview, "resident@example.com", "Rohan Resident", "resident"),
-			member(greenfield, palm, "resident@example.com", "Rohan Resident", "resident"),
+			member(greenfield, lakeview, "treasurer@example.com", "Tara Treasurer", "treasurer"),
+			member(greenfield, lakeview, "secretary@example.com", "Sara Secretary", "secretary"),
+			member(greenfield, lakeview, "president@example.com", "Prem President", "president"),
 			member(greenfield, palm, "palm.admin@example.com", "Priya Admin", "society_admin"),
 			member(sunrise, sunriseSociety, "sunrise.admin@example.com", "Sunil Admin", "society_admin"),
 		); err != nil {
+			return err
+		}
+		if err := register(ctx, q, greenfield, lakeview, palm, &people); err != nil {
 			return err
 		}
 		for _, id := range people {

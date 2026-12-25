@@ -1,0 +1,224 @@
+-- name: OpenApproval :one
+INSERT INTO organization.approval_requests (tenant_id, society_id, subject_type, subject_id, summary, permission,
+    self_decision_allowed, requested_by)
+VALUES (@tenant_id, @society_id, @subject_type, @subject_id, @summary, @permission, @self_decision_allowed, @requested_by)
+RETURNING id;
+
+-- name: LockOpenApproval :one
+SELECT * FROM organization.approval_requests
+WHERE subject_type = @subject_type AND subject_id = @subject_id AND status = 'pending'
+FOR UPDATE;
+
+-- name: CloseApproval :exec
+UPDATE organization.approval_requests SET status = @status, decided_by = @decided_by, decided_at = now(), reason = @reason
+WHERE id = @id;
+
+-- name: ListOpenApprovals :many
+SELECT a.id, a.subject_type, a.subject_id, a.summary, a.requested_by, a.requested_at, a.self_decision_allowed,
+    COALESCE(u.display_name, '')::text AS requested_by_name, o.unit_id
+FROM organization.approval_requests a
+LEFT JOIN identity.users u ON u.id = a.requested_by
+LEFT JOIN property.ownerships o ON a.subject_type = 'ownership' AND o.id = a.subject_id
+WHERE a.society_id = @society_id AND a.status = 'pending' AND a.permission = ANY(@permissions::text[])
+    AND (a.requested_at, a.id) < (@before_at::timestamptz, @before_id::uuid)
+ORDER BY a.requested_at DESC, a.id DESC
+LIMIT @row_limit;
+
+-- name: ListApprovalsOfSubject :many
+SELECT a.id, a.status, a.requested_by, a.requested_at, a.decided_at, a.reason,
+    COALESCE(r.display_name, '')::text AS requested_by_name, COALESCE(d.display_name, '')::text AS decided_by_name
+FROM organization.approval_requests a
+LEFT JOIN identity.users r ON r.id = a.requested_by
+LEFT JOIN identity.users d ON d.id = a.decided_by
+WHERE a.subject_type = @subject_type AND a.subject_id = @subject_id
+ORDER BY a.requested_at DESC;
+
+-- name: ListCommittees :many
+SELECT c.*, (SELECT count(DISTINCT m.resident_id) FROM organization.committee_members m
+    WHERE m.committee_id = c.id AND m.valid_from <= @today::date
+        AND (m.valid_until IS NULL OR m.valid_until > @today::date)) AS member_count
+FROM organization.committees c
+WHERE c.society_id = @society_id
+ORDER BY c.status, c.name;
+
+-- name: GetCommittee :one
+SELECT * FROM organization.committees WHERE id = @id;
+
+-- name: CreateCommittee :one
+INSERT INTO organization.committees (tenant_id, society_id, name, purpose)
+VALUES (@tenant_id, @society_id, @name, @purpose)
+RETURNING *;
+
+-- name: UpdateCommittee :one
+UPDATE organization.committees SET name = @name, purpose = @purpose, status = @status, version = version + 1, updated_at = now()
+WHERE id = @id AND version = @version
+RETURNING *;
+
+-- name: ListCommitteeMembers :many
+SELECT m.id, m.resident_id, r.display_name, m.position, m.valid_from, m.valid_until
+FROM organization.committee_members m
+JOIN resident.residents r ON r.id = m.resident_id
+WHERE m.committee_id = @committee_id
+ORDER BY m.valid_from DESC,
+    array_position(ARRAY['president', 'vice_president', 'secretary', 'joint_secretary', 'treasurer', 'member'], m.position),
+    r.display_name;
+
+-- name: CreateCommitteeMember :one
+INSERT INTO organization.committee_members (tenant_id, society_id, committee_id, resident_id, position, valid_from,
+    valid_until, created_by)
+VALUES (@tenant_id, @society_id, @committee_id, @resident_id, @position, @valid_from, @valid_until, @created_by)
+RETURNING id;
+
+-- name: GetCommitteeMember :one
+SELECT m.*, c.name AS committee_name FROM organization.committee_members m
+JOIN organization.committees c ON c.id = m.committee_id
+WHERE m.id = @id;
+
+-- name: EndCommitteeMember :execrows
+UPDATE organization.committee_members SET valid_until = @valid_until
+WHERE id = @id AND valid_from <= @valid_until AND (valid_until IS NULL OR valid_until > @today::date);
+
+-- name: EndCommitteeMembers :execrows
+UPDATE organization.committee_members SET valid_until = GREATEST(valid_from, @valid_until::date)
+WHERE committee_id = @committee_id AND (valid_until IS NULL OR valid_until > @valid_until::date);
+
+-- name: ListMeetings :many
+SELECT m.*, c.name AS committee_name,
+    EXISTS (SELECT 1 FROM organization.meeting_minutes x WHERE x.meeting_id = m.id) AS has_minutes
+FROM organization.meetings m
+LEFT JOIN organization.committees c ON c.id = m.committee_id
+WHERE m.society_id = @society_id AND (@closed_too::boolean OR m.kind <> 'committee')
+    AND (m.starts_at, m.id) < (@before_at::timestamptz, @before_id::uuid)
+ORDER BY m.starts_at DESC, m.id DESC
+LIMIT @row_limit;
+
+-- name: GetMeeting :one
+SELECT m.*, c.name AS committee_name FROM organization.meetings m
+LEFT JOIN organization.committees c ON c.id = m.committee_id
+WHERE m.id = @id;
+
+-- name: LockMeeting :one
+SELECT * FROM organization.meetings WHERE id = @id FOR UPDATE;
+
+-- name: CreateMeeting :one
+INSERT INTO organization.meetings (tenant_id, society_id, committee_id, kind, title, starts_at, venue, created_by)
+VALUES (@tenant_id, @society_id, @committee_id, @kind, @title, @starts_at, @venue, @created_by)
+RETURNING id;
+
+-- name: UpdateMeeting :execrows
+UPDATE organization.meetings SET title = @title, starts_at = @starts_at, venue = @venue, version = version + 1, updated_at = now()
+WHERE id = @id AND version = @version;
+
+-- name: CancelMeeting :execrows
+UPDATE organization.meetings SET status = 'cancelled', cancel_reason = @reason::text, version = version + 1, updated_at = now()
+WHERE id = @id AND status = 'scheduled';
+
+-- name: MarkMeetingHeld :exec
+UPDATE organization.meetings SET status = 'held', version = version + 1, updated_at = now()
+WHERE id = @id AND status = 'scheduled';
+
+-- name: ListAgenda :many
+SELECT title FROM organization.agenda_items WHERE meeting_id = @meeting_id ORDER BY position;
+
+-- name: ClearAgenda :exec
+DELETE FROM organization.agenda_items WHERE meeting_id = @meeting_id;
+
+-- name: AddAgenda :exec
+INSERT INTO organization.agenda_items (tenant_id, society_id, meeting_id, position, title)
+SELECT @tenant_id, @society_id, @meeting_id, i.ordinality, i.title
+FROM unnest(@titles::text[]) WITH ORDINALITY AS i (title, ordinality);
+
+-- name: AddMinutes :one
+INSERT INTO organization.meeting_minutes (tenant_id, society_id, meeting_id, revision, body, recorded_by)
+SELECT @tenant_id, @society_id, @meeting_id, COALESCE(max(revision), 0) + 1, @body, @recorded_by
+FROM organization.meeting_minutes WHERE meeting_id = @meeting_id
+RETURNING revision;
+
+-- name: ListMinutes :many
+SELECT n.revision, n.body, n.recorded_at, COALESCE(u.display_name, '')::text AS recorded_by_name
+FROM organization.meeting_minutes n
+LEFT JOIN identity.users u ON u.id = n.recorded_by
+WHERE n.meeting_id = @meeting_id
+ORDER BY n.revision DESC;
+
+-- name: ListResolutions :many
+SELECT * FROM organization.resolutions r
+WHERE r.society_id = @society_id AND (@drafts_too::boolean OR r.status = 'published')
+    AND (r.created_at, r.id) < (@before_at::timestamptz, @before_id::uuid)
+ORDER BY r.created_at DESC, r.id DESC
+LIMIT @row_limit;
+
+-- name: GetResolution :one
+SELECT r.*, m.title AS meeting_title FROM organization.resolutions r
+LEFT JOIN organization.meetings m ON m.id = r.meeting_id
+WHERE r.id = @id;
+
+-- name: CreateResolution :one
+INSERT INTO organization.resolutions (tenant_id, society_id, meeting_id, title, body, created_by)
+VALUES (@tenant_id, @society_id, @meeting_id, @title, @body, @created_by)
+RETURNING id;
+
+-- name: UpdateResolution :execrows
+UPDATE organization.resolutions SET meeting_id = @meeting_id, title = @title, body = @body,
+    version = version + 1, updated_at = now()
+WHERE id = @id AND version = @version AND status = 'draft';
+
+-- name: MoveResolution :execrows
+UPDATE organization.resolutions SET status = @to_status, version = version + 1, updated_at = now(),
+    published_at = CASE WHEN @to_status = 'published' THEN now() END
+WHERE id = @id AND status = ANY(@from_statuses::text[]);
+
+-- name: ApproveResolution :one
+-- The caller holds the society's lock, so that two approvals cannot take the same number.
+UPDATE organization.resolutions r SET status = 'approved', approved_at = now(), version = version + 1, updated_at = now(),
+    number = (SELECT COALESCE(max(x.number), 0) + 1 FROM organization.resolutions x WHERE x.society_id = r.society_id)
+WHERE r.id = @id AND r.status = 'in_review'
+RETURNING r.number;
+
+-- name: LockSociety :one
+SELECT id FROM platform.societies WHERE id = @id FOR UPDATE;
+
+-- name: ListNotices :many
+-- Without drafts_too, what residents see: published notices that have not expired.
+SELECT n.*, d.read_at, d.acknowledged_at
+FROM organization.notices n
+LEFT JOIN organization.notice_reads d ON d.notice_id = n.id AND d.user_id = @user_id
+WHERE n.society_id = @society_id
+    AND (@drafts_too::boolean OR n.status = 'published' AND (n.expires_on IS NULL OR n.expires_on >= @today::date))
+    AND (COALESCE(n.published_at, n.created_at), n.id) < (@before_at::timestamptz, @before_id::uuid)
+ORDER BY COALESCE(n.published_at, n.created_at) DESC, n.id DESC
+LIMIT @row_limit;
+
+-- name: GetNotice :one
+SELECT n.*, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS published_by_name,
+    (SELECT count(*) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS read_count,
+    (SELECT count(x.acknowledged_at) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS acknowledged_count
+FROM organization.notices n
+LEFT JOIN organization.notice_reads d ON d.notice_id = n.id AND d.user_id = @user_id
+LEFT JOIN identity.users p ON p.id = n.published_by
+WHERE n.id = @id;
+
+-- name: CreateNotice :one
+INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, expires_on, created_by)
+VALUES (@tenant_id, @society_id, @category, @title, @body, @needs_acknowledgement, @expires_on, @created_by)
+RETURNING id;
+
+-- name: UpdateNotice :execrows
+UPDATE organization.notices SET category = @category, title = @title, body = @body,
+    needs_acknowledgement = @needs_acknowledgement, expires_on = @expires_on, version = version + 1, updated_at = now()
+WHERE id = @id AND version = @version AND status = 'draft';
+
+-- name: PublishNotice :execrows
+UPDATE organization.notices SET status = 'published', published_by = @published_by::uuid, published_at = now(),
+    version = version + 1, updated_at = now()
+WHERE id = @id AND status = 'draft';
+
+-- name: WithdrawNotice :execrows
+UPDATE organization.notices SET status = 'withdrawn', withdrawn_reason = @reason::text, version = version + 1, updated_at = now()
+WHERE id = @id AND status IN ('draft', 'published');
+
+-- name: ReadNotice :exec
+INSERT INTO organization.notice_reads (tenant_id, society_id, notice_id, user_id, acknowledged_at)
+VALUES (@tenant_id, @society_id, @notice_id, @user_id, CASE WHEN @acknowledge::boolean THEN now() END)
+ON CONFLICT (notice_id, user_id) DO UPDATE
+SET acknowledged_at = COALESCE(notice_reads.acknowledged_at, EXCLUDED.acknowledged_at);

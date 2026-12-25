@@ -22,8 +22,8 @@ setup: ## Create .env, install tools and dependencies
 	cd backend && go mod download
 	cd $(WEB) && pnpm install --frozen-lockfile
 
-services: ## Start PostgreSQL, Redis and the test mailbox
-	docker compose up -d --wait postgres redis mail
+services: ## Start PostgreSQL, Redis, file storage and the test mailbox
+	docker compose up -d --wait postgres redis storage mail
 
 dev: services migrate-up ## Run api, worker and web with your local code
 	@$(LOAD_ENV) trap 'kill 0' EXIT; \
@@ -36,7 +36,7 @@ test: ## Run unit tests
 	cd backend && go test $$(go list ./... | grep -v /tests)
 	cd $(WEB) && pnpm test
 
-test-integration: ## Run tests against PostgreSQL and Redis
+test-integration: ## Run tests against PostgreSQL, Redis and file storage
 	cd backend && CI=1 TEST_DATABASE_URL='$(TEST_DATABASE_URL)' TEST_REDIS_URL='$(TEST_REDIS_URL)' go test -race -count=1 ./tests/
 
 test-e2e: ## Run browser tests on a throwaway database (after `make build services`)

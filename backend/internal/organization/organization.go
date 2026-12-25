@@ -1,0 +1,147 @@
+// Package organization is how a society governs itself: committees and terms, meetings and minutes,
+// resolutions, and notices.
+package organization
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+
+	"github.com/pradiptac/socman/backend/internal/audit"
+	"github.com/pradiptac/socman/backend/internal/authorization"
+	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/endpoint"
+	"github.com/pradiptac/socman/backend/internal/platform/apperr"
+	"github.com/pradiptac/socman/backend/internal/platform/database"
+	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/idempotency"
+	"github.com/pradiptac/socman/backend/internal/platform/validate"
+	"github.com/pradiptac/socman/backend/internal/tenancy"
+)
+
+const (
+	maxTitle = 200
+	maxBody  = 20000
+)
+
+type Service struct{ db *database.DB }
+
+func NewService(db *database.DB) *Service { return &Service{db: db} }
+
+func (s *Service) Routes() []httpx.Route {
+	society := endpoint.Record{Param: "societyId", What: "society"}
+	committee := endpoint.Record{Param: "committeeId", What: "committee"}
+	term := endpoint.Record{Param: "committeeMemberId", What: "committee term"}
+	meeting := endpoint.Record{Param: "meetingId", What: "meeting"}
+	resolution := endpoint.Record{Param: "resolutionId", What: "resolution"}
+	notice := endpoint.Record{Param: "noticeId", What: "notice"}
+	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
+		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
+	}
+	view, manage, approve := authorization.CommitteeView, authorization.CommitteeManage, authorization.ResolutionApprove
+	read, write, publish := authorization.NoticeView, authorization.NoticeCreate, authorization.NoticePublish
+	return []httpx.Route{
+		route("GET", "/societies/{societyId}/committees", view, endpoint.Get(society, s.Committees)),
+		route("POST", "/societies/{societyId}/committees", manage, endpoint.Create(society, s.CreateCommittee)),
+		route("GET", "/committees/{committeeId}", view, endpoint.Get(committee, s.Committee)),
+		route("PATCH", "/committees/{committeeId}", manage, endpoint.Act(committee, s.UpdateCommittee)),
+		route("POST", "/committees/{committeeId}/members", manage, endpoint.Create(committee, s.StartTerm)),
+		route("POST", "/committee-members/{committeeMemberId}/end", manage, endpoint.Act(term, s.EndTerm)),
+
+		route("GET", "/societies/{societyId}/meetings", view, endpoint.Page(society, s.Meetings)),
+		route("POST", "/societies/{societyId}/meetings", manage, endpoint.CreateOnce(society, s.CreateMeeting)),
+		route("GET", "/meetings/{meetingId}", view, endpoint.Get(meeting, s.Meeting)),
+		route("PATCH", "/meetings/{meetingId}", manage, endpoint.Act(meeting, s.UpdateMeeting)),
+		route("POST", "/meetings/{meetingId}/cancel", manage, endpoint.Act(meeting, s.CancelMeeting)),
+		route("POST", "/meetings/{meetingId}/minutes", manage, endpoint.Act(meeting, s.RecordMinutes)),
+
+		route("GET", "/societies/{societyId}/resolutions", view, endpoint.Page(society, s.Resolutions)),
+		route("POST", "/societies/{societyId}/resolutions", manage, endpoint.CreateOnce(society, s.CreateResolution)),
+		route("GET", "/resolutions/{resolutionId}", view, endpoint.Get(resolution, s.Resolution)),
+		route("PATCH", "/resolutions/{resolutionId}", manage, endpoint.Act(resolution, s.UpdateResolution)),
+		route("POST", "/resolutions/{resolutionId}/submit", manage, endpoint.Do(resolution, s.SubmitResolution)),
+		route("POST", "/resolutions/{resolutionId}/approve", approve, endpoint.Do(resolution, s.ApproveResolution)),
+		route("POST", "/resolutions/{resolutionId}/reject", approve, endpoint.Act(resolution, s.RejectResolution)),
+		route("POST", "/resolutions/{resolutionId}/publish", manage, endpoint.Do(resolution, s.PublishResolution)),
+		route("POST", "/resolutions/{resolutionId}/withdraw", manage, endpoint.Do(resolution, s.WithdrawResolution)),
+
+		route("GET", "/societies/{societyId}/notices", read, endpoint.Page(society, s.Notices)),
+		route("POST", "/societies/{societyId}/notices", write, endpoint.CreateOnce(society, s.CreateNotice)),
+		route("GET", "/notices/{noticeId}", read, endpoint.Get(notice, s.Notice)),
+		route("PATCH", "/notices/{noticeId}", write, endpoint.Act(notice, s.UpdateNotice)),
+		route("POST", "/notices/{noticeId}/publish", publish, endpoint.Do(notice, s.PublishNotice)),
+		route("POST", "/notices/{noticeId}/withdraw", publish, endpoint.Act(notice, s.WithdrawNotice)),
+		route("POST", "/notices/{noticeId}/read", read, endpoint.Act(notice, s.ReadNotice)),
+	}
+}
+
+type Reason struct {
+	Reason string `json:"reason"`
+}
+
+func (in Reason) check() error {
+	var v validate.Validator
+	v.Text("reason", in.Reason, 500)
+	return v.Err()
+}
+
+// inSociety runs fn for a list or a new record of a society, once the principal may do it there.
+func (s *Service) inSociety(ctx context.Context, p *authorization.Principal, id uuid.UUID, permission string, fn func(*dbgen.Queries, authorization.Resource) error) error {
+	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		society, err := tenancy.LoadSociety(ctx, q, p, id)
+		if err != nil {
+			return err
+		}
+		at := tenancy.At(society)
+		if err := p.Require(permission, at); err != nil {
+			return err
+		}
+		return fn(q, at)
+	})
+}
+
+// create is inSociety for a record that a repeated request must not create twice.
+func (s *Service) create(ctx context.Context, p *authorization.Principal, societyID uuid.UUID, permission, operation, key string, in any,
+	fn func(*dbgen.Queries) (uuid.UUID, error),
+) (id uuid.UUID, err error) {
+	err = s.inSociety(ctx, p, societyID, permission, func(q *dbgen.Queries, _ authorization.Resource) error {
+		id, err = idempotency.Do(ctx, q, idempotency.Request{Key: key, Operation: operation, TenantID: &p.TenantID, ActorID: p.UserID, Input: []any{societyID, in}},
+			func() (uuid.UUID, error) { return fn(q) })
+		return err
+	})
+	return id, err
+}
+
+// reach checks that a loaded record exists, lies in the session's society, and may be used.
+func reach(err error, p *authorization.Principal, permission, what string, id, tenantID, societyID uuid.UUID) error {
+	if database.IsNoRows(err) || err == nil && p.SocietyID != uuid.Nil && p.SocietyID != societyID {
+		return apperr.NotFound(what)
+	}
+	if err != nil {
+		return err
+	}
+	return p.Require(permission, authorization.Resource{ID: id, TenantID: tenantID, SocietyID: societyID})
+}
+
+// one turns "no row changed" into a conflict.
+func one(n int64, err error, otherwise *apperr.Error) error {
+	if err == nil && n == 0 {
+		return otherwise
+	}
+	return err
+}
+
+func record(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, action, kind string, id, societyID uuid.UUID, target string, meta map[string]any) error {
+	if meta == nil {
+		meta = map[string]any{}
+	}
+	if target != "" {
+		meta["target"] = target
+	}
+	return audit.Record(ctx, q, audit.Event{
+		TenantID: &p.TenantID, SocietyID: &societyID, ActorID: &p.UserID, Action: action,
+		ResourceType: kind, ResourceID: &id, Outcome: audit.Success, Metadata: meta,
+	})
+}
+
+var errNotDraft = apperr.Conflict("NOT_A_DRAFT", "Only a draft can be changed.")

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CommunityOS API
-  version: 0.1.0
+  version: 0.2.0
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
   description: |
     Every operation states who may call it:
@@ -14,7 +14,7 @@ info:
     The server works out the tenant and society from the session. IDs in a path are checked against it,
     and a record outside it is reported as `404`.
 
-    Lists are ordered newest first. Pass `meta.next_cursor` as `cursor` to get the next page.
+    Lists are ordered newest first unless they say otherwise. Pass `meta.next_cursor` as `cursor` to get the next page.
 servers:
   - url: /api/v1
 tags:
@@ -22,6 +22,9 @@ tags:
   - {name: Me, description: The signed-in user}
   - {name: Platform, description: 'Customer accounts, managed by platform staff'}
   - {name: Societies, description: Societies of a customer account}
+  - {name: Property, description: 'Buildings, units, and who owns and lives in them'}
+  - {name: Residents, description: The register of people and organisations}
+  - {name: Governance, description: 'Committees, meetings, resolutions, notices and approvals'}
   - {name: Access, description: Members and roles}
   - {name: Audit, description: Audit trail}
 security:
@@ -589,6 +592,1681 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/buildings:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listBuildings
+      tags: [Property]
+      summary: List buildings
+      x-access: permitted
+      x-permission: property.unit.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Building'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createBuilding
+      tags: [Property]
+      summary: Add a building
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewBuilding'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /buildings/{buildingId}:
+    parameters:
+      - {name: buildingId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateBuilding
+      tags: [Property]
+      summary: Change a building
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BuildingChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /buildings/{buildingId}/floors:
+    parameters:
+      - {name: buildingId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listFloors
+      tags: [Property]
+      summary: List the floors of a building
+      x-access: permitted
+      x-permission: property.unit.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Floor'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /buildings/{buildingId}/units:
+    parameters:
+      - {name: buildingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addUnits
+      tags: [Property]
+      summary: Add units to a building
+      description: 'Adds all of them or none, and any floor that is missing.'
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewUnits'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/UnitsAdded'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /floors/{floorId}:
+    parameters:
+      - {name: floorId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateFloor
+      tags: [Property]
+      summary: Name a floor
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FloorChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/units:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listUnits
+      tags: [Property]
+      summary: List units
+      description: 'Ordered by number, so that A-2 comes before A-10. A resident gets only their own units.'
+      x-access: permitted
+      x-permission: property.unit.view
+      parameters:
+        - {name: search, in: query, schema: {type: string}, description: Part of the number}
+        - {name: building_id, in: query, schema: {type: string, format: uuid}}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/UnitListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /units/{unitId}:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getUnit
+      tags: [Property]
+      summary: 'Show a unit with today''s owners and occupants'
+      x-access: permitted
+      x-permission: property.unit.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Unit'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateUnit
+      tags: [Property]
+      summary: Change a unit
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UnitChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /units/{unitId}/ownerships:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listOwnerships
+      tags: [Property]
+      summary: List everyone who ever owned a unit
+      description: Latest start first. Not for residents.
+      x-access: permitted
+      x-permission: property.unit.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Ownership'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addOwnership
+      tags: [Property]
+      summary: Add an owner
+      description: Opens a request to verify the ownership.
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewOwnership'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /units/{unitId}/transfer:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: transferUnit
+      tags: [Property]
+      summary: Transfer a unit to new owners
+      description: Ends every ownership on a day and starts the new ones on it.
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Transfer'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/TransferResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /ownerships/{ownershipId}/end:
+    parameters:
+      - {name: ownershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endOwnership
+      tags: [Property]
+      summary: End an ownership
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/End'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /ownerships/{ownershipId}/verify:
+    parameters:
+      - {name: ownershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: verifyOwnership
+      tags: [Property]
+      summary: Confirm an ownership
+      description: From then on the owner can use the app for this unit.
+      x-access: permitted
+      x-permission: property.ownership.verify
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /ownerships/{ownershipId}/reject:
+    parameters:
+      - {name: ownershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: rejectOwnership
+      tags: [Property]
+      summary: Reject an ownership that is wrong
+      description: 'The entry stays readable with the reason, but no longer counts.'
+      x-access: permitted
+      x-permission: property.ownership.verify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /ownerships/{ownershipId}/proof:
+    parameters:
+      - {name: ownershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getOwnershipProof
+      tags: [Property]
+      summary: Get a link to the proof of ownership
+      description: The link works for one minute. Every call is audited.
+      x-access: permitted
+      x-permission: property.ownership.verify
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: attachOwnershipProof
+      tags: [Property]
+      summary: Attach the proof of ownership
+      description: Can be replaced until the ownership is confirmed or rejected.
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /units/{unitId}/occupancies:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listOccupancies
+      tags: [Property]
+      summary: List everyone who ever lived in a unit
+      description: Latest start first. Not for residents.
+      x-access: permitted
+      x-permission: property.unit.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Occupancy'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: moveIn
+      tags: [Property]
+      summary: Record who moves in
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewOccupancy'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /occupancies/{occupancyId}/end:
+    parameters:
+      - {name: occupancyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: moveOut
+      tags: [Property]
+      summary: Record that a household moves out
+      description: Ends it for every member too. Their access to the app ends on that day.
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/End'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /occupancies/{occupancyId}/members:
+    parameters:
+      - {name: occupancyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addHouseholdMember
+      tags: [Property]
+      summary: Add someone to a household
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewHouseholdMember'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /household-members/{householdMemberId}/end:
+    parameters:
+      - {name: householdMemberId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endHouseholdMember
+      tags: [Property]
+      summary: Record that one person leaves a household
+      x-access: permitted
+      x-permission: property.unit.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/End'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/residents:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listResidents
+      tags: [Residents]
+      summary: List people and organisations
+      description: Ordered by name.
+      x-access: permitted
+      x-permission: resident.profile.view
+      parameters:
+        - {name: search, in: query, schema: {type: string}, description: Part of a name or email address}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ResidentListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createResident
+      tags: [Residents]
+      summary: Add a person or organisation
+      x-access: permitted
+      x-permission: resident.profile.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewResident'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /residents/{residentId}:
+    parameters:
+      - {name: residentId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getResident
+      tags: [Residents]
+      summary: Show a person or organisation
+      x-access: permitted
+      x-permission: resident.profile.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Resident'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateResident
+      tags: [Residents]
+      summary: Change a person or organisation
+      x-access: permitted
+      x-permission: resident.profile.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ResidentChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /residents/{residentId}/invitation:
+    parameters:
+      - {name: residentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: inviteResident
+      tags: [Residents]
+      summary: Invite a person to the app
+      description: Can be repeated until they accept. What they see follows from the units they own or live in.
+      x-access: permitted
+      x-permission: resident.profile.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /residents/{residentId}/login:
+    parameters:
+      - {name: residentId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: detachResidentLogin
+      tags: [Residents]
+      summary: 'Stop a person''s access as a resident'
+      x-access: permitted
+      x-permission: resident.profile.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /approvals:
+    get:
+      operationId: listApprovals
+      tags: [Governance]
+      summary: List what waits for a decision here
+      description: Only the kinds of decision that the caller may take in the active society.
+      x-access: signed_in
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Approval'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /societies/{societyId}/committees:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listCommittees
+      tags: [Governance]
+      summary: List committees
+      x-access: permitted
+      x-permission: society.committee.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CommitteeListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createCommittee
+      tags: [Governance]
+      summary: Create a committee
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewCommittee'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /committees/{committeeId}:
+    parameters:
+      - {name: committeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getCommittee
+      tags: [Governance]
+      summary: Show a committee with every term
+      x-access: permitted
+      x-permission: society.committee.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Committee'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateCommittee
+      tags: [Governance]
+      summary: Change or dissolve a committee
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommitteeChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /committees/{committeeId}/members:
+    parameters:
+      - {name: committeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: startTerm
+      tags: [Governance]
+      summary: Record a term on a committee
+      description: Gives no permissions. Roles do that.
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewTerm'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /committee-members/{committeeMemberId}/end:
+    parameters:
+      - {name: committeeMemberId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endTerm
+      tags: [Governance]
+      summary: End a term
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/End'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/meetings:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listMeetings
+      tags: [Governance]
+      summary: List meetings
+      description: Committee meetings appear only for those who take part in the committee.
+      x-access: permitted
+      x-permission: society.committee.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/MeetingListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createMeeting
+      tags: [Governance]
+      summary: Schedule a meeting
+      x-access: permitted
+      x-permission: society.committee.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewMeeting'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /meetings/{meetingId}:
+    parameters:
+      - {name: meetingId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getMeeting
+      tags: [Governance]
+      summary: Show a meeting
+      x-access: permitted
+      x-permission: society.committee.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Meeting'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateMeeting
+      tags: [Governance]
+      summary: Change a scheduled meeting
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MeetingChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /meetings/{meetingId}/cancel:
+    parameters:
+      - {name: meetingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelMeeting
+      tags: [Governance]
+      summary: Cancel a meeting
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /meetings/{meetingId}/minutes:
+    parameters:
+      - {name: meetingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: recordMinutes
+      tags: [Governance]
+      summary: Record or correct the minutes
+      description: A correction is a new revision; earlier ones stay.
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewMinutes'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/resolutions:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listResolutions
+      tags: [Governance]
+      summary: List resolutions
+      description: Unpublished ones appear only for those who take part in the committee.
+      x-access: permitted
+      x-permission: society.committee.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ResolutionListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createResolution
+      tags: [Governance]
+      summary: Draft a resolution
+      x-access: permitted
+      x-permission: society.committee.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewResolution'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /resolutions/{resolutionId}:
+    parameters:
+      - {name: resolutionId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getResolution
+      tags: [Governance]
+      summary: Show a resolution
+      x-access: permitted
+      x-permission: society.committee.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Resolution'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateResolution
+      tags: [Governance]
+      summary: Change a draft
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ResolutionChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /resolutions/{resolutionId}/submit:
+    parameters:
+      - {name: resolutionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: submitResolution
+      tags: [Governance]
+      summary: Ask for approval
+      x-access: permitted
+      x-permission: society.committee.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /resolutions/{resolutionId}/approve:
+    parameters:
+      - {name: resolutionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveResolution
+      tags: [Governance]
+      summary: Approve a resolution
+      description: 'Gives it the next number. `403 SELF_APPROVAL` for the person who asked.'
+      x-access: permitted
+      x-permission: society.resolution.approve
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /resolutions/{resolutionId}/reject:
+    parameters:
+      - {name: resolutionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: rejectResolution
+      tags: [Governance]
+      summary: Send a resolution back to draft
+      x-access: permitted
+      x-permission: society.resolution.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /resolutions/{resolutionId}/publish:
+    parameters:
+      - {name: resolutionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: publishResolution
+      tags: [Governance]
+      summary: Publish an approved resolution
+      x-access: permitted
+      x-permission: society.committee.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /resolutions/{resolutionId}/withdraw:
+    parameters:
+      - {name: resolutionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawResolution
+      tags: [Governance]
+      summary: Withdraw a resolution that is not approved yet
+      x-access: permitted
+      x-permission: society.committee.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/notices:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listNotices
+      tags: [Governance]
+      summary: List notices
+      description: 'Drafts, expired and withdrawn notices appear only for those who write or publish them.'
+      x-access: permitted
+      x-permission: society.notice.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/NoticeListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createNotice
+      tags: [Governance]
+      summary: Draft a notice
+      x-access: permitted
+      x-permission: society.notice.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewNotice'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /notices/{noticeId}:
+    parameters:
+      - {name: noticeId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getNotice
+      tags: [Governance]
+      summary: Show a notice
+      x-access: permitted
+      x-permission: society.notice.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Notice'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateNotice
+      tags: [Governance]
+      summary: Change a draft notice
+      x-access: permitted
+      x-permission: society.notice.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NoticeChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /notices/{noticeId}/publish:
+    parameters:
+      - {name: noticeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: publishNotice
+      tags: [Governance]
+      summary: Publish a notice to the society
+      x-access: permitted
+      x-permission: society.notice.publish
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /notices/{noticeId}/withdraw:
+    parameters:
+      - {name: noticeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawNotice
+      tags: [Governance]
+      summary: Withdraw a notice
+      x-access: permitted
+      x-permission: society.notice.publish
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /notices/{noticeId}/read:
+    parameters:
+      - {name: noticeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: readNotice
+      tags: [Governance]
+      summary: Remember that the caller read or acknowledged a notice
+      x-access: permitted
+      x-permission: society.notice.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NoticeReading'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tenants/{tenantId}/organizations:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listOrganizations
+      tags: [Societies]
+      summary: List the companies of an account
+      x-access: permitted
+      x-permission: tenant.society.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Organization'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createOrganization
+      tags: [Societies]
+      summary: Add a company
+      x-access: permitted
+      x-permission: tenant.organization.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewOrganization'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /organizations/{organizationId}:
+    parameters:
+      - {name: organizationId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateOrganization
+      tags: [Societies]
+      summary: Change a company
+      x-access: permitted
+      x-permission: tenant.organization.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrganizationChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/organization:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: placeSociety
+      tags: [Societies]
+      summary: Say which company of the account runs a society
+      x-access: permitted
+      x-permission: tenant.organization.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SocietyPlacement'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/management-links:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listSocietyLinks
+      tags: [Societies]
+      summary: List the management companies let into a society
+      x-access: permitted
+      x-permission: society.settings.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ManagementLink'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: offerManagement
+      tags: [Societies]
+      summary: Ask a management company to work in a society
+      x-access: permitted
+      x-permission: society.management.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewManagementLink'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /management-links/{managementLinkId}/end:
+    parameters:
+      - {name: managementLinkId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endManagement
+      tags: [Societies]
+      summary: 'End a management company''s access'
+      description: Works at once and needs no agreement.
+      x-access: permitted
+      x-permission: society.management.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tenants/{tenantId}/management-links:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listCompanyLinks
+      tags: [Societies]
+      summary: List the societies of other accounts that let this company in
+      x-access: permitted
+      x-permission: tenant.society.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ManagementLink'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /management-links/{managementLinkId}/accept:
+    parameters:
+      - {name: managementLinkId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: acceptManagement
+      tags: [Societies]
+      summary: Accept a society
+      x-access: permitted
+      x-permission: tenant.management.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /management-links/{managementLinkId}/decline:
+    parameters:
+      - {name: managementLinkId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineManagement
+      tags: [Societies]
+      summary: Decline a society or give it back
+      x-access: permitted
+      x-permission: tenant.management.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /management-links/{managementLinkId}/staff:
+    parameters:
+      - {name: managementLinkId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: sendStaff
+      tags: [Societies]
+      summary: 'Give one of the company''s people a role in the society'
+      x-access: permitted
+      x-permission: tenant.management.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StaffAssignment'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /management-links/{managementLinkId}/staff/{userId}:
+    parameters:
+      - {name: managementLinkId, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: userId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: recallStaff
+      tags: [Societies]
+      summary: 'End the access of one of the company''s people'
+      x-access: permitted
+      x-permission: tenant.management.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /iam/roles:
     get:
       operationId: listRoles
@@ -826,7 +2504,7 @@ components:
       description: 'No live session, or wrong credentials'
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     Forbidden:
-      description: '`FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `SELF_ASSIGNMENT` or `CROSS_ORIGIN`'
+      description: '`FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `SELF_ASSIGNMENT`, `SELF_APPROVAL` or `CROSS_ORIGIN`'
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     NotFound:
       description: 'No such record in the active workspace'
@@ -836,6 +2514,9 @@ components:
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     Gone:
       description: 'The link expired or was used'
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    TooLarge:
+      description: 'The file is larger than 10 MB'
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     Invalid:
       description: '`details` names each invalid field'
@@ -1051,10 +2732,11 @@ components:
     Society:
       type: object
       additionalProperties: false
-      required: [id, tenant_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, status, version, created_at]
+      required: [id, tenant_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, status, organization_id, version, created_at]
       properties:
         id: {type: string, format: uuid}
         tenant_id: {type: string, format: uuid}
+        organization_id: {type: [string, 'null'], format: uuid, description: The company of the account that runs it}
         code: {type: string}
         name: {type: string}
         registered_name: {type: [string, 'null']}
@@ -1085,6 +2767,613 @@ components:
         registration_number: {type: [string, 'null']}
         timezone: {type: string}
         version: {type: integer}
+    End:
+      type: object
+      additionalProperties: false
+      required: [valid_until]
+      properties:
+        valid_until: {type: string, format: date, description: The first day that no longer counts}
+    Building:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, unit_count, version]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        unit_count: {type: integer}
+        version: {type: integer}
+    NewBuilding:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code: {type: string, description: 'Short, such as A'}
+        name: {type: string}
+    BuildingChange:
+      type: object
+      additionalProperties: false
+      required: [code, name, version]
+      properties:
+        code: {type: string}
+        name: {type: string}
+        version: {type: integer}
+    Floor:
+      type: object
+      additionalProperties: false
+      required: [id, number, name, unit_count, version]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer, description: 0 is the ground floor}
+        name: {type: [string, 'null']}
+        unit_count: {type: integer}
+        version: {type: integer}
+    FloorChange:
+      type: object
+      additionalProperties: false
+      required: [name, version]
+      properties:
+        name: {type: [string, 'null']}
+        version: {type: integer}
+    UnitListItem:
+      type: object
+      additionalProperties: false
+      required: [id, code, unit_type, status, building_id, building_name, floor_number, owner_names, occupancy]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        unit_type: {type: string, enum: [apartment, house, shop, office, other]}
+        status: {type: string, enum: [active, retired]}
+        building_id: {type: string, format: uuid}
+        building_name: {type: string}
+        floor_number: {type: [integer, 'null']}
+        owner_names: {type: string, description: 'Today''s owners, separated by commas'}
+        occupancy: {type: string, enum: [vacant, owner_occupied, rented, commercial]}
+    NewUnit:
+      type: object
+      additionalProperties: false
+      required: [code, unit_type]
+      properties:
+        code: {type: string}
+        unit_type: {type: string, enum: [apartment, house, shop, office, other]}
+        floor_number: {type: [integer, 'null']}
+        area_sq_m: {type: [number, 'null']}
+    NewUnits:
+      type: object
+      additionalProperties: false
+      required: [units]
+      properties:
+        units: {type: array, minItems: 1, maxItems: 500, items: {$ref: '#/components/schemas/NewUnit'}}
+    UnitsAdded:
+      type: object
+      additionalProperties: false
+      required: [count]
+      properties:
+        count: {type: integer}
+    UnitChange:
+      type: object
+      additionalProperties: false
+      required: [code, unit_type, floor_number, area_sq_m, status, version]
+      properties:
+        code: {type: string}
+        unit_type: {type: string, enum: [apartment, house, shop, office, other]}
+        floor_number: {type: [integer, 'null']}
+        area_sq_m: {type: [number, 'null']}
+        status: {type: string, enum: [active, retired]}
+        version: {type: integer}
+    Unit:
+      type: object
+      additionalProperties: false
+      required: [id, society_id, building_id, building_name, floor_number, floor_name, code, unit_type, area_sq_m, status, version, history_visible, ownerships, occupancy]
+      properties:
+        id: {type: string, format: uuid}
+        society_id: {type: string, format: uuid}
+        building_id: {type: string, format: uuid}
+        building_name: {type: string}
+        floor_number: {type: [integer, 'null']}
+        floor_name: {type: [string, 'null']}
+        code: {type: string}
+        unit_type: {type: string, enum: [apartment, house, shop, office, other]}
+        area_sq_m: {type: [number, 'null']}
+        status: {type: string, enum: [active, retired]}
+        version: {type: integer}
+        history_visible: {type: boolean, description: Whether the caller may list past owners and occupants}
+        ownerships: {type: array, items: {$ref: '#/components/schemas/Ownership'}}
+        occupancy: {anyOf: [{$ref: '#/components/schemas/Occupancy'}, {type: 'null'}]}
+    Ownership:
+      type: object
+      additionalProperties: false
+      required: [id, resident_id, display_name, email, phone, kind, has_login, share_basis_points, valid_from, valid_until, verification_status, rejected_reason, proof_file_name]
+      properties:
+        id: {type: string, format: uuid}
+        resident_id: {type: string, format: uuid}
+        display_name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        kind: {type: string, enum: [person, organisation]}
+        has_login: {type: boolean}
+        share_basis_points: {type: [integer, 'null'], description: Hundredths of a percent; null when not known}
+        valid_from: {type: string, format: date}
+        valid_until: {type: [string, 'null'], format: date, description: The first day that no longer counts}
+        verification_status: {type: string, enum: [pending, verified, rejected]}
+        rejected_reason: {type: [string, 'null']}
+        proof_file_name: {type: [string, 'null']}
+    Share:
+      type: object
+      additionalProperties: false
+      required: [resident_id]
+      properties:
+        resident_id: {type: string, format: uuid}
+        share_basis_points: {type: [integer, 'null']}
+    NewOwnership:
+      type: object
+      additionalProperties: false
+      required: [resident_id, valid_from]
+      properties:
+        resident_id: {type: string, format: uuid}
+        valid_from: {type: string, format: date}
+        share_basis_points: {type: [integer, 'null']}
+        valid_until: {type: [string, 'null'], format: date}
+    Transfer:
+      type: object
+      additionalProperties: false
+      required: [on, owners]
+      properties:
+        on: {type: string, format: date}
+        owners: {type: array, items: {$ref: '#/components/schemas/Share'}}
+    TransferResult:
+      type: object
+      additionalProperties: false
+      required: [ended, added]
+      properties:
+        ended: {type: integer}
+        added: {type: integer}
+    Download:
+      type: object
+      additionalProperties: false
+      required: [url, file_name, expires_at]
+      properties:
+        url: {type: string}
+        file_name: {type: string}
+        expires_at: {type: string, format: date-time}
+    Occupancy:
+      type: object
+      additionalProperties: false
+      required: [id, occupancy_type, valid_from, valid_until, members]
+      properties:
+        id: {type: string, format: uuid}
+        occupancy_type: {type: string, enum: [owner_occupied, rented, commercial]}
+        valid_from: {type: string, format: date}
+        valid_until: {type: [string, 'null'], format: date, description: The first day that no longer counts}
+        members: {type: [array, 'null'], items: {$ref: '#/components/schemas/HouseholdMember'}, description: Null for an owner who does not live here}
+    HouseholdMember:
+      type: object
+      additionalProperties: false
+      required: [id, resident_id, display_name, email, phone, has_login, relationship, valid_from, valid_until]
+      properties:
+        id: {type: string, format: uuid}
+        resident_id: {type: string, format: uuid}
+        display_name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        has_login: {type: boolean}
+        relationship: {type: string, enum: [primary, spouse, child, parent, relative, flatmate, employee, other]}
+        valid_from: {type: string, format: date}
+        valid_until: {type: [string, 'null'], format: date, description: The first day that no longer counts}
+    MovingMember:
+      type: object
+      additionalProperties: false
+      required: [resident_id, relationship]
+      properties:
+        resident_id: {type: string, format: uuid}
+        relationship: {type: string, enum: [primary, spouse, child, parent, relative, flatmate, employee, other]}
+    NewOccupancy:
+      type: object
+      additionalProperties: false
+      required: [occupancy_type, valid_from, members]
+      properties:
+        occupancy_type: {type: string, enum: [owner_occupied, rented, commercial]}
+        valid_from: {type: string, format: date}
+        valid_until: {type: [string, 'null'], format: date}
+        members: {type: array, items: {$ref: '#/components/schemas/MovingMember'}}
+    NewHouseholdMember:
+      type: object
+      additionalProperties: false
+      required: [resident_id, relationship, valid_from]
+      properties:
+        resident_id: {type: string, format: uuid}
+        relationship: {type: string, enum: [primary, spouse, child, parent, relative, flatmate, employee, other]}
+        valid_from: {type: string, format: date}
+        valid_until: {type: [string, 'null'], format: date}
+    ResidentListItem:
+      type: object
+      additionalProperties: false
+      required: [id, kind, display_name, email, phone, has_login, current_units]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [person, organisation]}
+        display_name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        has_login: {type: boolean}
+        current_units: {type: string, description: 'Unit numbers, separated by commas'}
+    Resident:
+      type: object
+      additionalProperties: false
+      required: [id, kind, display_name, email, phone, login, version, created_at, units]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [person, organisation]}
+        display_name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        login: {type: string, enum: [none, invited, active]}
+        version: {type: integer}
+        created_at: {type: string, format: date-time}
+        units: {type: array, items: {$ref: '#/components/schemas/ResidentUnit'}}
+    ResidentUnit:
+      type: object
+      additionalProperties: false
+      required: [relation, unit_id, unit_code, building_name, valid_from, valid_until, verification_status, current]
+      properties:
+        relation: {type: string, enum: [owner, primary, spouse, child, parent, relative, flatmate, employee, other]}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        building_name: {type: string}
+        valid_from: {type: string, format: date}
+        valid_until: {type: [string, 'null'], format: date, description: The first day that no longer counts}
+        verification_status: {type: string, enum: [pending, verified, rejected]}
+        current: {type: boolean}
+    NewResident:
+      type: object
+      additionalProperties: false
+      required: [kind, display_name]
+      properties:
+        kind: {type: string, enum: [person, organisation]}
+        display_name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+    ResidentChange:
+      type: object
+      additionalProperties: false
+      required: [display_name, email, phone, version]
+      properties:
+        display_name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        version: {type: integer}
+    Approval:
+      type: object
+      additionalProperties: false
+      required: [id, kind, subject_id, unit_id, summary, requested_by, requested_at, can_decide]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [ownership, resolution]}
+        subject_id: {type: string, format: uuid}
+        unit_id: {type: [string, 'null'], format: uuid, description: For an ownership}
+        summary: {type: string}
+        requested_by: {type: string}
+        requested_at: {type: string, format: date-time}
+        can_decide: {type: boolean, description: 'False when someone else has to decide, because the caller asked'}
+    CommitteeListItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, purpose, status, member_count]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        purpose: {type: [string, 'null']}
+        status: {type: string, enum: [active, dissolved]}
+        member_count: {type: integer}
+    Committee:
+      type: object
+      additionalProperties: false
+      required: [id, name, purpose, status, version, terms]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        purpose: {type: [string, 'null']}
+        status: {type: string, enum: [active, dissolved]}
+        version: {type: integer}
+        terms: {type: array, items: {$ref: '#/components/schemas/Term'}}
+    Term:
+      type: object
+      additionalProperties: false
+      required: [id, resident_id, display_name, position, valid_from, valid_until, current]
+      properties:
+        id: {type: string, format: uuid}
+        resident_id: {type: string, format: uuid}
+        display_name: {type: string}
+        position: {type: string, enum: [president, vice_president, secretary, joint_secretary, treasurer, member]}
+        valid_from: {type: string, format: date}
+        valid_until: {type: [string, 'null'], format: date, description: The first day that no longer counts}
+        current: {type: boolean}
+    NewCommittee:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string}
+        purpose: {type: [string, 'null']}
+    CommitteeChange:
+      type: object
+      additionalProperties: false
+      required: [name, purpose, status, version]
+      properties:
+        name: {type: string}
+        purpose: {type: [string, 'null']}
+        status: {type: string, enum: [active, dissolved]}
+        version: {type: integer}
+    NewTerm:
+      type: object
+      additionalProperties: false
+      required: [resident_id, position, valid_from]
+      properties:
+        resident_id: {type: string, format: uuid}
+        position: {type: string, enum: [president, vice_president, secretary, joint_secretary, treasurer, member]}
+        valid_from: {type: string, format: date}
+        valid_until: {type: [string, 'null'], format: date}
+    MeetingListItem:
+      type: object
+      additionalProperties: false
+      required: [id, kind, committee_name, title, starts_at, venue, status, has_minutes]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [committee, general, special_general]}
+        committee_name: {type: [string, 'null']}
+        title: {type: string}
+        starts_at: {type: string, format: date-time}
+        venue: {type: [string, 'null']}
+        status: {type: string, enum: [scheduled, held, cancelled]}
+        has_minutes: {type: boolean}
+    Meeting:
+      type: object
+      additionalProperties: false
+      required: [id, kind, committee_id, committee_name, title, starts_at, venue, status, cancel_reason, version, agenda, minutes]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [committee, general, special_general]}
+        committee_id: {type: [string, 'null'], format: uuid}
+        committee_name: {type: [string, 'null']}
+        title: {type: string}
+        starts_at: {type: string, format: date-time}
+        venue: {type: [string, 'null']}
+        status: {type: string, enum: [scheduled, held, cancelled]}
+        cancel_reason: {type: [string, 'null']}
+        version: {type: integer}
+        agenda: {type: array, items: {type: string}}
+        minutes: {type: array, items: {$ref: '#/components/schemas/Minutes'}, description: 'Every revision, newest first'}
+    Minutes:
+      type: object
+      additionalProperties: false
+      required: [revision, body, recorded_at, recorded_by]
+      properties:
+        revision: {type: integer}
+        body: {type: string}
+        recorded_at: {type: string, format: date-time}
+        recorded_by: {type: string}
+    NewMinutes:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: {type: string}
+    NewMeeting:
+      type: object
+      additionalProperties: false
+      required: [kind, title, starts_at, agenda]
+      properties:
+        kind: {type: string, enum: [committee, general, special_general]}
+        committee_id: {type: [string, 'null'], format: uuid}
+        title: {type: string}
+        starts_at: {type: string, format: date-time}
+        venue: {type: [string, 'null']}
+        agenda: {type: array, items: {type: string}}
+    MeetingChange:
+      type: object
+      additionalProperties: false
+      required: [title, starts_at, venue, agenda, version]
+      properties:
+        title: {type: string}
+        starts_at: {type: string, format: date-time}
+        venue: {type: [string, 'null']}
+        agenda: {type: array, items: {type: string}}
+        version: {type: integer}
+    ResolutionListItem:
+      type: object
+      additionalProperties: false
+      required: [id, number, title, status, created_at, approved_at, published_at]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: [integer, 'null'], description: Given on approval}
+        title: {type: string}
+        status: {type: string, enum: [draft, in_review, approved, published, withdrawn]}
+        created_at: {type: string, format: date-time}
+        approved_at: {type: [string, 'null'], format: date-time}
+        published_at: {type: [string, 'null'], format: date-time}
+    Resolution:
+      type: object
+      additionalProperties: false
+      required: [id, number, meeting_id, meeting_title, title, body, status, version, created_at, approved_at, published_at, decisions]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: [integer, 'null']}
+        meeting_id: {type: [string, 'null'], format: uuid}
+        meeting_title: {type: [string, 'null']}
+        title: {type: string}
+        body: {type: string}
+        status: {type: string, enum: [draft, in_review, approved, published, withdrawn]}
+        version: {type: integer}
+        created_at: {type: string, format: date-time}
+        approved_at: {type: [string, 'null'], format: date-time}
+        published_at: {type: [string, 'null'], format: date-time}
+        decisions: {type: array, items: {$ref: '#/components/schemas/Decision'}}
+    Decision:
+      type: object
+      additionalProperties: false
+      required: [status, requested_by, requested_by_you, requested_at, decided_by, decided_at, reason]
+      properties:
+        status: {type: string, enum: [pending, approved, rejected, withdrawn]}
+        requested_by: {type: string}
+        requested_by_you: {type: boolean}
+        requested_at: {type: string, format: date-time}
+        decided_by: {type: string, description: Empty while it waits}
+        decided_at: {type: [string, 'null'], format: date-time}
+        reason: {type: [string, 'null']}
+    NewResolution:
+      type: object
+      additionalProperties: false
+      required: [title, body]
+      properties:
+        meeting_id: {type: [string, 'null'], format: uuid}
+        title: {type: string}
+        body: {type: string}
+    ResolutionChange:
+      type: object
+      additionalProperties: false
+      required: [meeting_id, title, body, version]
+      properties:
+        meeting_id: {type: [string, 'null'], format: uuid}
+        title: {type: string}
+        body: {type: string}
+        version: {type: integer}
+    NoticeListItem:
+      type: object
+      additionalProperties: false
+      required: [id, category, title, needs_acknowledgement, status, expires_on, created_at, published_at, read_at, acknowledged_at]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string, enum: [general, maintenance, meeting, safety, event]}
+        title: {type: string}
+        needs_acknowledgement: {type: boolean}
+        status: {type: string, enum: [draft, published, withdrawn]}
+        expires_on: {type: [string, 'null'], format: date, description: The last day on which it is shown}
+        created_at: {type: string, format: date-time}
+        published_at: {type: [string, 'null'], format: date-time}
+        read_at: {type: [string, 'null'], format: date-time}
+        acknowledged_at: {type: [string, 'null'], format: date-time}
+    Notice:
+      type: object
+      additionalProperties: false
+      required: [id, category, title, needs_acknowledgement, status, expires_on, created_at, published_at, read_at, acknowledged_at, body, version, published_by, withdrawn_reason, reads]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string, enum: [general, maintenance, meeting, safety, event]}
+        title: {type: string}
+        needs_acknowledgement: {type: boolean}
+        status: {type: string, enum: [draft, published, withdrawn]}
+        expires_on: {type: [string, 'null'], format: date, description: The last day on which it is shown}
+        created_at: {type: string, format: date-time}
+        published_at: {type: [string, 'null'], format: date-time}
+        read_at: {type: [string, 'null'], format: date-time}
+        acknowledged_at: {type: [string, 'null'], format: date-time}
+        body: {type: string}
+        version: {type: integer}
+        published_by: {type: string, description: Empty for a draft}
+        withdrawn_reason: {type: [string, 'null']}
+        reads: {anyOf: [{$ref: '#/components/schemas/NoticeReads'}, {type: 'null'}]}
+    NoticeReads:
+      type: object
+      additionalProperties: false
+      required: [read, acknowledged]
+      properties:
+        read: {type: integer}
+        acknowledged: {type: integer}
+    NewNotice:
+      type: object
+      additionalProperties: false
+      required: [category, title, body, needs_acknowledgement]
+      properties:
+        category: {type: string, enum: [general, maintenance, meeting, safety, event]}
+        title: {type: string}
+        body: {type: string}
+        needs_acknowledgement: {type: boolean}
+        expires_on: {type: [string, 'null'], format: date, description: The last day on which it is shown}
+    NoticeChange:
+      type: object
+      additionalProperties: false
+      required: [category, title, body, needs_acknowledgement, expires_on, version]
+      properties:
+        category: {type: string, enum: [general, maintenance, meeting, safety, event]}
+        title: {type: string}
+        body: {type: string}
+        needs_acknowledgement: {type: boolean}
+        expires_on: {type: [string, 'null'], format: date}
+        version: {type: integer}
+    NoticeReading:
+      type: object
+      additionalProperties: false
+      required: [acknowledge]
+      properties:
+        acknowledge: {type: boolean}
+    Organization:
+      type: object
+      additionalProperties: false
+      required: [id, name, status, society_count, version]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string, enum: [active, archived]}
+        society_count: {type: integer}
+        version: {type: integer}
+    NewOrganization:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string}
+    OrganizationChange:
+      type: object
+      additionalProperties: false
+      required: [name, status, version]
+      properties:
+        name: {type: string}
+        status: {type: string, enum: [active, archived]}
+        version: {type: integer}
+    SocietyPlacement:
+      type: object
+      additionalProperties: false
+      required: [organization_id, version]
+      properties:
+        organization_id: {type: [string, 'null'], format: uuid}
+        version: {type: integer}
+    ManagementLink:
+      type: object
+      additionalProperties: false
+      required: [id, society_id, society_name, account_name, company_name, status, offered_at, accepted_at, ended_at, end_reason, staff]
+      properties:
+        id: {type: string, format: uuid}
+        society_id: {type: string, format: uuid}
+        society_name: {type: string}
+        account_name: {type: string, description: The account that the society belongs to}
+        company_name: {type: string}
+        status: {type: string, enum: [offered, active, ended]}
+        offered_at: {type: string, format: date-time}
+        accepted_at: {type: [string, 'null'], format: date-time}
+        ended_at: {type: [string, 'null'], format: date-time}
+        end_reason: {type: [string, 'null']}
+        staff: {type: array, items: {$ref: '#/components/schemas/LinkStaff'}}
+    LinkStaff:
+      type: object
+      additionalProperties: false
+      required: [user_id, display_name, role_names]
+      properties:
+        user_id: {type: string, format: uuid}
+        display_name: {type: string}
+        role_names: {type: string}
+    NewManagementLink:
+      type: object
+      additionalProperties: false
+      required: [company_code]
+      properties:
+        company_code: {type: string}
+    StaffAssignment:
+      type: object
+      additionalProperties: false
+      required: [user_id, role]
+      properties:
+        user_id: {type: string, format: uuid}
+        role: {type: string}
     RolePermission:
       type: object
       additionalProperties: false
@@ -1115,13 +3404,14 @@ components:
     Member:
       type: object
       additionalProperties: false
-      required: [id, user_id, display_name, email, pending, created_at]
+      required: [id, user_id, display_name, email, pending, from_company, created_at]
       properties:
         id: {type: string, format: uuid}
         user_id: {type: string, format: uuid}
         display_name: {type: string}
         email: {type: [string, 'null']}
         pending: {type: boolean}
+        from_company: {type: boolean, description: Sent by a management company}
         created_at: {type: string, format: date-time}
     NewMember:
       type: object

@@ -20,7 +20,8 @@ const (
 )
 
 // Event is one action on business data. Metadata must not hold passwords, tokens, codes or identity
-// numbers.
+// numbers, nor a resident's name or contact details, because the trail can never be corrected. Its
+// "target" names what the event is about when that is not a person.
 type Event struct {
 	TenantID, SocietyID, ActorID, ResourceID *uuid.UUID
 	Action, ResourceType                     string
@@ -55,6 +56,17 @@ func RecordSecurity(ctx context.Context, q *dbgen.Queries, userID *uuid.UUID, ev
 		UserID: userID, EventType: eventType,
 		Outcome: outcome, RequestID: requestID, IpAddress: ip, UserAgent: ua, Metadata: meta,
 	})
+}
+
+// Changes takes field, before, after triples and keeps those that differ, for the metadata of an edit.
+func Changes(triples ...string) map[string]any {
+	out := map[string]any{}
+	for i := 0; i+2 < len(triples); i += 3 {
+		if triples[i+1] != triples[i+2] {
+			out[triples[i]] = map[string]string{"from": triples[i+1], "to": triples[i+2]}
+		}
+	}
+	return out
 }
 
 func marshal(m map[string]any) (json.RawMessage, error) {

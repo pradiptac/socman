@@ -136,8 +136,10 @@ type Member struct {
 	DisplayName string    `json:"display_name"`
 	Email       *string   `json:"email"`
 	// Pending members have been invited but have not set a password.
-	Pending   bool      `json:"pending"`
-	CreatedAt time.Time `json:"created_at"`
+	Pending bool `json:"pending"`
+	// FromCompany marks someone whom the management company sent. They leave when it does.
+	FromCompany bool      `json:"from_company"`
+	CreatedAt   time.Time `json:"created_at"`
 }
 
 func (s *Service) Members(ctx context.Context, p *Principal, c httpx.Cursor) (page httpx.PageOf[Member], err error) {
@@ -152,7 +154,7 @@ func (s *Service) Members(ctx context.Context, p *Principal, c httpx.Cursor) (pa
 		page = httpx.NewPage(rows, c,
 			func(r dbgen.ListMembershipsRow) (time.Time, uuid.UUID) { return r.CreatedAt, r.ID },
 			func(r dbgen.ListMembershipsRow) Member {
-				return Member{r.ID, r.UserID, r.DisplayName, r.PrimaryEmail, r.UserStatus == "pending", r.CreatedAt}
+				return Member{r.ID, r.UserID, r.DisplayName, r.PrimaryEmail, r.UserStatus == "pending", r.FromCompany, r.CreatedAt}
 			})
 		return err
 	})
@@ -232,6 +234,20 @@ func (s *Service) AddMemberTx(ctx context.Context, q *dbgen.Queries, actor, tena
 		}
 	}
 	return Created{ID: m.ID}, nil
+}
+
+// Register finds or invites the person with an email address and returns their login.
+type Register func(email, displayName string) (uuid.UUID, error)
+
+// RegisterLogin runs fn for a module that connects its own record with a login. Logins exist outside any
+// one tenant, so fn gets a transaction that sees all of them and must check that its record belongs to
+// the principal's tenant. It lives here to keep such transactions out of business modules.
+func (s *Service) RegisterLogin(ctx context.Context, p *Principal, fn func(*dbgen.Queries, Register) error) error {
+	return s.db.SystemTx(ctx, func(q *dbgen.Queries) error {
+		return fn(q, func(email, displayName string) (uuid.UUID, error) {
+			return s.people.Invite(ctx, q, p.TenantID, email, displayName)
+		})
+	})
 }
 
 // RemoveMember ends a membership and every role that depended on it. Access stops on the person's next
@@ -323,6 +339,11 @@ func (s *Service) Assign(ctx context.Context, p *Principal, in NewAssignment) (o
 		return err
 	})
 	return out, err
+}
+
+// AssignTx gives a role without checking the actor's permission; callers check it themselves.
+func (s *Service) AssignTx(ctx context.Context, q *dbgen.Queries, actor, tenantID, societyID uuid.UUID, in NewAssignment) (Created, error) {
+	return assign(ctx, q, actor, tenantID, societyID, in)
 }
 
 func assign(ctx context.Context, q *dbgen.Queries, actor, tenantID, societyID uuid.UUID, in NewAssignment) (Created, error) {

@@ -1,0 +1,225 @@
+package organization
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/pradiptac/socman/backend/internal/authorization"
+	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/platform/apperr"
+	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/validate"
+)
+
+type NoticeListItem struct {
+	ID                   uuid.UUID   `json:"id"`
+	Category             string      `json:"category"`
+	Title                string      `json:"title"`
+	NeedsAcknowledgement bool        `json:"needs_acknowledgement"`
+	Status               string      `json:"status"`
+	ExpiresOn            pgtype.Date `json:"expires_on"`
+	CreatedAt            time.Time   `json:"created_at"`
+	PublishedAt          *time.Time  `json:"published_at"`
+	ReadAt               *time.Time  `json:"read_at"`
+	AcknowledgedAt       *time.Time  `json:"acknowledged_at"`
+}
+
+// Notices lists what the reader should see: current notices, and for those who write or publish them
+// also drafts, expired and withdrawn ones.
+func (s *Service) Notices(ctx context.Context, p *authorization.Principal, societyID uuid.UUID, c httpx.Cursor) (page httpx.PageOf[NoticeListItem], err error) {
+	err = s.inSociety(ctx, p, societyID, authorization.NoticeView, func(q *dbgen.Queries, at authorization.Resource) error {
+		today, err := q.SocietyToday(ctx, societyID)
+		if err != nil {
+			return err
+		}
+		rows, err := q.ListNotices(ctx, dbgen.ListNoticesParams{
+			UserID: p.UserID, SocietyID: societyID, DraftsToo: handlesNotices(p, at), Today: today,
+			BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
+		})
+		page = httpx.NewPage(rows, c,
+			func(r dbgen.ListNoticesRow) (time.Time, uuid.UUID) {
+				if r.PublishedAt != nil {
+					return *r.PublishedAt, r.ID
+				}
+				return r.CreatedAt, r.ID
+			},
+			func(r dbgen.ListNoticesRow) NoticeListItem {
+				return NoticeListItem{r.ID, r.Category, r.Title, r.NeedsAcknowledgement, r.Status, r.ExpiresOn, r.CreatedAt, r.PublishedAt, r.ReadAt, r.AcknowledgedAt}
+			})
+		return err
+	})
+	return page, err
+}
+
+type Notice struct {
+	NoticeListItem
+	Body            string  `json:"body"`
+	Version         int32   `json:"version"`
+	PublishedBy     string  `json:"published_by"`
+	WithdrawnReason *string `json:"withdrawn_reason"`
+	// Reads counts people. It is null for those who only read notices.
+	Reads *NoticeReads `json:"reads"`
+}
+
+type NoticeReads struct {
+	Read         int64 `json:"read"`
+	Acknowledged int64 `json:"acknowledged"`
+}
+
+func (s *Service) Notice(ctx context.Context, p *authorization.Principal, id uuid.UUID) (out Notice, err error) {
+	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		n, inside, err := loadNotice(ctx, q, p, id, authorization.NoticeView)
+		if err != nil {
+			return err
+		}
+		out = Notice{
+			NoticeListItem: NoticeListItem{n.ID, n.Category, n.Title, n.NeedsAcknowledgement, n.Status, n.ExpiresOn, n.CreatedAt, n.PublishedAt, n.ReadAt, n.AcknowledgedAt},
+			Body:           n.Body, Version: n.Version, PublishedBy: n.PublishedByName, WithdrawnReason: n.WithdrawnReason,
+		}
+		if inside {
+			out.Reads = &NoticeReads{n.ReadCount, n.AcknowledgedCount}
+		}
+		return nil
+	})
+	return out, err
+}
+
+type NewNotice struct {
+	Category             string      `json:"category"`
+	Title                string      `json:"title"`
+	Body                 string      `json:"body"`
+	NeedsAcknowledgement bool        `json:"needs_acknowledgement"`
+	ExpiresOn            pgtype.Date `json:"expires_on"`
+}
+
+func (in *NewNotice) check() error {
+	in.Title, in.Body = strings.TrimSpace(in.Title), strings.TrimSpace(in.Body)
+	var v validate.Validator
+	v.OneOf("category", in.Category, "general", "maintenance", "meeting", "safety", "event")
+	v.Text("title", in.Title, maxTitle)
+	v.Text("body", in.Body, maxBody)
+	if in.ExpiresOn.Valid {
+		v.Date("expires_on", in.ExpiresOn)
+	}
+	return v.Err()
+}
+
+func (s *Service) CreateNotice(ctx context.Context, p *authorization.Principal, societyID uuid.UUID, in NewNotice, key string) (uuid.UUID, error) {
+	return s.create(ctx, p, societyID, authorization.NoticeCreate, "society.notice.create", key, in, func(q *dbgen.Queries) (uuid.UUID, error) {
+		if err := in.check(); err != nil {
+			return uuid.Nil, err
+		}
+		id, err := q.CreateNotice(ctx, dbgen.CreateNoticeParams{
+			TenantID: p.TenantID, SocietyID: societyID, Category: in.Category, Title: in.Title, Body: in.Body,
+			NeedsAcknowledgement: in.NeedsAcknowledgement, ExpiresOn: in.ExpiresOn, CreatedBy: p.UserID,
+		})
+		if err != nil {
+			return id, err
+		}
+		return id, record(ctx, q, p, "society.notice.create", "notice", id, societyID, in.Title, nil)
+	})
+}
+
+type NoticeChange struct {
+	NewNotice
+	Version int32 `json:"version"`
+}
+
+func (s *Service) UpdateNotice(ctx context.Context, p *authorization.Principal, id uuid.UUID, in NoticeChange) error {
+	return s.changeNotice(ctx, p, id, authorization.NoticeCreate, func(q *dbgen.Queries, n dbgen.GetNoticeRow) error {
+		if err := in.check(); err != nil {
+			return err
+		}
+		if n.Status != "draft" {
+			return errNotDraft
+		}
+		changed, err := q.UpdateNotice(ctx, dbgen.UpdateNoticeParams{
+			Category: in.Category, Title: in.Title, Body: in.Body, NeedsAcknowledgement: in.NeedsAcknowledgement,
+			ExpiresOn: in.ExpiresOn, ID: id, Version: in.Version,
+		})
+		if err := one(changed, err, apperr.StaleVersion()); err != nil {
+			return err
+		}
+		return record(ctx, q, p, "society.notice.update", "notice", id, n.SocietyID, in.Title, nil)
+	})
+}
+
+// PublishNotice shows the notice to everyone in the society. Its wording is final from here on.
+func (s *Service) PublishNotice(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
+	return s.changeNotice(ctx, p, id, authorization.NoticePublish, func(q *dbgen.Queries, n dbgen.GetNoticeRow) error {
+		today, err := q.SocietyToday(ctx, n.SocietyID)
+		if err != nil {
+			return err
+		}
+		if n.ExpiresOn.Valid && n.ExpiresOn.Time.Before(today.Time) {
+			return apperr.Conflict("EXPIRED", "The last day of this notice has passed. Change it before you publish.")
+		}
+		changed, err := q.PublishNotice(ctx, dbgen.PublishNoticeParams{PublishedBy: p.UserID, ID: id})
+		if err := one(changed, err, errNotDraft); err != nil {
+			return err
+		}
+		return record(ctx, q, p, "society.notice.publish", "notice", id, n.SocietyID, n.Title, nil)
+	})
+}
+
+func (s *Service) WithdrawNotice(ctx context.Context, p *authorization.Principal, id uuid.UUID, in Reason) error {
+	return s.changeNotice(ctx, p, id, authorization.NoticePublish, func(q *dbgen.Queries, n dbgen.GetNoticeRow) error {
+		if err := in.check(); err != nil {
+			return err
+		}
+		changed, err := q.WithdrawNotice(ctx, dbgen.WithdrawNoticeParams{Reason: strings.TrimSpace(in.Reason), ID: id})
+		if err := one(changed, err, apperr.Conflict("ALREADY_WITHDRAWN", "This notice was already withdrawn.")); err != nil {
+			return err
+		}
+		return record(ctx, q, p, "society.notice.withdraw", "notice", id, n.SocietyID, n.Title, map[string]any{"reason": in.Reason, "from": n.Status})
+	})
+}
+
+type Reading struct {
+	Acknowledge bool `json:"acknowledge"`
+}
+
+// ReadNotice remembers that the reader opened a notice, or acknowledged it. The first time counts.
+func (s *Service) ReadNotice(ctx context.Context, p *authorization.Principal, id uuid.UUID, in Reading) error {
+	return s.changeNotice(ctx, p, id, authorization.NoticeView, func(q *dbgen.Queries, n dbgen.GetNoticeRow) error {
+		if n.Status != "published" {
+			return apperr.Conflict("NOT_PUBLISHED", "This notice is not published.")
+		}
+		return q.ReadNotice(ctx, dbgen.ReadNoticeParams{
+			TenantID: n.TenantID, SocietyID: n.SocietyID, NoticeID: id, UserID: p.UserID,
+			Acknowledge: in.Acknowledge && n.NeedsAcknowledgement,
+		})
+	})
+}
+
+func (s *Service) changeNotice(ctx context.Context, p *authorization.Principal, id uuid.UUID, permission string, fn func(*dbgen.Queries, dbgen.GetNoticeRow) error) error {
+	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		n, _, err := loadNotice(ctx, q, p, id, permission)
+		if err != nil {
+			return err
+		}
+		return fn(q, n)
+	})
+}
+
+// loadNotice also reports whether the reader handles notices, and hides unpublished ones from others.
+// An expired notice stays readable for someone who has its address.
+func loadNotice(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.GetNoticeRow, bool, error) {
+	n, err := q.GetNotice(ctx, dbgen.GetNoticeParams{UserID: p.UserID, ID: id})
+	if err := reach(err, p, permission, "notice", n.ID, n.TenantID, n.SocietyID); err != nil {
+		return n, false, err
+	}
+	inside := handlesNotices(p, authorization.Resource{ID: n.ID, TenantID: n.TenantID, SocietyID: n.SocietyID})
+	if !inside && n.Status != "published" {
+		return n, false, apperr.NotFound("notice")
+	}
+	return n, inside, nil
+}
+
+func handlesNotices(p *authorization.Principal, at authorization.Resource) bool {
+	return p.Holds(authorization.NoticeCreate, at) || p.Holds(authorization.NoticePublish, at)
+}

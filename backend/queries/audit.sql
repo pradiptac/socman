@@ -12,10 +12,11 @@ VALUES (@user_id, @event_type, @outcome, @request_id, @ip_address, @user_agent, 
 -- A null tenant lists platform events. A null society lists the whole tenant.
 SELECT e.id, e.society_id, e.action, e.resource_type, e.resource_id, e.outcome, e.request_id, e.metadata,
     e.occurred_at, e.actor_user_id, u.display_name AS actor_name,
-    COALESCE(person.display_name, society.name, tenant.name, '')::text AS target_name
+    COALESCE(e.metadata ->> 'target', person.display_name, resident.display_name, society.name, tenant.name, '')::text AS target_name
 FROM audit.audit_events e
 LEFT JOIN identity.users u ON u.id = e.actor_user_id
 LEFT JOIN identity.users person ON person.id = (e.metadata ->> 'user_id')::uuid
+LEFT JOIN resident.residents resident ON e.resource_type = 'resident' AND resident.id = e.resource_id
 LEFT JOIN platform.societies society ON e.resource_type = 'society' AND society.id = e.resource_id
 LEFT JOIN platform.tenants tenant ON e.resource_type = 'tenant' AND tenant.id = e.resource_id
 WHERE e.tenant_id IS NOT DISTINCT FROM sqlc.narg('tenant_id')::uuid

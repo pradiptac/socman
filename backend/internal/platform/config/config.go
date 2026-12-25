@@ -25,6 +25,14 @@ type Config struct {
 	SMTPUser       string
 	SMTPPassword   string
 	MailFrom       string
+	Storage        Storage
+}
+
+// Storage is the bucket for uploaded files, in anything that speaks the S3 protocol.
+type Storage struct {
+	Endpoint, PublicEndpoint *url.URL
+	Region, Bucket           string
+	AccessKey, SecretKey     string
 }
 
 func (c Config) Production() bool { return c.Env == "production" }
@@ -79,6 +87,23 @@ func Load() (Config, error) {
 	if err != nil || len(c.EncryptionKey) != 32 {
 		// The value itself must never reach the log.
 		errs = append(errs, errors.New("ENCRYPTION_KEY must be 32 bytes in base64; create one with: openssl rand -base64 32"))
+	}
+
+	address := func(name, value string) *url.URL {
+		u, err := url.Parse(value)
+		switch {
+		case value == "":
+		case err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Host == "" || strings.Trim(u.Path, "/") != "":
+			errs = append(errs, fmt.Errorf("%s must be an http or https address without a path", name))
+		}
+		return u
+	}
+	c.Storage = Storage{
+		Endpoint: address("S3_ENDPOINT", need("S3_ENDPOINT")), PublicEndpoint: address("S3_PUBLIC_ENDPOINT", get("S3_PUBLIC_ENDPOINT", get("S3_ENDPOINT", ""))),
+		Region: get("S3_REGION", "us-east-1"), Bucket: need("S3_BUCKET"), AccessKey: need("S3_ACCESS_KEY"), SecretKey: need("S3_SECRET_KEY"),
+	}
+	if c.Production() && c.Storage.PublicEndpoint != nil && c.Storage.PublicEndpoint.Scheme != "https" {
+		errs = append(errs, errors.New("S3_PUBLIC_ENDPOINT must use https in production"))
 	}
 
 	for s := range strings.SplitSeq(get("TRUSTED_PROXIES", ""), ",") {

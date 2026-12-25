@@ -12,6 +12,7 @@ x-backend: &backend
     MIGRATION_DATABASE_URL: postgres://communityos_owner:local-owner@postgres:5432/communityos?sslmode=disable
     REDIS_URL: redis://redis:6379/0
     SMTP_ADDR: mail:1025
+    S3_ENDPOINT: http://storage:7070
     TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16
 
 services:
@@ -34,6 +35,15 @@ services:
     image: axllent/mailpit:latest
     ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
 
+  # Uploaded files, over the S3 protocol. Each directory in /data is a bucket.
+  storage:
+    image: versity/versitygw:v1.12.0
+    entrypoint: [sh, -c, "mkdir -p /data/communityos && exec versitygw --health /health posix /data"]
+    environment: {ROOT_ACCESS_KEY: local-storage, ROOT_SECRET_KEY: local-storage-secret}
+    ports: ["127.0.0.1:7070:7070"]
+    volumes: ["storage:/data"]
+    healthcheck: {test: [CMD, wget, -qO-, "http://127.0.0.1:7070/health"], interval: 2s, retries: 30}
+
   migrate:
     <<: *backend
     command: [migrate, up]
@@ -42,7 +52,9 @@ services:
   api:
     <<: *backend
     command: [api]
-    depends_on: {migrate: {condition: service_completed_successfully}}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      storage: {condition: service_healthy}
 
   worker:
     <<: *backend
@@ -64,3 +76,4 @@ services:
 
 volumes:
   postgres:
+  storage:

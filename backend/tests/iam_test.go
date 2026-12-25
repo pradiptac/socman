@@ -168,16 +168,16 @@ func TestInviteAndAssign(t *testing.T) {
 	assign := func(user uuid.UUID, role string) response {
 		return c.do("POST", "/iam/role-assignments", map[string]any{"user_id": user, "role": role})
 	}
-	extra := data[created](assign(got.User.ID, "resident").want(201))
-	assign(got.User.ID, "resident").wantCode(409, "ALREADY_ASSIGNED")
+	extra := data[created](assign(got.User.ID, "committee_member").want(201))
+	assign(got.User.ID, "committee_member").wantCode(409, "ALREADY_ASSIGNED")
 	assign(admin.ID, "treasurer").wantCode(403, "SELF_ASSIGNMENT")
-	for _, role := range []string{"tenant_admin", "platform_super_admin", "gate_guard", "club_manager", "nonsense"} {
+	for _, role := range []string{"tenant_admin", "platform_super_admin", "gate_guard", "club_manager", "resident", "nonsense"} {
 		assign(got.User.ID, role).wantCode(422, "VALIDATION_FAILED")
 	}
-	assign(e.person("stranger").ID, "resident").wantCode(422, "VALIDATION_FAILED")
+	assign(e.person("stranger").ID, "committee_member").wantCode(422, "VALIDATION_FAILED")
 
 	c.do("DELETE", "/iam/role-assignments/"+extra.ID.String(), nil).want(204)
-	if roles := data[me](n.do("GET", "/me", nil).want(200)).Roles; slices.Contains(roles, "resident") {
+	if roles := data[me](n.do("GET", "/me", nil).want(200)).Roles; slices.Contains(roles, "committee_member") {
 		t.Error("a revoked role still applies")
 	}
 	own := scalar[uuid.UUID](e, `SELECT id FROM iam.role_assignments WHERE user_id = $1`, admin.ID)
@@ -195,7 +195,7 @@ func TestInvitingWithRolesNeedsBothPermissions(t *testing.T) {
 	c := e.signIn(admin)
 	c.do("POST", "/iam/memberships", map[string]any{"email": "a@example.com", "display_name": "A", "roles": []string{"treasurer"}}).wantCode(403, "FORBIDDEN")
 	c.do("POST", "/iam/memberships", map[string]any{"email": "a@example.com", "display_name": "A"}).want(201)
-	c.do("POST", "/iam/role-assignments", map[string]any{"user_id": admin.ID, "role": "resident"}).wantCode(403, "FORBIDDEN")
+	c.do("POST", "/iam/role-assignments", map[string]any{"user_id": admin.ID, "role": "treasurer"}).wantCode(403, "FORBIDDEN")
 }
 
 func TestRemovingAMemberEndsAccess(t *testing.T) {

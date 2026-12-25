@@ -2,6 +2,8 @@ package tests
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -22,16 +24,14 @@ func TestNoCrossTenantAccess(t *testing.T) {
 	victim := e.person("victim")
 	membership := e.join(victim, theirs, &theirSociety)
 	assignment := e.role(victim, "secretary", "society", &theirs, &theirSociety, nil)
-	ids := map[string]uuid.UUID{"{tenantId}": theirs, "{societyId}": theirSociety, "{membershipId}": membership, "{assignmentId}": assignment}
+	ids := e.records(theirs, theirSociety, victim)
+	maps.Copy(ids, map[string]uuid.UUID{"{tenantId}": theirs, "{societyId}": theirSociety, "{membershipId}": membership, "{assignmentId}": assignment, "{userId}": victim.ID})
 
 	tenantAdmin := e.signIn(e.tenantPerson("ta", mine, "tenant_admin"))
 	tenantAdmin.enter("tenant", &mine, nil).want(200)
 	societyAdmin := e.signIn(e.societyPerson("sa", mine, mySociety, "society_admin"))
 
-	bodies := map[string]map[string]any{
-		"PATCH /societies/{societyId}":       {"name": "Taken", "timezone": "Asia/Kolkata", "version": 1},
-		"POST /tenants/{tenantId}/societies": {"code": "taken", "name": "Taken", "jurisdiction_code": "IN-KA", "timezone": "Asia/Kolkata", "currency": "INR"},
-	}
+	held := data[me](tenantAdmin.do("GET", "/me", nil).want(200)).Permissions
 	tried := 0
 	for _, r := range e.server.Routes() {
 		if r.Access != httpx.Permitted || !strings.Contains(r.Path, "{") || strings.HasPrefix(r.Path, "/platform/") {
@@ -44,17 +44,23 @@ func TestNoCrossTenantAccess(t *testing.T) {
 		if strings.Contains(path, "{") {
 			t.Fatalf("%s has a parameter this test does not know", r.Path)
 		}
-		for _, c := range []*client{tenantAdmin, societyAdmin} {
-			got := c.do(r.Method, path, bodies[r.Method+" "+r.Path])
-			if got.status != 404 && got.status != 403 {
-				t.Errorf("%s %s: got %d: %s", r.Method, r.Path, got.status, got.body)
+		try := func(c *client) response {
+			if r.Method == "PUT" && strings.HasSuffix(path, "/proof") {
+				return c.upload(path, "deed.pdf", []byte("%PDF-1.7"))
 			}
+			// Empty on purpose: what is wrong with a request must not show before the record is out of reach.
+			return c.do(r.Method, path, map[string]any{})
 		}
-		// The tenant administrator holds every one of these permissions, so only the place can stop it.
-		tenantAdmin.do(r.Method, path, bodies[r.Method+" "+r.Path]).wantCode(404, "NOT_FOUND")
+		if got := try(societyAdmin); got.status != 404 && got.status != 403 {
+			t.Errorf("%s %s: got %d: %s", r.Method, r.Path, got.status, got.body)
+		}
+		// The tenant administrator holds many of these permissions, so there only the place can stop it.
+		if got := try(tenantAdmin); got.status != 404 && (got.status != 403 || slices.Contains(held, r.Permission)) {
+			t.Errorf("%s %s as tenant administrator: got %d: %s", r.Method, r.Path, got.status, got.body)
+		}
 		tried++
 	}
-	if tried < 6 {
+	if tried < 70 {
 		t.Fatalf("only %d endpoints were tried", tried)
 	}
 	if scalar[int](e, `SELECT count(*) FROM iam.memberships WHERE id = $1 AND status = 'active'`, membership) != 1 {
@@ -85,7 +91,7 @@ func TestNoAccessToASiblingSociety(t *testing.T) {
 	admin.do("PATCH", "/societies/"+palm.String(), map[string]any{"name": "x", "timezone": "UTC", "version": 1}).want(404)
 	admin.do("DELETE", "/iam/memberships/"+membership.String(), nil).want(404)
 	admin.do("DELETE", "/iam/role-assignments/"+assignment.String(), nil).want(404)
-	admin.do("POST", "/iam/role-assignments", map[string]any{"user_id": neighbour.ID, "role": "resident"}).want(422)
+	admin.do("POST", "/iam/role-assignments", map[string]any{"user_id": neighbour.ID, "role": "treasurer"}).want(422)
 	admin.enter("society", &tenant, &palm).want(404)
 	admin.enter("tenant", &tenant, nil).want(404)
 	for _, path := range []string{"/iam/memberships", "/iam/role-assignments", "/audit/events"} {
@@ -129,7 +135,7 @@ func TestRowSecurity(t *testing.T) {
 	for _, tenant := range []uuid.UUID{a, b} {
 		s := e.society(tenant, "home")
 		p := e.societyPerson("p"+tenant.String()[:8], tenant, s, "secretary")
-		e.exec(`INSERT INTO platform.organizations (tenant_id, name, organization_type) VALUES ($1, 'o', 'reseller')`, tenant)
+		e.records(tenant, s, p)
 		e.exec(`INSERT INTO iam.authorization_policies (tenant_id, user_id, permission_id, reason, created_by) SELECT $1, $2, id, 'r', $2 FROM iam.permissions LIMIT 1`, tenant, p.ID)
 		e.exec(`INSERT INTO integrations.idempotency_keys (tenant_id, actor_user_id, operation, key, request_hash, expires_at) VALUES ($1, $2, 'o', 'k', '', now())`, tenant, p.ID)
 		e.exec(`INSERT INTO integrations.outbox_events (tenant_id, aggregate_type, aggregate_id, event_type) VALUES ($1, 't', $1, 't')`, tenant)

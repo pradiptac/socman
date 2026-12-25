@@ -27,6 +27,22 @@ const (
 	SocietySettingsView   = "society.settings.view"
 	SocietySettingsManage = "society.settings.manage"
 	AuditEventView        = "audit.event.view"
+
+	OrganizationManage   = "tenant.organization.manage"
+	ManagementManage     = "tenant.management.manage"
+	SocietyManagement    = "society.management.manage"
+	UnitView             = "property.unit.view"
+	UnitManage           = "property.unit.manage"
+	OwnershipVerify      = "property.ownership.verify"
+	ResidentView         = "resident.profile.view"
+	ResidentManage       = "resident.profile.manage"
+	CommitteeView        = "society.committee.view"
+	CommitteeManage      = "society.committee.manage"
+	CommitteeParticipate = "society.committee.participate"
+	ResolutionApprove    = "society.resolution.approve"
+	NoticeView           = "society.notice.view"
+	NoticeCreate         = "society.notice.create"
+	NoticePublish        = "society.notice.publish"
 )
 
 // Kinds of context a session can be in.
@@ -128,6 +144,9 @@ func (p *Principal) Require(permission string, r Resource) error {
 func (p *Principal) RequireSomewhere(permission string) error {
 	return p.decide(permission, func(Grant) bool { return true })
 }
+
+// Holds is Require for deciding what an answer includes, rather than whether there is one.
+func (p *Principal) Holds(permission string, r Resource) bool { return p.Require(permission, r) == nil }
 
 func (p *Principal) decide(permission string, applies func(Grant) bool) error {
 	if slices.Contains(p.Denied, permission) {

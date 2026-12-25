@@ -73,7 +73,7 @@ func (q *Queries) GetAssignment(ctx context.Context, id uuid.UUID) (GetAssignmen
 }
 
 const getMembership = `-- name: GetMembership :one
-SELECT id, user_id, tenant_id, society_id, status, valid_from, valid_until, created_by, created_at FROM iam.memberships WHERE id = $1
+SELECT id, user_id, tenant_id, society_id, status, valid_from, valid_until, created_by, created_at, management_link_id FROM iam.memberships WHERE id = $1
 `
 
 func (q *Queries) GetMembership(ctx context.Context, id uuid.UUID) (IamMembership, error) {
@@ -89,6 +89,7 @@ func (q *Queries) GetMembership(ctx context.Context, id uuid.UUID) (IamMembershi
 		&i.ValidUntil,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.ManagementLinkID,
 	)
 	return i, err
 }
@@ -169,7 +170,7 @@ const insertMembershipIfNew = `-- name: InsertMembershipIfNew :one
 INSERT INTO iam.memberships (user_id, tenant_id, society_id, created_by)
 VALUES ($1, $2, $3, $4)
 ON CONFLICT (user_id, tenant_id, society_id) WHERE status <> 'ended' DO NOTHING
-RETURNING id, user_id, tenant_id, society_id, status, valid_from, valid_until, created_by, created_at
+RETURNING id, user_id, tenant_id, society_id, status, valid_from, valid_until, created_by, created_at, management_link_id
 `
 
 type InsertMembershipIfNewParams struct {
@@ -197,6 +198,7 @@ func (q *Queries) InsertMembershipIfNew(ctx context.Context, arg InsertMembershi
 		&i.ValidUntil,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.ManagementLinkID,
 	)
 	return i, err
 }
@@ -310,22 +312,29 @@ func (q *Queries) ListDenies(ctx context.Context, arg ListDeniesParams) ([]ListD
 }
 
 const listGrants = `-- name: ListGrants :many
-SELECT a.id AS assignment_id, r.code AS role_code, r.requires_mfa, a.scope_type, a.tenant_id,
-    a.society_id, a.scope_id, p.code AS permission, p.is_read, p.inherits_to_club, rp.access
-FROM iam.role_assignments a
-JOIN iam.roles r ON r.id = a.role_id
+WITH held AS (
+    SELECT a.role_id, a.scope_type, a.tenant_id, a.society_id, a.scope_id
+    FROM iam.role_assignments a
+    WHERE a.user_id = $1 AND a.status = 'active'
+        AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
+        AND a.tenant_id IS NOT DISTINCT FROM $2::uuid
+        AND (a.society_id IS NULL OR a.society_id = $3::uuid)
+        AND (a.scope_type = 'platform' OR EXISTS (
+            SELECT 1 FROM iam.current_memberships m
+            WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
+                AND (m.society_id IS NULL OR m.society_id = a.society_id)))
+    UNION
+    SELECT r.id, 'society', c.tenant_id, c.society_id, NULL::uuid
+    FROM property.current_access c, iam.roles r
+    WHERE r.code = 'resident' AND c.user_id = $1 AND c.tenant_id = $2::uuid
+        AND c.society_id = $3::uuid
+)
+SELECT r.code AS role_code, r.requires_mfa, h.scope_type, h.tenant_id,
+    h.society_id, h.scope_id, p.code AS permission, p.is_read, p.inherits_to_club, rp.access
+FROM held h
+JOIN iam.roles r ON r.id = h.role_id
 JOIN iam.role_permissions rp ON rp.role_id = r.id
 JOIN iam.permissions p ON p.id = rp.permission_id
-WHERE a.user_id = $1 AND a.status = 'active'
-    AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
-    AND a.tenant_id IS NOT DISTINCT FROM $2::uuid
-    AND (a.society_id IS NULL OR a.society_id = $3::uuid)
-    AND (a.scope_type = 'platform' OR EXISTS (
-        SELECT 1 FROM iam.memberships m
-        WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
-            AND (m.society_id IS NULL OR m.society_id = a.society_id)
-            AND m.status = 'active' AND m.valid_from <= now()
-            AND (m.valid_until IS NULL OR m.valid_until > now())))
 `
 
 type ListGrantsParams struct {
@@ -335,7 +344,6 @@ type ListGrantsParams struct {
 }
 
 type ListGrantsRow struct {
-	AssignmentID   uuid.UUID
 	RoleCode       string
 	RequiresMfa    bool
 	ScopeType      string
@@ -348,7 +356,8 @@ type ListGrantsRow struct {
 	Access         string
 }
 
-// Grants that count in the given context: current, unrevoked, and backed by an active membership.
+// Grants that count in the given context: assignments that are current, unrevoked and backed by an active
+// membership, and the resident role for whoever owns or lives in a unit of the society today.
 func (q *Queries) ListGrants(ctx context.Context, arg ListGrantsParams) ([]ListGrantsRow, error) {
 	rows, err := q.db.Query(ctx, listGrants, arg.UserID, arg.TenantID, arg.SocietyID)
 	if err != nil {
@@ -359,7 +368,6 @@ func (q *Queries) ListGrants(ctx context.Context, arg ListGrantsParams) ([]ListG
 	for rows.Next() {
 		var i ListGrantsRow
 		if err := rows.Scan(
-			&i.AssignmentID,
 			&i.RoleCode,
 			&i.RequiresMfa,
 			&i.ScopeType,
@@ -383,7 +391,7 @@ func (q *Queries) ListGrants(ctx context.Context, arg ListGrantsParams) ([]ListG
 
 const listMemberships = `-- name: ListMemberships :many
 SELECT m.id, m.user_id, m.society_id, m.status, m.created_at, u.display_name, u.primary_email,
-    u.status AS user_status
+    u.status AS user_status, (m.management_link_id IS NOT NULL)::boolean AS from_company
 FROM iam.memberships m
 JOIN identity.users u ON u.id = m.user_id
 WHERE m.tenant_id = $1 AND m.society_id IS NOT DISTINCT FROM $2::uuid
@@ -409,6 +417,7 @@ type ListMembershipsRow struct {
 	DisplayName  string
 	PrimaryEmail *string
 	UserStatus   string
+	FromCompany  bool
 }
 
 // A null society lists tenant-wide members only.
@@ -436,6 +445,7 @@ func (q *Queries) ListMemberships(ctx context.Context, arg ListMembershipsParams
 			&i.DisplayName,
 			&i.PrimaryEmail,
 			&i.UserStatus,
+			&i.FromCompany,
 		); err != nil {
 			return nil, err
 		}

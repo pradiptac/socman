@@ -169,20 +169,24 @@ func (s *Service) UpdateTenant(ctx context.Context, p *authorization.Principal, 
 			return err
 		}
 		out = toTenant(t)
-		return s.recordPlatform(ctx, q, p, "platform.tenant.update", id, changes(
+		return s.recordPlatform(ctx, q, p, "platform.tenant.update", id, audit.Changes(
 			"name", before.Name, t.Name, "timezone", before.Timezone, t.Timezone))
 	})
 	return out, err
 }
 
+type Reason struct {
+	Reason string `json:"reason"`
+}
+
 // Suspend stops changes in the account and keeps its records readable.
-func (s *Service) Suspend(ctx context.Context, p *authorization.Principal, id uuid.UUID, reason string) (Tenant, error) {
+func (s *Service) Suspend(ctx context.Context, p *authorization.Principal, id uuid.UUID, in Reason) (Tenant, error) {
 	var v validate.Validator
-	v.Text("reason", reason, 500)
+	v.Text("reason", in.Reason, 500)
 	if err := v.Err(); err != nil {
 		return Tenant{}, err
 	}
-	return s.setStatus(ctx, p, id, "suspended", &reason, "provisioning", "active")
+	return s.setStatus(ctx, p, id, "suspended", &in.Reason, "provisioning", "active")
 }
 
 func (s *Service) Activate(ctx context.Context, p *authorization.Principal, id uuid.UUID) (Tenant, error) {
@@ -221,35 +225,26 @@ func (s *Service) recordPlatform(ctx context.Context, q *dbgen.Queries, p *autho
 	})
 }
 
-// changes takes field, before, after triples and keeps those that differ.
-func changes(triples ...string) map[string]any {
-	out := map[string]any{}
-	for i := 0; i+2 < len(triples); i += 3 {
-		if triples[i+1] != triples[i+2] {
-			out[triples[i]] = map[string]string{"from": triples[i+1], "to": triples[i+2]}
-		}
-	}
-	return out
-}
-
 type Society struct {
-	ID                 uuid.UUID `json:"id"`
-	TenantID           uuid.UUID `json:"tenant_id"`
-	Code               string    `json:"code"`
-	Name               string    `json:"name"`
-	RegisteredName     *string   `json:"registered_name"`
-	RegistrationNumber *string   `json:"registration_number"`
-	JurisdictionCode   string    `json:"jurisdiction_code"`
-	Timezone           string    `json:"timezone"`
-	Currency           string    `json:"currency"`
-	Status             string    `json:"status"`
-	Version            int32     `json:"version"`
-	CreatedAt          time.Time `json:"created_at"`
+	ID       uuid.UUID `json:"id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	// The company in the same account that runs it, if any.
+	OrganizationID     *uuid.UUID `json:"organization_id"`
+	Code               string     `json:"code"`
+	Name               string     `json:"name"`
+	RegisteredName     *string    `json:"registered_name"`
+	RegistrationNumber *string    `json:"registration_number"`
+	JurisdictionCode   string     `json:"jurisdiction_code"`
+	Timezone           string     `json:"timezone"`
+	Currency           string     `json:"currency"`
+	Status             string     `json:"status"`
+	Version            int32      `json:"version"`
+	CreatedAt          time.Time  `json:"created_at"`
 }
 
 func toSociety(r dbgen.PlatformSociety) Society {
 	return Society{
-		r.ID, r.TenantID, r.Code, r.Name, r.RegisteredName, r.RegistrationNumber, r.JurisdictionCode,
+		r.ID, r.TenantID, r.OrganizationID, r.Code, r.Name, r.RegisteredName, r.RegistrationNumber, r.JurisdictionCode,
 		r.Timezone, r.Currency, r.Status, r.Version, r.CreatedAt,
 	}
 }
@@ -327,12 +322,12 @@ func (s *Service) CreateSociety(ctx context.Context, p *authorization.Principal,
 
 func (s *Service) Society(ctx context.Context, p *authorization.Principal, id uuid.UUID) (out Society, err error) {
 	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
-		r, err := loadSociety(ctx, q, p, id)
+		r, err := LoadSociety(ctx, q, p, id)
 		if err != nil {
 			return err
 		}
 		out = toSociety(r)
-		return p.Require(authorization.SocietySettingsView, at(r))
+		return p.Require(authorization.SocietySettingsView, At(r))
 	})
 	return out, err
 }
@@ -347,11 +342,11 @@ type SocietyChange struct {
 
 func (s *Service) UpdateSociety(ctx context.Context, p *authorization.Principal, id uuid.UUID, in SocietyChange) (out Society, err error) {
 	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
-		before, err := loadSociety(ctx, q, p, id)
+		before, err := LoadSociety(ctx, q, p, id)
 		if err != nil {
 			return err
 		}
-		if err := p.Require(authorization.SocietySettingsManage, at(before)); err != nil {
+		if err := p.Require(authorization.SocietySettingsManage, At(before)); err != nil {
 			return err
 		}
 		var v validate.Validator
@@ -373,7 +368,7 @@ func (s *Service) UpdateSociety(ctx context.Context, p *authorization.Principal,
 			return err
 		}
 		out = toSociety(r)
-		return recordSociety(ctx, q, p, "society.settings.update", r, changes(
+		return recordSociety(ctx, q, p, "society.settings.update", r, audit.Changes(
 			"name", before.Name, r.Name, "timezone", before.Timezone, r.Timezone,
 			"registered_name", text(before.RegisteredName), text(r.RegisteredName),
 			"registration_number", text(before.RegistrationNumber), text(r.RegistrationNumber)))
@@ -381,7 +376,8 @@ func (s *Service) UpdateSociety(ctx context.Context, p *authorization.Principal,
 	return out, err
 }
 
-func loadSociety(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID) (dbgen.PlatformSociety, error) {
+// LoadSociety reads a society that the principal's session reaches. The caller checks the permission.
+func LoadSociety(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID) (dbgen.PlatformSociety, error) {
 	r, err := q.GetSociety(ctx, id)
 	if database.IsNoRows(err) || err == nil && p.SocietyID != uuid.Nil && p.SocietyID != id {
 		return r, apperr.NotFound("society")
@@ -389,7 +385,8 @@ func loadSociety(ctx context.Context, q *dbgen.Queries, p *authorization.Princip
 	return r, err
 }
 
-func at(r dbgen.PlatformSociety) authorization.Resource {
+// At is the society as a place where things are.
+func At(r dbgen.PlatformSociety) authorization.Resource {
 	return authorization.Resource{ID: r.ID, TenantID: r.TenantID, SocietyID: r.ID}
 }
 
