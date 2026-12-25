@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Plate } from "@/components/plate";
-import { Button, Dialog, Loaded, Notice } from "@/components/ui";
+import { Button, Dialog, FormError, Loaded, Notice, PageHeader } from "@/components/ui";
 import { WorkspaceList } from "@/features/auth/workspace-list";
-import type { Me } from "@/lib/api/client";
-import { contextKey, contextLabel } from "@/lib/contexts";
+import { useUnread } from "@/features/messages/messages";
+import { errorMessage, type Me } from "@/lib/api/client";
+import { contextKey, contextLabel, useContexts, useSwitchContext } from "@/lib/contexts";
 import { navigation, requiredStep } from "@/lib/navigation";
 import { useMe, useSignOut } from "@/lib/session";
 
@@ -20,7 +21,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const step = query.data === undefined ? undefined : requiredStep(query.data);
 
   useEffect(() => {
-    if (step) router.replace(path === "/" ? step : `${step}?next=${encodeURIComponent(path)}`);
+    if (!step) return;
+    const here = path + window.location.search;
+    router.replace(here === "/" ? step : `${step}?next=${encodeURIComponent(here)}`);
   }, [step, path, router]);
 
   return (
@@ -39,7 +42,12 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const menuOpen = menuAt === path;
   const { kind } = me.context;
 
-  const link = (href: string, label: string) => (
+  const unread = useUnread();
+  // Links in emails name the society they are about. The person may be working in another one.
+  const wanted = useSearchParams().get("society");
+  const elsewhere = wanted && wanted !== me.context.society_id ? wanted : undefined;
+
+  const link = (href: string, label: string, count = 0) => (
     <li key={href}>
       <Link
         href={href}
@@ -49,6 +57,11 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
         className="block rounded-md px-3 py-2 font-medium hover:bg-wall aria-[current]:bg-accent aria-[current]:text-white"
       >
         {label}
+        {count > 0 && (
+          <span className="ml-2 rounded bg-marigold-soft px-2 py-0.5 text-sm text-ink">
+            {count} <span className="sr-only">new</span>
+          </span>
+        )}
       </Link>
     </li>
   );
@@ -89,12 +102,18 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
           className={`${menuOpen ? "" : "max-lg:hidden"} mt-4 gap-6 lg:flex lg:flex-1 lg:flex-col lg:justify-between`}
         >
           <nav aria-label="Main">
-            <ul className="space-y-1">{navigation(me).map((i) => link(i.href, i.label))}</ul>
+            <ul className="space-y-1">
+              {navigation(me).map((i) =>
+                link(i.href, i.label, i.href === "/messages" ? unread : 0),
+              )}
+            </ul>
           </nav>
           <div className="mt-4 border-t border-line pt-4">
             <p className="px-3 font-medium break-words">{me.user.display_name}</p>
             <p className="px-3 text-sm break-words text-muted">{me.user.email}</p>
             <ul className="mt-2">
+              {me.permissions.includes("resident.self.view") && link("/my-details", "Your details")}
+              {kind === "society" && link("/emails", "Your emails")}
               {link("/security", "Your sign-in")}
               <li>
                 <button
@@ -129,7 +148,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
               </Link>
             </Notice>
           )}
-          <div>{children}</div>
+          <div>{elsewhere ? <Elsewhere societyId={elsewhere} /> : children}</div>
         </div>
       </main>
 
@@ -148,5 +167,38 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
         </Dialog>
       )}
     </div>
+  );
+}
+
+/** Shown instead of a record that belongs to a society the person is not working in at the moment. */
+function Elsewhere({ societyId }: { societyId: string }) {
+  const contexts = useContexts();
+  const change = useSwitchContext(() => {}); // The address stays, and now fits the society.
+  return (
+    <Loaded query={contexts}>
+      {(list) => {
+        const target = list.find((c) => c.kind === "society" && c.society_id === societyId);
+        if (!target) {
+          return (
+            <PageHeader
+              title="You cannot open this"
+              intro="It belongs to a society in which you no longer have access."
+            />
+          );
+        }
+        return (
+          <>
+            <PageHeader
+              title={`This is in ${target.society_name}`}
+              intro="You are working in another society at the moment."
+            />
+            <FormError message={change.error ? errorMessage(change.error) : undefined} />
+            <Button variant="primary" busy={change.isPending} onClick={() => change.mutate(target)}>
+              Change to {target.society_name}
+            </Button>
+          </>
+        );
+      }}
+    </Loaded>
   );
 }

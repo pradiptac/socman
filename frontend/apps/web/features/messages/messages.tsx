@@ -1,0 +1,110 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState } from "react";
+
+import {
+  Badge,
+  Button,
+  Empty,
+  FormError,
+  Loaded,
+  LoadMore,
+  PageHeader,
+  Panel,
+} from "@/components/ui";
+import { api, call, errorMessage } from "@/lib/api/client";
+import { formatDateTime } from "@/lib/format";
+import { useCurrent } from "@/lib/session";
+import { usePages } from "@/lib/use-pages";
+
+/** How many messages are new. It looks again every minute while the tab is visible. */
+export function useUnread() {
+  const { me, societyId } = useCurrent();
+  const query = useQuery({
+    queryKey: ["messages", societyId, "unread"],
+    queryFn: async () => (await call(api.GET("/notifications/unread"))).data.count,
+    enabled: me.context.kind === "society",
+    refetchInterval: 60_000,
+  });
+  return query.data ?? 0;
+}
+
+export function Messages() {
+  const { me, societyId } = useCurrent();
+  const client = useQueryClient();
+  // Messages that arrive while someone reads the list stay new.
+  const [opened] = useState(() => new Date().toISOString());
+  const messages = usePages(["messages", societyId, "list"], (cursor) =>
+    call(api.GET("/notifications", { params: { query: { cursor } } })),
+  );
+  const refresh = () => client.invalidateQueries({ queryKey: ["messages", societyId] });
+  const read = useMutation({
+    mutationFn: (notificationId: string) =>
+      call(
+        api.POST("/notifications/{notificationId}/read", { params: { path: { notificationId } } }),
+      ),
+    onSuccess: refresh,
+  });
+  const readAll = useMutation({
+    mutationFn: () => call(api.POST("/notifications/read", { body: { until: opened } })),
+    onSuccess: refresh,
+  });
+  const fresh = messages.data?.some((message) => !message.read_at) && !me.context.read_only;
+  return (
+    <>
+      <PageHeader
+        title="Messages"
+        intro={
+          <>
+            What {me.context.society_name} told you.{" "}
+            <Link href="/emails" className="link">
+              Choose what also comes by email
+            </Link>
+          </>
+        }
+        action={
+          fresh && (
+            <Button busy={readAll.isPending} onClick={() => readAll.mutate()}>
+              Mark all as read
+            </Button>
+          )
+        }
+      />
+      <FormError message={readAll.error ? errorMessage(readAll.error) : undefined} />
+      <Loaded query={messages}>
+        {(rows) => (
+          <Panel>
+            {rows.length === 0 ? (
+              <Empty>
+                Nothing yet. New notices, meetings and answers to your requests appear here.
+              </Empty>
+            ) : (
+              <ul className="divide-y divide-line">
+                {rows.map((message) => (
+                  <li key={message.id} className="px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <Link
+                        href={message.path}
+                        className={`link ${message.read_at ? "" : "font-semibold"}`}
+                        onClick={() =>
+                          !message.read_at && !me.context.read_only && read.mutate(message.id)
+                        }
+                      >
+                        {message.title}
+                      </Link>
+                      {!message.read_at && <Badge attention>New</Badge>}
+                    </div>
+                    <p className="text-sm text-muted">{formatDateTime(message.created_at)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <LoadMore query={messages} words="Show earlier messages" />
+          </Panel>
+        )}
+      </Loaded>
+    </>
+  );
+}

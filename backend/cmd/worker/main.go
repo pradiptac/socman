@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"os"
 	"os/signal"
 	"syscall"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/identity"
+	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/logging"
@@ -80,10 +82,13 @@ func run() error {
 		return err
 	}
 	people := identity.NewService(db, hasher, box, cfg.PublicURL)
-	runner := outbox.NewRunner(db, client, people.Handlers(mail.SMTP{
+	sender := mail.SMTP{
 		Addr: cfg.SMTPAddr, User: cfg.SMTPUser,
 		Password: cfg.SMTPPassword, From: cfg.MailFrom, RequireTLS: cfg.Production(),
-	}), log)
+	}
+	handlers := people.Handlers(sender)
+	maps.Copy(handlers, notification.Handlers(sender, cfg.PublicURL))
+	runner := outbox.NewRunner(db, client, handlers, log)
 
 	consumer := asynq.NewServer(redis, asynq.Config{Concurrency: 10, Logger: queueLog{log}, ShutdownTimeout: 20 * time.Second})
 	if err := consumer.Start(runner.Mux()); err != nil {

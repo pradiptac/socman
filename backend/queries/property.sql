@@ -205,3 +205,44 @@ WHERE id = @id AND valid_from <= @valid_until AND (valid_until IS NULL OR valid_
 -- name: UnitIsInUse :one
 SELECT EXISTS (SELECT 1 FROM property.occupancies oc
     WHERE oc.unit_id = @unit_id AND (oc.valid_until IS NULL OR oc.valid_until > @today::date)) AS in_use;
+
+-- name: CreateMoveRequest :one
+INSERT INTO property.move_requests (tenant_id, society_id, unit_id, kind, planned_on, occupancy_type, occupancy_id,
+    household_member_id, note, requested_by)
+VALUES (@tenant_id, @society_id, @unit_id, @kind, @planned_on, @occupancy_type, @occupancy_id, @household_member_id,
+    @note, @requested_by)
+RETURNING id;
+
+-- name: AddMoveRequestPerson :exec
+INSERT INTO property.move_request_people (tenant_id, society_id, move_request_id, resident_id, display_name, email, phone, relationship)
+VALUES (@tenant_id, @society_id, @move_request_id, @resident_id, @display_name, @email, @phone, @relationship);
+
+-- name: ListMoveRequests :many
+-- With only_for, the requests that this person made.
+SELECT m.id, m.kind, m.unit_id, u.code::text AS unit_code, m.planned_on, m.status, m.requested_by, m.created_at,
+    COALESCE(p.display_name, '')::text AS requested_by_name
+FROM property.move_requests m
+JOIN property.units u ON u.id = m.unit_id
+LEFT JOIN identity.users p ON p.id = m.requested_by
+WHERE m.society_id = @society_id AND (m.created_at, m.id) < (@before_at::timestamptz, @before_id::uuid)
+    AND (sqlc.narg('only_for')::uuid IS NULL OR m.requested_by = sqlc.narg('only_for')::uuid)
+ORDER BY m.created_at DESC, m.id DESC
+LIMIT @row_limit;
+
+-- name: GetMoveRequest :one
+SELECT m.*, u.code::text AS unit_code, u.building_id, COALESCE(p.display_name, '')::text AS requested_by_name
+FROM property.move_requests m
+JOIN property.units u ON u.id = m.unit_id
+LEFT JOIN identity.users p ON p.id = m.requested_by
+WHERE m.id = @id;
+
+-- name: ListMoveRequestPeople :many
+SELECT * FROM property.move_request_people WHERE move_request_id = @move_request_id
+ORDER BY relationship = 'primary' DESC, display_name, id;
+
+-- name: CloseMoveRequest :execrows
+UPDATE property.move_requests SET status = @status WHERE id = @id AND status = 'pending';
+
+-- name: ForgetMoveRequestContact :exec
+-- A closed request keeps who it was about. How to reach them is on the register, or nobody's business.
+UPDATE property.move_request_people SET email = NULL, phone = NULL WHERE id = @id;

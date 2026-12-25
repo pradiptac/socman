@@ -4,6 +4,7 @@ package resident
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -35,14 +36,34 @@ func NewService(db *database.DB, logins *authorization.Service) *Service {
 func (s *Service) Routes() []httpx.Route {
 	society := endpoint.Record{Param: "societyId", What: "society"}
 	resident := endpoint.Record{Param: "residentId", What: "person"}
+	contact := endpoint.Record{Param: "emergencyContactId", What: "emergency contact"}
+	vehicle := endpoint.Record{Param: "vehicleId", What: "vehicle"}
+	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
+		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
+	}
 	view, manage := authorization.ResidentView, authorization.ResidentManage
 	return []httpx.Route{
-		{Method: "GET", Path: "/societies/{societyId}/residents", Access: httpx.Permitted, Permission: view, Handler: s.getResidents},
-		{Method: "POST", Path: "/societies/{societyId}/residents", Access: httpx.Permitted, Permission: manage, Handler: endpoint.CreateOnce(society, s.Create)},
-		{Method: "GET", Path: "/residents/{residentId}", Access: httpx.Permitted, Permission: view, Handler: endpoint.Get(resident, s.Resident)},
-		{Method: "PATCH", Path: "/residents/{residentId}", Access: httpx.Permitted, Permission: manage, Handler: endpoint.Act(resident, s.Update)},
-		{Method: "POST", Path: "/residents/{residentId}/invitation", Access: httpx.Permitted, Permission: manage, Handler: endpoint.Do(resident, s.Invite)},
-		{Method: "DELETE", Path: "/residents/{residentId}/login", Access: httpx.Permitted, Permission: manage, Handler: endpoint.Do(resident, s.DetachLogin)},
+		route("GET", "/societies/{societyId}/residents", view, s.getResidents),
+		route("POST", "/societies/{societyId}/residents", manage, endpoint.CreateOnce(society, s.Create)),
+		route("GET", "/residents/{residentId}", view, endpoint.Get(resident, s.Resident)),
+		route("PATCH", "/residents/{residentId}", manage, endpoint.Act(resident, s.Update)),
+		route("POST", "/residents/{residentId}/invitation", manage, endpoint.Do(resident, s.Invite)),
+		route("DELETE", "/residents/{residentId}/login", manage, endpoint.Do(resident, s.DetachLogin)),
+		route("POST", "/residents/{residentId}/identity-checks", authorization.IdentityVerify, endpoint.Create(resident, s.CheckIdentity)),
+
+		route("GET", "/me/resident", authorization.SelfView, endpoint.Mine(s.Self)),
+		route("PATCH", "/me/resident", authorization.SelfManage, endpoint.MineAct(s.UpdateSelf)),
+		route("PUT", "/me/resident/sharing", authorization.SelfManage, endpoint.MineAct(s.SetSharing)),
+		route("GET", "/societies/{societyId}/directory", authorization.DirectoryView, s.getDirectory),
+
+		route("GET", "/residents/{residentId}/emergency-contacts", authorization.EmergencyContactView, endpoint.Get(resident, s.EmergencyContacts)),
+		route("POST", "/residents/{residentId}/emergency-contacts", authorization.EmergencyContactManage, endpoint.Create(resident, s.AddEmergencyContact)),
+		route("PATCH", "/emergency-contacts/{emergencyContactId}", authorization.EmergencyContactManage, endpoint.Act(contact, s.UpdateEmergencyContact)),
+		route("DELETE", "/emergency-contacts/{emergencyContactId}", authorization.EmergencyContactManage, endpoint.Do(contact, s.DeleteEmergencyContact)),
+
+		route("GET", "/societies/{societyId}/vehicles", authorization.VehicleView, s.getVehicles),
+		route("POST", "/societies/{societyId}/vehicles", authorization.VehicleManage, endpoint.Create(society, s.AddVehicle)),
+		route("DELETE", "/vehicles/{vehicleId}", authorization.VehicleManage, endpoint.Do(vehicle, s.RemoveVehicle)),
 	}
 }
 
@@ -120,6 +141,8 @@ type Resident struct {
 	Version   int32     `json:"version"`
 	CreatedAt time.Time `json:"created_at"`
 	Units     []Link    `json:"units"`
+	// IdentityCheck is the latest time that someone saw an identity document, or null.
+	IdentityCheck *IdentityCheck `json:"identity_check"`
 }
 
 func (s *Service) Resident(ctx context.Context, p *authorization.Principal, id uuid.UUID) (out Resident, err error) {
@@ -128,25 +151,31 @@ func (s *Service) Resident(ctx context.Context, p *authorization.Principal, id u
 		if err != nil {
 			return err
 		}
-		today, err := q.SocietyToday(ctx, r.SocietyID)
+		units, err := listUnits(ctx, q, r.SocietyID, id)
 		if err != nil {
 			return err
 		}
-		rows, err := q.ListResidentUnits(ctx, id)
+		check, err := latestCheck(ctx, q, id)
 		login := map[string]string{"": "none", "pending": "invited"}[r.LoginStatus]
 		if login == "" {
 			login = "active"
 		}
-		out = Resident{
-			r.ID, r.Kind, r.DisplayName, r.Email, r.Phone, login, r.Version, r.CreatedAt,
-			httpx.Convert(rows, func(l dbgen.ListResidentUnitsRow) Link {
-				current := l.VerificationStatus != "rejected" && !l.ValidFrom.Time.After(today.Time) && (!l.ValidUntil.Valid || l.ValidUntil.Time.After(today.Time))
-				return Link{l.Relation, l.UnitID, l.UnitCode, l.BuildingName, l.ValidFrom, l.ValidUntil, l.VerificationStatus, current}
-			}),
-		}
+		out = Resident{r.ID, r.Kind, r.DisplayName, r.Email, r.Phone, login, r.Version, r.CreatedAt, units, check}
 		return err
 	})
 	return out, err
+}
+
+func listUnits(ctx context.Context, q *dbgen.Queries, societyID, id uuid.UUID) ([]Link, error) {
+	today, err := q.SocietyToday(ctx, societyID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.ListResidentUnits(ctx, id)
+	return httpx.Convert(rows, func(l dbgen.ListResidentUnitsRow) Link {
+		current := l.VerificationStatus != "rejected" && !l.ValidFrom.Time.After(today.Time) && (!l.ValidUntil.Valid || l.ValidUntil.Time.After(today.Time))
+		return Link{l.Relation, l.UnitID, l.UnitCode, l.BuildingName, l.ValidFrom, l.ValidUntil, l.VerificationStatus, current}
+	}), err
 }
 
 type Details struct {
@@ -181,19 +210,22 @@ func (s *Service) Create(ctx context.Context, p *authorization.Principal, societ
 			return err
 		}
 		id, err = idempotency.Do(ctx, q, idempotency.Request{Key: key, Operation: "resident.create", TenantID: &p.TenantID, ActorID: p.UserID, Input: []any{societyID, in}},
-			func() (uuid.UUID, error) {
-				r, err := q.CreateResident(ctx, dbgen.CreateResidentParams{
-					TenantID: p.TenantID, SocietyID: societyID, Kind: in.Kind, DisplayName: in.DisplayName,
-					Email: in.Email, Phone: in.Phone, CreatedBy: &p.UserID,
-				})
-				if err != nil {
-					return uuid.Nil, err
-				}
-				return r.ID, record(ctx, q, p, "resident.create", r.SocietyID, r.ID, map[string]any{"kind": in.Kind})
-			})
+			func() (uuid.UUID, error) { return Add(ctx, q, p, societyID, in) })
 		return err
 	})
 	return id, err
+}
+
+// Add puts someone on the register, for a module that has checked the details and the permission.
+func Add(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, societyID uuid.UUID, in NewResident) (uuid.UUID, error) {
+	r, err := q.CreateResident(ctx, dbgen.CreateResidentParams{
+		TenantID: p.TenantID, SocietyID: societyID, Kind: in.Kind, DisplayName: in.DisplayName,
+		Email: in.Email, Phone: in.Phone, CreatedBy: &p.UserID,
+	})
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return r.ID, record(ctx, q, p, "resident.create", r.SocietyID, r.ID, map[string]any{"kind": in.Kind})
 }
 
 type Change struct {
@@ -275,6 +307,10 @@ func (s *Service) DetachLogin(ctx context.Context, p *authorization.Principal, i
 		if err := record(ctx, q, p, "resident.detach_login", r.SocietyID, id, map[string]any{"user_id": r.UserID}); err != nil {
 			return err
 		}
+		// They can no longer change what neighbours see, so nothing is shown.
+		if err := q.WithdrawConsentsExcept(ctx, dbgen.WithdrawConsentsExceptParams{ResidentID: id, Purposes: []string{}}); err != nil {
+			return err
+		}
 		return q.SetResidentLogin(ctx, dbgen.SetResidentLoginParams{ID: id})
 	})
 }
@@ -287,6 +323,8 @@ func inSociety(ctx context.Context, q *dbgen.Queries, p *authorization.Principal
 	return p.Require(permission, tenancy.At(society))
 }
 
+// load reads a record and checks the permission on it. Someone who cannot see the register does not learn
+// whether another person is on it.
 func load(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.GetResidentRow, error) {
 	r, err := q.GetResident(ctx, id)
 	if database.IsNoRows(err) || err == nil && (r.TenantID != p.TenantID || p.SocietyID != uuid.Nil && p.SocietyID != r.SocietyID) {
@@ -299,7 +337,13 @@ func load(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id 
 	if r.UserID != nil {
 		at.Owners = []uuid.UUID{*r.UserID}
 	}
-	return r, p.Require(permission, at)
+	if err := p.Require(permission, at); err != nil {
+		if errors.Is(err, apperr.Forbidden("")) && !p.Holds(authorization.ResidentView, at) {
+			return r, apperr.NotFound("person")
+		}
+		return r, err
+	}
+	return r, nil
 }
 
 func record(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, action string, societyID, id uuid.UUID, meta map[string]any) error {

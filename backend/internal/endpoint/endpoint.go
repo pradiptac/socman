@@ -130,3 +130,29 @@ func withBody[In, T any](w http.ResponseWriter, r *http.Request, rec Record, sta
 	}
 	return httpx.OK(w, r, status, out)
 }
+
+// Mine answers with what fn returns for the signed-in person.
+func Mine[T any](fn func(context.Context, *authorization.Principal) (T, error)) httpx.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		out, err := fn(r.Context(), authorization.FromContext(r.Context()))
+		if err != nil {
+			return err
+		}
+		return httpx.OK(w, r, http.StatusOK, out)
+	}
+}
+
+// MineAct is Act for something of the signed-in person.
+func MineAct[In any](fn func(context.Context, *authorization.Principal, In) error) httpx.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		in, err := httpx.Decode[In](w, r)
+		if err != nil {
+			return err
+		}
+		if err := fn(r.Context(), authorization.FromContext(r.Context()), in); err != nil {
+			return err
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
+}

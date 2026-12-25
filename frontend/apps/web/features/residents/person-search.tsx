@@ -47,11 +47,15 @@ function PersonSearch({
         {label}
       </label>
       <p id={`${id}-hint`} className="text-sm text-muted">
-        {hint} Someone who is missing here has to be added under{" "}
-        <Link href="/residents" className="link">
-          Residents
-        </Link>{" "}
-        first.
+        {hint ?? (
+          <>
+            Someone who is missing here has to be added under{" "}
+            <Link href="/residents" className="link">
+              Residents
+            </Link>{" "}
+            first.
+          </>
+        )}
       </p>
       <input
         ref={field}

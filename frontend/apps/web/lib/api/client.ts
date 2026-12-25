@@ -33,6 +33,15 @@ export type Notice = Schemas["Notice"];
 export type NoticeListItem = Schemas["NoticeListItem"];
 export type Organization = Schemas["Organization"];
 export type ManagementLink = Schemas["ManagementLink"];
+export type EmergencyContact = Schemas["EmergencyContact"];
+export type IdentityCheck = Schemas["IdentityCheck"];
+export type Vehicle = Schemas["Vehicle"];
+export type MyRecord = Schemas["MyRecord"];
+export type Sharing = Schemas["Sharing"];
+export type MoveRequest = Schemas["MoveRequest"];
+export type MoveRequestListItem = Schemas["MoveRequestListItem"];
+export type NewMoveRequest = Schemas["NewMoveRequest"];
+export type NotificationPreferences = Schemas["NotificationPreferences"];
 export type FieldError = Schemas["FieldError"];
 
 export const api = createClient<paths>({

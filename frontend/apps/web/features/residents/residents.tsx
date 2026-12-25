@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 import { z } from "zod";
 
@@ -11,10 +10,11 @@ import { api, call } from "@/lib/api/client";
 import { optionalEmail, optionalText, text } from "@/lib/forms";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
+import { useOpenNew } from "@/lib/use-open-new";
 
 export function Residents() {
   const { me, may, societyId } = useCurrent();
-  const router = useRouter();
+  const openNew = useOpenNew();
   const [adding, setAdding] = useState(false);
   const [typed, setTyped] = useState("");
   const search = useDeferredValue(typed.trim());
@@ -109,7 +109,7 @@ export function Residents() {
                 body,
               }),
             );
-            router.push(`/residents/${data.id}`);
+            openNew(`/residents/${data.id}`);
           }}
         >
           {(form) => (

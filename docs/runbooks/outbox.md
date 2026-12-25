@@ -1,7 +1,7 @@
 # Emails do not arrive
 
 Business changes write an event to `integrations.outbox_events` in the same transaction. The worker queues each
-event through Redis and handles it, for now by sending an email. An event is retried with growing pauses, then
+event through Redis and handles it: it sends an email, or puts a message into inboxes and queues the emails. An event is retried with growing pauses, then
 set aside as dead. Nothing is lost while Redis or the mail server is down.
 
 1. Is the worker running, and does its `/readyz` answer 200?
@@ -16,6 +16,12 @@ set aside as dead. Nothing is lost while Redis or the mail server is down.
    ```
 
 4. Correct the cause, such as an SMTP password, and queue each event again: `worker replay <id>`.
+
+Someone who publishes notices can do the same for one notice in the app: it shows how many emails failed and offers to
+send them again.
+
+Someone says they got no email, but nothing failed? They may have turned that kind off. The message is in the app
+either way.
 
 Replaying is safe. An event that was handled is marked in the same transaction as its effects and does nothing
 the second time. The one exception is an email accepted by the mail server just before a crash, which may arrive

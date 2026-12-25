@@ -125,16 +125,22 @@ export function Select<T extends FieldValues>({
   hint,
   options,
   empty,
+  onPick,
 }: Common<T> & {
   /** Value and words, in the order shown. */
   options: [string, string][];
   /** What an empty choice is called. Without it there is none. */
   empty?: string;
+  /** For a choice on which other fields depend. */
+  onPick?: (value: string) => void;
 }) {
   return (
     <Field label={label} hint={hint} error={problem(form, name)}>
       {(props) => (
-        <select {...props} {...form.register(name)}>
+        <select
+          {...props}
+          {...form.register(name, { onChange: (event) => onPick?.(event.target.value) })}
+        >
           {empty !== undefined && <option value="">{empty}</option>}
           {options.map(([value, words]) => (
             <option key={value} value={value}>

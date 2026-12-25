@@ -11,6 +11,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/approval"
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 )
 
@@ -81,14 +82,15 @@ func (s *seeder) owns(unit uuid.UUID, unitCode string, resident uuid.UUID, share
 	if s.err != nil {
 		return
 	}
-	s.err = approval.Open(s.ctx, s.q, s.by, approval.Subject{
+	subject := approval.Subject{
 		Kind: approval.Ownership, ID: id, TenantID: s.tenant, SocietyID: s.society, Summary: "Ownership of " + unitCode,
-		Permission: authorization.OwnershipVerify, SelfDecision: true,
-	})
+		Permission: authorization.OwnershipVerify, SelfDecision: true, Path: "/units/" + unit.String(),
+	}
+	s.err = approval.Open(s.ctx, s.q, s.by, subject)
 	if s.err != nil || !verified {
 		return
 	}
-	_, err = approval.Close(s.ctx, s.q, s.by, approval.Ownership, id, approval.Approved, nil)
+	_, err = approval.Close(s.ctx, s.q, s.by, subject, approval.Approved, nil)
 	did(s, id, err)
 	n, err := s.q.SetOwnershipVerification(s.ctx, dbgen.SetOwnershipVerificationParams{Status: "verified", ID: id, FromStatuses: []string{"pending"}})
 	did(s, n, err)
@@ -123,8 +125,26 @@ func (s *seeder) notice(category, title, body string, acknowledge, publish bool)
 	did(s, id, err)
 	if publish && s.err == nil {
 		n, err := s.q.PublishNotice(s.ctx, dbgen.PublishNoticeParams{PublishedBy: s.by.UserID, ID: id})
-		did(s, n, err)
+		if did(s, n, err); s.err != nil {
+			return
+		}
+		s.err = notification.Announce(s.ctx, s.q, s.tenant, notification.Announcement{
+			SocietyID: s.society, Topic: notification.Notices, Title: "New notice: " + title, Path: "/notices/" + id.String(),
+			SubjectType: notification.SubjectNotice, SubjectID: id, AlwaysEmail: acknowledge,
+			Permission: authorization.NoticeView, Except: s.by.UserID,
+		})
 	}
+}
+
+func (s *seeder) vehicle(resident, unit uuid.UUID, kind string, plate, description *string) {
+	id, err := s.q.CreateVehicle(s.ctx, dbgen.CreateVehicleParams{
+		TenantID: s.tenant, SocietyID: s.society, ResidentID: resident, UnitID: unit, Kind: kind, Registration: plate, Description: description, CreatedBy: s.by.UserID,
+	})
+	did(s, id, err)
+}
+
+func (s *seeder) shares(resident uuid.UUID, purposes ...string) {
+	did(s, 0, s.q.GrantConsents(s.ctx, dbgen.GrantConsentsParams{TenantID: s.tenant, SocietyID: s.society, ResidentID: resident, Purposes: purposes}))
 }
 
 // register fills two societies with units, people and a little history.
@@ -194,6 +214,20 @@ func register(ctx context.Context, q *dbgen.Queries, tenant, lakeview, palm uuid
 		return s.err
 	}
 
+	s.vehicle(residentRohan, units["A-101"], "car", ptr("KA01AB1234"), ptr("Blue hatchback"))
+	s.vehicle(ira, units["A-101"], "bicycle", nil, ptr("Red, with a basket"))
+	s.vehicle(treasurer, units["A-102"], "motorcycle", ptr("KA05XY77"), nil)
+	contact, err := q.CreateEmergencyContact(ctx, dbgen.CreateEmergencyContactParams{
+		TenantID: tenant, SocietyID: lakeview, ResidentID: residentRohan, Name: "Reena Relative", Relationship: ptr("Sister"), Phone: "+91 98000 11111",
+	})
+	did(s, contact, err)
+	s.shares(treasurer, "directory", "directory_email")
+	s.shares(president, "directory", "directory_phone", "directory_email")
+	s.shares(owner, "directory")
+	if s.err != nil {
+		return s.err
+	}
+
 	committee, err := q.CreateCommittee(ctx, dbgen.CreateCommitteeParams{TenantID: tenant, SocietyID: lakeview, Name: "Managing committee", Purpose: ptr("Runs the society between general meetings.")})
 	did(s, committee, err)
 	for _, term := range []struct {
@@ -234,6 +268,11 @@ func register(ctx context.Context, q *dbgen.Queries, tenant, lakeview, palm uuid
 	}); err != nil {
 		return err
 	}
+	next, err := q.CreateMeeting(ctx, dbgen.CreateMeetingParams{
+		TenantID: tenant, SocietyID: lakeview, Kind: "general", Title: "Repainting: choosing a quote", Venue: ptr("Clubhouse"),
+		StartsAt: time.Now().Truncate(time.Hour).AddDate(0, 0, 10), CreatedBy: *author,
+	})
+	did(s, next, err)
 	s.notice("maintenance", "Water off on Tuesday morning", "The tank is cleaned on Tuesday from 9 to 12. Please store water the evening before.", true, true)
 	s.notice("event", "Harvest lunch in the clubhouse", "Everyone is welcome on Sunday at one. Tell the office how many of you are coming.", false, true)
 

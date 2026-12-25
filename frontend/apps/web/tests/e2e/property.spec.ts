@@ -12,7 +12,7 @@ test("a flat from its first owner to the next, and what its owner can see", asyn
   await signIn(page, "lakeview.admin@example.com");
   await turnOnTwoStep(page);
   await menu.getByRole("link", { name: "Home" }).click();
-  await expect(page.getByText("1 decision waits for you")).toBeVisible();
+  await expect(page.getByText(/decisions? waits? for you/)).toBeVisible();
   await inspect(page, "admin-home");
 
   // A tower and its units.

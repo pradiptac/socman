@@ -38,5 +38,11 @@ function createQueryClient(): QueryClient {
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(createQueryClient);
   useEffect(followOtherTabs, []);
+  useEffect(() => {
+    // In development it would get in the way of reloading. Without it only the offline page is missing.
+    if (process.env.NODE_ENV === "production") {
+      navigator.serviceWorker?.register("/sw.js").catch(() => {});
+    }
+  }, []);
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

@@ -20,12 +20,14 @@ export function useApprovals(enabled = true) {
 const kinds: Record<Approval["kind"], string> = {
   ownership: "Check the proof and verify the owner",
   resolution: "Approve the resolution or send it back",
+  move_request: "Approve the change of a household or turn it down",
 };
 
-const place = (approval: Approval) =>
-  approval.kind === "ownership"
-    ? `/units/${approval.unit_id}`
-    : `/resolutions/${approval.subject_id}`;
+const places: Record<Approval["kind"], (approval: Approval) => string> = {
+  ownership: (approval) => `/units/${approval.unit_id}`,
+  resolution: (approval) => `/resolutions/${approval.subject_id}`,
+  move_request: (approval) => `/requests/${approval.subject_id}`,
+};
 
 export function Approvals() {
   const approvals = useApprovals();
@@ -50,7 +52,7 @@ export function Approvals() {
                   {rows.map((approval) => (
                     <tr key={approval.id}>
                       <td>
-                        <Link href={place(approval)} className="link">
+                        <Link href={places[approval.kind](approval)} className="link">
                           {approval.summary}
                         </Link>
                         <p className="text-sm text-muted">

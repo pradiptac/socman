@@ -4,7 +4,10 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "CommunityOS",
     short_name: "CommunityOS",
+    description: "Notices, units and requests of your housing society.",
+    id: "/",
     start_url: "/",
+    scope: "/",
     display: "standalone",
     background_color: "#edf1f1",
     theme_color: "#14418b",

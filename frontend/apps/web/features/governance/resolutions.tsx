@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -34,6 +33,7 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
+import { useOpenNew } from "@/lib/use-open-new";
 
 import { useMeetings } from "./meetings";
 import { resolutionStatus } from "./words";
@@ -69,7 +69,7 @@ const numbered = (r: { number: number | null; title: string }) =>
 
 export function Resolutions() {
   const { may, can, societyId } = useCurrent();
-  const router = useRouter();
+  const openNew = useOpenNew();
   const [adding, setAdding] = useState(false);
   const inside = can("society.committee.participate");
   const resolutions = usePages(["resolutions", societyId], (cursor) =>
@@ -153,7 +153,7 @@ export function Resolutions() {
                 body,
               }),
             );
-            router.push(`/resolutions/${data.id}`);
+            openNew(`/resolutions/${data.id}`);
           }}
         >
           {(form) => <DraftFields form={form} />}

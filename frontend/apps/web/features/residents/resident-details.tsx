@@ -2,16 +2,22 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useState } from "react";
+import { z } from "zod";
 
-import { ActionDialog, Done, FormDialog, Input } from "@/components/forms";
+import { ActionDialog, Done, FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Empty, Facts, Loaded, PageHeader, Panel, Section } from "@/components/ui";
-import { relationships } from "@/features/property/words";
+import { choices, codesOf, relationships } from "@/features/property/words";
 import { api, call, type Resident } from "@/lib/api/client";
-import { formatPeriod } from "@/lib/format";
+import { formatDate, formatPeriod } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
+import { EmergencyContacts } from "./emergency-contacts";
 import { residentChange } from "./residents";
+import { documents } from "./words";
+
+const identityForm = z.object({ document_type: z.enum(codesOf(documents)) });
 
 const logins: Record<Resident["login"], string> = {
   none: "No login",
@@ -22,7 +28,7 @@ const logins: Record<Resident["login"], string> = {
 export function ResidentDetails({ id }: { id: string }) {
   const { may, can } = useCurrent();
   const { open, done, show, close, finish } = useDialogs<{
-    name: "edit" | "invite" | "detach";
+    name: "edit" | "invite" | "detach" | "identity";
     resident: Resident;
   }>();
   const query = useQuery({
@@ -32,6 +38,7 @@ export function ResidentDetails({ id }: { id: string }) {
         .data,
   });
   const mayManage = may("resident.profile.manage");
+  const [showsContacts, setShowsContacts] = useState(false);
   const path = { residentId: id };
   return (
     <Loaded query={query}>
@@ -65,13 +72,30 @@ export function ResidentDetails({ id }: { id: string }) {
                       ? "Organisations do not sign in"
                       : logins[resident.login],
                   ],
+                  ...(resident.kind === "person"
+                    ? ([
+                        [
+                          "Identity",
+                          resident.identity_check
+                            ? `${resident.identity_check.checked_by} saw a ${documents[resident.identity_check.document_type].toLowerCase()} on ${formatDate(resident.identity_check.checked_at)}`
+                            : "Not checked",
+                        ],
+                      ] as [string, string][])
+                    : []),
                 ]}
               />
-              {mayManage && resident.login !== "none" && (
-                <Button variant="quiet" onClick={() => show({ name: "detach", resident })}>
-                  Remove login
-                </Button>
-              )}
+              <div className="flex flex-wrap gap-x-6">
+                {may("resident.identity.verify") && resident.kind === "person" && (
+                  <Button variant="quiet" onClick={() => show({ name: "identity", resident })}>
+                    Record an identity check
+                  </Button>
+                )}
+                {mayManage && resident.login !== "none" && (
+                  <Button variant="quiet" onClick={() => show({ name: "detach", resident })}>
+                    Remove login
+                  </Button>
+                )}
+              </div>
             </Panel>
             <Section title="Units">
               <Panel>
@@ -119,6 +143,21 @@ export function ResidentDetails({ id }: { id: string }) {
                 )}
               </Panel>
             </Section>
+            {resident.kind === "person" && can("resident.emergency_contact.view") && (
+              <Section title="In an emergency">
+                {showsContacts ? (
+                  <EmergencyContacts residentId={id} />
+                ) : (
+                  <div className="space-y-3">
+                    <p className="max-w-prose text-muted">
+                      Whom to call if something happens to {resident.display_name}. The audit trail
+                      records that you looked.
+                    </p>
+                    <Button onClick={() => setShowsContacts(true)}>Show emergency contacts</Button>
+                  </div>
+                )}
+              </Section>
+            )}
           </div>
           {open?.name === "edit" && (
             <FormDialog
@@ -181,6 +220,36 @@ export function ResidentDetails({ id }: { id: string }) {
                 <p>Add an email address first. The invitation goes there.</p>
               )}
             </ActionDialog>
+          )}
+          {open?.name === "identity" && (
+            <FormDialog
+              title={`Record an identity check of ${resident.display_name}`}
+              schema={identityForm}
+              defaults={{ document_type: "passport" }}
+              save="Record check"
+              onClose={close}
+              onSave={async (body) => {
+                await call(
+                  api.POST("/residents/{residentId}/identity-checks", { params: { path }, body }),
+                );
+                await finish("The identity check was recorded.");
+              }}
+            >
+              {(form) => (
+                <>
+                  <p>
+                    Do this after you have seen the original document. Neither its number nor a copy
+                    is kept.
+                  </p>
+                  <Select
+                    form={form}
+                    name="document_type"
+                    label="Document you saw"
+                    options={choices(documents)}
+                  />
+                </>
+              )}
+            </FormDialog>
           )}
           {open?.name === "detach" && (
             <ActionDialog

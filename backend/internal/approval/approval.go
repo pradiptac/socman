@@ -12,6 +12,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
@@ -19,19 +20,21 @@ import (
 
 // Kinds of subject.
 const (
-	Ownership  = "ownership"
-	Resolution = "resolution"
+	Ownership   = "ownership"
+	Resolution  = "resolution"
+	MoveRequest = "move_request"
 )
 
-// Outcomes of a request.
+// What becomes of a request.
 const (
+	Pending   = "pending"
 	Approved  = "approved"
 	Rejected  = "rejected"
 	Withdrawn = "withdrawn"
 )
 
 // deciding lists every permission that decides some request.
-var deciding = []string{authorization.OwnershipVerify, authorization.ResolutionApprove}
+var deciding = []string{authorization.OwnershipVerify, authorization.ResolutionApprove, authorization.MoveRequestDecide}
 
 // Subject is what a decision is about.
 type Subject struct {
@@ -43,20 +46,29 @@ type Subject struct {
 	Permission string
 	// SelfDecision lets the person who asks also decide.
 	SelfDecision bool
+	// Path is where the web client shows the subject.
+	Path string
 }
 
-// Open asks for a decision. Only one request about a subject can be open.
+// Open asks for a decision and tells those who can take it. Only one request about a subject can be open.
 func Open(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s Subject) error {
-	_, err := q.OpenApproval(ctx, dbgen.OpenApprovalParams{
+	id, err := q.OpenApproval(ctx, dbgen.OpenApprovalParams{
 		TenantID: s.TenantID, SocietyID: s.SocietyID, SubjectType: s.Kind, SubjectID: s.ID,
 		Summary: s.Summary, Permission: s.Permission, SelfDecisionAllowed: s.SelfDecision, RequestedBy: p.UserID,
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	return notification.Announce(ctx, q, s.TenantID, notification.Announcement{
+		SocietyID: s.SocietyID, Topic: notification.Approvals, Title: "Waiting for your decision: " + s.Summary, Path: s.Path,
+		SubjectType: notification.SubjectApproval, SubjectID: id, Permission: s.Permission, AccountWide: true, Except: p.UserID,
+	})
 }
 
-// Close records the outcome of the open request and reports whether the person who asked also decided.
-// The caller has checked the permission.
-func Close(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, kind string, id uuid.UUID, outcome string, reason *string) (own bool, err error) {
+// Close records the outcome of the open request and reports whether the person who asked also decided. It
+// tells the person who asked, unless they know. The caller has checked the permission.
+func Close(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s Subject, outcome string, reason *string) (own bool, err error) {
+	kind, id := s.Kind, s.ID
 	a, err := q.LockOpenApproval(ctx, dbgen.LockOpenApprovalParams{SubjectType: kind, SubjectID: id})
 	if database.IsNoRows(err) {
 		return false, apperr.Conflict("NOT_WAITING", "This is not waiting for a decision.")
@@ -68,7 +80,14 @@ func Close(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, ki
 	if own && outcome != Withdrawn && !a.SelfDecisionAllowed {
 		return own, apperr.New(http.StatusForbidden, "SELF_APPROVAL", "Someone else has to decide this, because you asked for it.")
 	}
-	return own, q.CloseApproval(ctx, dbgen.CloseApprovalParams{Status: outcome, DecidedBy: &p.UserID, Reason: reason, ID: a.ID})
+	if err := q.CloseApproval(ctx, dbgen.CloseApprovalParams{Status: outcome, DecidedBy: &p.UserID, Reason: reason, ID: a.ID}); err != nil || own {
+		return own, err
+	}
+	verdict := map[string]string{Approved: "Approved: ", Rejected: "Not approved: ", Withdrawn: "Withdrawn: "}[outcome]
+	return own, notification.Announce(ctx, q, a.TenantID, notification.Announcement{
+		SocietyID: a.SocietyID, Topic: notification.Requests, Title: verdict + a.Summary, Path: s.Path,
+		SubjectType: kind, SubjectID: id, UserID: &a.RequestedBy,
+	})
 }
 
 // Decision is one entry in the history of a subject.

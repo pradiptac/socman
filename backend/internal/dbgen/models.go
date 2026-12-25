@@ -41,6 +41,44 @@ type AuditSecurityEvent struct {
 	OccurredAt time.Time
 }
 
+type CommunicationsDelivery struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	NotificationID uuid.UUID
+	Channel        string
+	EventID        uuid.UUID
+	Status         string
+	CreatedAt      time.Time
+	FinishedAt     *time.Time
+}
+
+type CommunicationsMessagePreference struct {
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UserID         uuid.UUID
+	NoticeEmails   bool
+	MeetingEmails  bool
+	ApprovalEmails bool
+	UpdatedAt      time.Time
+}
+
+type CommunicationsNotification struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	UserID      uuid.UUID
+	EventID     uuid.UUID
+	Topic       string
+	Title       string
+	Path        string
+	SubjectType string
+	SubjectID   uuid.UUID
+	AlwaysEmail bool
+	CreatedAt   time.Time
+	ReadAt      *time.Time
+}
+
 type DocumentsFile struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -450,6 +488,15 @@ type PropertyCurrentAccess struct {
 	Relation  string
 }
 
+type PropertyCurrentLink struct {
+	UserID     *uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	UnitID     uuid.UUID
+	Relation   string
+	ResidentID uuid.UUID
+}
+
 type PropertyFloor struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -472,6 +519,34 @@ type PropertyHouseholdMember struct {
 	ValidUntil   pgtype.Date
 	CreatedBy    uuid.UUID
 	CreatedAt    time.Time
+}
+
+type PropertyMoveRequest struct {
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	SocietyID         uuid.UUID
+	UnitID            uuid.UUID
+	Kind              string
+	PlannedOn         pgtype.Date
+	OccupancyType     *string
+	OccupancyID       *uuid.UUID
+	HouseholdMemberID *uuid.UUID
+	Note              *string
+	Status            string
+	RequestedBy       uuid.UUID
+	CreatedAt         time.Time
+}
+
+type PropertyMoveRequestPerson struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	MoveRequestID uuid.UUID
+	ResidentID    *uuid.UUID
+	DisplayName   string
+	Email         *string
+	Phone         *string
+	Relationship  string
 }
 
 type PropertyOccupancy struct {
@@ -516,6 +591,52 @@ type PropertyUnit struct {
 	UpdatedAt  time.Time
 }
 
+type ResidentConsent struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	ResidentID  uuid.UUID
+	Purpose     string
+	GrantedAt   time.Time
+	WithdrawnAt *time.Time
+}
+
+type ResidentCurrentVehicle struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ResidentID   uuid.UUID
+	UnitID       uuid.UUID
+	Kind         string
+	Registration *string
+	Description  *string
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	RemovedAt    *time.Time
+}
+
+type ResidentEmergencyContact struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ResidentID   uuid.UUID
+	Name         string
+	Relationship *string
+	Phone        string
+	Version      int32
+	CreatedAt    time.Time
+}
+
+type ResidentIdentityCheck struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ResidentID   uuid.UUID
+	DocumentType string
+	CheckedBy    uuid.UUID
+	CheckedAt    time.Time
+}
+
 type ResidentResident struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -529,4 +650,18 @@ type ResidentResident struct {
 	CreatedBy   *uuid.UUID
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+type ResidentVehicle struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ResidentID   uuid.UUID
+	UnitID       uuid.UUID
+	Kind         string
+	Registration *string
+	Description  *string
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	RemovedAt    *time.Time
 }

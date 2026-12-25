@@ -137,10 +137,7 @@ func (s *Service) SubmitResolution(ctx context.Context, p *authorization.Princip
 		if err := move(ctx, q, r, "in_review", "draft"); err != nil {
 			return err
 		}
-		if err := approval.Open(ctx, q, p, approval.Subject{
-			Kind: approval.Resolution, ID: id, TenantID: r.TenantID, SocietyID: r.SocietyID, Summary: r.Title,
-			Permission: authorization.ResolutionApprove,
-		}); err != nil {
+		if err := approval.Open(ctx, q, p, adoption(r)); err != nil {
 			return err
 		}
 		return record(ctx, q, p, "society.resolution.submit", "resolution", id, r.SocietyID, r.Title, nil)
@@ -150,7 +147,7 @@ func (s *Service) SubmitResolution(ctx context.Context, p *authorization.Princip
 // ApproveResolution gives the resolution its number. The person who submitted it cannot approve it.
 func (s *Service) ApproveResolution(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
 	return s.changeResolution(ctx, p, id, authorization.ResolutionApprove, func(q *dbgen.Queries, r dbgen.GetResolutionRow) error {
-		if _, err := approval.Close(ctx, q, p, approval.Resolution, id, approval.Approved, nil); err != nil {
+		if _, err := approval.Close(ctx, q, p, adoption(r), approval.Approved, nil); err != nil {
 			return err
 		}
 		if _, err := q.LockSociety(ctx, r.SocietyID); err != nil {
@@ -169,7 +166,7 @@ func (s *Service) RejectResolution(ctx context.Context, p *authorization.Princip
 		if err := in.check(); err != nil {
 			return err
 		}
-		if _, err := approval.Close(ctx, q, p, approval.Resolution, id, approval.Rejected, &in.Reason); err != nil {
+		if _, err := approval.Close(ctx, q, p, adoption(r), approval.Rejected, &in.Reason); err != nil {
 			return err
 		}
 		if err := move(ctx, q, r, "draft", "in_review"); err != nil {
@@ -194,12 +191,20 @@ func (s *Service) WithdrawResolution(ctx context.Context, p *authorization.Princ
 			return err
 		}
 		if r.Status == "in_review" {
-			if _, err := approval.Close(ctx, q, p, approval.Resolution, id, approval.Withdrawn, nil); err != nil {
+			if _, err := approval.Close(ctx, q, p, adoption(r), approval.Withdrawn, nil); err != nil {
 				return err
 			}
 		}
 		return record(ctx, q, p, "society.resolution.withdraw", "resolution", id, r.SocietyID, r.Title, map[string]any{"from": r.Status})
 	})
+}
+
+// adoption asks for a resolution's approval, which someone else than the person who submits it has to give.
+func adoption(r dbgen.GetResolutionRow) approval.Subject {
+	return approval.Subject{
+		Kind: approval.Resolution, ID: r.ID, TenantID: r.TenantID, SocietyID: r.SocietyID, Summary: r.Title,
+		Permission: authorization.ResolutionApprove, Path: "/resolutions/" + r.ID.String(),
+	}
 }
 
 func move(ctx context.Context, q *dbgen.Queries, r dbgen.GetResolutionRow, to string, from ...string) error {

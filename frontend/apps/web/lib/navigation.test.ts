@@ -25,13 +25,18 @@ describe("navigation", () => {
   const labels = (me: Me) => navigation(me).map((item) => item.label);
 
   it("shows only the home screen without permissions", () => {
-    expect(labels(person("society"))).toEqual(["Home"]);
+    expect(labels(person("society"))).toEqual(["Home", "Messages"]);
     expect(labels(person("tenant"))).toEqual([]);
   });
 
   it("calls a resident's own units theirs", () => {
     const me = person("society", ["property.unit.view", "society.notice.view"]);
-    expect(labels({ ...me, roles: ["resident"] })).toEqual(["Home", "Notices", "Your units"]);
+    expect(labels({ ...me, roles: ["resident"] })).toEqual([
+      "Home",
+      "Messages",
+      "Notices",
+      "Your units",
+    ]);
     expect(labels({ ...me, roles: ["resident", "treasurer"] })).toContain("Units");
   });
 
@@ -42,7 +47,12 @@ describe("navigation", () => {
 
   it("does not offer the list of societies inside one society", () => {
     const permissions = ["tenant.society.view", "society.settings.view", "iam.role.view"];
-    expect(labels(person("society", permissions))).toEqual(["Home", "Society details", "Roles"]);
+    expect(labels(person("society", permissions))).toEqual([
+      "Home",
+      "Messages",
+      "Society details",
+      "Roles",
+    ]);
     expect(labels(person("tenant", permissions))).toEqual(["Societies", "Companies", "Roles"]);
   });
 });

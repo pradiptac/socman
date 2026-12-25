@@ -81,6 +81,7 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			member(sunrise, sunriseSociety, "sunrise.office@example.com", "Sonia Office", "society_admin"),
 			member(greenfield, uuid.Nil, "manager@example.com", "Meera Manager", "tenant_admin"),
 			member(greenfield, lakeview, "lakeview.admin@example.com", "Arjun Admin", "society_admin"),
+			member(greenfield, lakeview, "lakeview.office@example.com", "Leela Office", "society_admin"),
 			member(greenfield, lakeview, "treasurer@example.com", "Tara Treasurer", "treasurer"),
 			member(greenfield, lakeview, "secretary@example.com", "Sara Secretary", "secretary"),
 			member(greenfield, lakeview, "president@example.com", "Prem President", "president"),

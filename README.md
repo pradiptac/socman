@@ -1,10 +1,11 @@
 # CommunityOS
 
-Runs housing societies: people, units, owners, committees and notices today; visitors, maintenance,
-accounts and clubs in the phases to come. One installation serves many management companies and societies, kept strictly apart.
+Runs housing societies: people, units, owners, committees, notices and an app for residents today; visitors,
+maintenance, accounts and clubs in the phases to come. One installation serves many management companies and societies, kept strictly apart.
 
-**Status:** Phases 1 and 2 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
-owners and occupants with their history, committees, meetings, resolutions, notices, and management companies.
+**Status:** Phases 1 to 3 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
+owners and occupants with their history, committees, meetings, resolutions, notices, and management companies; for
+residents an installable app with messages, neighbours, vehicles and requests to the office.
 
 - Plan: [master blueprint](docs/master-development-blueprint.md), and
   [what the review changed in it](docs/architecture/blueprint-review.md)
@@ -30,7 +31,7 @@ Every seeded person has the password `communityos-dev`:
 | --- | --- |
 | `platform@example.com` | All customer accounts |
 | `manager@example.com` | A management company with two societies |
-| `lakeview.admin@example.com`, `palm.admin@example.com` | One society of that company each |
+| `lakeview.admin@example.com`, `lakeview.office@example.com`, `palm.admin@example.com` | One society of that company each |
 | `president@example.com`, `secretary@example.com` | Committee members of the first society, who need no two-step verification |
 | `owner@example.com` | An owner who rents their flat out |
 | `resident@example.com` | A tenant in one society who owns a flat in another |

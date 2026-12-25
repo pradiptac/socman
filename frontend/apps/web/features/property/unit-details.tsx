@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { Done, FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Loaded, PageHeader } from "@/components/ui";
+import { UnitVehicles } from "@/features/residents/vehicles";
 import { api, call, type Unit } from "@/lib/api/client";
 import { text } from "@/lib/forms";
 import { onlyResident } from "@/lib/navigation";
@@ -18,7 +19,7 @@ import { area, floor } from "./unit-form";
 import { choices, codesOf, floorName, unitTypes } from "./words";
 
 export function UnitDetails({ id }: { id: string }) {
-  const { me, may } = useCurrent();
+  const { me, can, may } = useCurrent();
   const { open, done, show, close, finish } = useDialogs<{ name: "edit"; unit: Unit }>();
   const query = useQuery({
     queryKey: ["unit", id],
@@ -58,6 +59,7 @@ export function UnitDetails({ id }: { id: string }) {
             <div className="space-y-10">
               <Owners unit={unit} />
               <Occupants unit={unit} />
+              {can("resident.vehicle.view") && <UnitVehicles unitId={unit.id} />}
             </div>
           </>
         )}

@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -15,6 +14,7 @@ import { chosen, day, optionalDay, optionalText, text } from "@/lib/forms";
 import { formatPeriod, phase, today } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
+import { useOpenNew } from "@/lib/use-open-new";
 
 import { positions } from "./words";
 
@@ -36,7 +36,7 @@ const details = { name: text(120), purpose: optionalText(500) };
 
 export function Committees() {
   const { me, may, societyId } = useCurrent();
-  const router = useRouter();
+  const openNew = useOpenNew();
   const committees = useCommittees();
   const [adding, setAdding] = useState(false);
   const mayManage = may("society.committee.manage");
@@ -101,7 +101,7 @@ export function Committees() {
                 body,
               }),
             );
-            router.push(`/committees/${data.id}`);
+            openNew(`/committees/${data.id}`);
           }}
         >
           {(form) => (

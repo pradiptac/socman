@@ -32,3 +32,4 @@ Each module owns its tables. Another module reads them through the owner's Go se
 4. Ownership and occupancy are dated relationships. They are never stored as roles.
 5. `organization`, `property` and `resident` describe one society together and may join each other's tables when they
    read. Each still writes only its own.
+6. Whoever changes something says so with `notification.Announce`. Only `notification` decides who is told and how.

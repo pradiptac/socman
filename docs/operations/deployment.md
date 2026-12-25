@@ -22,6 +22,8 @@ comes with Phase 11.
 - Port 9090 of the api and worker (`/livez`, `/readyz`, `/metrics`) stays private.
 - **The bucket is private.** Turn on encryption at rest and block all public access. The API's key may read and write
   objects in this bucket and nothing else. Browsers download through signed links from `S3_PUBLIC_ENDPOINT`.
+- **Serve `/sw.js` and `/offline.html` as they are**, without a long cache lifetime, so that a new service worker reaches
+  every phone.
 - `APP_ENV=production` requires https (for the storage address too), marks cookies `Secure`, requires TLS for SMTP, and refuses `seed` and
   `migrate down`.
 

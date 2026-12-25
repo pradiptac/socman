@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>No connection, CommunityOS</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 4rem 1.5rem;
+        background: #edf1f1;
+        color: #17242a;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 32rem;
+        margin: auto;
+      }
+      h1 {
+        font-size: 1.875rem;
+        line-height: 1.2;
+      }
+      a {
+        display: inline-block;
+        padding: 0.625rem 1rem;
+        border-radius: 0.375rem;
+        background: #14418b;
+        color: #fff;
+        font-weight: 500;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid #f2b01e;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You are offline</h1>
+      <p>
+        CommunityOS needs a connection. Nothing about your society is stored on this device, so
+        there is nothing to show until you are back online.
+      </p>
+      <!-- An empty address loads the page again that could not be reached. -->
+      <p><a href="">Try again</a></p>
+    </main>
+  </body>
+</html>

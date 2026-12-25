@@ -34,6 +34,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/api"
 	"github.com/pradiptac/socman/backend/internal/identity"
+	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/mail"
@@ -187,7 +188,9 @@ func newEnv(t *testing.T) *env {
 	box, err := secure.NewBox(cfg.EncryptionKey)
 	must(t, err)
 	mb := &mailbox{}
-	runner := outbox.NewRunner(db, nil, identity.NewService(db, hasher, box, public).Handlers(mb), log)
+	handlers := identity.NewService(db, hasher, box, public).Handlers(mb)
+	maps.Copy(handlers, notification.Handlers(mb, public))
+	runner := outbox.NewRunner(db, nil, handlers, log)
 	return &env{t: t, owner: owner, db: db, server: srv, http: ts, mail: mb, runner: runner, log: buf}
 }
 
@@ -235,15 +238,20 @@ func (m *mailbox) lastLink(t *testing.T) string {
 	return found[1]
 }
 
-// work handles every waiting event, as the worker would.
+// work handles every waiting event and what follows from it, as the worker would.
 func (e *env) work() {
 	e.t.Helper()
-	rows, err := e.owner.Query(e.t.Context(), `SELECT id FROM integrations.outbox_events WHERE processed_at IS NULL ORDER BY occurred_at`)
-	must(e.t, err)
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
-	must(e.t, err)
-	for _, id := range ids {
-		must(e.t, e.runner.Handle(e.t.Context(), id, false))
+	for {
+		rows, err := e.owner.Query(e.t.Context(), `SELECT id FROM integrations.outbox_events WHERE processed_at IS NULL ORDER BY occurred_at`)
+		must(e.t, err)
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+		must(e.t, err)
+		if len(ids) == 0 {
+			return
+		}
+		for _, id := range ids {
+			must(e.t, e.runner.Handle(e.t.Context(), id, false))
+		}
 	}
 }
 
@@ -390,6 +398,16 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 		"'resolution', $3, 'Paint', 'society.resolution.approve', $4", resolution, by.ID)
 	notice := add("organization.notices", "category, title, body, created_by", "'general', 'Water', 'Off at noon.', $3", by.ID)
 	e.exec(`INSERT INTO organization.notice_reads (tenant_id, society_id, notice_id, user_id) VALUES ($1, $2, $3, $4)`, tenant, society, notice, by.ID)
+	add("resident.consents", "resident_id, purpose", "$3, 'directory'", resident)
+	add("resident.identity_checks", "resident_id, document_type, checked_by", "$3, 'passport', $4", resident, by.ID)
+	contact := add("resident.emergency_contacts", "resident_id, name, phone", "$3, 'Sister', '+91 98 1111 1111'", resident)
+	vehicle := add("resident.vehicles", "resident_id, unit_id, kind, registration, created_by", "$3, $4, 'car', 'KA01AB1234', $5", resident, unit, by.ID)
+	move := add("property.move_requests", "unit_id, kind, planned_on, occupancy_id, requested_by", "$3, 'move_out', '2030-01-01', $4, $5", unit, occupancy, by.ID)
+	add("property.move_request_people", "move_request_id, display_name, relationship", "$3, 'Someone', 'child'", move)
+	told := add("communications.notifications", "user_id, event_id, topic, title, path, subject_type, subject_id",
+		"$3, gen_random_uuid(), 'notices', 'Water', '/notices', 'notice', $4", by.ID, notice)
+	add("communications.deliveries", "notification_id, channel, event_id", "$3, 'email', gen_random_uuid()", told)
+	e.exec(`INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails) VALUES ($1, $2, $3, true, true, true)`, tenant, society, by.ID)
 	manager := scalar[uuid.UUID](e, `INSERT INTO platform.tenants (code, name, tenant_type, status, timezone, default_currency)
 		VALUES ('m-' || gen_random_uuid(), 'Manager', 'management_company', 'active', 'UTC', 'INR') RETURNING id`)
 	link := add("platform.management_links", "manager_tenant_id, offered_by", "$3, $4", manager, by.ID)
@@ -398,6 +416,7 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 		"{residentId}": resident, "{unitId}": unit, "{ownershipId}": ownership, "{occupancyId}": occupancy, "{householdMemberId}": member,
 		"{buildingId}": building, "{floorId}": floor, "{committeeId}": committee, "{committeeMemberId}": term, "{meetingId}": meeting,
 		"{resolutionId}": resolution, "{noticeId}": notice, "{managementLinkId}": link, "{organizationId}": organization,
+		"{emergencyContactId}": contact, "{vehicleId}": vehicle, "{moveRequestId}": move, "{notificationId}": told,
 	}
 }
 

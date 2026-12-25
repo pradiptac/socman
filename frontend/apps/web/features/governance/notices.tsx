@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
@@ -35,6 +34,7 @@ import { formatDate, formatDay } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
+import { useOpenNew } from "@/lib/use-open-new";
 
 import { categories } from "./words";
 
@@ -82,7 +82,8 @@ function DraftFields({ form }: { form: Form<z.input<typeof draft>> }) {
         <span>
           <span className="block font-medium">Ask readers to confirm</span>
           <span className="block text-sm text-muted">
-            Each reader presses a button that says they have read it.
+            Each reader presses a button that says they have read it. Everyone gets an email, also
+            those who turned emails about notices off.
           </span>
         </span>
       </label>
@@ -125,7 +126,7 @@ export function NoticeList({ rows }: { rows: NoticeListItem[] }) {
 
 export function Notices() {
   const { me, may, societyId } = useCurrent();
-  const router = useRouter();
+  const openNew = useOpenNew();
   const [adding, setAdding] = useState(false);
   const notices = useNotices();
   return (
@@ -173,7 +174,7 @@ export function Notices() {
                 body,
               }),
             );
-            router.push(`/notices/${data.id}`);
+            openNew(`/notices/${data.id}`);
           }}
         >
           {(form) => <DraftFields form={form} />}
@@ -187,7 +188,7 @@ export function NoticeDetails({ id }: { id: string }) {
   const { me, may } = useCurrent();
   const client = useQueryClient();
   const { open, done, show, close, finish } = useDialogs<{
-    name: "edit" | "publish" | "withdraw";
+    name: "edit" | "publish" | "withdraw" | "retry";
     notice: Notice;
   }>();
   const params = { path: { noticeId: id } };
@@ -270,6 +271,27 @@ export function NoticeDetails({ id }: { id: string }) {
                   {notice.needs_acknowledgement && `, ${notice.reads.acknowledged} confirmed it`}.
                 </p>
               )}
+              {notice.emails && notice.emails.sent + notice.emails.waiting > 0 && (
+                <p className="text-muted">
+                  {notice.emails.sent} {notice.emails.sent === 1 ? "email was" : "emails were"} sent
+                  {notice.emails.waiting > 0 && `, ${notice.emails.waiting} on the way`}.
+                </p>
+              )}
+              {live && notice.emails && notice.emails.failed > 0 && (
+                <Message tone="warning">
+                  <p>
+                    {notice.emails.failed === 1
+                      ? "1 email could not be sent."
+                      : `${notice.emails.failed} emails could not be sent.`}{" "}
+                    The notice is in the app all the same.
+                  </p>
+                  {may("society.notice.publish") && (
+                    <Button variant="quiet" onClick={() => show({ name: "retry", notice })}>
+                      Send again
+                    </Button>
+                  )}
+                </Message>
+              )}
             </div>
             {open?.name === "edit" && (
               <FormDialog
@@ -309,9 +331,23 @@ export function NoticeDetails({ id }: { id: string }) {
                 }}
               >
                 <p>
-                  Everyone in {me.context.society_name} can read it at once. The text cannot change
-                  afterwards.
+                  Everyone in {me.context.society_name} can read it at once and is told by email.
+                  The text cannot change afterwards.
                 </p>
+              </ActionDialog>
+            )}
+            {open?.name === "retry" && (
+              <ActionDialog
+                title="Send the failed emails again?"
+                confirm="Send again"
+                tone="primary"
+                onClose={close}
+                onSave={async () => {
+                  await call(api.POST("/notices/{noticeId}/emails/retry", { params }));
+                  await finish("The emails are on their way again.");
+                }}
+              >
+                <p>Only people who did not get the email are written to.</p>
               </ActionDialog>
             )}
             {open?.name === "withdraw" && (

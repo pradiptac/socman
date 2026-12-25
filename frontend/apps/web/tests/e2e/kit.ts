@@ -67,16 +67,19 @@ function totp(base32: string): string {
 }
 
 const mailbox = process.env.MAILBOX_URL ?? "http://localhost:8025";
+const started = Date.now(); // The mailbox keeps the emails of earlier runs.
 
-/** Waits for the newest email to an address and returns the link in it. */
-export async function emailedLink(to: string): Promise<string> {
+/** Waits for the newest email to an address, about something if given, and returns the link in it. */
+export async function emailedLink(to: string, about = ""): Promise<string> {
   let link: string | undefined;
   await expect
     .poll(
       async () => {
-        const query = encodeURIComponent(`to:${to}`);
+        const query = encodeURIComponent(`to:${to}${about && ` subject:"${about}"`}`);
         const found = await (await fetch(`${mailbox}/api/v1/search?query=${query}`)).json();
-        if (!found.messages.length) return undefined;
+        if (!found.messages.length || Date.parse(found.messages[0].Created) < started) {
+          return undefined;
+        }
         const message = await fetch(`${mailbox}/api/v1/message/${found.messages[0].ID}`);
         link = ((await message.json()).Text as string).match(/https?:\S+/)?.[0];
         return link;

@@ -169,15 +169,15 @@ func addOwner(ctx context.Context, q *dbgen.Queries, p *authorization.Principal,
 	if err != nil {
 		return id, explain(err)
 	}
-	return id, approval.Open(ctx, q, p, verification(id, u.TenantID, u.SocietyID, u.Code))
+	return id, approval.Open(ctx, q, p, verification(id, u.TenantID, u.SocietyID, u.ID, u.Code))
 }
 
 // verification asks for a check of the proof. A society with a single administrator could never finish
 // it if someone else had to decide, so the same person may, and the audit trail says so.
-func verification(id, tenantID, societyID uuid.UUID, unitCode string) approval.Subject {
+func verification(id, tenantID, societyID, unitID uuid.UUID, unitCode string) approval.Subject {
 	return approval.Subject{
 		Kind: approval.Ownership, ID: id, TenantID: tenantID, SocietyID: societyID, Summary: "Ownership of " + unitCode,
-		Permission: authorization.OwnershipVerify, SelfDecision: true,
+		Permission: authorization.OwnershipVerify, SelfDecision: true, Path: "/units/" + unitID.String(),
 	}
 }
 
@@ -214,7 +214,7 @@ func (s *Service) EndOwnership(ctx context.Context, p *authorization.Principal, 
 
 func (s *Service) VerifyOwnership(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
 	return s.changeOwnership(ctx, p, id, authorization.OwnershipVerify, func(q *dbgen.Queries, o dbgen.GetOwnershipRow) error {
-		own, err := approval.Close(ctx, q, p, approval.Ownership, id, approval.Approved, nil)
+		own, err := approval.Close(ctx, q, p, verification(id, o.TenantID, o.SocietyID, o.UnitID, o.UnitCode), approval.Approved, nil)
 		if err != nil {
 			return err
 		}
@@ -237,13 +237,14 @@ func (s *Service) RejectOwnership(ctx context.Context, p *authorization.Principa
 		if err := v.Err(); err != nil {
 			return err
 		}
+		subject := verification(id, o.TenantID, o.SocietyID, o.UnitID, o.UnitCode)
 		if o.VerificationStatus == "verified" {
 			// The first decision stands in the history; this is a second one.
-			if err := approval.Open(ctx, q, p, verification(id, o.TenantID, o.SocietyID, o.UnitCode)); err != nil {
+			if err := approval.Open(ctx, q, p, subject); err != nil {
 				return err
 			}
 		}
-		if _, err := approval.Close(ctx, q, p, approval.Ownership, id, approval.Rejected, &in.Reason); err != nil {
+		if _, err := approval.Close(ctx, q, p, subject, approval.Rejected, &in.Reason); err != nil {
 			return err
 		}
 		if err := setVerification(ctx, q, id, "rejected", "pending", "verified"); err != nil {

@@ -13,6 +13,53 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addMoveRequestPerson = `-- name: AddMoveRequestPerson :exec
+INSERT INTO property.move_request_people (tenant_id, society_id, move_request_id, resident_id, display_name, email, phone, relationship)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type AddMoveRequestPersonParams struct {
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	MoveRequestID uuid.UUID
+	ResidentID    *uuid.UUID
+	DisplayName   string
+	Email         *string
+	Phone         *string
+	Relationship  string
+}
+
+func (q *Queries) AddMoveRequestPerson(ctx context.Context, arg AddMoveRequestPersonParams) error {
+	_, err := q.db.Exec(ctx, addMoveRequestPerson,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.MoveRequestID,
+		arg.ResidentID,
+		arg.DisplayName,
+		arg.Email,
+		arg.Phone,
+		arg.Relationship,
+	)
+	return err
+}
+
+const closeMoveRequest = `-- name: CloseMoveRequest :execrows
+UPDATE property.move_requests SET status = $1 WHERE id = $2 AND status = 'pending'
+`
+
+type CloseMoveRequestParams struct {
+	Status string
+	ID     uuid.UUID
+}
+
+func (q *Queries) CloseMoveRequest(ctx context.Context, arg CloseMoveRequestParams) (int64, error) {
+	result, err := q.db.Exec(ctx, closeMoveRequest, arg.Status, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countLaterOwnerships = `-- name: CountLaterOwnerships :one
 SELECT count(*) FROM property.ownerships
 WHERE unit_id = $1 AND verification_status <> 'rejected' AND valid_from > $2
@@ -138,6 +185,45 @@ func (q *Queries) CreateHouseholdMember(ctx context.Context, arg CreateHousehold
 		arg.ValidFrom,
 		arg.ValidUntil,
 		arg.CreatedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createMoveRequest = `-- name: CreateMoveRequest :one
+INSERT INTO property.move_requests (tenant_id, society_id, unit_id, kind, planned_on, occupancy_type, occupancy_id,
+    household_member_id, note, requested_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+    $9, $10)
+RETURNING id
+`
+
+type CreateMoveRequestParams struct {
+	TenantID          uuid.UUID
+	SocietyID         uuid.UUID
+	UnitID            uuid.UUID
+	Kind              string
+	PlannedOn         pgtype.Date
+	OccupancyType     *string
+	OccupancyID       *uuid.UUID
+	HouseholdMemberID *uuid.UUID
+	Note              *string
+	RequestedBy       uuid.UUID
+}
+
+func (q *Queries) CreateMoveRequest(ctx context.Context, arg CreateMoveRequestParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createMoveRequest,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.UnitID,
+		arg.Kind,
+		arg.PlannedOn,
+		arg.OccupancyType,
+		arg.OccupancyID,
+		arg.HouseholdMemberID,
+		arg.Note,
+		arg.RequestedBy,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -387,6 +473,16 @@ func (q *Queries) EnsureFloor(ctx context.Context, arg EnsureFloorParams) (uuid.
 	return id, err
 }
 
+const forgetMoveRequestContact = `-- name: ForgetMoveRequestContact :exec
+UPDATE property.move_request_people SET email = NULL, phone = NULL WHERE id = $1
+`
+
+// A closed request keeps who it was about. How to reach them is on the register, or nobody's business.
+func (q *Queries) ForgetMoveRequestContact(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, forgetMoveRequestContact, id)
+	return err
+}
+
 const getBuilding = `-- name: GetBuilding :one
 SELECT id, tenant_id, society_id, code, name, version, created_at, updated_at FROM property.buildings WHERE id = $1
 `
@@ -489,6 +585,57 @@ func (q *Queries) GetHouseholdMember(ctx context.Context, id uuid.UUID) (GetHous
 		&i.UnitID,
 		&i.UnitCode,
 		&i.BuildingID,
+	)
+	return i, err
+}
+
+const getMoveRequest = `-- name: GetMoveRequest :one
+SELECT m.id, m.tenant_id, m.society_id, m.unit_id, m.kind, m.planned_on, m.occupancy_type, m.occupancy_id, m.household_member_id, m.note, m.status, m.requested_by, m.created_at, u.code::text AS unit_code, u.building_id, COALESCE(p.display_name, '')::text AS requested_by_name
+FROM property.move_requests m
+JOIN property.units u ON u.id = m.unit_id
+LEFT JOIN identity.users p ON p.id = m.requested_by
+WHERE m.id = $1
+`
+
+type GetMoveRequestRow struct {
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	SocietyID         uuid.UUID
+	UnitID            uuid.UUID
+	Kind              string
+	PlannedOn         pgtype.Date
+	OccupancyType     *string
+	OccupancyID       *uuid.UUID
+	HouseholdMemberID *uuid.UUID
+	Note              *string
+	Status            string
+	RequestedBy       uuid.UUID
+	CreatedAt         time.Time
+	UnitCode          string
+	BuildingID        uuid.UUID
+	RequestedByName   string
+}
+
+func (q *Queries) GetMoveRequest(ctx context.Context, id uuid.UUID) (GetMoveRequestRow, error) {
+	row := q.db.QueryRow(ctx, getMoveRequest, id)
+	var i GetMoveRequestRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.UnitID,
+		&i.Kind,
+		&i.PlannedOn,
+		&i.OccupancyType,
+		&i.OccupancyID,
+		&i.HouseholdMemberID,
+		&i.Note,
+		&i.Status,
+		&i.RequestedBy,
+		&i.CreatedAt,
+		&i.UnitCode,
+		&i.BuildingID,
+		&i.RequestedByName,
 	)
 	return i, err
 }
@@ -713,6 +860,110 @@ func (q *Queries) ListFloors(ctx context.Context, buildingID uuid.UUID) ([]ListF
 			&i.Version,
 			&i.CreatedAt,
 			&i.UnitCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMoveRequestPeople = `-- name: ListMoveRequestPeople :many
+SELECT id, tenant_id, society_id, move_request_id, resident_id, display_name, email, phone, relationship FROM property.move_request_people WHERE move_request_id = $1
+ORDER BY relationship = 'primary' DESC, display_name, id
+`
+
+func (q *Queries) ListMoveRequestPeople(ctx context.Context, moveRequestID uuid.UUID) ([]PropertyMoveRequestPerson, error) {
+	rows, err := q.db.Query(ctx, listMoveRequestPeople, moveRequestID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PropertyMoveRequestPerson{}
+	for rows.Next() {
+		var i PropertyMoveRequestPerson
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.MoveRequestID,
+			&i.ResidentID,
+			&i.DisplayName,
+			&i.Email,
+			&i.Phone,
+			&i.Relationship,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMoveRequests = `-- name: ListMoveRequests :many
+SELECT m.id, m.kind, m.unit_id, u.code::text AS unit_code, m.planned_on, m.status, m.requested_by, m.created_at,
+    COALESCE(p.display_name, '')::text AS requested_by_name
+FROM property.move_requests m
+JOIN property.units u ON u.id = m.unit_id
+LEFT JOIN identity.users p ON p.id = m.requested_by
+WHERE m.society_id = $1 AND (m.created_at, m.id) < ($2::timestamptz, $3::uuid)
+    AND ($4::uuid IS NULL OR m.requested_by = $4::uuid)
+ORDER BY m.created_at DESC, m.id DESC
+LIMIT $5
+`
+
+type ListMoveRequestsParams struct {
+	SocietyID uuid.UUID
+	BeforeAt  time.Time
+	BeforeID  uuid.UUID
+	OnlyFor   *uuid.UUID
+	RowLimit  int32
+}
+
+type ListMoveRequestsRow struct {
+	ID              uuid.UUID
+	Kind            string
+	UnitID          uuid.UUID
+	UnitCode        string
+	PlannedOn       pgtype.Date
+	Status          string
+	RequestedBy     uuid.UUID
+	CreatedAt       time.Time
+	RequestedByName string
+}
+
+// With only_for, the requests that this person made.
+func (q *Queries) ListMoveRequests(ctx context.Context, arg ListMoveRequestsParams) ([]ListMoveRequestsRow, error) {
+	rows, err := q.db.Query(ctx, listMoveRequests,
+		arg.SocietyID,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.OnlyFor,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMoveRequestsRow{}
+	for rows.Next() {
+		var i ListMoveRequestsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.UnitID,
+			&i.UnitCode,
+			&i.PlannedOn,
+			&i.Status,
+			&i.RequestedBy,
+			&i.CreatedAt,
+			&i.RequestedByName,
 		); err != nil {
 			return nil, err
 		}

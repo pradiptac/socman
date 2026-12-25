@@ -103,5 +103,19 @@ Lower-stakes choices to settle in their own phase: what happens when a host does
 | Messages about notices, meetings and approvals | Phase 3 | The notification channels arrive there (P3). Everything is visible on the home screen |
 | Virus scanning of uploads | Phase 9 | Needs a scanning service; see ADR-0009 |
 
+## 6. What Phase 3 built differently
+
+The owner approved on 2026-12-25: one administrator may record and verify an owner; residents change their phone number
+and emergency contacts themselves, while name and ownership go through the office; and notice emails can be turned off,
+except for notices that ask for confirmation.
+
+| Blueprint | Built | Why |
+|---|---|---|
+| Visitor invitations and service requests in the resident app | Phases 4 and 5 | Their domains arrive there (P1) |
+| Requests to move | One request also covers a single person joining or leaving | That is what happens most often in a household |
+| Profile photo and copies of identity documents | Not built | No stated use, and a copy can leak (ADR-0013) |
+| Offline use | Only a page that says there is no connection | Nothing personal may stay on a phone (ADR-0007) |
+| Approval timeouts and escalation | Not built. Open requests show on the home screen of whoever decides | The blueprint names no periods. Decide with maintenance in Phase 5 |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

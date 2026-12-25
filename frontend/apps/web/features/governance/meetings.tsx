@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -25,6 +24,7 @@ import { formatDateTime, localDateTime } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
+import { useOpenNew } from "@/lib/use-open-new";
 
 import { useCommittees } from "./committees";
 import { meetingKinds, meetingStatus } from "./words";
@@ -71,7 +71,7 @@ const newMeeting = z
 
 export function Meetings() {
   const { may, societyId } = useCurrent();
-  const router = useRouter();
+  const openNew = useOpenNew();
   const meetings = useMeetings();
   const [adding, setAdding] = useState(false);
   const committees = useCommittees(adding);
@@ -149,7 +149,7 @@ export function Meetings() {
                 body: { ...values, committee_id },
               }),
             );
-            router.push(`/meetings/${data.id}`);
+            openNew(`/meetings/${data.id}`);
           }}
         >
           {(form) => (

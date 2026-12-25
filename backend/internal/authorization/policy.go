@@ -43,6 +43,18 @@ const (
 	NoticeView           = "society.notice.view"
 	NoticeCreate         = "society.notice.create"
 	NoticePublish        = "society.notice.publish"
+
+	SelfView               = "resident.self.view"
+	SelfManage             = "resident.self.manage"
+	DirectoryView          = "resident.directory.view"
+	EmergencyContactView   = "resident.emergency_contact.view"
+	EmergencyContactManage = "resident.emergency_contact.manage"
+	IdentityVerify         = "resident.identity.verify"
+	VehicleView            = "resident.vehicle.view"
+	VehicleManage          = "resident.vehicle.manage"
+	MoveRequestView        = "property.move_request.view"
+	MoveRequestCreate      = "property.move_request.create"
+	MoveRequestDecide      = "property.move_request.decide"
 )
 
 // Kinds of context a session can be in.

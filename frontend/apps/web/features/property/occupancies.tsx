@@ -7,7 +7,9 @@ import { z } from "zod";
 
 import { Done, FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, Panel, Section } from "@/components/ui";
+import { AskDialog } from "@/features/household/ask-dialog";
 import { PeopleField, PersonField, type Person } from "@/features/residents/person-search";
+import { relationTo, useMyRecord } from "@/features/residents/use-my-record";
 import { api, call, type HouseholdMember, type Occupancy, type Unit } from "@/lib/api/client";
 import { chosen, day, optionalDay } from "@/lib/forms";
 import { formatPeriod, phase, today } from "@/lib/format";
@@ -17,7 +19,7 @@ import { useDialogs } from "@/lib/use-dialogs";
 import { choices, codesOf, relationships, uses } from "./words";
 
 type Open =
-  | { name: "in" }
+  | { name: "in" | "ask" }
   | { name: "out" | "join"; occupancy: Occupancy }
   | { name: "leave"; member: HouseholdMember };
 
@@ -38,14 +40,24 @@ export function Occupants({ unit }: { unit: Unit }) {
     ? all
     : { ...all, data: unit.occupancy ? [unit.occupancy] : [], error: null };
   const mayManage = may("property.unit.manage");
+  const relation = relationTo(useMyRecord().data, unit.id);
+  const mayAsk =
+    !mayManage &&
+    may("property.move_request.create") &&
+    unit.status === "active" &&
+    (relation.owns || relation.livesHere);
   return (
     <Section
       title="Occupants"
       action={
-        mayManage &&
-        unit.status === "active" && (
-          <Button onClick={() => show({ name: "in" })}>Record a move-in</Button>
-        )
+        <>
+          {mayManage && unit.status === "active" && (
+            <Button onClick={() => show({ name: "in" })}>Record a move-in</Button>
+          )}
+          {mayAsk && (
+            <Button onClick={() => show({ name: "ask" })}>Tell the office about a change</Button>
+          )}
+        </>
       }
     >
       <Done message={done} />
@@ -86,6 +98,7 @@ export function Occupants({ unit }: { unit: Unit }) {
         }}
       </Loaded>
 
+      {open?.name === "ask" && <AskDialog unit={unit} {...relation} onClose={close} />}
       {open?.name === "in" && <MoveIn unit={unit} onClose={close} onDone={finish} />}
       {open?.name === "out" && (
         <FormDialog

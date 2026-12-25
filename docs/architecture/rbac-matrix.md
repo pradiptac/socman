@@ -60,6 +60,26 @@ Roles from §3 without a seeded template are added with the module that gives th
   the person who asked.
 - Reading resident contact details needs `resident.profile.view`. The treasurer and accountant see names and units only.
 
+## Added in Phase 3
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `resident.self.view`, `resident.self.manage` | Their own details, phone number and what neighbours see | Resident (own) |
+| `resident.directory.view` | The neighbours who chose to be listed | Resident |
+| `resident.emergency_contact.view` | Whom to call in an emergency | Resident (own), society admin, president, secretary |
+| `resident.emergency_contact.manage` | Change them | Resident (own), society admin |
+| `resident.identity.verify` | Record that an identity document was seen | Society admin |
+| `resident.vehicle.view` | Registered vehicles | Resident (own and household), society admin, president, secretary |
+| `resident.vehicle.manage` | Register and remove vehicles | Resident (own), society admin |
+| `property.move_request.view` | Requests about households | Resident (own), society admin |
+| `property.move_request.create` | Ask for a change of a household | Resident (own units) |
+| `property.move_request.decide` | Approve it or turn it down | Society admin |
+
+- **A society admin who also lives there may decide their own request.** They could record the same change without
+  asking, so it gives them nothing more.
+- **Messages and email settings need no permission.** Everyone reads what they were told themselves.
+- Staff of the office have no access to the directory. They have the register.
+
 ## MFA
 
 Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant.

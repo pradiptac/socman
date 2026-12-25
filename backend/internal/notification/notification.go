@@ -1,0 +1,248 @@
+// Package notification tells people what concerns them, in the app and by email. Other modules announce
+// something in the transaction that makes it true; the worker then works out whom to tell. See ADR-0012.
+package notification
+
+import (
+	"context"
+	"net/http"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/pradiptac/socman/backend/internal/audit"
+	"github.com/pradiptac/socman/backend/internal/authorization"
+	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/endpoint"
+	"github.com/pradiptac/socman/backend/internal/platform/apperr"
+	"github.com/pradiptac/socman/backend/internal/platform/database"
+	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/outbox"
+)
+
+// Events that this package handles.
+const (
+	EventAnnounced = "notification.announced"
+	EventEmail     = "notification.email"
+)
+
+// Topics. People can turn off the emails about all but the last.
+const (
+	Notices   = "notices"
+	Meetings  = "meetings"
+	Approvals = "approvals"
+	// Requests are answers to what the person asked for.
+	Requests = "requests"
+)
+
+// Subjects whose announcement can become pointless. See communications.still_matters.
+const (
+	SubjectNotice   = "notice"
+	SubjectApproval = "approval"
+)
+
+// Announcement is something to tell people. It must hold nothing that not all of them may read.
+type Announcement struct {
+	SocietyID uuid.UUID `json:"society_id"`
+	Topic     string    `json:"topic"`
+	Title     string    `json:"title"`
+	// Path is where the web client shows more.
+	Path        string    `json:"path"`
+	SubjectType string    `json:"subject_type"`
+	SubjectID   uuid.UUID `json:"subject_id"`
+	// AlwaysEmail overrules what people prefer.
+	AlwaysEmail bool `json:"always_email"`
+
+	// Permission addresses everyone who has it across the society, and AccountWide also those who have
+	// it across the whole account. UserID addresses one person instead.
+	Permission  string     `json:"permission,omitempty"`
+	AccountWide bool       `json:"account_wide,omitempty"`
+	UserID      *uuid.UUID `json:"user_id,omitempty"`
+	// Except leaves out the person who did it.
+	Except uuid.UUID `json:"except"`
+}
+
+// Announce queues the announcement in the caller's transaction.
+func Announce(ctx context.Context, q *dbgen.Queries, tenantID uuid.UUID, a Announcement) error {
+	return outbox.Add(ctx, q, outbox.Event{
+		TenantID: &tenantID, Type: EventAnnounced, AggregateType: a.SubjectType, AggregateID: a.SubjectID, Payload: a,
+	})
+}
+
+// Seen marks what a person was told about a record as read, because they opened the record itself.
+func Seen(ctx context.Context, q *dbgen.Queries, userID uuid.UUID, subjectType string, subjectID uuid.UUID) error {
+	return q.ReadNotificationsAbout(ctx, dbgen.ReadNotificationsAboutParams{UserID: userID, SubjectType: subjectType, SubjectID: subjectID})
+}
+
+// Emails says how the emails about a record are getting on.
+type Emails struct {
+	Sent    int64 `json:"sent"`
+	Waiting int64 `json:"waiting"`
+	Failed  int64 `json:"failed"`
+}
+
+// EmailsAbout counts them for someone who handles the record.
+func EmailsAbout(ctx context.Context, q *dbgen.Queries, subjectType string, subjectID uuid.UUID) (Emails, error) {
+	n, err := q.CountEmailsAbout(ctx, dbgen.CountEmailsAboutParams{SubjectType: subjectType, SubjectID: subjectID})
+	return Emails(n), err
+}
+
+// Retry sends the failed emails about a record again and returns how many there are.
+func Retry(ctx context.Context, q *dbgen.Queries, subjectType string, subjectID uuid.UUID) (int64, error) {
+	return q.RetryEmailsAbout(ctx, dbgen.RetryEmailsAboutParams{SubjectType: subjectType, SubjectID: subjectID})
+}
+
+// Service is a person's own inbox and settings in the active society.
+type Service struct{ db *database.DB }
+
+func NewService(db *database.DB) *Service { return &Service{db: db} }
+
+func (s *Service) Routes() []httpx.Route {
+	one := endpoint.Record{Param: "notificationId", What: "notification"}
+	route := func(method, path string, h httpx.HandlerFunc) httpx.Route {
+		return httpx.Route{Method: method, Path: path, Access: httpx.SignedIn, Handler: h}
+	}
+	return []httpx.Route{
+		route("GET", "/notifications", s.getInbox),
+		route("GET", "/notifications/unread", endpoint.Mine(s.Unread)),
+		route("POST", "/notifications/read", endpoint.MineAct(s.ReadAll)),
+		route("POST", "/notifications/{notificationId}/read", endpoint.Do(one, s.Read)),
+		route("GET", "/notification-preferences", endpoint.Mine(s.Preferences)),
+		route("PATCH", "/notification-preferences", endpoint.MineAct(s.SetPreferences)),
+	}
+}
+
+type Notification struct {
+	ID        uuid.UUID  `json:"id"`
+	Topic     string     `json:"topic"`
+	Title     string     `json:"title"`
+	Path      string     `json:"path"`
+	CreatedAt time.Time  `json:"created_at"`
+	ReadAt    *time.Time `json:"read_at"`
+}
+
+func (s *Service) getInbox(w http.ResponseWriter, r *http.Request) error {
+	c, err := httpx.ParseCursor(r)
+	if err != nil {
+		return err
+	}
+	page, err := s.Inbox(r.Context(), authorization.FromContext(r.Context()), c)
+	if err != nil {
+		return err
+	}
+	return httpx.Page(w, r, page)
+}
+
+// Inbox lists what the person was told in the active society, newest first.
+func (s *Service) Inbox(ctx context.Context, p *authorization.Principal, c httpx.Cursor) (page httpx.PageOf[Notification], err error) {
+	err = s.inSociety(ctx, p, func(q *dbgen.Queries) error {
+		rows, err := q.ListNotifications(ctx, dbgen.ListNotificationsParams{
+			SocietyID: p.SocietyID, UserID: p.UserID, BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
+		})
+		page = httpx.NewPage(rows, c,
+			func(r dbgen.CommunicationsNotification) (time.Time, uuid.UUID) { return r.CreatedAt, r.ID },
+			func(r dbgen.CommunicationsNotification) Notification {
+				return Notification{r.ID, r.Topic, r.Title, r.Path, r.CreatedAt, r.ReadAt}
+			})
+		return err
+	})
+	return page, err
+}
+
+type Unread struct {
+	Count int64 `json:"count"`
+}
+
+func (s *Service) Unread(ctx context.Context, p *authorization.Principal) (out Unread, err error) {
+	err = s.inSociety(ctx, p, func(q *dbgen.Queries) error {
+		out.Count, err = q.CountUnreadNotifications(ctx, dbgen.CountUnreadNotificationsParams{SocietyID: p.SocietyID, UserID: p.UserID})
+		return err
+	})
+	return out, err
+}
+
+func (s *Service) Read(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
+	return s.inSociety(ctx, p, func(q *dbgen.Queries) error {
+		n, err := q.ReadNotification(ctx, dbgen.ReadNotificationParams{ID: id, SocietyID: p.SocietyID, UserID: p.UserID})
+		if err == nil && n == 0 {
+			err = apperr.NotFound("notification")
+		}
+		return err
+	})
+}
+
+type ReadUntil struct {
+	Until time.Time `json:"until"`
+}
+
+func (s *Service) ReadAll(ctx context.Context, p *authorization.Principal, in ReadUntil) error {
+	return s.inSociety(ctx, p, func(q *dbgen.Queries) error {
+		return q.ReadNotifications(ctx, dbgen.ReadNotificationsParams{SocietyID: p.SocietyID, UserID: p.UserID, Until: in.Until})
+	})
+}
+
+// Preferences say which emails a person wants from the active society. The app shows everything either way.
+type Preferences struct {
+	NoticeEmails   bool `json:"notice_emails"`
+	MeetingEmails  bool `json:"meeting_emails"`
+	ApprovalEmails bool `json:"approval_emails"`
+}
+
+func (s *Service) Preferences(ctx context.Context, p *authorization.Principal) (out Preferences, err error) {
+	err = s.inSociety(ctx, p, func(q *dbgen.Queries) error {
+		out, err = preferences(ctx, q, p)
+		return err
+	})
+	return out, err
+}
+
+func preferences(ctx context.Context, q *dbgen.Queries, p *authorization.Principal) (Preferences, error) {
+	row, err := q.GetMessagePreferences(ctx, dbgen.GetMessagePreferencesParams{SocietyID: p.SocietyID, UserID: p.UserID})
+	if database.IsNoRows(err) {
+		return Preferences{true, true, true}, nil
+	}
+	return Preferences{row.NoticeEmails, row.MeetingEmails, row.ApprovalEmails}, err
+}
+
+// PreferencesChange leaves alone what it does not mention.
+type PreferencesChange struct {
+	NoticeEmails   *bool `json:"notice_emails"`
+	MeetingEmails  *bool `json:"meeting_emails"`
+	ApprovalEmails *bool `json:"approval_emails"`
+}
+
+func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal, change PreferencesChange) error {
+	return s.inSociety(ctx, p, func(q *dbgen.Queries) error {
+		before, err := preferences(ctx, q, p)
+		if err != nil {
+			return err
+		}
+		in := before
+		for to, from := range map[*bool]*bool{&in.NoticeEmails: change.NoticeEmails, &in.MeetingEmails: change.MeetingEmails, &in.ApprovalEmails: change.ApprovalEmails} {
+			if from != nil {
+				*to = *from
+			}
+		}
+		if before == in {
+			return nil
+		}
+		if err := q.SetMessagePreferences(ctx, dbgen.SetMessagePreferencesParams{
+			TenantID: p.TenantID, SocietyID: p.SocietyID, UserID: p.UserID,
+			NoticeEmails: in.NoticeEmails, MeetingEmails: in.MeetingEmails, ApprovalEmails: in.ApprovalEmails,
+		}); err != nil {
+			return err
+		}
+		return audit.Record(ctx, q, audit.Event{
+			TenantID: &p.TenantID, SocietyID: &p.SocietyID, ActorID: &p.UserID, Action: "notification.preferences.update",
+			ResourceType: "user", ResourceID: &p.UserID, Outcome: audit.Success,
+			Metadata: map[string]any{"notice_emails": in.NoticeEmails, "meeting_emails": in.MeetingEmails, "approval_emails": in.ApprovalEmails},
+		})
+	})
+}
+
+// inSociety needs no permission: everyone may read what they were told themselves.
+func (s *Service) inSociety(ctx context.Context, p *authorization.Principal, fn func(*dbgen.Queries) error) error {
+	if p.SocietyID == uuid.Nil {
+		return apperr.Conflict("NO_SOCIETY", "Choose a society first.")
+	}
+	return s.db.TenantTx(ctx, p.TenantID, fn)
+}

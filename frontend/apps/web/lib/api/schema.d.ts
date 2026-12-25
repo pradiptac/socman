@@ -812,6 +812,390 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/residents/{residentId}/identity-checks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record that someone saw an identity document
+     * @description Its number is not asked for, and no copy is kept.
+     */
+    post: operations["checkIdentity"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/residents/{residentId}/emergency-contacts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List whom to call in an emergency
+     * @description Oldest first and never more than five. The audit trail records when someone else than the person reads them.
+     */
+    get: operations["listEmergencyContacts"];
+    put?: never;
+    /** Add an emergency contact */
+    post: operations["addEmergencyContact"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/emergency-contacts/{emergencyContactId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        emergencyContactId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove an emergency contact */
+    delete: operations["deleteEmergencyContact"];
+    options?: never;
+    head?: never;
+    /** Change an emergency contact */
+    patch: operations["updateEmergencyContact"];
+    trace?: never;
+  };
+  "/societies/{societyId}/vehicles": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List vehicles
+     * @description Of people who own or live in a unit today. Residents get their own and those of their household.
+     */
+    get: operations["listVehicles"];
+    put?: never;
+    /** Register a vehicle */
+    post: operations["addVehicle"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vehicles/{vehicleId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vehicleId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a vehicle */
+    delete: operations["removeVehicle"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/directory": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the neighbours who chose to be listed
+     * @description Ordered by name.
+     */
+    get: operations["listDirectory"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/resident": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Show the caller's own entry on the register */
+    get: operations["getMyRecord"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change the caller's own phone number
+     * @description Names, email addresses and ownership are changed by the office.
+     */
+    patch: operations["updateMyRecord"];
+    trace?: never;
+  };
+  "/me/resident/sharing": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Choose what neighbours see of the caller
+     * @description A phone number or email address is only shown for someone who is listed.
+     */
+    put: operations["setMySharing"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/move-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List requests to move in or out or to change a household
+     * @description Residents get the ones they made.
+     */
+    get: operations["listMoveRequests"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/units/{unitId}/move-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask the office to change who lives in a unit
+     * @description An owner announces who moves in. Someone who lives there asks for a person to join or leave. Both can say that the household moves out.
+     */
+    post: operations["createMoveRequest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/move-requests/{moveRequestId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moveRequestId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a request */
+    get: operations["getMoveRequest"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/move-requests/{moveRequestId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moveRequestId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a request and make the change
+     * @description People without a match are added to the register.
+     */
+    post: operations["approveMoveRequest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/move-requests/{moveRequestId}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moveRequestId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Turn down a request */
+    post: operations["rejectMoveRequest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/move-requests/{moveRequestId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moveRequestId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take back a request */
+    post: operations["withdrawMoveRequest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List what the caller was told in the active society */
+    get: operations["listNotifications"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications/unread": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Count what the caller has not read */
+    get: operations["countUnreadNotifications"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark everything up to a moment as read */
+    post: operations["readNotifications"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications/{notificationId}/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        notificationId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark one as read */
+    post: operations["readNotification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notification-preferences": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Show which emails the caller wants from the active society */
+    get: operations["getNotificationPreferences"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Choose which emails to get
+     * @description Notices that ask for confirmation are always emailed. The app shows everything.
+     */
+    patch: operations["setNotificationPreferences"];
+    trace?: never;
+  };
   "/approvals": {
     parameters: {
       query?: never;
@@ -1213,6 +1597,25 @@ export interface paths {
     put?: never;
     /** Withdraw a notice */
     post: operations["withdrawNotice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notices/{noticeId}/emails/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send the emails again that failed */
+    post: operations["retryNoticeEmails"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2035,6 +2438,7 @@ export interface components {
       /** Format: date-time */
       created_at: string;
       units: components["schemas"]["ResidentUnit"][];
+      identity_check: components["schemas"]["IdentityCheck"] | null;
     };
     ResidentUnit: {
       /** @enum {string} */
@@ -2076,11 +2480,233 @@ export interface components {
       phone: string | null;
       version: number;
     };
+    IdentityCheck: {
+      /** @enum {string} */
+      document_type: "passport" | "driving_licence" | "national_identity" | "voter_card" | "other";
+      /** Format: date-time */
+      checked_at: string;
+      checked_by: string;
+    };
+    NewIdentityCheck: {
+      /** @enum {string} */
+      document_type: "passport" | "driving_licence" | "national_identity" | "voter_card" | "other";
+    };
+    EmergencyContact: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      relationship: string | null;
+      phone: string;
+      version: number;
+    };
+    NewEmergencyContact: {
+      name: string;
+      phone: string;
+      relationship?: string | null;
+    };
+    EmergencyContactChange: {
+      name: string;
+      relationship: string | null;
+      phone: string;
+      version: number;
+    };
+    Vehicle: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "car" | "motorcycle" | "bicycle" | "other";
+      registration: string | null;
+      description: string | null;
+      /** Format: uuid */
+      resident_id: string;
+      resident_name: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /** Format: date-time */
+      created_at: string;
+      can_remove: boolean;
+    };
+    NewVehicle: {
+      /** Format: uuid */
+      resident_id: string;
+      /** Format: uuid */
+      unit_id: string;
+      /** @enum {string} */
+      kind: "car" | "motorcycle" | "bicycle" | "other";
+      /** @description Needed for a car or motorcycle */
+      registration?: string | null;
+      description?: string | null;
+    };
+    Neighbour: {
+      /** Format: uuid */
+      id: string;
+      display_name: string;
+      /** @description Unit numbers, separated by commas */
+      units: string;
+      /** @description Null unless the person shares it */
+      phone: string | null;
+      /** @description Null unless the person shares it */
+      email: string | null;
+    };
+    Sharing: {
+      listed: boolean;
+      phone: boolean;
+      email: boolean;
+    };
+    MyRecord: {
+      /** Format: uuid */
+      id: string;
+      display_name: string;
+      email: string | null;
+      phone: string | null;
+      version: number;
+      sharing: components["schemas"]["Sharing"];
+      units: components["schemas"]["ResidentUnit"][];
+      identity_check: components["schemas"]["IdentityCheck"] | null;
+    };
+    MyRecordChange: {
+      phone: string | null;
+      version: number;
+    };
+    MoveRequestListItem: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "move_in" | "move_out" | "join" | "leave";
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /**
+       * Format: date
+       * @description The first day in the unit, or the first day that no longer counts
+       */
+      planned_on: string;
+      /** @enum {string} */
+      status: "pending" | "approved" | "rejected" | "withdrawn";
+      requested_by: string;
+      /** Format: date-time */
+      requested_at: string;
+    };
+    MoveRequest: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "move_in" | "move_out" | "join" | "leave";
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /**
+       * Format: date
+       * @description The first day in the unit, or the first day that no longer counts
+       */
+      planned_on: string;
+      /** @enum {string} */
+      status: "pending" | "approved" | "rejected" | "withdrawn";
+      requested_by: string;
+      /** Format: date-time */
+      requested_at: string;
+      /** @enum {string|null} */
+      occupancy_type: "owner_occupied" | "rented" | "commercial" | null;
+      note: string | null;
+      people: components["schemas"]["MoveRequestPerson"][];
+      decisions: components["schemas"]["Decision"][];
+      can_withdraw: boolean;
+      can_decide: boolean;
+    };
+    MoveRequestPerson: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * Format: uuid
+       * @description Null for someone who was not on the register yet
+       */
+      resident_id: string | null;
+      display_name: string;
+      /** @description Forgotten once the request is closed */
+      email: string | null;
+      /** @description Forgotten once the request is closed */
+      phone: string | null;
+      /** @enum {string} */
+      relationship:
+        "primary" | "spouse" | "child" | "parent" | "relative" | "flatmate" | "employee" | "other";
+    };
+    NewMoveRequest: {
+      /** @enum {string} */
+      kind: "move_in" | "move_out" | "join" | "leave";
+      /** Format: date */
+      planned_on: string;
+      /**
+       * @description For a move-in
+       * @enum {string|null}
+       */
+      occupancy_type?: "owner_occupied" | "rented" | "commercial" | null;
+      /** @description Who moves in or joins */
+      people?: components["schemas"]["RequestedPerson"][];
+      /**
+       * Format: uuid
+       * @description Who leaves
+       */
+      household_member_id?: string | null;
+      note?: string | null;
+    };
+    RequestedPerson: {
+      /** @enum {string} */
+      relationship:
+        "primary" | "spouse" | "child" | "parent" | "relative" | "flatmate" | "employee" | "other";
+      /** @description The caller. Their name and contact details come from the register */
+      self?: boolean;
+      display_name?: string;
+      email?: string | null;
+      phone?: string | null;
+    };
+    MoveApproval: {
+      matches: components["schemas"]["PersonMatch"][];
+    };
+    PersonMatch: {
+      /** Format: uuid */
+      person_id: string;
+      /**
+       * Format: uuid
+       * @description The entry on the register that is this person
+       */
+      resident_id: string;
+    };
+    Notification: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      topic: "notices" | "meetings" | "approvals" | "requests";
+      title: string;
+      /** @description Where the web app shows more */
+      path: string;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      read_at: string | null;
+    };
+    Unread: {
+      count: number;
+    };
+    ReadUntil: {
+      /** Format: date-time */
+      until: string;
+    };
+    NotificationPreferences: {
+      notice_emails: boolean;
+      meeting_emails: boolean;
+      approval_emails: boolean;
+    };
+    NotificationPreferencesChange: {
+      notice_emails?: boolean;
+      meeting_emails?: boolean;
+      approval_emails?: boolean;
+    };
     Approval: {
       /** Format: uuid */
       id: string;
       /** @enum {string} */
-      kind: "ownership" | "resolution";
+      kind: "ownership" | "resolution" | "move_request";
       /** Format: uuid */
       subject_id: string;
       /**
@@ -2329,10 +2955,17 @@ export interface components {
       published_by: string;
       withdrawn_reason: string | null;
       reads: components["schemas"]["NoticeReads"] | null;
+      emails: components["schemas"]["NoticeEmails"] | null;
     };
     NoticeReads: {
       read: number;
       acknowledged: number;
+    };
+    NoticeEmails: {
+      sent: number;
+      waiting: number;
+      /** @description Given up on after several attempts */
+      failed: number;
     };
     NewNotice: {
       /** @enum {string} */
@@ -4140,6 +4773,712 @@ export interface operations {
       409: components["responses"]["Conflict"];
     };
   };
+  checkIdentity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewIdentityCheck"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listEmergencyContacts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["EmergencyContact"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addEmergencyContact: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        residentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewEmergencyContact"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  deleteEmergencyContact: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        emergencyContactId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateEmergencyContact: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        emergencyContactId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmergencyContactChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listVehicles: {
+    parameters: {
+      query?: {
+        /** @description Part of a registration number, or a unit number */
+        search?: string;
+        unit_id?: string;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Vehicle"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addVehicle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVehicle"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeVehicle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vehicleId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listDirectory: {
+    parameters: {
+      query?: {
+        /** @description Part of a name or unit number */
+        search?: string;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Neighbour"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getMyRecord: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MyRecord"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateMyRecord: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MyRecordChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  setMySharing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Sharing"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listMoveRequests: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MoveRequestListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createMoveRequest: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewMoveRequest"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getMoveRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moveRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MoveRequest"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  approveMoveRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moveRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MoveApproval"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  rejectMoveRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moveRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawMoveRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moveRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listNotifications: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Notification"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  countUnreadNotifications: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Unread"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  readNotifications: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReadUntil"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  readNotification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        notificationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  getNotificationPreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NotificationPreferences"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  setNotificationPreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NotificationPreferencesChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
   listApprovals: {
     parameters: {
       query?: {
@@ -4981,6 +6320,30 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  retryNoticeEmails: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   readNotice: {

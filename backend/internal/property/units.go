@@ -305,7 +305,7 @@ func loadUnit(ctx context.Context, q *dbgen.Queries, p *authorization.Principal,
 		}
 	}
 	if err := p.Require(permission, at); err != nil {
-		if permission == authorization.UnitView && errors.Is(err, apperr.Forbidden("")) {
+		if errors.Is(err, apperr.Forbidden("")) && !p.Holds(authorization.UnitView, at) {
 			// Someone else's unit is outside a resident's view, so its existence stays hidden.
 			return u, at, apperr.NotFound("unit")
 		}

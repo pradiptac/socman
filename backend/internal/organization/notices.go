@@ -10,6 +10,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
@@ -63,6 +64,8 @@ type Notice struct {
 	WithdrawnReason *string `json:"withdrawn_reason"`
 	// Reads counts people. It is null for those who only read notices.
 	Reads *NoticeReads `json:"reads"`
+	// Emails says how sending it is getting on, for the same people.
+	Emails *notification.Emails `json:"emails"`
 }
 
 type NoticeReads struct {
@@ -82,6 +85,11 @@ func (s *Service) Notice(ctx context.Context, p *authorization.Principal, id uui
 		}
 		if inside {
 			out.Reads = &NoticeReads{n.ReadCount, n.AcknowledgedCount}
+			emails, err := notification.EmailsAbout(ctx, q, notification.SubjectNotice, id)
+			if err != nil {
+				return err
+			}
+			out.Emails = &emails
 		}
 		return nil
 	})
@@ -162,6 +170,13 @@ func (s *Service) PublishNotice(ctx context.Context, p *authorization.Principal,
 		if err := one(changed, err, errNotDraft); err != nil {
 			return err
 		}
+		if err := notification.Announce(ctx, q, n.TenantID, notification.Announcement{
+			SocietyID: n.SocietyID, Topic: notification.Notices, Title: "New notice: " + n.Title, Path: "/notices/" + id.String(),
+			SubjectType: notification.SubjectNotice, SubjectID: id, AlwaysEmail: n.NeedsAcknowledgement,
+			Permission: authorization.NoticeView, Except: p.UserID,
+		}); err != nil {
+			return err
+		}
 		return record(ctx, q, p, "society.notice.publish", "notice", id, n.SocietyID, n.Title, nil)
 	})
 }
@@ -179,6 +194,17 @@ func (s *Service) WithdrawNotice(ctx context.Context, p *authorization.Principal
 	})
 }
 
+// RetryNoticeEmails sends the emails again that could not be delivered.
+func (s *Service) RetryNoticeEmails(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
+	return s.changeNotice(ctx, p, id, authorization.NoticePublish, func(q *dbgen.Queries, n dbgen.GetNoticeRow) error {
+		count, err := notification.Retry(ctx, q, notification.SubjectNotice, id)
+		if err := one(count, err, apperr.Conflict("NOTHING_FAILED", "No email about this notice has failed.")); err != nil {
+			return err
+		}
+		return record(ctx, q, p, "society.notice.retry_emails", "notice", id, n.SocietyID, n.Title, map[string]any{"count": count})
+	})
+}
+
 type Reading struct {
 	Acknowledge bool `json:"acknowledge"`
 }
@@ -189,10 +215,13 @@ func (s *Service) ReadNotice(ctx context.Context, p *authorization.Principal, id
 		if n.Status != "published" {
 			return apperr.Conflict("NOT_PUBLISHED", "This notice is not published.")
 		}
-		return q.ReadNotice(ctx, dbgen.ReadNoticeParams{
+		if err := q.ReadNotice(ctx, dbgen.ReadNoticeParams{
 			TenantID: n.TenantID, SocietyID: n.SocietyID, NoticeID: id, UserID: p.UserID,
 			Acknowledge: in.Acknowledge && n.NeedsAcknowledgement,
-		})
+		}); err != nil {
+			return err
+		}
+		return notification.Seen(ctx, q, p.UserID, notification.SubjectNotice, id)
 	})
 }
 

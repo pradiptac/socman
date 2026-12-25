@@ -1,0 +1,79 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { Notice, FormError, Loaded, PageHeader, Panel } from "@/components/ui";
+import { api, call, errorMessage, type NotificationPreferences } from "@/lib/api/client";
+import { decides } from "@/lib/navigation";
+import { useCurrent } from "@/lib/session";
+
+import { Toggle } from "@/components/toggle";
+
+/** Which messages of the active society also come by email. */
+export function Emails() {
+  const { me, can, societyId } = useCurrent();
+  const client = useQueryClient();
+  const key = ["email-choices", societyId];
+  const inSociety = me.context.kind === "society";
+  const query = useQuery({
+    queryKey: key,
+    queryFn: async () => (await call(api.GET("/notification-preferences"))).data,
+    enabled: inSociety,
+  });
+  const save = useMutation({
+    scope: { id: "email-choices" }, // Quick changes are sent one after the other, in order.
+    mutationFn: (body: Partial<NotificationPreferences>) =>
+      call(api.PATCH("/notification-preferences", { body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+  });
+  if (!inSociety) return <Notice>Change to a society to choose which emails it sends you.</Notice>;
+
+  const choices: [keyof NotificationPreferences, string, string, boolean][] = [
+    [
+      "notice_emails",
+      "New notices",
+      "Notices that ask you to confirm that you have read them are always sent.",
+      can("society.notice.view"),
+    ],
+    [
+      "meeting_emails",
+      "Meetings",
+      "When one is planned, moved or cancelled.",
+      can("society.committee.view"),
+    ],
+    ["approval_emails", "Decisions", "When something waits for your decision.", decides(can)],
+  ];
+  return (
+    <>
+      <PageHeader
+        title="Your emails"
+        intro={`What ${me.context.society_name} sends to ${me.user.email}. Everything is under “Messages” as well, and answers to your own requests are always sent.`}
+      />
+      <Loaded query={query}>
+        {(chosen) => (
+          <div className="space-y-4">
+            <FormError message={save.error ? errorMessage(save.error) : undefined} />
+            <Panel className="divide-y divide-line">
+              {choices
+                .filter(([, , , shown]) => shown)
+                .map(([name, label, hint]) => (
+                  <Toggle
+                    key={name}
+                    label={label}
+                    hint={hint}
+                    // What was pressed shows at once, and goes back if it could not be saved.
+                    checked={(save.isPending ? save.variables[name] : undefined) ?? chosen[name]}
+                    disabled={me.context.read_only}
+                    onChange={(next) => save.mutate({ [name]: next })}
+                  />
+                ))}
+            </Panel>
+            <p role="status" className="text-muted">
+              {save.isSuccess && "Saved."}
+            </p>
+          </div>
+        )}
+      </Loaded>
+    </>
+  );
+}

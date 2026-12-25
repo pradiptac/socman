@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CommunityOS API
-  version: 0.2.0
+  version: 0.3.0
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
   description: |
     Every operation states who may call it:
@@ -25,6 +25,7 @@ tags:
   - {name: Property, description: 'Buildings, units, and who owns and lives in them'}
   - {name: Residents, description: The register of people and organisations}
   - {name: Governance, description: 'Committees, meetings, resolutions, notices and approvals'}
+  - {name: Notifications, description: What the signed-in person is told}
   - {name: Access, description: Members and roles}
   - {name: Audit, description: Audit trail}
 security:
@@ -1297,6 +1298,568 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
+  /residents/{residentId}/identity-checks:
+    parameters:
+      - {name: residentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: checkIdentity
+      tags: [Residents]
+      summary: Record that someone saw an identity document
+      description: Its number is not asked for, and no copy is kept.
+      x-access: permitted
+      x-permission: resident.identity.verify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewIdentityCheck'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /residents/{residentId}/emergency-contacts:
+    parameters:
+      - {name: residentId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listEmergencyContacts
+      tags: [Residents]
+      summary: List whom to call in an emergency
+      description: Oldest first and never more than five. The audit trail records when someone else than the person reads them.
+      x-access: permitted
+      x-permission: resident.emergency_contact.view
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/EmergencyContact'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addEmergencyContact
+      tags: [Residents]
+      summary: Add an emergency contact
+      x-access: permitted
+      x-permission: resident.emergency_contact.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewEmergencyContact'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /emergency-contacts/{emergencyContactId}:
+    parameters:
+      - {name: emergencyContactId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateEmergencyContact
+      tags: [Residents]
+      summary: Change an emergency contact
+      x-access: permitted
+      x-permission: resident.emergency_contact.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmergencyContactChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    delete:
+      operationId: deleteEmergencyContact
+      tags: [Residents]
+      summary: Remove an emergency contact
+      x-access: permitted
+      x-permission: resident.emergency_contact.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/vehicles:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listVehicles
+      tags: [Residents]
+      summary: List vehicles
+      description: Of people who own or live in a unit today. Residents get their own and those of their household.
+      x-access: permitted
+      x-permission: resident.vehicle.view
+      parameters:
+        - {name: search, in: query, schema: {type: string}, description: 'Part of a registration number, or a unit number'}
+        - {name: unit_id, in: query, schema: {type: string, format: uuid}}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Vehicle'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addVehicle
+      tags: [Residents]
+      summary: Register a vehicle
+      x-access: permitted
+      x-permission: resident.vehicle.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVehicle'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vehicles/{vehicleId}:
+    parameters:
+      - {name: vehicleId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: removeVehicle
+      tags: [Residents]
+      summary: Remove a vehicle
+      x-access: permitted
+      x-permission: resident.vehicle.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/directory:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listDirectory
+      tags: [Residents]
+      summary: List the neighbours who chose to be listed
+      description: Ordered by name.
+      x-access: permitted
+      x-permission: resident.directory.view
+      parameters:
+        - {name: search, in: query, schema: {type: string}, description: 'Part of a name or unit number'}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Neighbour'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /me/resident:
+    get:
+      operationId: getMyRecord
+      tags: [Me]
+      summary: Show the caller's own entry on the register
+      x-access: permitted
+      x-permission: resident.self.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/MyRecord'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateMyRecord
+      tags: [Me]
+      summary: Change the caller's own phone number
+      description: Names, email addresses and ownership are changed by the office.
+      x-access: permitted
+      x-permission: resident.self.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MyRecordChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /me/resident/sharing:
+    put:
+      operationId: setMySharing
+      tags: [Me]
+      summary: Choose what neighbours see of the caller
+      description: A phone number or email address is only shown for someone who is listed.
+      x-access: permitted
+      x-permission: resident.self.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Sharing'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/move-requests:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listMoveRequests
+      tags: [Property]
+      summary: List requests to move in or out or to change a household
+      description: Residents get the ones they made.
+      x-access: permitted
+      x-permission: property.move_request.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/MoveRequestListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /units/{unitId}/move-requests:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: createMoveRequest
+      tags: [Property]
+      summary: Ask the office to change who lives in a unit
+      description: An owner announces who moves in. Someone who lives there asks for a person to join or leave. Both can say that the household moves out.
+      x-access: permitted
+      x-permission: property.move_request.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewMoveRequest'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /move-requests/{moveRequestId}:
+    parameters:
+      - {name: moveRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getMoveRequest
+      tags: [Property]
+      summary: Show a request
+      x-access: permitted
+      x-permission: property.move_request.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/MoveRequest'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /move-requests/{moveRequestId}/approve:
+    parameters:
+      - {name: moveRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveMoveRequest
+      tags: [Property]
+      summary: Approve a request and make the change
+      description: People without a match are added to the register.
+      x-access: permitted
+      x-permission: property.move_request.decide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MoveApproval'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /move-requests/{moveRequestId}/reject:
+    parameters:
+      - {name: moveRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: rejectMoveRequest
+      tags: [Property]
+      summary: Turn down a request
+      x-access: permitted
+      x-permission: property.move_request.decide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /move-requests/{moveRequestId}/withdraw:
+    parameters:
+      - {name: moveRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawMoveRequest
+      tags: [Property]
+      summary: Take back a request
+      x-access: permitted
+      x-permission: property.move_request.create
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [Notifications]
+      summary: List what the caller was told in the active society
+      x-access: signed_in
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Notification'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /notifications/unread:
+    get:
+      operationId: countUnreadNotifications
+      tags: [Notifications]
+      summary: Count what the caller has not read
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Unread'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /notifications/read:
+    post:
+      operationId: readNotifications
+      tags: [Notifications]
+      summary: Mark everything up to a moment as read
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReadUntil'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /notifications/{notificationId}/read:
+    parameters:
+      - {name: notificationId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: readNotification
+      tags: [Notifications]
+      summary: Mark one as read
+      x-access: signed_in
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      tags: [Notifications]
+      summary: Show which emails the caller wants from the active society
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/NotificationPreferences'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    patch:
+      operationId: setNotificationPreferences
+      tags: [Notifications]
+      summary: Choose which emails to get
+      description: Notices that ask for confirmation are always emailed. The app shows everything.
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NotificationPreferencesChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
   /approvals:
     get:
       operationId: listApprovals
@@ -1957,6 +2520,21 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /notices/{noticeId}/emails/retry:
+    parameters:
+      - {name: noticeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: retryNoticeEmails
+      tags: [Governance]
+      summary: Send the emails again that failed
+      x-access: permitted
+      x-permission: society.notice.publish
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /notices/{noticeId}/read:
     parameters:
       - {name: noticeId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -3024,7 +3602,7 @@ components:
     Resident:
       type: object
       additionalProperties: false
-      required: [id, kind, display_name, email, phone, login, version, created_at, units]
+      required: [id, kind, display_name, email, phone, login, version, created_at, units, identity_check]
       properties:
         id: {type: string, format: uuid}
         kind: {type: string, enum: [person, organisation]}
@@ -3035,6 +3613,7 @@ components:
         version: {type: integer}
         created_at: {type: string, format: date-time}
         units: {type: array, items: {$ref: '#/components/schemas/ResidentUnit'}}
+        identity_check: {anyOf: [{$ref: '#/components/schemas/IdentityCheck'}, {type: 'null'}]}
     ResidentUnit:
       type: object
       additionalProperties: false
@@ -3066,13 +3645,232 @@ components:
         email: {type: [string, 'null']}
         phone: {type: [string, 'null']}
         version: {type: integer}
+    IdentityCheck:
+      type: object
+      additionalProperties: false
+      required: [document_type, checked_at, checked_by]
+      properties:
+        document_type: {type: string, enum: [passport, driving_licence, national_identity, voter_card, other]}
+        checked_at: {type: string, format: date-time}
+        checked_by: {type: string}
+    NewIdentityCheck:
+      type: object
+      additionalProperties: false
+      required: [document_type]
+      properties:
+        document_type: {type: string, enum: [passport, driving_licence, national_identity, voter_card, other]}
+    EmergencyContact:
+      type: object
+      additionalProperties: false
+      required: [id, name, relationship, phone, version]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        relationship: {type: [string, 'null']}
+        phone: {type: string}
+        version: {type: integer}
+    NewEmergencyContact:
+      type: object
+      additionalProperties: false
+      required: [name, phone]
+      properties:
+        name: {type: string}
+        phone: {type: string}
+        relationship: {type: [string, 'null']}
+    EmergencyContactChange:
+      type: object
+      additionalProperties: false
+      required: [name, relationship, phone, version]
+      properties:
+        name: {type: string}
+        relationship: {type: [string, 'null']}
+        phone: {type: string}
+        version: {type: integer}
+    Vehicle:
+      type: object
+      additionalProperties: false
+      required: [id, kind, registration, description, resident_id, resident_name, unit_id, unit_code, created_at, can_remove]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [car, motorcycle, bicycle, other]}
+        registration: {type: [string, 'null']}
+        description: {type: [string, 'null']}
+        resident_id: {type: string, format: uuid}
+        resident_name: {type: string}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        created_at: {type: string, format: date-time}
+        can_remove: {type: boolean}
+    NewVehicle:
+      type: object
+      additionalProperties: false
+      required: [resident_id, unit_id, kind]
+      properties:
+        resident_id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        kind: {type: string, enum: [car, motorcycle, bicycle, other]}
+        registration: {type: [string, 'null'], description: Needed for a car or motorcycle}
+        description: {type: [string, 'null']}
+    Neighbour:
+      type: object
+      additionalProperties: false
+      required: [id, display_name, units, phone, email]
+      properties:
+        id: {type: string, format: uuid}
+        display_name: {type: string}
+        units: {type: string, description: 'Unit numbers, separated by commas'}
+        phone: {type: [string, 'null'], description: Null unless the person shares it}
+        email: {type: [string, 'null'], description: Null unless the person shares it}
+    Sharing:
+      type: object
+      additionalProperties: false
+      required: [listed, phone, email]
+      properties:
+        listed: {type: boolean}
+        phone: {type: boolean}
+        email: {type: boolean}
+    MyRecord:
+      type: object
+      additionalProperties: false
+      required: [id, display_name, email, phone, version, sharing, units, identity_check]
+      properties:
+        id: {type: string, format: uuid}
+        display_name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        version: {type: integer}
+        sharing: {$ref: '#/components/schemas/Sharing'}
+        units: {type: array, items: {$ref: '#/components/schemas/ResidentUnit'}}
+        identity_check: {anyOf: [{$ref: '#/components/schemas/IdentityCheck'}, {type: 'null'}]}
+    MyRecordChange:
+      type: object
+      additionalProperties: false
+      required: [phone, version]
+      properties:
+        phone: {type: [string, 'null']}
+        version: {type: integer}
+    MoveRequestListItem:
+      type: object
+      additionalProperties: false
+      required: [id, kind, unit_id, unit_code, planned_on, status, requested_by, requested_at]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [move_in, move_out, join, leave]}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        planned_on: {type: string, format: date, description: 'The first day in the unit, or the first day that no longer counts'}
+        status: {type: string, enum: [pending, approved, rejected, withdrawn]}
+        requested_by: {type: string}
+        requested_at: {type: string, format: date-time}
+    MoveRequest:
+      type: object
+      additionalProperties: false
+      required: [id, kind, unit_id, unit_code, planned_on, status, requested_by, requested_at, occupancy_type, note, people, decisions, can_withdraw, can_decide]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [move_in, move_out, join, leave]}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        planned_on: {type: string, format: date, description: 'The first day in the unit, or the first day that no longer counts'}
+        status: {type: string, enum: [pending, approved, rejected, withdrawn]}
+        requested_by: {type: string}
+        requested_at: {type: string, format: date-time}
+        occupancy_type: {type: [string, 'null'], enum: [owner_occupied, rented, commercial, null]}
+        note: {type: [string, 'null']}
+        people: {type: array, items: {$ref: '#/components/schemas/MoveRequestPerson'}}
+        decisions: {type: array, items: {$ref: '#/components/schemas/Decision'}}
+        can_withdraw: {type: boolean}
+        can_decide: {type: boolean}
+    MoveRequestPerson:
+      type: object
+      additionalProperties: false
+      required: [id, resident_id, display_name, email, phone, relationship]
+      properties:
+        id: {type: string, format: uuid}
+        resident_id: {type: [string, 'null'], format: uuid, description: Null for someone who was not on the register yet}
+        display_name: {type: string}
+        email: {type: [string, 'null'], description: Forgotten once the request is closed}
+        phone: {type: [string, 'null'], description: Forgotten once the request is closed}
+        relationship: {type: string, enum: [primary, spouse, child, parent, relative, flatmate, employee, other]}
+    NewMoveRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, planned_on]
+      properties:
+        kind: {type: string, enum: [move_in, move_out, join, leave]}
+        planned_on: {type: string, format: date}
+        occupancy_type: {type: [string, 'null'], enum: [owner_occupied, rented, commercial, null], description: For a move-in}
+        people: {type: array, items: {$ref: '#/components/schemas/RequestedPerson'}, description: Who moves in or joins}
+        household_member_id: {type: [string, 'null'], format: uuid, description: Who leaves}
+        note: {type: [string, 'null']}
+    RequestedPerson:
+      type: object
+      additionalProperties: false
+      required: [relationship]
+      properties:
+        relationship: {type: string, enum: [primary, spouse, child, parent, relative, flatmate, employee, other]}
+        self: {type: boolean, description: The caller. Their name and contact details come from the register}
+        display_name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+    MoveApproval:
+      type: object
+      additionalProperties: false
+      required: [matches]
+      properties:
+        matches: {type: array, items: {$ref: '#/components/schemas/PersonMatch'}}
+    PersonMatch:
+      type: object
+      additionalProperties: false
+      required: [person_id, resident_id]
+      properties:
+        person_id: {type: string, format: uuid}
+        resident_id: {type: string, format: uuid, description: The entry on the register that is this person}
+    Notification:
+      type: object
+      additionalProperties: false
+      required: [id, topic, title, path, created_at, read_at]
+      properties:
+        id: {type: string, format: uuid}
+        topic: {type: string, enum: [notices, meetings, approvals, requests]}
+        title: {type: string}
+        path: {type: string, description: Where the web app shows more}
+        created_at: {type: string, format: date-time}
+        read_at: {type: [string, 'null'], format: date-time}
+    Unread:
+      type: object
+      additionalProperties: false
+      required: [count]
+      properties:
+        count: {type: integer}
+    ReadUntil:
+      type: object
+      additionalProperties: false
+      required: [until]
+      properties:
+        until: {type: string, format: date-time}
+    NotificationPreferences:
+      type: object
+      additionalProperties: false
+      required: [notice_emails, meeting_emails, approval_emails]
+      properties:
+        notice_emails: {type: boolean}
+        meeting_emails: {type: boolean}
+        approval_emails: {type: boolean}
+    NotificationPreferencesChange:
+      type: object
+      additionalProperties: false
+      properties:
+        notice_emails: {type: boolean}
+        meeting_emails: {type: boolean}
+        approval_emails: {type: boolean}
     Approval:
       type: object
       additionalProperties: false
       required: [id, kind, subject_id, unit_id, summary, requested_by, requested_at, can_decide]
       properties:
         id: {type: string, format: uuid}
-        kind: {type: string, enum: [ownership, resolution]}
+        kind: {type: string, enum: [ownership, resolution, move_request]}
         subject_id: {type: string, format: uuid}
         unit_id: {type: [string, 'null'], format: uuid, description: For an ownership}
         summary: {type: string}
@@ -3279,7 +4077,7 @@ components:
     Notice:
       type: object
       additionalProperties: false
-      required: [id, category, title, needs_acknowledgement, status, expires_on, created_at, published_at, read_at, acknowledged_at, body, version, published_by, withdrawn_reason, reads]
+      required: [id, category, title, needs_acknowledgement, status, expires_on, created_at, published_at, read_at, acknowledged_at, body, version, published_by, withdrawn_reason, reads, emails]
       properties:
         id: {type: string, format: uuid}
         category: {type: string, enum: [general, maintenance, meeting, safety, event]}
@@ -3296,6 +4094,7 @@ components:
         published_by: {type: string, description: Empty for a draft}
         withdrawn_reason: {type: [string, 'null']}
         reads: {anyOf: [{$ref: '#/components/schemas/NoticeReads'}, {type: 'null'}]}
+        emails: {anyOf: [{$ref: '#/components/schemas/NoticeEmails'}, {type: 'null'}]}
     NoticeReads:
       type: object
       additionalProperties: false
@@ -3303,6 +4102,14 @@ components:
       properties:
         read: {type: integer}
         acknowledged: {type: integer}
+    NoticeEmails:
+      type: object
+      additionalProperties: false
+      required: [sent, waiting, failed]
+      properties:
+        sent: {type: integer}
+        waiting: {type: integer}
+        failed: {type: integer, description: Given up on after several attempts}
     NewNotice:
       type: object
       additionalProperties: false

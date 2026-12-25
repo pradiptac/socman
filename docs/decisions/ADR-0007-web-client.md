@@ -9,7 +9,8 @@
   reload. Otherwise a tab still showing one society would act on another.
 - **Every page is rendered on request**, because the content security policy needs a new nonce each time. The
   pages are small and private, so there is little to cache.
-- **No offline storage yet.** The app can be installed, but resident data on a shared phone needs a decision
-  first. The gate in Phase 4 needs offline work and is the time to take it.
+- **Nothing personal is stored for offline use.** The app can be installed. Its service worker (`public/sw.js`) keeps
+  one page, which says that there is no connection. It stores no screens and never touches answers of the API, because
+  a phone may be shared or lost. The gate in Phase 4 needs offline work and is the time to decide on more.
 - **Name plates.** The workspace is shown as an enamel name plate, blue for a society, green for a management
   company and purple for platform staff. Staff of several societies must never wonder where they are.

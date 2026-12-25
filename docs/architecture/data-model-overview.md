@@ -65,6 +65,26 @@ erDiagram
 Ownerships, occupancies, household members and committee terms are periods from `valid_from` up to, but not
 including, `valid_until` (ADR-0008). The view `property.current_access` reads who may see a unit today from them.
 
+## Phase 3 tables
+
+```mermaid
+erDiagram
+  RESIDENTS ||--o{ EMERGENCY_CONTACTS : names
+  RESIDENTS ||--o{ CONSENTS : gives
+  RESIDENTS ||--o{ IDENTITY_CHECKS : "was seen in"
+  RESIDENTS ||--o{ VEHICLES : has
+  UNITS ||--o{ VEHICLES : "are kept at"
+  UNITS ||--o{ MOVE_REQUESTS : "asked about"
+  MOVE_REQUESTS ||--o{ MOVE_REQUEST_PEOPLE : names
+  MOVE_REQUESTS ||--o{ APPROVAL_REQUESTS : "decided in"
+  USERS ||--o{ NOTIFICATIONS : "is told"
+  NOTIFICATIONS ||--o{ DELIVERIES : "sent as"
+  USERS ||--o{ MESSAGE_PREFERENCES : chooses
+```
+
+The view `property.current_links` says who is linked to which unit today, with or without a login, and
+`resident.current_vehicles` which vehicles still count.
+
 ## Conventions
 
 - UUID keys, `timestamptz` in UTC, money as `bigint` minor units with a currency code.

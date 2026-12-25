@@ -21,6 +21,7 @@ func (s *Service) Routes() []httpx.Route {
 	ownership := endpoint.Record{Param: "ownershipId", What: "ownership"}
 	occupancy := endpoint.Record{Param: "occupancyId", What: "occupancy"}
 	member := endpoint.Record{Param: "householdMemberId", What: "household member"}
+	request := endpoint.Record{Param: "moveRequestId", What: "request"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
 	}
@@ -48,6 +49,12 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/occupancies/{occupancyId}/end", manage, endpoint.Act(occupancy, s.MoveOut)),
 		route("POST", "/occupancies/{occupancyId}/members", manage, endpoint.Create(occupancy, s.AddHouseholdMember)),
 		route("POST", "/household-members/{householdMemberId}/end", manage, endpoint.Act(member, s.EndHouseholdMember)),
+		route("GET", "/societies/{societyId}/move-requests", authorization.MoveRequestView, endpoint.Page(society, s.MoveRequests)),
+		route("POST", "/units/{unitId}/move-requests", authorization.MoveRequestCreate, endpoint.CreateOnce(unit, s.RequestMove)),
+		route("GET", "/move-requests/{moveRequestId}", authorization.MoveRequestView, endpoint.Get(request, s.MoveRequest)),
+		route("POST", "/move-requests/{moveRequestId}/approve", authorization.MoveRequestDecide, endpoint.Act(request, s.ApproveMove)),
+		route("POST", "/move-requests/{moveRequestId}/reject", authorization.MoveRequestDecide, endpoint.Act(request, s.RejectMove)),
+		route("POST", "/move-requests/{moveRequestId}/withdraw", authorization.MoveRequestCreate, endpoint.Do(request, s.WithdrawMove)),
 	}
 }
 

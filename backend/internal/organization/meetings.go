@@ -11,6 +11,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/audit"
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
@@ -137,6 +138,11 @@ func (s *Service) CreateMeeting(ctx context.Context, p *authorization.Principal,
 		if err := q.AddAgenda(ctx, dbgen.AddAgendaParams{TenantID: p.TenantID, SocietyID: societyID, MeetingID: id, Titles: in.Agenda}); err != nil {
 			return id, err
 		}
+		if err := announceMeeting(ctx, q, p, "Meeting planned", dbgen.OrganizationMeeting{
+			ID: id, TenantID: p.TenantID, SocietyID: societyID, Kind: in.Kind, Title: in.Title, StartsAt: in.StartsAt,
+		}); err != nil {
+			return id, err
+		}
 		return id, record(ctx, q, p, "society.meeting.create", "meeting", id, societyID, in.Title, map[string]any{"kind": in.Kind, "starts_at": in.StartsAt})
 	})
 }
@@ -175,6 +181,13 @@ func (s *Service) UpdateMeeting(ctx context.Context, p *authorization.Principal,
 		if !slices.Equal(before, in.Agenda) {
 			meta["agenda"] = map[string]any{"from": before, "to": in.Agenda}
 		}
+		if !in.StartsAt.Equal(m.StartsAt) || text(in.Venue) != text(m.Venue) {
+			moved := m
+			moved.Title, moved.StartsAt = in.Title, in.StartsAt
+			if err := announceMeeting(ctx, q, p, "Meeting moved", moved); err != nil {
+				return err
+			}
+		}
 		return record(ctx, q, p, "society.meeting.update", "meeting", id, m.SocietyID, in.Title, meta)
 	})
 }
@@ -186,6 +199,9 @@ func (s *Service) CancelMeeting(ctx context.Context, p *authorization.Principal,
 		}
 		n, err := q.CancelMeeting(ctx, dbgen.CancelMeetingParams{Reason: strings.TrimSpace(in.Reason), ID: id})
 		if err := one(n, err, errMeetingClosed); err != nil {
+			return err
+		}
+		if err := announceMeeting(ctx, q, p, "Meeting cancelled", m); err != nil {
 			return err
 		}
 		return record(ctx, q, p, "society.meeting.cancel", "meeting", id, m.SocietyID, m.Title, map[string]any{"reason": in.Reason})
@@ -219,6 +235,37 @@ func (s *Service) RecordMinutes(ctx context.Context, p *authorization.Principal,
 		}
 		return record(ctx, q, p, "society.meeting.record_minutes", "meeting", id, m.SocietyID, m.Title, map[string]any{"revision": revision})
 	})
+}
+
+// announceMeeting tells everyone who can see the meeting, unless it is already over.
+func announceMeeting(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, what string, m dbgen.OrganizationMeeting) error {
+	if m.StartsAt.Before(time.Now()) {
+		return nil
+	}
+	society, err := q.GetSociety(ctx, m.SocietyID)
+	if err != nil {
+		return err
+	}
+	zone, err := time.LoadLocation(society.Timezone)
+	if err != nil {
+		return err
+	}
+	audience := authorization.CommitteeView
+	if m.Kind == "committee" {
+		audience = authorization.CommitteeParticipate
+	}
+	return notification.Announce(ctx, q, m.TenantID, notification.Announcement{
+		SocietyID: m.SocietyID, Topic: notification.Meetings, Path: "/meetings/" + m.ID.String(),
+		Title:       what + ": " + m.Title + ", " + m.StartsAt.In(zone).Format("2 January 2006 at 15:04"),
+		SubjectType: "meeting", SubjectID: m.ID, Permission: audience, Except: p.UserID,
+	})
+}
+
+func text(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 var errMeetingClosed = apperr.Conflict("MEETING_CLOSED", "This meeting was held or cancelled, so it cannot change.")

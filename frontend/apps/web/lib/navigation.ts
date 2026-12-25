@@ -35,6 +35,7 @@ export function navigation(me: Me): NavItem[] {
 function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem | false)[] {
   return [
     { href: "/", label: "Home" },
+    { href: "/messages", label: "Messages" },
     decides(can) && { href: "/approvals", label: "Approvals" },
     can("society.notice.view") && { href: "/notices", label: "Notices" },
     can("property.unit.view") && {
@@ -42,6 +43,9 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
       label: onlyResident(me) ? "Your units" : "Units",
     },
     can("resident.profile.view") && { href: "/residents", label: "Residents" },
+    can("property.move_request.view") && { href: "/requests", label: "Household requests" },
+    can("resident.vehicle.view") && { href: "/vehicles", label: "Vehicles" },
+    can("resident.directory.view") && { href: "/neighbours", label: "Neighbours" },
     can("society.committee.view") && { href: "/committees", label: "Committees" },
     can("society.committee.view") && { href: "/meetings", label: "Meetings" },
     can("society.committee.view") && { href: "/resolutions", label: "Resolutions" },
@@ -50,7 +54,9 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
 
 /** For those who decide on what others ask for. */
 export const decides = (can: (permission: string) => boolean) =>
-  can("property.ownership.verify") || can("society.resolution.approve");
+  can("property.ownership.verify") ||
+  can("society.resolution.approve") ||
+  can("property.move_request.decide");
 
 /** True for someone who is here only because of a unit, and so sees only their own. */
 export const onlyResident = (me: Me) => me.roles.every((role) => role === "resident");

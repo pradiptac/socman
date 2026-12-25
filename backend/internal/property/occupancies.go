@@ -14,7 +14,12 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
 )
 
-var relationships = []string{"primary", "spouse", "child", "parent", "relative", "flatmate", "employee", "other"}
+var (
+	relationships  = []string{"primary", "spouse", "child", "parent", "relative", "flatmate", "employee", "other"}
+	occupancyTypes = []string{"owner_occupied", "rented", "commercial"}
+)
+
+const maxHousehold = 30
 
 type Occupancy struct {
 	ID            uuid.UUID   `json:"id"`
@@ -100,41 +105,47 @@ type NewOccupancy struct {
 // MoveIn records who uses a unit from a day on.
 func (s *Service) MoveIn(ctx context.Context, p *authorization.Principal, unitID uuid.UUID, in NewOccupancy) (id uuid.UUID, err error) {
 	err = s.changeUnit(ctx, p, unitID, func(q *dbgen.Queries, u dbgen.GetUnitRow) error {
-		var v validate.Validator
-		v.OneOf("occupancy_type", in.OccupancyType, "owner_occupied", "rented", "commercial")
-		v.Period("valid_from", in.ValidFrom, "valid_until", in.ValidUntil)
-		v.Check(len(in.Members) <= 30, "members", "Add at most 30 people at once.")
-		primaries, seen := 0, map[uuid.UUID]bool{}
-		for _, m := range in.Members {
-			m.check(&v, "members.")
-			v.Check(!seen[m.ResidentID], "members", "The same person is in the list twice.")
-			seen[m.ResidentID] = true
-			if m.Relationship == "primary" {
-				primaries++
-			}
-		}
-		v.Check(primaries == 1, "members", "Choose exactly one main contact.")
-		v.Check(u.Status == "active", "occupancy_type", "This unit is retired. Make it active first.")
-		if err := v.Err(); err != nil {
-			return err
-		}
-		oc, err := q.CreateOccupancy(ctx, dbgen.CreateOccupancyParams{
-			TenantID: u.TenantID, SocietyID: u.SocietyID, UnitID: unitID, OccupancyType: in.OccupancyType,
-			ValidFrom: in.ValidFrom, ValidUntil: in.ValidUntil, CreatedBy: p.UserID,
-		})
-		if err != nil {
-			return explain(err)
-		}
-		id = oc.ID
-		for _, m := range in.Members {
-			if _, err := addMember(ctx, q, p, oc, m, in.ValidFrom, in.ValidUntil); err != nil {
-				return err
-			}
-		}
-		return recordAt(ctx, q, p, "property.occupancy.create", "occupancy", id, u.SocietyID, u.Code,
-			map[string]any{"type": in.OccupancyType, "from": day(in.ValidFrom), "until": day(in.ValidUntil), "people": len(in.Members)})
+		id, err = moveIn(ctx, q, p, u, in)
+		return err
 	})
 	return id, err
+}
+
+// moveIn, moveOut, join and leave make a change for someone who holds the unit's lock and may make it,
+// whether they thought of it themselves or approve a resident's request.
+func moveIn(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, u dbgen.GetUnitRow, in NewOccupancy) (uuid.UUID, error) {
+	var v validate.Validator
+	v.OneOf("occupancy_type", in.OccupancyType, occupancyTypes...)
+	v.Period("valid_from", in.ValidFrom, "valid_until", in.ValidUntil)
+	v.Check(len(in.Members) <= maxHousehold, "members", "Add at most 30 people at once.")
+	primaries, seen := 0, map[uuid.UUID]bool{}
+	for _, m := range in.Members {
+		m.check(&v, "members.")
+		v.Check(!seen[m.ResidentID], "members", "The same person is in the list twice.")
+		seen[m.ResidentID] = true
+		if m.Relationship == "primary" {
+			primaries++
+		}
+	}
+	v.Check(primaries == 1, "members", "Choose exactly one main contact.")
+	v.Check(u.Status == "active", "occupancy_type", "This unit is retired. Make it active first.")
+	if err := v.Err(); err != nil {
+		return uuid.Nil, err
+	}
+	oc, err := q.CreateOccupancy(ctx, dbgen.CreateOccupancyParams{
+		TenantID: u.TenantID, SocietyID: u.SocietyID, UnitID: u.ID, OccupancyType: in.OccupancyType,
+		ValidFrom: in.ValidFrom, ValidUntil: in.ValidUntil, CreatedBy: p.UserID,
+	})
+	if err != nil {
+		return uuid.Nil, explain(err)
+	}
+	for _, m := range in.Members {
+		if _, err := addMember(ctx, q, p, oc, m, in.ValidFrom, in.ValidUntil); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	return oc.ID, recordAt(ctx, q, p, "property.occupancy.create", "occupancy", oc.ID, u.SocietyID, u.Code,
+		map[string]any{"type": in.OccupancyType, "from": day(in.ValidFrom), "until": day(in.ValidUntil), "people": len(in.Members)})
 }
 
 func addMember(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, oc dbgen.PropertyOccupancy, m NewMember, from, until pgtype.Date) (uuid.UUID, error) {
@@ -148,19 +159,23 @@ func addMember(ctx context.Context, q *dbgen.Queries, p *authorization.Principal
 // MoveOut ends an occupancy for everyone in it. Their access to the app ends with that day.
 func (s *Service) MoveOut(ctx context.Context, p *authorization.Principal, id uuid.UUID, in End) error {
 	return s.changeOccupancy(ctx, p, id, func(q *dbgen.Queries, oc dbgen.GetOccupancyRow, today pgtype.Date) error {
-		if err := checkEnd(oc.ValidFrom, oc.ValidUntil, in.ValidUntil, today); err != nil {
-			return err
-		}
-		if _, err := q.EndOccupancy(ctx, dbgen.EndOccupancyParams{ValidUntil: in.ValidUntil, ID: id, Today: today}); err != nil {
-			return err
-		}
-		people, err := q.EndOccupancyMembers(ctx, dbgen.EndOccupancyMembersParams{ValidUntil: in.ValidUntil, OccupancyID: id})
-		if err != nil {
-			return err
-		}
-		return recordAt(ctx, q, p, "property.occupancy.end", "occupancy", id, oc.SocietyID, oc.UnitCode,
-			map[string]any{"until": day(in.ValidUntil), "people": people})
+		return moveOut(ctx, q, p, oc, in.ValidUntil, today)
 	})
+}
+
+func moveOut(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, oc dbgen.GetOccupancyRow, until, today pgtype.Date) error {
+	if err := checkEnd(oc.ValidFrom, oc.ValidUntil, until, today); err != nil {
+		return err
+	}
+	if _, err := q.EndOccupancy(ctx, dbgen.EndOccupancyParams{ValidUntil: until, ID: oc.ID, Today: today}); err != nil {
+		return err
+	}
+	people, err := q.EndOccupancyMembers(ctx, dbgen.EndOccupancyMembersParams{ValidUntil: until, OccupancyID: oc.ID})
+	if err != nil {
+		return err
+	}
+	return recordAt(ctx, q, p, "property.occupancy.end", "occupancy", oc.ID, oc.SocietyID, oc.UnitCode,
+		map[string]any{"until": day(until), "people": people})
 }
 
 type JoiningMember struct {
@@ -171,28 +186,33 @@ type JoiningMember struct {
 
 func (s *Service) AddHouseholdMember(ctx context.Context, p *authorization.Principal, occupancyID uuid.UUID, in JoiningMember) (id uuid.UUID, err error) {
 	err = s.changeOccupancy(ctx, p, occupancyID, func(q *dbgen.Queries, oc dbgen.GetOccupancyRow, today pgtype.Date) error {
-		if oc.ValidUntil.Valid && !oc.ValidUntil.Time.After(today.Time) {
-			return apperr.Conflict("ALREADY_ENDED", "This household has moved out.")
-		}
-		if !in.ValidUntil.Valid {
-			in.ValidUntil = oc.ValidUntil
-		}
-		var v validate.Validator
-		in.check(&v, "")
-		v.Period("valid_from", in.ValidFrom, "valid_until", in.ValidUntil)
-		v.Check(!in.ValidFrom.Valid || !in.ValidFrom.Time.Before(oc.ValidFrom.Time), "valid_from", "The household moved in on "+day(oc.ValidFrom)+". Choose that day or a later one.")
-		v.Check(!oc.ValidUntil.Valid || !in.ValidUntil.Valid || !in.ValidUntil.Time.After(oc.ValidUntil.Time), "valid_until", "The household moves out on "+day(oc.ValidUntil)+". Choose that day or an earlier one.")
-		if err := v.Err(); err != nil {
-			return err
-		}
-		id, err = addMember(ctx, q, p, dbgen.PropertyOccupancy{ID: oc.ID, TenantID: oc.TenantID, SocietyID: oc.SocietyID}, in.NewMember, in.ValidFrom, in.ValidUntil)
-		if err != nil {
-			return err
-		}
-		return recordAt(ctx, q, p, "property.household.join", "household_member", id, oc.SocietyID, oc.UnitCode,
-			map[string]any{"resident_id": in.ResidentID, "from": day(in.ValidFrom), "until": day(in.ValidUntil)})
+		id, err = join(ctx, q, p, oc, in, today)
+		return err
 	})
 	return id, err
+}
+
+func join(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, oc dbgen.GetOccupancyRow, in JoiningMember, today pgtype.Date) (uuid.UUID, error) {
+	if oc.ValidUntil.Valid && !oc.ValidUntil.Time.After(today.Time) {
+		return uuid.Nil, apperr.Conflict("ALREADY_ENDED", "This household has moved out.")
+	}
+	if !in.ValidUntil.Valid {
+		in.ValidUntil = oc.ValidUntil
+	}
+	var v validate.Validator
+	in.check(&v, "")
+	v.Period("valid_from", in.ValidFrom, "valid_until", in.ValidUntil)
+	v.Check(!in.ValidFrom.Valid || !in.ValidFrom.Time.Before(oc.ValidFrom.Time), "valid_from", "The household moved in on "+day(oc.ValidFrom)+". Choose that day or a later one.")
+	v.Check(!oc.ValidUntil.Valid || !in.ValidUntil.Valid || !in.ValidUntil.Time.After(oc.ValidUntil.Time), "valid_until", "The household moves out on "+day(oc.ValidUntil)+". Choose that day or an earlier one.")
+	if err := v.Err(); err != nil {
+		return uuid.Nil, err
+	}
+	id, err := addMember(ctx, q, p, dbgen.PropertyOccupancy{ID: oc.ID, TenantID: oc.TenantID, SocietyID: oc.SocietyID}, in.NewMember, in.ValidFrom, in.ValidUntil)
+	if err != nil {
+		return id, err
+	}
+	return id, recordAt(ctx, q, p, "property.household.join", "household_member", id, oc.SocietyID, oc.UnitCode,
+		map[string]any{"resident_id": in.ResidentID, "from": day(in.ValidFrom), "until": day(in.ValidUntil)})
 }
 
 func (s *Service) EndHouseholdMember(ctx context.Context, p *authorization.Principal, id uuid.UUID, in End) error {
@@ -217,15 +237,19 @@ func (s *Service) EndHouseholdMember(ctx context.Context, p *authorization.Princ
 		if err != nil {
 			return err
 		}
-		if err := checkEnd(m.ValidFrom, m.ValidUntil, in.ValidUntil, today); err != nil {
-			return err
-		}
-		if _, err := q.EndHouseholdMember(ctx, dbgen.EndHouseholdMemberParams{ValidUntil: in.ValidUntil, ID: id, Today: today}); err != nil {
-			return err
-		}
-		return recordAt(ctx, q, p, "property.household.leave", "household_member", id, m.SocietyID, m.UnitCode,
-			map[string]any{"resident_id": m.ResidentID, "until": day(in.ValidUntil)})
+		return leave(ctx, q, p, m, in.ValidUntil, today)
 	})
+}
+
+func leave(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, m dbgen.GetHouseholdMemberRow, until, today pgtype.Date) error {
+	if err := checkEnd(m.ValidFrom, m.ValidUntil, until, today); err != nil {
+		return err
+	}
+	if _, err := q.EndHouseholdMember(ctx, dbgen.EndHouseholdMemberParams{ValidUntil: until, ID: m.ID, Today: today}); err != nil {
+		return err
+	}
+	return recordAt(ctx, q, p, "property.household.leave", "household_member", m.ID, m.SocietyID, m.UnitCode,
+		map[string]any{"resident_id": m.ResidentID, "until": day(until)})
 }
 
 func (s *Service) changeOccupancy(ctx context.Context, p *authorization.Principal, id uuid.UUID, fn func(*dbgen.Queries, dbgen.GetOccupancyRow, pgtype.Date) error) error {

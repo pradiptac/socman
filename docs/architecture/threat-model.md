@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phases 1 and 2. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 to 3. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -28,6 +28,12 @@ Scope: Phases 1 and 2. Extend it in each phase. "Tested" names where the control
 | Harmful upload | Type found from the content, size limit, always downloaded and never shown on our own address | `document` unit tests |
 | One person passes a resolution | Whoever asks cannot decide, in the service and in the database | `tests/governance_test.go` |
 | Management company keeps access after the contract | Ending the link ends its people's access at once; so does leaving the company | `tests/management_test.go` |
+| Neighbours harvest contact details | The directory lists only who agreed, and shows only what they agreed to; consent can be withdrawn at any time | `tests/resident_app_test.go` |
+| Copied identity documents | Neither the number nor a copy is asked for or stored | `tests/resident_app_test.go` |
+| The office looks through emergency contacts | Each look is audited, and the screen says so before | `tests/resident_app_test.go` |
+| Someone moves a person into a unit that is not theirs | Only verified owners and occupants can ask, about that unit, and the office decides | `tests/resident_app_test.go` |
+| A message reaches someone who may not read it | The audience is worked out from today's access, and again before each email | `tests/notification_test.go` |
+| Personal data on a shared or lost phone | The service worker keeps one page without data; sign-out ends the session | `resident.spec.ts` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
@@ -41,4 +47,6 @@ Scope: Phases 1 and 2. Extend it in each phase. "Tested" names where the control
 - Uploads are not scanned for viruses until Phase 9. Only staff who verify ownership can open them.
 - A society admin can record an owner and verify them alone. Societies with two administrators may want to forbid
   that; it is one flag in `property.verification`.
+- Emergency contacts and vehicles of former residents stay on record until retention periods are decided (Phase 9).
+- Email carries the title of a notice or meeting. Titles should not name people; nothing enforces that.
 - Support staff have no route into customer data. The approved, time-limited route is Phase 11.

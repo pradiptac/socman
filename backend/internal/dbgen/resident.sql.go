@@ -13,6 +13,62 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createEmergencyContact = `-- name: CreateEmergencyContact :one
+INSERT INTO resident.emergency_contacts (tenant_id, society_id, resident_id, name, relationship, phone)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id
+`
+
+type CreateEmergencyContactParams struct {
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ResidentID   uuid.UUID
+	Name         string
+	Relationship *string
+	Phone        string
+}
+
+func (q *Queries) CreateEmergencyContact(ctx context.Context, arg CreateEmergencyContactParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createEmergencyContact,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.ResidentID,
+		arg.Name,
+		arg.Relationship,
+		arg.Phone,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createIdentityCheck = `-- name: CreateIdentityCheck :one
+INSERT INTO resident.identity_checks (tenant_id, society_id, resident_id, document_type, checked_by)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id
+`
+
+type CreateIdentityCheckParams struct {
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ResidentID   uuid.UUID
+	DocumentType string
+	CheckedBy    uuid.UUID
+}
+
+func (q *Queries) CreateIdentityCheck(ctx context.Context, arg CreateIdentityCheckParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createIdentityCheck,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.ResidentID,
+		arg.DocumentType,
+		arg.CheckedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createResident = `-- name: CreateResident :one
 INSERT INTO resident.residents (tenant_id, society_id, kind, display_name, email, phone, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -53,6 +109,69 @@ func (q *Queries) CreateResident(ctx context.Context, arg CreateResidentParams) 
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const createVehicle = `-- name: CreateVehicle :one
+INSERT INTO resident.vehicles (tenant_id, society_id, resident_id, unit_id, kind, registration, description, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id
+`
+
+type CreateVehicleParams struct {
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ResidentID   uuid.UUID
+	UnitID       uuid.UUID
+	Kind         string
+	Registration *string
+	Description  *string
+	CreatedBy    uuid.UUID
+}
+
+func (q *Queries) CreateVehicle(ctx context.Context, arg CreateVehicleParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createVehicle,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.ResidentID,
+		arg.UnitID,
+		arg.Kind,
+		arg.Registration,
+		arg.Description,
+		arg.CreatedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const deleteEmergencyContact = `-- name: DeleteEmergencyContact :exec
+DELETE FROM resident.emergency_contacts WHERE id = $1
+`
+
+func (q *Queries) DeleteEmergencyContact(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteEmergencyContact, id)
+	return err
+}
+
+const getEmergencyContact = `-- name: GetEmergencyContact :one
+SELECT id, tenant_id, society_id, resident_id, name, relationship, phone, version, created_at FROM resident.emergency_contacts WHERE id = $1
+`
+
+func (q *Queries) GetEmergencyContact(ctx context.Context, id uuid.UUID) (ResidentEmergencyContact, error) {
+	row := q.db.QueryRow(ctx, getEmergencyContact, id)
+	var i ResidentEmergencyContact
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.ResidentID,
+		&i.Name,
+		&i.Relationship,
+		&i.Phone,
+		&i.Version,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -98,6 +217,271 @@ func (q *Queries) GetResident(ctx context.Context, id uuid.UUID) (GetResidentRow
 		&i.LoginStatus,
 	)
 	return i, err
+}
+
+const getResidentOfLogin = `-- name: GetResidentOfLogin :one
+SELECT id, tenant_id, society_id, kind, display_name, email, phone, user_id, version, created_by, created_at, updated_at FROM resident.residents WHERE society_id = $1 AND user_id = $2::uuid
+`
+
+type GetResidentOfLoginParams struct {
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+}
+
+func (q *Queries) GetResidentOfLogin(ctx context.Context, arg GetResidentOfLoginParams) (ResidentResident, error) {
+	row := q.db.QueryRow(ctx, getResidentOfLogin, arg.SocietyID, arg.UserID)
+	var i ResidentResident
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.Kind,
+		&i.DisplayName,
+		&i.Email,
+		&i.Phone,
+		&i.UserID,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getVehicle = `-- name: GetVehicle :one
+SELECT v.id, v.tenant_id, v.society_id, v.resident_id, v.unit_id, v.kind, v.registration, v.description, v.created_by, v.created_at, v.removed_at, r.user_id, u.code::text AS unit_code FROM resident.current_vehicles v
+JOIN resident.residents r ON r.id = v.resident_id
+JOIN property.units u ON u.id = v.unit_id
+WHERE v.id = $1
+`
+
+type GetVehicleRow struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ResidentID   uuid.UUID
+	UnitID       uuid.UUID
+	Kind         string
+	Registration *string
+	Description  *string
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	RemovedAt    *time.Time
+	UserID       *uuid.UUID
+	UnitCode     string
+}
+
+func (q *Queries) GetVehicle(ctx context.Context, id uuid.UUID) (GetVehicleRow, error) {
+	row := q.db.QueryRow(ctx, getVehicle, id)
+	var i GetVehicleRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.ResidentID,
+		&i.UnitID,
+		&i.Kind,
+		&i.Registration,
+		&i.Description,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.RemovedAt,
+		&i.UserID,
+		&i.UnitCode,
+	)
+	return i, err
+}
+
+const grantConsents = `-- name: GrantConsents :exec
+INSERT INTO resident.consents (tenant_id, society_id, resident_id, purpose)
+SELECT $1, $2, $3, unnest($4::text[])
+ON CONFLICT (resident_id, purpose) WHERE withdrawn_at IS NULL DO NOTHING
+`
+
+type GrantConsentsParams struct {
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ResidentID uuid.UUID
+	Purposes   []string
+}
+
+func (q *Queries) GrantConsents(ctx context.Context, arg GrantConsentsParams) error {
+	_, err := q.db.Exec(ctx, grantConsents,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.ResidentID,
+		arg.Purposes,
+	)
+	return err
+}
+
+const isLinkedToUnit = `-- name: IsLinkedToUnit :one
+SELECT EXISTS (SELECT 1 FROM property.current_links WHERE resident_id = $1 AND unit_id = $2) AS linked
+`
+
+type IsLinkedToUnitParams struct {
+	ResidentID uuid.UUID
+	UnitID     uuid.UUID
+}
+
+func (q *Queries) IsLinkedToUnit(ctx context.Context, arg IsLinkedToUnitParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isLinkedToUnit, arg.ResidentID, arg.UnitID)
+	var linked bool
+	err := row.Scan(&linked)
+	return linked, err
+}
+
+const latestIdentityCheck = `-- name: LatestIdentityCheck :one
+SELECT c.document_type, c.checked_at, COALESCE(u.display_name, '')::text AS checked_by_name
+FROM resident.identity_checks c
+LEFT JOIN identity.users u ON u.id = c.checked_by
+WHERE c.resident_id = $1
+ORDER BY c.checked_at DESC
+LIMIT 1
+`
+
+type LatestIdentityCheckRow struct {
+	DocumentType  string
+	CheckedAt     time.Time
+	CheckedByName string
+}
+
+func (q *Queries) LatestIdentityCheck(ctx context.Context, residentID uuid.UUID) (LatestIdentityCheckRow, error) {
+	row := q.db.QueryRow(ctx, latestIdentityCheck, residentID)
+	var i LatestIdentityCheckRow
+	err := row.Scan(&i.DocumentType, &i.CheckedAt, &i.CheckedByName)
+	return i, err
+}
+
+const listConsents = `-- name: ListConsents :many
+SELECT purpose FROM resident.consents WHERE resident_id = $1 AND withdrawn_at IS NULL ORDER BY purpose
+`
+
+func (q *Queries) ListConsents(ctx context.Context, residentID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listConsents, residentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var purpose string
+		if err := rows.Scan(&purpose); err != nil {
+			return nil, err
+		}
+		items = append(items, purpose)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDirectory = `-- name: ListDirectory :many
+SELECT r.id, r.display_name,
+    (SELECT string_agg(DISTINCT u.code::text, ', ') FROM property.current_links l JOIN property.units u ON u.id = l.unit_id
+        WHERE l.resident_id = r.id)::text AS units,
+    r.phone, r.email,
+    EXISTS (SELECT 1 FROM resident.consents c WHERE c.resident_id = r.id AND c.withdrawn_at IS NULL
+        AND c.purpose = 'directory_phone') AS shows_phone,
+    EXISTS (SELECT 1 FROM resident.consents c WHERE c.resident_id = r.id AND c.withdrawn_at IS NULL
+        AND c.purpose = 'directory_email') AS shows_email
+FROM resident.residents r
+WHERE r.society_id = $1 AND (r.display_name, r.id) > ($2::text, $3::uuid)
+    AND EXISTS (SELECT 1 FROM resident.consents c WHERE c.resident_id = r.id AND c.withdrawn_at IS NULL AND c.purpose = 'directory')
+    AND EXISTS (SELECT 1 FROM property.current_links l WHERE l.resident_id = r.id)
+    AND ($4::text = '' OR strpos(lower(r.display_name), lower($4::text)) > 0
+        OR EXISTS (SELECT 1 FROM property.current_links l JOIN property.units u ON u.id = l.unit_id
+            WHERE l.resident_id = r.id AND strpos(lower(u.code::text), lower($4::text)) > 0))
+ORDER BY r.display_name, r.id
+LIMIT $5
+`
+
+type ListDirectoryParams struct {
+	SocietyID uuid.UUID
+	AfterName string
+	AfterID   uuid.UUID
+	Search    string
+	RowLimit  int32
+}
+
+type ListDirectoryRow struct {
+	ID          uuid.UUID
+	DisplayName string
+	Units       string
+	Phone       *string
+	Email       *string
+	ShowsPhone  bool
+	ShowsEmail  bool
+}
+
+// Neighbours who agreed to be listed, while they own or live in a unit.
+func (q *Queries) ListDirectory(ctx context.Context, arg ListDirectoryParams) ([]ListDirectoryRow, error) {
+	rows, err := q.db.Query(ctx, listDirectory,
+		arg.SocietyID,
+		arg.AfterName,
+		arg.AfterID,
+		arg.Search,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDirectoryRow{}
+	for rows.Next() {
+		var i ListDirectoryRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DisplayName,
+			&i.Units,
+			&i.Phone,
+			&i.Email,
+			&i.ShowsPhone,
+			&i.ShowsEmail,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEmergencyContacts = `-- name: ListEmergencyContacts :many
+SELECT id, tenant_id, society_id, resident_id, name, relationship, phone, version, created_at FROM resident.emergency_contacts WHERE resident_id = $1 ORDER BY created_at, id
+`
+
+func (q *Queries) ListEmergencyContacts(ctx context.Context, residentID uuid.UUID) ([]ResidentEmergencyContact, error) {
+	rows, err := q.db.Query(ctx, listEmergencyContacts, residentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ResidentEmergencyContact{}
+	for rows.Next() {
+		var i ResidentEmergencyContact
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.ResidentID,
+			&i.Name,
+			&i.Relationship,
+			&i.Phone,
+			&i.Version,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listResidentUnits = `-- name: ListResidentUnits :many
@@ -241,6 +625,88 @@ func (q *Queries) ListResidents(ctx context.Context, arg ListResidentsParams) ([
 	return items, nil
 }
 
+const listVehicles = `-- name: ListVehicles :many
+SELECT v.id, v.kind, v.registration, v.description, v.resident_id, r.display_name, v.unit_id, u.code::text AS unit_code,
+    v.created_at, r.user_id
+FROM resident.current_vehicles v
+JOIN resident.residents r ON r.id = v.resident_id
+JOIN property.units u ON u.id = v.unit_id
+WHERE v.society_id = $1 AND (v.created_at, v.id) < ($2::timestamptz, $3::uuid)
+    AND ($4::uuid IS NULL OR v.unit_id = $4::uuid)
+    AND ($5::text = '' OR $6::text <> '' AND strpos(v.registration, $6::text) > 0
+        OR lower(u.code::text) = lower($5::text))
+    AND ($7::uuid IS NULL OR r.user_id = $7::uuid
+        OR EXISTS (SELECT 1 FROM property.current_links l
+            WHERE l.unit_id = v.unit_id AND l.user_id = $7::uuid AND l.relation = 'occupant'))
+ORDER BY v.created_at DESC, v.id DESC
+LIMIT $8
+`
+
+type ListVehiclesParams struct {
+	SocietyID uuid.UUID
+	BeforeAt  time.Time
+	BeforeID  uuid.UUID
+	UnitID    *uuid.UUID
+	Search    string
+	Plate     string
+	OnlyFor   *uuid.UUID
+	RowLimit  int32
+}
+
+type ListVehiclesRow struct {
+	ID           uuid.UUID
+	Kind         string
+	Registration *string
+	Description  *string
+	ResidentID   uuid.UUID
+	DisplayName  string
+	UnitID       uuid.UUID
+	UnitCode     string
+	CreatedAt    time.Time
+	UserID       *uuid.UUID
+}
+
+// With only_for, the vehicles of that login and of the households it lives in.
+func (q *Queries) ListVehicles(ctx context.Context, arg ListVehiclesParams) ([]ListVehiclesRow, error) {
+	rows, err := q.db.Query(ctx, listVehicles,
+		arg.SocietyID,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.UnitID,
+		arg.Search,
+		arg.Plate,
+		arg.OnlyFor,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListVehiclesRow{}
+	for rows.Next() {
+		var i ListVehiclesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Registration,
+			&i.Description,
+			&i.ResidentID,
+			&i.DisplayName,
+			&i.UnitID,
+			&i.UnitCode,
+			&i.CreatedAt,
+			&i.UserID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockResident = `-- name: LockResident :one
 SELECT id, tenant_id, society_id, kind, display_name, email, phone, user_id, version, created_by, created_at, updated_at FROM resident.residents WHERE id = $1 FOR UPDATE
 `
@@ -265,6 +731,35 @@ func (q *Queries) LockResident(ctx context.Context, id uuid.UUID) (ResidentResid
 	return i, err
 }
 
+const releasePlate = `-- name: ReleasePlate :exec
+UPDATE resident.vehicles v SET removed_at = now()
+WHERE v.society_id = $1 AND v.registration = $2::text AND v.removed_at IS NULL
+    AND NOT EXISTS (SELECT 1 FROM resident.current_vehicles c WHERE c.id = v.id)
+`
+
+type ReleasePlateParams struct {
+	SocietyID    uuid.UUID
+	Registration string
+}
+
+// Frees the plate of a vehicle whose person has left.
+func (q *Queries) ReleasePlate(ctx context.Context, arg ReleasePlateParams) error {
+	_, err := q.db.Exec(ctx, releasePlate, arg.SocietyID, arg.Registration)
+	return err
+}
+
+const removeVehicle = `-- name: RemoveVehicle :execrows
+UPDATE resident.vehicles SET removed_at = now() WHERE id = $1 AND removed_at IS NULL
+`
+
+func (q *Queries) RemoveVehicle(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, removeVehicle, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setResidentLogin = `-- name: SetResidentLogin :exec
 UPDATE resident.residents SET user_id = $1, version = version + 1, updated_at = now() WHERE id = $2
 `
@@ -277,6 +772,33 @@ type SetResidentLoginParams struct {
 func (q *Queries) SetResidentLogin(ctx context.Context, arg SetResidentLoginParams) error {
 	_, err := q.db.Exec(ctx, setResidentLogin, arg.UserID, arg.ID)
 	return err
+}
+
+const updateEmergencyContact = `-- name: UpdateEmergencyContact :execrows
+UPDATE resident.emergency_contacts SET name = $1, relationship = $2, phone = $3, version = version + 1
+WHERE id = $4 AND version = $5
+`
+
+type UpdateEmergencyContactParams struct {
+	Name         string
+	Relationship *string
+	Phone        string
+	ID           uuid.UUID
+	Version      int32
+}
+
+func (q *Queries) UpdateEmergencyContact(ctx context.Context, arg UpdateEmergencyContactParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateEmergencyContact,
+		arg.Name,
+		arg.Relationship,
+		arg.Phone,
+		arg.ID,
+		arg.Version,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const updateResident = `-- name: UpdateResident :one
@@ -318,4 +840,51 @@ func (q *Queries) UpdateResident(ctx context.Context, arg UpdateResidentParams) 
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const updateResidentPhone = `-- name: UpdateResidentPhone :one
+UPDATE resident.residents SET phone = $1, version = version + 1, updated_at = now()
+WHERE id = $2 AND version = $3
+RETURNING id, tenant_id, society_id, kind, display_name, email, phone, user_id, version, created_by, created_at, updated_at
+`
+
+type UpdateResidentPhoneParams struct {
+	Phone   *string
+	ID      uuid.UUID
+	Version int32
+}
+
+func (q *Queries) UpdateResidentPhone(ctx context.Context, arg UpdateResidentPhoneParams) (ResidentResident, error) {
+	row := q.db.QueryRow(ctx, updateResidentPhone, arg.Phone, arg.ID, arg.Version)
+	var i ResidentResident
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.Kind,
+		&i.DisplayName,
+		&i.Email,
+		&i.Phone,
+		&i.UserID,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const withdrawConsentsExcept = `-- name: WithdrawConsentsExcept :exec
+UPDATE resident.consents SET withdrawn_at = now()
+WHERE resident_id = $1 AND withdrawn_at IS NULL AND purpose <> ALL($2::text[])
+`
+
+type WithdrawConsentsExceptParams struct {
+	ResidentID uuid.UUID
+	Purposes   []string
+}
+
+func (q *Queries) WithdrawConsentsExcept(ctx context.Context, arg WithdrawConsentsExceptParams) error {
+	_, err := q.db.Exec(ctx, withdrawConsentsExcept, arg.ResidentID, arg.Purposes)
+	return err
 }
