@@ -1,0 +1,93 @@
+# Blueprint review
+
+Reviewed 2026-12-25, before any code was written. Input: `docs/master-development-blueprint.md`.
+The repository was empty, so there was nothing to reuse or migrate.
+
+**Verdict:** the architecture is sound and buildable. The foundation SQL in §5.4 is not usable as
+written, and the phase order has three dependency inversions. Neither blocks Phase 1. Five business
+questions need an owner's answer before Phase 2 or Phase 6.
+
+## 1. Defects in the §5.4 SQL
+
+Each row was reproduced against PostgreSQL 16, not found by reading alone.
+
+### It does not load
+
+| # | Failure | Fix |
+|---|---|---|
+| S1 | `citext` is used but the extension is never created; `identity.users` and 17 dependent statements fail | Drop `citext`; keep the `lower(email)` unique index |
+| S2 | `visitor_events` references `visitor_passes(tenant_id, society_id, id)`, which has no unique constraint | Add it (Phase 4) |
+| S3 | `bookings` references `facility_slots` on five columns with no unique constraint | Add it (Phase 7) |
+| S4 | `payment_allocations` references `payments` and `invoices` on three columns with no unique constraints | Add both (Phase 6) |
+
+### It loads after those fixes but accepts data the blueprint forbids
+
+| # | Accepted by the schema | Rule broken | Fix |
+|---|---|---|---|
+| S5 | A legal entity for a tenant and society that do not exist | §0.1 rule 6 | Foreign keys on every tenant column (Phase 6) |
+| S6 | Tenant A's accounting book on tenant B's legal entity | §0.1 rule 6, §5.5 | Composite tenant foreign keys (Phase 6) |
+| S7 | The same journal reversed twice | §5.5 | Unique `reversal_of_journal_id` (Phase 6) |
+| S8 | A role assignment in tenant A for tenant B's society | §6, §16.2 | Composite foreign key (**done, Phase 1**) |
+| S9 | Two passwords for one user | §13.1 | Partial unique index (**done, Phase 1**) |
+| S10 | An audit row edited after the fact | §13.4, §20.2 | Trigger plus no `UPDATE` grant (**done, Phase 1**) |
+
+And one that it wrongly rejects:
+
+| # | Rejected by the schema | Fix |
+|---|---|---|
+| S11 | Any platform role: `tenant_id` is `NOT NULL`, yet `scope_type` allows `platform` | Nullable `tenant_id`, with a check tying null to platform scope (**done, Phase 1**) |
+
+### Missing from the schema
+
+| # | Gap | Resolution |
+|---|---|---|
+| S12 | No `membership` table, although §2.2 defines it and §2.4 validates context against it | `iam.memberships` (**done, Phase 1**) |
+| S13 | No `version` column, although §9.1 requires optimistic concurrency | Added per editable table (**started, Phase 1**) |
+| S14 | Refresh token stored on the session row; reuse detection needs history | `identity.refresh_tokens` (**done, Phase 1**) |
+| S15 | Outbox has no next-attempt, error or dead-letter columns, though §14 needs them | Added (**done, Phase 1**) |
+| S16 | `visitor_events` has no device event ID, device time or offline flag, though §11.2 needs them | Phase 4 |
+| S17 | `visitor_passes` has no OTP hash, although §7.4 requires OTP validation | Phase 4 |
+| S18 | `journal_lines` permits a line with zero debit and zero credit | Phase 6 |
+
+## 2. Contradictions in the text
+
+| # | Contradiction | Resolution |
+|---|---|---|
+| C1 | §4.4 puts `workers/` and `integrations/` at the root; Go's `internal/` rule stops them importing the backend | Worker is `backend/cmd/worker`; adapters live beside their module in `backend/internal` |
+| C2 | §5.3 lists both `finance.journals` and `finance.journal_entries` | Treat as one: `finance.journals` + `journal_lines` |
+| C3 | Departments appear in `organization`, `hr` and `club` | `organization.departments` is the only one, with an optional club reference |
+| C4 | §5.3 puts `approval_requests` in `finance`, but procurement, HR and resolutions need it | A generic approval component, built in Phase 2 with resolutions |
+| C5 | §6.3 uses "Own", "Limited", "Gate-minimum" and similar, which its legend does not define | Mapped to `any` / `own` / `assigned` access; see `rbac-matrix.md` |
+| C6 | `role_assignments.club_id` duplicates `scope_type='club'` + `scope_id` | Keep only the scope columns |
+| C7 | §10.1 has a `register/` page; §9.2 has no registration endpoint | Invitation-only onboarding (see Q5) |
+| C8 | §9.2 has no endpoints for members, role assignments, shifts, committees, meetings, vehicles or support access | Added to OpenAPI in the phase that needs them |
+| C9 | §19.1 names `feature/phase-*` branches; this cloud session may only push to its own branch | One commit series per phase; split into your branch model when merging |
+
+## 3. Phase order problems
+
+| # | Problem | Change |
+|---|---|---|
+| P1 | Phase 3 needs visitor invitations and service requests, whose domains arrive in Phases 4 and 5 | Phase 3 ships dashboard, profile, household, vehicles and notices. Invitations ship with Phase 4, requests with Phase 5 |
+| P2 | Phase 2 stores ownership proof and Phase 5 stores photos, but storage arrives in Phase 9 | Move the storage adapter and signed downloads to Phase 2. Versioning and retention stay in Phase 9 |
+| P3 | Phase 3 must respect notification preferences, but notifications arrive in Phase 9 | Move the in-app and email channels plus preferences to Phase 3. SMS, WhatsApp and push stay in Phase 9 |
+
+The alternative was to build stubs in Phase 3, which §0.1 rule 12 forbids.
+
+## 4. Questions for the owner
+
+None blocks Phase 1. Each has a recommendation, which is **not** adopted until you approve it.
+
+| # | Question | Why it matters | Recommendation | Needed by |
+|---|---|---|---|---|
+| Q1 | Can an owner or occupant exist without a login? | The SQL requires a user account for every owner. Companies, minors and absentee owners often have none | Yes: a person/organisation record, optionally linked to a user | Phase 2 |
+| Q2 | When a directly onboarded society later hires a management company, does its data move? | Moving a society between tenants rewrites every row it owns | No: the society stays in its tenant and the manager gets a revocable link | Phase 2 |
+| Q3 | Are society dues owed by a unit or by a person? | The SQL bills a person only, so arrears would vanish when a flat is sold | Bill the unit, and name the liable person on each invoice | Phase 6 |
+| Q4 | Must a club be its own legal entity? | §5.3 says so, but many clubs are not registered separately | Always a separate book; a separate legal entity only if registered. Confirm with an accountant | Phase 6 |
+| Q5 | Can residents sign themselves up? | §10.1 implies yes, §9.2 implies no | Invitation only. Adding a request-to-join flow later is easy | Phase 3 |
+
+Lower-stakes choices to settle in their own phase: what happens when a host does not answer the gate
+(Phase 4), rounding and payment allocation order (Phase 6), refund tiers (Phase 7), retention periods
+(Phase 9), and payment, SMS and WhatsApp providers (Phases 6 and 9).
+
+Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
+rule is assumed in this repository.

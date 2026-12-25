@@ -1,0 +1,25 @@
+# System context
+
+```mermaid
+flowchart LR
+  resident[Residents] --> cos
+  guard[Guards] --> cos
+  staff[Society, club and maintenance staff] --> cos
+  mc[Management companies and resellers] --> cos
+  ops[Platform operations] --> cos
+  vendor[Vendors] --> cos
+  cos[(CommunityOS)]
+  cos --> mail[Email provider]
+  cos -. Phase 9 .-> msg[SMS and WhatsApp]
+  cos -. Phase 6 .-> pay[Payment gateway]
+  cos -. Phase 10 .-> hw[Gate hardware, attendance, CCTV references]
+```
+
+| Actor | Trust | Notes |
+|---|---|---|
+| Browser / PWA | Untrusted | Never decides authorization; IDs it sends are only requests |
+| Platform staff | Privileged, MFA required | Manage tenants. No access to customer data by default |
+| External providers | Semi-trusted | Callbacks must be signed and idempotent |
+| Gate devices | Untrusted network | Reach a restricted gateway, never the database |
+
+Solid lines exist after Phase 1. Dotted lines arrive in the phase shown.

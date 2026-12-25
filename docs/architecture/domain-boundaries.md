@@ -1,0 +1,31 @@
+# Domain boundaries
+
+Each module owns its tables. Another module reads them through the owner's Go service, not its SQL.
+"Owner" is the accountable role; assign a named person as the team forms.
+
+| Domain | Go package | PostgreSQL schema | Owner | Phase |
+|---|---|---|---|---|
+| Tenancy | `tenancy` | `platform` | Platform | 1 |
+| Identity | `identity` | `identity` | Platform security | 1 |
+| Authorization | `authorization` | `iam` | Platform security | 1 |
+| Audit | `audit` | `audit` | Platform security | 1 |
+| Outbox, idempotency | `platform/*` | `integrations` | Platform | 1 |
+| Governance, property, residents | `organization`, `property`, `resident` | same names | Society | 2 |
+| Files (storage adapter) | `document` | `documents` | Platform | 2, 9 |
+| Notifications | `notification` | `communications` | Platform | 3, 9 |
+| Gate, visitors, deliveries | `security` | `security` | Security operations | 4 |
+| Maintenance, assets | `maintenance` | `maintenance` | Facilities | 5 |
+| Accounting, billing | `accounting`, `finance` | `finance` | Finance | 6 |
+| Club | `club` | `club` | Club | 7 |
+| Procurement, HR | `procurement`, `hr` | same names | Business operations | 8 |
+| Reporting | `reporting` | `reporting` | Platform | 9 |
+| Device integrations | `integration` | `integrations` | Platform | 10 |
+
+## Rules
+
+1. Only `accounting` writes journals. Other domains ask it to post, inside the same transaction, and
+   pass a source type and source ID.
+2. `club` never reads society books, and `finance` never reads club books, except through an
+   explicit settlement record.
+3. A module publishes facts through the outbox. It does not call another module's worker.
+4. Ownership and occupancy are dated relationships. They are never stored as roles.
