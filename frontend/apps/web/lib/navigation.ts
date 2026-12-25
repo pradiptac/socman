@@ -1,6 +1,11 @@
 import type { Me } from "@/lib/api/client";
 
-export type NavItem = { href: string; label: string };
+export type NavItem = {
+  href: string;
+  label: string;
+  /** Other screens that belong to it. */
+  also?: string[];
+};
 
 /** Screens the person can open in the active workspace. The API checks every call again. */
 export function navigation(me: Me): NavItem[] {
@@ -48,6 +53,7 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     can("visitor.pass.view") && { href: "/visitors", label: "Visitors" },
     can("resident.helper.view") && { href: "/helpers", label: "Household help" },
     can("security.parcel.view") && { href: "/parcels", label: "Parcels" },
+    maintenance(me),
     can("security.incident.view") && { href: "/incidents", label: "Incidents" },
     can("security.override.review") && { href: "/gate-log", label: "Gate log" },
     can("security.blocklist.manage") && { href: "/blocklist", label: "Not let in" },
@@ -68,11 +74,36 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
   ];
 }
 
+/** One entry in the menu. The screens behind it are beside each other at the top of each of them. */
+function maintenance(me: Me): NavItem | false {
+  const [first, ...others] = maintenanceScreens(me).map((screen) => screen.href);
+  return !!first && { href: first, label: "Maintenance", also: others };
+}
+
+export function maintenanceScreens(me: Me): NavItem[] {
+  const can = (permission: string) => me.permissions.includes(permission);
+  const screens: (NavItem | false)[] = [
+    maintains(can) && { href: "/work", label: "Work" },
+    can("maintenance.ticket.view") && { href: "/maintenance", label: "Requests" },
+    can("maintenance.asset.view") && { href: "/equipment", label: "Equipment" },
+    can("maintenance.plan.manage") && { href: "/plans", label: "Regular work" },
+    can("maintenance.contract.manage") && { href: "/contracts", label: "Contracts" },
+    can("maintenance.part.view") && { href: "/parts", label: "Spare parts" },
+    can("society.department.view") && { href: "/teams", label: "Teams" },
+    can("maintenance.settings.manage") && { href: "/maintenance-settings", label: "Settings" },
+  ];
+  return screens.filter((screen) => screen !== false);
+}
+
 /** For those who decide on what others ask for. */
 export const decides = (can: (permission: string) => boolean) =>
   can("property.ownership.verify") ||
   can("society.resolution.approve") ||
   can("property.move_request.decide");
+
+/** For those who do maintenance work or give it to others. */
+export const maintains = (can: (permission: string) => boolean) =>
+  can("maintenance.ticket.work") || can("maintenance.ticket.assign");
 
 /** True for someone who is here only because of a unit, and so sees only their own. */
 export const onlyResident = (me: Me) => me.roles.every((role) => role === "resident");

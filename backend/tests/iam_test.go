@@ -117,7 +117,8 @@ func TestSeededBoundaries(t *testing.T) {
 		t.Errorf("%d permissions cross the line between platform and customers", n)
 	}
 	if access := scalar[string](e, `SELECT string_agg(DISTINCT rp.access, ',') FROM iam.role_permissions rp JOIN iam.roles r ON r.id = rp.role_id
-		JOIN iam.permissions p ON p.id = rp.permission_id WHERE r.code = 'technician' AND p.code LIKE 'maintenance.%'`); access != "assigned" {
+		JOIN iam.permissions p ON p.id = rp.permission_id WHERE r.code = 'technician' AND p.code LIKE 'maintenance.%'
+			AND p.code NOT IN ('maintenance.category.view', 'maintenance.part.view')`); access != "assigned" {
 		t.Errorf("technicians have %q access to maintenance work", access)
 	}
 }
@@ -301,8 +302,8 @@ func TestRegistryEndpoints(t *testing.T) {
 	e := newEnv(t)
 	tenant := e.tenant("acme")
 	c := e.signIn(e.tenantPerson("tina", tenant, "tenant_auditor"))
-	if n := len(data[[]map[string]any](c.do("GET", "/iam/roles", nil).want(200))); n != 20 {
-		t.Errorf("got %d roles, want 20", n)
+	if n := len(data[[]map[string]any](c.do("GET", "/iam/roles", nil).want(200))); n != 21 {
+		t.Errorf("got %d roles, want 21", n)
 	}
 	if n := len(data[[]map[string]any](c.do("GET", "/iam/permissions", nil).want(200))); n < 60 {
 		t.Errorf("got only %d permissions", n)

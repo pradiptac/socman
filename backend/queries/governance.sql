@@ -24,6 +24,9 @@ WHERE a.society_id = @society_id AND a.status = 'pending' AND a.permission = ANY
 ORDER BY a.requested_at DESC, a.id DESC
 LIMIT @row_limit;
 
+-- name: GetApproval :one
+SELECT * FROM organization.approval_requests WHERE id = @id;
+
 -- name: ListApprovalsOfSubject :many
 SELECT a.id, a.status, a.requested_by, a.requested_at, a.decided_at, a.reason,
     COALESCE(r.display_name, '')::text AS requested_by_name, COALESCE(d.display_name, '')::text AS decided_by_name
@@ -222,3 +225,32 @@ INSERT INTO organization.notice_reads (tenant_id, society_id, notice_id, user_id
 VALUES (@tenant_id, @society_id, @notice_id, @user_id, CASE WHEN @acknowledge::boolean THEN now() END)
 ON CONFLICT (notice_id, user_id) DO UPDATE
 SET acknowledged_at = COALESCE(notice_reads.acknowledged_at, EXCLUDED.acknowledged_at);
+
+-- name: ListDepartments :many
+SELECT * FROM organization.departments WHERE society_id = @society_id ORDER BY status, lower(name);
+
+-- name: ListTeamMembers :many
+-- Everyone whose role counts for one team today.
+SELECT a.scope_id::uuid AS department_id, a.user_id, u.display_name, r.name AS role_name
+FROM iam.role_assignments a
+JOIN iam.roles r ON r.id = a.role_id
+JOIN identity.users u ON u.id = a.user_id
+WHERE a.society_id = @society_id AND a.scope_type = 'department' AND a.status = 'active'
+    AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
+    AND EXISTS (SELECT 1 FROM iam.current_memberships m WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
+        AND (m.society_id IS NULL OR m.society_id = a.society_id))
+ORDER BY u.display_name, r.name;
+
+-- name: GetDepartment :one
+SELECT * FROM organization.departments WHERE id = @id;
+
+-- name: CreateDepartment :one
+INSERT INTO organization.departments (tenant_id, society_id, name) VALUES (@tenant_id, @society_id, @name) RETURNING id;
+
+-- name: UpdateDepartment :execrows
+UPDATE organization.departments SET name = @name, status = @status, version = version + 1 WHERE id = @id AND version = @version;
+
+-- name: DepartmentIsNeeded :one
+-- While kinds of requests or open work go to it.
+SELECT (EXISTS (SELECT 1 FROM maintenance.categories c WHERE c.department_id = @id::uuid AND c.status = 'active')
+    OR EXISTS (SELECT 1 FROM maintenance.tickets t WHERE t.department_id = @id::uuid AND t.ended_at IS NULL))::boolean;

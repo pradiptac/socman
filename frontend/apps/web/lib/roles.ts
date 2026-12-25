@@ -19,6 +19,13 @@ type Role = { assignable_scopes: string[] };
 export const belongsToGate = (role: Role) =>
   role.assignable_scopes.includes("gate") && !role.assignable_scopes.includes("society");
 
-/** Whether the role can be given in a workspace of this kind. Gates are part of a society. */
+/** Whether a role can count for one team only, and whether it has to. */
+export function teamOf(role: Role): "none" | "possible" | "needed" {
+  if (!role.assignable_scopes.includes("department")) return "none";
+  return role.assignable_scopes.includes("society") ? "possible" : "needed";
+}
+
+/** Whether the role can be given in a workspace of this kind. Gates and teams are part of a society. */
 export const isRoleOf = (role: Role, kind: ContextKind) =>
-  role.assignable_scopes.includes(kind) || (kind === "society" && belongsToGate(role));
+  role.assignable_scopes.includes(kind) ||
+  (kind === "society" && (belongsToGate(role) || teamOf(role) === "needed"));

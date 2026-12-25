@@ -1,0 +1,156 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { Badge, Button, Empty, FormError, Panel, Section } from "@/components/ui";
+import { api, call, errorMessage, type Ticket, type TicketTask } from "@/lib/api/client";
+
+import type { Step } from "./ticket-steps";
+import { count, duration, results } from "./words";
+
+/** The checklist, the time and the parts. Only those who work on it see them. */
+export function WorkDone({
+  ticket,
+  work,
+  may,
+  onShow,
+}: {
+  ticket: Ticket;
+  work: NonNullable<Ticket["work"]>;
+  may: (action: Ticket["actions"][number]) => boolean;
+  onShow: (step: Step) => void;
+}) {
+  const nothingYet = ticket.status === "open" || ticket.status === "assigned";
+  const total = work.logs.reduce((sum, log) => sum + log.minutes, 0);
+  return (
+    <>
+      {(work.tasks.length > 0 || may("add_task")) && (
+        <Section
+          title="Checklist"
+          action={
+            may("add_task") && (
+              <Button onClick={() => onShow({ name: "add_task" })}>Add a step</Button>
+            )
+          }
+        >
+          <Panel>
+            {work.tasks.length === 0 ? (
+              <Empty>There is no checklist. Add steps if something has to be checked.</Empty>
+            ) : (
+              <>
+                <ol className="divide-y divide-line">
+                  {work.tasks.map((task) => (
+                    <Task key={task.id} task={task} mayCheck={may("check")} onShow={onShow} />
+                  ))}
+                </ol>
+                {nothingYet && may("start") && (
+                  <p className="border-t border-line px-4 py-3 text-muted">
+                    Start the work to go through the steps.
+                  </p>
+                )}
+              </>
+            )}
+          </Panel>
+        </Section>
+      )}
+      {(work.logs.length > 0 || work.parts.length > 0 || may("log")) && (
+        <Section
+          title="Time and parts"
+          action={
+            may("log") && (
+              <>
+                <Button onClick={() => onShow({ name: "log" })}>Record time</Button>
+                <Button onClick={() => onShow({ name: "part" })}>Record parts</Button>
+              </>
+            )
+          }
+        >
+          <Panel>
+            {work.logs.length + work.parts.length === 0 ? (
+              <Empty>Nothing has been recorded yet.</Empty>
+            ) : (
+              <ul className="divide-y divide-line">
+                {work.logs.map((log) => (
+                  <li key={log.id} className="flex flex-wrap justify-between gap-x-6 px-4 py-3">
+                    <span>
+                      {log.name ?? "Someone who left"}
+                      {log.note && <span className="text-muted">, {log.note}</span>}
+                    </span>
+                    <span className="font-medium">{duration(log.minutes)}</span>
+                  </li>
+                ))}
+                {work.logs.length > 1 && (
+                  <li className="flex justify-between gap-6 px-4 py-3 font-medium">
+                    <span>All together</span>
+                    <span>{duration(total)}</span>
+                  </li>
+                )}
+                {work.parts.map((part) => (
+                  <li key={part.id} className="flex flex-wrap justify-between gap-x-6 px-4 py-3">
+                    <span>{part.name}</span>
+                    <span className="font-medium">{count(part.quantity, part.unit)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </Section>
+      )}
+    </>
+  );
+}
+
+function Task({
+  task,
+  mayCheck,
+  onShow,
+}: {
+  task: TicketTask;
+  mayCheck: boolean;
+  onShow: (step: Step) => void;
+}) {
+  const client = useQueryClient();
+  const check = useMutation({
+    mutationFn: (result: "ok" | "not_applicable") =>
+      call(
+        api.PATCH("/ticket-tasks/{taskId}", {
+          params: { path: { taskId: task.id } },
+          body: { result },
+        }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["ticket"] }),
+  });
+  const about = <span className="sr-only"> for “{task.title}”</span>;
+  return (
+    <li className="space-y-2 px-4 py-3">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="font-medium">{task.title}</span>
+        {task.result && <Badge attention={task.result === "problem"}>{results[task.result]}</Badge>}
+      </p>
+      {task.note && <p>{task.note}</p>}
+      {task.checked_by_name && (
+        <p className="text-sm text-muted">Checked by {task.checked_by_name}</p>
+      )}
+      <FormError message={check.error ? errorMessage(check.error) : undefined} />
+      {mayCheck && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            busy={check.isPending && check.variables === "ok"}
+            onClick={() => check.mutate("ok")}
+          >
+            In order{about}
+          </Button>
+          <Button onClick={() => onShow({ name: "problem", task })}>
+            Something is wrong{about}
+          </Button>
+          <Button
+            busy={check.isPending && check.variables === "not_applicable"}
+            onClick={() => check.mutate("not_applicable")}
+          >
+            Does not apply{about}
+          </Button>
+        </div>
+      )}
+    </li>
+  );
+}

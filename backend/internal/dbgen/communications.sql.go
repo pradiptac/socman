@@ -117,7 +117,7 @@ func (q *Queries) GetDelivery(ctx context.Context, id uuid.UUID) (GetDeliveryRow
 }
 
 const getMessagePreferences = `-- name: GetMessagePreferences :one
-SELECT tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, updated_at, gate_emails FROM communications.message_preferences WHERE society_id = $1 AND user_id = $2
+SELECT tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, updated_at, gate_emails, maintenance_emails FROM communications.message_preferences WHERE society_id = $1 AND user_id = $2
 `
 
 type GetMessagePreferencesParams struct {
@@ -137,6 +137,7 @@ func (q *Queries) GetMessagePreferences(ctx context.Context, arg GetMessagePrefe
 		&i.ApprovalEmails,
 		&i.UpdatedAt,
 		&i.GateEmails,
+		&i.MaintenanceEmails,
 	)
 	return i, err
 }
@@ -146,34 +147,38 @@ WITH held AS (
     SELECT a.user_id, a.role_id FROM iam.role_assignments a
     WHERE a.tenant_id = $1 AND a.status = 'active'
         AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
-        AND (a.scope_type = 'society' AND a.society_id = $2 OR a.scope_type = 'tenant' AND $3::boolean)
+        AND CASE WHEN $2::uuid IS NOT NULL THEN a.scope_type = 'department' AND a.scope_id = $2::uuid
+            ELSE a.scope_type = 'society' AND a.society_id = $3 OR a.scope_type = 'tenant' AND $4::boolean END
         AND EXISTS (SELECT 1 FROM iam.current_memberships m WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
-            AND (m.society_id IS NULL OR m.society_id = $2))
+            AND (m.society_id IS NULL OR m.society_id = $3))
     UNION
     SELECT c.user_id, r.id FROM property.current_access c, iam.roles r
-    WHERE r.code = 'resident' AND c.society_id = $2
+    WHERE r.code = 'resident' AND c.society_id = $3 AND $2::uuid IS NULL
 )
 SELECT DISTINCT h.user_id FROM held h
 JOIN iam.role_permissions rp ON rp.role_id = h.role_id AND rp.access = 'any'
-JOIN iam.permissions p ON p.id = rp.permission_id AND p.code = $4
+JOIN iam.permissions p ON p.id = rp.permission_id AND p.code = $5
 WHERE NOT EXISTS (SELECT 1 FROM iam.authorization_policies d
     WHERE d.user_id = h.user_id AND d.permission_id = p.id AND d.tenant_id = $1
-        AND (d.society_id IS NULL OR d.society_id = $2)
+        AND (d.society_id IS NULL OR d.society_id = $3)
         AND d.valid_from <= now() AND (d.valid_until IS NULL OR d.valid_until > now()))
 `
 
 type ListAudienceParams struct {
-	TenantID    uuid.UUID
-	SocietyID   *uuid.UUID
-	AccountWide bool
-	Permission  string
+	TenantID     uuid.UUID
+	DepartmentID *uuid.UUID
+	SocietyID    *uuid.UUID
+	AccountWide  bool
+	Permission   string
 }
 
 // Everyone who may use a permission across the whole society today. People who hold it through a role in
-// the whole account are left out unless asked for: they may look after dozens of societies.
+// the whole account are left out unless asked for: they may look after dozens of societies. With a team,
+// those whose role counts for that team, and nobody else.
 func (q *Queries) ListAudience(ctx context.Context, arg ListAudienceParams) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, listAudience,
 		arg.TenantID,
+		arg.DepartmentID,
 		arg.SocietyID,
 		arg.AccountWide,
 		arg.Permission,
@@ -379,20 +384,22 @@ func (q *Queries) RetryEmailsAbout(ctx context.Context, arg RetryEmailsAboutPara
 }
 
 const setMessagePreferences = `-- name: SetMessagePreferences :exec
-INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, gate_emails)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 ON CONFLICT (society_id, user_id) DO UPDATE SET notice_emails = EXCLUDED.notice_emails,
-    meeting_emails = EXCLUDED.meeting_emails, approval_emails = EXCLUDED.approval_emails, gate_emails = EXCLUDED.gate_emails, updated_at = now()
+    meeting_emails = EXCLUDED.meeting_emails, approval_emails = EXCLUDED.approval_emails, gate_emails = EXCLUDED.gate_emails,
+    maintenance_emails = EXCLUDED.maintenance_emails, updated_at = now()
 `
 
 type SetMessagePreferencesParams struct {
-	TenantID       uuid.UUID
-	SocietyID      uuid.UUID
-	UserID         uuid.UUID
-	NoticeEmails   bool
-	MeetingEmails  bool
-	ApprovalEmails bool
-	GateEmails     bool
+	TenantID          uuid.UUID
+	SocietyID         uuid.UUID
+	UserID            uuid.UUID
+	NoticeEmails      bool
+	MeetingEmails     bool
+	ApprovalEmails    bool
+	GateEmails        bool
+	MaintenanceEmails bool
 }
 
 func (q *Queries) SetMessagePreferences(ctx context.Context, arg SetMessagePreferencesParams) error {
@@ -404,6 +411,7 @@ func (q *Queries) SetMessagePreferences(ctx context.Context, arg SetMessagePrefe
 		arg.MeetingEmails,
 		arg.ApprovalEmails,
 		arg.GateEmails,
+		arg.MaintenanceEmails,
 	)
 	return err
 }

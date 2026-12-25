@@ -197,6 +197,23 @@ func (q *Queries) CreateCommitteeMember(ctx context.Context, arg CreateCommittee
 	return id, err
 }
 
+const createDepartment = `-- name: CreateDepartment :one
+INSERT INTO organization.departments (tenant_id, society_id, name) VALUES ($1, $2, $3) RETURNING id
+`
+
+type CreateDepartmentParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Name      string
+}
+
+func (q *Queries) CreateDepartment(ctx context.Context, arg CreateDepartmentParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createDepartment, arg.TenantID, arg.SocietyID, arg.Name)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createMeeting = `-- name: CreateMeeting :one
 INSERT INTO organization.meetings (tenant_id, society_id, committee_id, kind, title, starts_at, venue, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -292,6 +309,19 @@ func (q *Queries) CreateResolution(ctx context.Context, arg CreateResolutionPara
 	return id, err
 }
 
+const departmentIsNeeded = `-- name: DepartmentIsNeeded :one
+SELECT (EXISTS (SELECT 1 FROM maintenance.categories c WHERE c.department_id = $1::uuid AND c.status = 'active')
+    OR EXISTS (SELECT 1 FROM maintenance.tickets t WHERE t.department_id = $1::uuid AND t.ended_at IS NULL))::boolean
+`
+
+// While kinds of requests or open work go to it.
+func (q *Queries) DepartmentIsNeeded(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, departmentIsNeeded, id)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const endCommitteeMember = `-- name: EndCommitteeMember :execrows
 UPDATE organization.committee_members SET valid_until = $1
 WHERE id = $2 AND valid_from <= $1 AND (valid_until IS NULL OR valid_until > $3::date)
@@ -327,6 +357,32 @@ func (q *Queries) EndCommitteeMembers(ctx context.Context, arg EndCommitteeMembe
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const getApproval = `-- name: GetApproval :one
+SELECT id, tenant_id, society_id, subject_type, subject_id, summary, permission, self_decision_allowed, status, requested_by, requested_at, decided_by, decided_at, reason FROM organization.approval_requests WHERE id = $1
+`
+
+func (q *Queries) GetApproval(ctx context.Context, id uuid.UUID) (OrganizationApprovalRequest, error) {
+	row := q.db.QueryRow(ctx, getApproval, id)
+	var i OrganizationApprovalRequest
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.SubjectType,
+		&i.SubjectID,
+		&i.Summary,
+		&i.Permission,
+		&i.SelfDecisionAllowed,
+		&i.Status,
+		&i.RequestedBy,
+		&i.RequestedAt,
+		&i.DecidedBy,
+		&i.DecidedAt,
+		&i.Reason,
+	)
+	return i, err
 }
 
 const getCommittee = `-- name: GetCommittee :one
@@ -385,6 +441,25 @@ func (q *Queries) GetCommitteeMember(ctx context.Context, id uuid.UUID) (GetComm
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.CommitteeName,
+	)
+	return i, err
+}
+
+const getDepartment = `-- name: GetDepartment :one
+SELECT id, tenant_id, society_id, name, status, version, created_at FROM organization.departments WHERE id = $1
+`
+
+func (q *Queries) GetDepartment(ctx context.Context, id uuid.UUID) (OrganizationDepartment, error) {
+	row := q.db.QueryRow(ctx, getDepartment, id)
+	var i OrganizationDepartment
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.Name,
+		&i.Status,
+		&i.Version,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -734,6 +809,38 @@ func (q *Queries) ListCommittees(ctx context.Context, arg ListCommitteesParams) 
 	return items, nil
 }
 
+const listDepartments = `-- name: ListDepartments :many
+SELECT id, tenant_id, society_id, name, status, version, created_at FROM organization.departments WHERE society_id = $1 ORDER BY status, lower(name)
+`
+
+func (q *Queries) ListDepartments(ctx context.Context, societyID uuid.UUID) ([]OrganizationDepartment, error) {
+	rows, err := q.db.Query(ctx, listDepartments, societyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OrganizationDepartment{}
+	for rows.Next() {
+		var i OrganizationDepartment
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.Name,
+			&i.Status,
+			&i.Version,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMeetings = `-- name: ListMeetings :many
 SELECT m.id, m.tenant_id, m.society_id, m.committee_id, m.kind, m.title, m.starts_at, m.venue, m.status, m.cancel_reason, m.version, m.created_by, m.created_at, m.updated_at, c.name AS committee_name,
     EXISTS (SELECT 1 FROM organization.meeting_minutes x WHERE x.meeting_id = m.id) AS has_minutes
@@ -1070,6 +1177,51 @@ func (q *Queries) ListResolutions(ctx context.Context, arg ListResolutionsParams
 	return items, nil
 }
 
+const listTeamMembers = `-- name: ListTeamMembers :many
+SELECT a.scope_id::uuid AS department_id, a.user_id, u.display_name, r.name AS role_name
+FROM iam.role_assignments a
+JOIN iam.roles r ON r.id = a.role_id
+JOIN identity.users u ON u.id = a.user_id
+WHERE a.society_id = $1 AND a.scope_type = 'department' AND a.status = 'active'
+    AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
+    AND EXISTS (SELECT 1 FROM iam.current_memberships m WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
+        AND (m.society_id IS NULL OR m.society_id = a.society_id))
+ORDER BY u.display_name, r.name
+`
+
+type ListTeamMembersRow struct {
+	DepartmentID uuid.UUID
+	UserID       uuid.UUID
+	DisplayName  string
+	RoleName     string
+}
+
+// Everyone whose role counts for one team today.
+func (q *Queries) ListTeamMembers(ctx context.Context, societyID *uuid.UUID) ([]ListTeamMembersRow, error) {
+	rows, err := q.db.Query(ctx, listTeamMembers, societyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTeamMembersRow{}
+	for rows.Next() {
+		var i ListTeamMembersRow
+		if err := rows.Scan(
+			&i.DepartmentID,
+			&i.UserID,
+			&i.DisplayName,
+			&i.RoleName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockMeeting = `-- name: LockMeeting :one
 SELECT id, tenant_id, society_id, committee_id, kind, title, starts_at, venue, status, cancel_reason, version, created_by, created_at, updated_at FROM organization.meetings WHERE id = $1 FOR UPDATE
 `
@@ -1284,6 +1436,30 @@ func (q *Queries) UpdateCommittee(ctx context.Context, arg UpdateCommitteeParams
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const updateDepartment = `-- name: UpdateDepartment :execrows
+UPDATE organization.departments SET name = $1, status = $2, version = version + 1 WHERE id = $3 AND version = $4
+`
+
+type UpdateDepartmentParams struct {
+	Name    string
+	Status  string
+	ID      uuid.UUID
+	Version int32
+}
+
+func (q *Queries) UpdateDepartment(ctx context.Context, arg UpdateDepartmentParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateDepartment,
+		arg.Name,
+		arg.Status,
+		arg.ID,
+		arg.Version,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const updateMeeting = `-- name: UpdateMeeting :execrows

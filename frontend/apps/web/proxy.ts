@@ -19,7 +19,7 @@ export function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
-    "img-src 'self' data:",
+    `img-src 'self' data: ${storage()}`.trim(),
     "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
@@ -32,6 +32,12 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);
   return response;
+}
+
+/** Photos come straight from the file storage, by signed links. No other place may supply images. */
+function storage(): string {
+  const address = process.env.S3_PUBLIC_ENDPOINT || process.env.S3_ENDPOINT;
+  return address ? new URL(address).origin : "";
 }
 
 export const config = {

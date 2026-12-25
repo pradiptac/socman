@@ -31,6 +31,8 @@ type Event struct {
 	AggregateType string
 	AggregateID   uuid.UUID
 	Payload       any
+	// NotBefore keeps the event until then. Its handler has to look whether it still matters. See ADR-0017.
+	NotBefore time.Time
 }
 
 // Add stores the event in the caller's transaction.
@@ -42,9 +44,13 @@ func Add(ctx context.Context, q *dbgen.Queries, e Event) error {
 			return err
 		}
 	}
+	var at *time.Time
+	if !e.NotBefore.IsZero() {
+		at = &e.NotBefore
+	}
 	_, err := q.AddOutboxEvent(ctx, dbgen.AddOutboxEventParams{
 		TenantID:      e.TenantID,
-		AggregateType: e.AggregateType, AggregateID: e.AggregateID, EventType: e.Type, Payload: payload,
+		AggregateType: e.AggregateType, AggregateID: e.AggregateID, EventType: e.Type, Payload: payload, AvailableAt: at,
 	})
 	return err
 }

@@ -392,11 +392,11 @@ func TestProofOfOwnership(t *testing.T) {
 	pdf := []byte("%PDF-1.7 the deed of flat A-1")
 
 	h.admin.do("GET", proof, nil).want(404)
-	h.admin.upload(proof, "deed.pdf", []byte("<html><script>alert(1)</script>")).wantCode(422, "VALIDATION_FAILED")
-	h.admin.upload(proof, "deed.pdf", append([]byte("%PDF-1.7"), make([]byte, 10<<20)...)).wantCode(413, "BODY_TOO_LARGE")
+	h.admin.upload("PUT", proof, "deed.pdf", []byte("<html><script>alert(1)</script>")).wantCode(422, "VALIDATION_FAILED")
+	h.admin.upload("PUT", proof, "deed.pdf", append([]byte("%PDF-1.7"), make([]byte, 10<<20)...)).wantCode(413, "BODY_TOO_LARGE")
 	h.admin.do("PUT", proof, map[string]any{}).wantCode(400, "BAD_REQUEST")
-	h.admin.upload(proof, "old.pdf", []byte("%PDF-1.7 wrong")).want(204)
-	h.admin.upload(proof, `C:\scans\deed "of" A-1.exe`, pdf).want(204)
+	h.admin.upload("PUT", proof, "old.pdf", []byte("%PDF-1.7 wrong")).want(204)
+	h.admin.upload("PUT", proof, `C:\scans\deed "of" A-1.exe`, pdf).want(204)
 
 	link := data[struct {
 		URL      string `json:"url"`
@@ -434,7 +434,7 @@ func TestProofOfOwnership(t *testing.T) {
 	secretary.do("GET", proof, nil).wantCode(403, "FORBIDDEN")
 
 	h.admin.do("POST", path("ownerships", id, "/verify"), nil).want(204)
-	h.admin.upload(proof, "deed.pdf", pdf).wantCode(409, "ALREADY_DECIDED")
+	h.admin.upload("PUT", proof, "deed.pdf", pdf).wantCode(409, "ALREADY_DECIDED")
 	if n := scalar[int](h.env, `SELECT count(*) FROM audit.audit_events WHERE action = 'property.ownership.open_proof' AND outcome = 'success'`); n != 1 {
 		t.Errorf("opening the document was recorded %d times, want 1", n)
 	}

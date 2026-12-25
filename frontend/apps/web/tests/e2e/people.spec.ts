@@ -31,6 +31,7 @@ test("a society administrator manages people and roles, in their society only", 
   await expect(page.getByText("Vikram Secretary now has the role Committee member.")).toBeVisible();
 
   await page.getByRole("link", { name: "Roles" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Roles" })).toBeVisible();
   await inspect(page, "roles");
   await page
     .getByRole("button", { name: "Take away Committee member from Vikram Secretary" })
@@ -73,6 +74,24 @@ test("a society administrator manages people and roles, in their society only", 
   await expect(page.getByRole("row", { name: /Gita Guard/ })).toContainText(
     "Gate guard, North gate",
   );
+
+  // A maintenance supervisor runs one team.
+  await page.getByRole("link", { name: "Maintenance", exact: true }).click();
+  await page.getByRole("navigation", { name: "Maintenance" }).getByText("Teams").click();
+  await page.getByRole("button", { name: "Add a team" }).click();
+  await page.getByLabel("Name").fill("Repairs");
+  await page.getByRole("dialog").getByRole("button", { name: "Add team" }).click();
+  await expect(page.getByText("Repairs was added.")).toBeVisible();
+  await page.getByRole("link", { name: "People" }).first().click();
+  await page.getByRole("button", { name: "Give a role to Gita Guard" }).click();
+  await page.getByLabel("Role", { exact: true }).selectOption("Technician");
+  await expect(page.getByLabel("Maintenance team")).toContainText("All teams");
+  await page.getByLabel("Role", { exact: true }).selectOption("Maintenance supervisor");
+  await page.getByRole("button", { name: "Give role" }).click();
+  await expect(page.getByText("Choose the team.")).toBeVisible();
+  await page.getByLabel("Maintenance team").selectOption("Repairs");
+  await page.getByRole("button", { name: "Give role" }).click();
+  await expect(page.getByText("Gita Guard now has the role Maintenance supervisor.")).toBeVisible();
 
   // Another customer's administrator opens the address of this society.
   await page.getByRole("link", { name: "Society details" }).click();

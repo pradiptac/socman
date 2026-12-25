@@ -205,6 +205,22 @@ func (q *Queries) InsertMembershipIfNew(ctx context.Context, arg InsertMembershi
 	return i, err
 }
 
+const isDepartmentOf = `-- name: IsDepartmentOf :one
+SELECT EXISTS (SELECT 1 FROM organization.departments WHERE id = $1 AND society_id = $2 AND status = 'active')
+`
+
+type IsDepartmentOfParams struct {
+	ID        uuid.UUID
+	SocietyID uuid.UUID
+}
+
+func (q *Queries) IsDepartmentOf(ctx context.Context, arg IsDepartmentOfParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isDepartmentOf, arg.ID, arg.SocietyID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const isGateOf = `-- name: IsGateOf :one
 SELECT EXISTS (SELECT 1 FROM security.gates WHERE id = $1 AND society_id = $2 AND status = 'active')
 `
@@ -223,11 +239,12 @@ func (q *Queries) IsGateOf(ctx context.Context, arg IsGateOfParams) (bool, error
 
 const listAssignments = `-- name: ListAssignments :many
 SELECT a.id, a.user_id, u.display_name, r.code AS role_code, r.name AS role_name, a.scope_type,
-    a.valid_from, a.valid_until, a.created_at, g.name AS gate_name
+    a.valid_from, a.valid_until, a.created_at, g.name AS gate_name, d.name AS department_name
 FROM iam.role_assignments a
 JOIN iam.roles r ON r.id = a.role_id
 JOIN identity.users u ON u.id = a.user_id
 LEFT JOIN security.gates g ON a.scope_type = 'gate' AND g.id = a.scope_id
+LEFT JOIN organization.departments d ON a.scope_type = 'department' AND d.id = a.scope_id
 WHERE a.tenant_id = $1 AND a.society_id IS NOT DISTINCT FROM $2::uuid
     AND a.status <> 'revoked' AND (a.created_at, a.id) < ($3::timestamptz, $4::uuid)
 ORDER BY a.created_at DESC, a.id DESC
@@ -243,16 +260,17 @@ type ListAssignmentsParams struct {
 }
 
 type ListAssignmentsRow struct {
-	ID          uuid.UUID
-	UserID      uuid.UUID
-	DisplayName string
-	RoleCode    string
-	RoleName    string
-	ScopeType   string
-	ValidFrom   time.Time
-	ValidUntil  *time.Time
-	CreatedAt   time.Time
-	GateName    *string
+	ID             uuid.UUID
+	UserID         uuid.UUID
+	DisplayName    string
+	RoleCode       string
+	RoleName       string
+	ScopeType      string
+	ValidFrom      time.Time
+	ValidUntil     *time.Time
+	CreatedAt      time.Time
+	GateName       *string
+	DepartmentName *string
 }
 
 func (q *Queries) ListAssignments(ctx context.Context, arg ListAssignmentsParams) ([]ListAssignmentsRow, error) {
@@ -281,6 +299,7 @@ func (q *Queries) ListAssignments(ctx context.Context, arg ListAssignmentsParams
 			&i.ValidUntil,
 			&i.CreatedAt,
 			&i.GateName,
+			&i.DepartmentName,
 		); err != nil {
 			return nil, err
 		}

@@ -48,6 +48,7 @@ test("a flat from its first owner to the next, and what its owner can see", asyn
 
   // Its first owner.
   await menu.getByRole("link", { name: "Residents" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Residents" })).toBeVisible();
   await inspect(page, "residents");
   await page.getByRole("button", { name: "Add resident" }).click();
   await dialog.getByLabel("Name").fill("Nina Neighbour");

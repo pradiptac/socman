@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CommunityOS API
-  version: 0.4.0
+  version: 0.5.0
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
   description: |
     Every operation states who may call it:
@@ -28,6 +28,7 @@ tags:
   - {name: Notifications, description: What the signed-in person is told}
   - {name: Visitors, description: 'Passes, visits and household help'}
   - {name: Gate, description: 'Gates, guards, parcels, incidents and work without a connection'}
+  - {name: Maintenance, description: 'Requests, equipment, regular work and spare parts'}
   - {name: Access, description: Members and roles}
   - {name: Audit, description: Audit trail}
 security:
@@ -4438,6 +4439,1232 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/departments:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listDepartments
+      tags: [Governance]
+      summary: List teams and who works in them
+      x-access: permitted
+      x-permission: society.department.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Department'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addDepartment
+      tags: [Governance]
+      summary: Add a team
+      x-access: permitted
+      x-permission: society.department.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewDepartment'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /departments/{departmentId}:
+    parameters:
+      - {name: departmentId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateDepartment
+      tags: [Governance]
+      summary: Rename, close or reopen a team
+      description: A team cannot close while kinds of requests or unfinished work go to it.
+      x-access: permitted
+      x-permission: society.department.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DepartmentChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/maintenance-settings:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getMaintenanceSettings
+      tags: [Maintenance]
+      summary: Show working hours, holidays and deadlines
+      x-access: permitted
+      x-permission: maintenance.settings.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/MaintenanceSettings'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: setMaintenanceSettings
+      tags: [Maintenance]
+      summary: Set working hours, holidays and deadlines
+      description: Requests that are already open keep their deadlines.
+      x-access: permitted
+      x-permission: maintenance.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MaintenanceSettings'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/ticket-categories:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listTicketCategories
+      tags: [Maintenance]
+      summary: List the kinds of requests
+      x-access: permitted
+      x-permission: maintenance.category.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/TicketCategory'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addTicketCategory
+      tags: [Maintenance]
+      summary: Add a kind of request
+      x-access: permitted
+      x-permission: maintenance.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewTicketCategory'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /ticket-categories/{categoryId}:
+    parameters:
+      - {name: categoryId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateTicketCategory
+      tags: [Maintenance]
+      summary: Change a kind of request
+      description: Requests that already came in stay with their team.
+      x-access: permitted
+      x-permission: maintenance.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TicketCategoryChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/tickets:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listTickets
+      tags: [Maintenance]
+      summary: List requests and planned work
+      description: Newest first. Residents get those of their household, technicians those that were given to them, and supervisors those of their team.
+      x-access: permitted
+      x-permission: maintenance.ticket.view
+      parameters:
+        - {name: state, in: query, schema: {type: string, enum: [open, ended]}}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/TicketListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createTicket
+      tags: [Maintenance]
+      summary: Ask for maintenance
+      description: Goes to the team for this kind of request.
+      x-access: permitted
+      x-permission: maintenance.ticket.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewTicket'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/work:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listWork
+      tags: [Maintenance]
+      summary: List unfinished work, the most pressing first
+      description: At most 200. Of the caller, their teams, or everyone, but not what they asked for themselves.
+      x-access: permitted
+      x-permission: maintenance.ticket.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/TicketListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tickets/{ticketId}:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getTicket
+      tags: [Maintenance]
+      summary: Show a request
+      x-access: permitted
+      x-permission: maintenance.ticket.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Ticket'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: changeTicket
+      tags: [Maintenance]
+      summary: Change the kind, priority or equipment of a request
+      description: Another kind may take it to another team. A new priority sets new deadlines that still count from when it was asked.
+      x-access: permitted
+      x-permission: maintenance.ticket.assign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TicketChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tickets/{ticketId}/workers:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listWorkers
+      tags: [Maintenance]
+      summary: List who can be given a request
+      x-access: permitted
+      x-permission: maintenance.ticket.assign
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Worker'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tickets/{ticketId}/assign:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: assignTicket
+      tags: [Maintenance]
+      summary: Give a request to someone
+      x-access: permitted
+      x-permission: maintenance.ticket.assign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TicketAssignment'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tickets/{ticketId}/start:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: startTicket
+      tags: [Maintenance]
+      summary: Start the work
+      x-access: permitted
+      x-permission: maintenance.ticket.work
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /tickets/{ticketId}/complete:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: completeTicket
+      tags: [Maintenance]
+      summary: Say what was done
+      description: The whole checklist has to be gone through first.
+      x-access: permitted
+      x-permission: maintenance.ticket.work
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TicketText'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tickets/{ticketId}/close:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: closeTicket
+      tags: [Maintenance]
+      summary: Confirm that it is solved
+      description: By the resident who asked, or for other work by someone who did not do it. Without an answer it closes by itself after 3 days.
+      x-access: permitted
+      x-permission: maintenance.ticket.close
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TicketConfirmation'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tickets/{ticketId}/reopen:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: reopenTicket
+      tags: [Maintenance]
+      summary: Say that it is not solved
+      description: Until 7 days after it was closed.
+      x-access: permitted
+      x-permission: maintenance.ticket.close
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TicketText'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tickets/{ticketId}/cancel:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelTicket
+      tags: [Maintenance]
+      summary: Cancel a request
+      description: Residents can until the work starts.
+      x-access: permitted
+      x-permission: maintenance.ticket.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TicketText'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tickets/{ticketId}/comments:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: commentTicket
+      tags: [Maintenance]
+      summary: Write a comment
+      x-access: permitted
+      x-permission: maintenance.ticket.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TicketComment'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tickets/{ticketId}/photos:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listTicketPhotos
+      tags: [Maintenance]
+      summary: Get links to the photos
+      description: The links work for one minute.
+      x-access: permitted
+      x-permission: maintenance.ticket.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/TicketPhoto'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addTicketPhoto
+      tags: [Maintenance]
+      summary: Add a photo
+      description: At most 5 by the resident and 5 by the staff. Only the picture is kept, without the place and time in the file.
+      x-access: permitted
+      x-permission: maintenance.ticket.view
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tickets/{ticketId}/tasks:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addTicketTask
+      tags: [Maintenance]
+      summary: Add a step to the checklist
+      x-access: permitted
+      x-permission: maintenance.ticket.work
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewTicketTask'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /ticket-tasks/{taskId}:
+    parameters:
+      - {name: taskId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: checkTicketTask
+      tags: [Maintenance]
+      summary: Say how a step went
+      x-access: permitted
+      x-permission: maintenance.ticket.work
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TicketTaskResult'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tickets/{ticketId}/work-logs:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: logWork
+      tags: [Maintenance]
+      summary: Record time spent
+      x-access: permitted
+      x-permission: maintenance.ticket.work
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewWorkLog'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tickets/{ticketId}/parts:
+    parameters:
+      - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: usePart
+      tags: [Maintenance]
+      summary: Take parts out of the store for this work, or bring them back
+      x-access: permitted
+      x-permission: maintenance.ticket.work
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PartUse'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/assets:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listAssets
+      tags: [Maintenance]
+      summary: List equipment
+      description: Ordered by name. Technicians get what they have unfinished work on.
+      x-access: permitted
+      x-permission: maintenance.asset.view
+      parameters:
+        - {name: search, in: query, schema: {type: string}, description: 'Part of the name, number or place'}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/AssetListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addAsset
+      tags: [Maintenance]
+      summary: Add equipment
+      x-access: permitted
+      x-permission: maintenance.asset.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewAsset'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /assets/{assetId}:
+    parameters:
+      - {name: assetId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getAsset
+      tags: [Maintenance]
+      summary: Show equipment
+      description: With the last 50 readings.
+      x-access: permitted
+      x-permission: maintenance.asset.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Asset'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateAsset
+      tags: [Maintenance]
+      summary: Change equipment
+      x-access: permitted
+      x-permission: maintenance.asset.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AssetChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /assets/{assetId}/retire:
+    parameters:
+      - {name: assetId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: retireAsset
+      tags: [Maintenance]
+      summary: Take equipment out of use
+      description: Its record and history stay. Regular work on it is paused.
+      x-access: permitted
+      x-permission: maintenance.asset.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /assets/{assetId}/tickets:
+    parameters:
+      - {name: assetId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listAssetTickets
+      tags: [Maintenance]
+      summary: List the work on this equipment
+      description: Only work that the caller may see.
+      x-access: permitted
+      x-permission: maintenance.asset.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/TicketListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /assets/{assetId}/readings:
+    parameters:
+      - {name: assetId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addAssetReading
+      tags: [Maintenance]
+      summary: Record what a meter shows
+      description: Nobody can change or remove a reading.
+      x-access: permitted
+      x-permission: maintenance.reading.record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewAssetReading'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /assets/{assetId}/documents:
+    parameters:
+      - {name: assetId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addAssetDocument
+      tags: [Maintenance]
+      summary: Add a manual or certificate
+      x-access: permitted
+      x-permission: maintenance.asset.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /asset-documents/{assetDocumentId}:
+    parameters:
+      - {name: assetDocumentId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: openAssetDocument
+      tags: [Maintenance]
+      summary: Get a link to a document of equipment
+      description: The link works for one minute.
+      x-access: permitted
+      x-permission: maintenance.asset.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/maintenance-plans:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listMaintenancePlans
+      tags: [Maintenance]
+      summary: List regular work
+      x-access: permitted
+      x-permission: maintenance.asset.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/MaintenancePlan'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addMaintenancePlan
+      tags: [Maintenance]
+      summary: Plan regular work
+      description: On each of its days it makes planned work with its checklist, unless the work from the time before is unfinished.
+      x-access: permitted
+      x-permission: maintenance.plan.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewMaintenancePlan'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /maintenance-plans/{planId}:
+    parameters:
+      - {name: planId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateMaintenancePlan
+      tags: [Maintenance]
+      summary: Change, pause or resume regular work
+      x-access: permitted
+      x-permission: maintenance.plan.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MaintenancePlanChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/service-contracts:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listServiceContracts
+      tags: [Maintenance]
+      summary: List service contracts and warranties
+      x-access: permitted
+      x-permission: maintenance.contract.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ServiceContract'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addServiceContract
+      tags: [Maintenance]
+      summary: Add a service contract or warranty
+      description: Those who manage contracts are told 30 days before it ends.
+      x-access: permitted
+      x-permission: maintenance.contract.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewServiceContract'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /service-contracts/{contractId}:
+    parameters:
+      - {name: contractId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateServiceContract
+      tags: [Maintenance]
+      summary: Change a service contract or warranty
+      x-access: permitted
+      x-permission: maintenance.contract.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ServiceContractChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/spare-parts:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listSpareParts
+      tags: [Maintenance]
+      summary: List spare parts
+      x-access: permitted
+      x-permission: maintenance.part.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SparePart'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addSparePart
+      tags: [Maintenance]
+      summary: Add a spare part
+      x-access: permitted
+      x-permission: maintenance.part.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewSparePart'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /spare-parts/{partId}:
+    parameters:
+      - {name: partId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateSparePart
+      tags: [Maintenance]
+      summary: Change a spare part
+      x-access: permitted
+      x-permission: maintenance.part.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SparePartChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /spare-parts/{partId}/movements:
+    parameters:
+      - {name: partId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listStockMovements
+      tags: [Maintenance]
+      summary: List what came in and went out
+      description: Nobody can change or remove these.
+      x-access: permitted
+      x-permission: maintenance.part.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/StockMovement'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: moveSparePart
+      tags: [Maintenance]
+      summary: Take parts into the store, or correct the amount after counting
+      x-access: permitted
+      x-permission: maintenance.part.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewStockMovement'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
 components:
   securitySchemes:
     session: {type: apiKey, in: cookie, name: cos_access}
@@ -5184,7 +6411,7 @@ components:
       required: [id, topic, title, path, created_at, read_at]
       properties:
         id: {type: string, format: uuid}
-        topic: {type: string, enum: [notices, meetings, approvals, requests, gate]}
+        topic: {type: string, enum: [notices, meetings, approvals, requests, gate, maintenance]}
         title: {type: string}
         path: {type: string, description: Where the web app shows more}
         created_at: {type: string, format: date-time}
@@ -5204,12 +6431,13 @@ components:
     NotificationPreferences:
       type: object
       additionalProperties: false
-      required: [notice_emails, meeting_emails, approval_emails, gate_emails]
+      required: [notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails]
       properties:
         notice_emails: {type: boolean}
         meeting_emails: {type: boolean}
         approval_emails: {type: boolean}
         gate_emails: {type: boolean}
+        maintenance_emails: {type: boolean}
     NotificationPreferencesChange:
       type: object
       additionalProperties: false
@@ -5218,6 +6446,7 @@ components:
         meeting_emails: {type: boolean}
         approval_emails: {type: boolean}
         gate_emails: {type: boolean}
+        maintenance_emails: {type: boolean}
     Approval:
       type: object
       additionalProperties: false
@@ -5616,10 +6845,11 @@ components:
         display_name: {type: string}
         roles: {type: array, items: {type: string}}
         gate_id: {type: [string, 'null'], format: uuid, description: Needed for a role that belongs to one gate}
+        department_id: {type: [string, 'null'], format: uuid, description: The team for which a maintenance role counts}
     RoleAssignment:
       type: object
       additionalProperties: false
-      required: [id, user_id, display_name, role, role_name, scope, gate_name, valid_from, valid_until]
+      required: [id, user_id, display_name, role, role_name, scope, gate_name, department_name, valid_from, valid_until]
       properties:
         id: {type: string, format: uuid}
         user_id: {type: string, format: uuid}
@@ -5628,6 +6858,7 @@ components:
         role_name: {type: string}
         scope: {type: string}
         gate_name: {type: [string, 'null'], description: Set for a role that belongs to one gate}
+        department_name: {type: [string, 'null'], description: Set for a role that belongs to one team}
         valid_from: {type: string, format: date-time}
         valid_until: {type: [string, 'null'], format: date-time}
     NewRoleAssignment:
@@ -5638,6 +6869,7 @@ components:
         user_id: {type: string, format: uuid}
         role: {type: string}
         gate_id: {type: [string, 'null'], format: uuid, description: Needed for a role that belongs to one gate}
+        department_id: {type: [string, 'null'], format: uuid, description: The team for which a maintenance role counts}
         valid_until: {type: [string, 'null'], format: date-time}
     AuditEvent:
       type: object
@@ -6295,3 +7527,547 @@ components:
       required: [events]
       properties:
         events: {type: array, items: {$ref: '#/components/schemas/SyncedEvent'}}
+    DepartmentMember:
+      type: object
+      additionalProperties: false
+      required: [user_id, display_name, role_name]
+      properties:
+        user_id: {type: string, format: uuid}
+        display_name: {type: string}
+        role_name: {type: string}
+    Department:
+      type: object
+      additionalProperties: false
+      required: [id, name, status, version, members]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+        members: {type: array, items: {$ref: '#/components/schemas/DepartmentMember'}}
+    NewDepartment:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string}
+    DepartmentChange:
+      type: object
+      additionalProperties: false
+      required: [name, status, version]
+      properties:
+        name: {type: string}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    Target:
+      type: object
+      description: In working time, a day is the same time on the next working day
+      additionalProperties: false
+      required: [amount, unit]
+      properties:
+        amount: {type: integer, minimum: 1, maximum: 365}
+        unit: {type: string, enum: [hours, days]}
+    Deadlines:
+      type: object
+      additionalProperties: false
+      required: [priority, around_the_clock, reply, resolve]
+      properties:
+        priority: {type: string, enum: [normal, urgent, emergency]}
+        around_the_clock: {type: boolean, description: 'Nights, Sundays and holidays count too'}
+        reply: {$ref: '#/components/schemas/Target'}
+        resolve: {$ref: '#/components/schemas/Target'}
+    Holiday:
+      type: object
+      additionalProperties: false
+      required: [day, name]
+      properties:
+        day: {type: string, format: date}
+        name: {type: string}
+    MaintenanceSettings:
+      type: object
+      additionalProperties: false
+      required: [weekdays, from_minute, until_minute, holidays, policies, version]
+      properties:
+        weekdays: {type: array, items: {type: integer, minimum: 1, maximum: 7}, description: 'Days on which someone works, 1 for Monday'}
+        from_minute: {type: integer, minimum: 0, maximum: 1439, description: Minutes after midnight}
+        until_minute: {type: integer, minimum: 1, maximum: 1440}
+        holidays: {type: array, items: {$ref: '#/components/schemas/Holiday'}}
+        policies: {type: array, items: {$ref: '#/components/schemas/Deadlines'}}
+        version: {type: integer, description: 0 until the society has set its own}
+    TicketCategory:
+      type: object
+      additionalProperties: false
+      required: [id, name, department_id, department_name, status, version]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        department_id: {type: [string, 'null'], format: uuid}
+        department_name: {type: [string, 'null']}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    NewTicketCategory:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string}
+        department_id: {type: [string, 'null'], format: uuid, description: The team that gets these requests}
+    TicketCategoryChange:
+      type: object
+      additionalProperties: false
+      required: [name, status, version]
+      properties:
+        name: {type: string}
+        department_id: {type: [string, 'null'], format: uuid, description: The team that gets these requests}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    TicketListItem:
+      type: object
+      additionalProperties: false
+      required: [id, number, kind, title, category_name, department_name, priority, status, unit_code, place, asset_name, assignee_id, assignee_name, created_at, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, late]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        kind: {type: string, enum: [request, planned], description: Planned work comes from a plan}
+        title: {type: string}
+        category_name: {type: string}
+        department_name: {type: [string, 'null']}
+        priority: {type: string, enum: [normal, urgent, emergency]}
+        status: {type: string, enum: [open, assigned, started, done, closed, cancelled]}
+        unit_code: {type: [string, 'null']}
+        place: {type: [string, 'null']}
+        asset_name: {type: [string, 'null']}
+        assignee_id: {type: [string, 'null'], format: uuid}
+        assignee_name: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        reply_due_at: {type: [string, 'null'], format: date-time}
+        replied_at: {type: [string, 'null'], format: date-time}
+        resolve_due_at: {type: string, format: date-time}
+        done_at: {type: [string, 'null'], format: date-time}
+        ended_at: {type: [string, 'null'], format: date-time}
+        late: {type: boolean, description: 'Nobody replied, or the work is not done, in time'}
+    TicketUpdate:
+      type: object
+      additionalProperties: false
+      required: [id, kind, actor_name, text, assignee_name, value, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [comment, note, assigned, started, done, closed, reopened, cancelled, moved, priority, asset], description: Only those who work on it see a note}
+        actor_name: {type: [string, 'null'], description: Null for what happened by itself}
+        text: {type: [string, 'null']}
+        assignee_name: {type: [string, 'null']}
+        value: {type: [string, 'null'], description: 'The new kind, priority or equipment'}
+        created_at: {type: string, format: date-time}
+    TicketTask:
+      type: object
+      additionalProperties: false
+      required: [id, title, result, note, checked_by_name, checked_at]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        result: {type: [string, 'null'], enum: [ok, problem, not_applicable, null]}
+        note: {type: [string, 'null']}
+        checked_by_name: {type: [string, 'null']}
+        checked_at: {type: [string, 'null'], format: date-time}
+    WorkLog:
+      type: object
+      additionalProperties: false
+      required: [id, name, minutes, note, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: [string, 'null']}
+        minutes: {type: integer}
+        note: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+    UsedPart:
+      type: object
+      additionalProperties: false
+      required: [id, name, unit, quantity]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        unit: {type: string}
+        quantity: {type: number}
+    TicketWork:
+      type: object
+      additionalProperties: false
+      required: [tasks, logs, parts]
+      properties:
+        tasks: {type: array, items: {$ref: '#/components/schemas/TicketTask'}}
+        logs: {type: array, items: {$ref: '#/components/schemas/WorkLog'}}
+        parts: {type: array, items: {$ref: '#/components/schemas/UsedPart'}}
+    Ticket:
+      type: object
+      additionalProperties: false
+      required: [id, number, kind, title, category_name, department_name, priority, status, unit_code, place, asset_name, assignee_id, assignee_name, created_at, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, late, description, contact, category_id, asset_id, created_by_name, yours, for_resident, rating, closes_at, updates, work, actions]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        kind: {type: string, enum: [request, planned], description: Planned work comes from a plan}
+        title: {type: string}
+        category_name: {type: string}
+        department_name: {type: [string, 'null']}
+        priority: {type: string, enum: [normal, urgent, emergency]}
+        status: {type: string, enum: [open, assigned, started, done, closed, cancelled]}
+        unit_code: {type: [string, 'null']}
+        place: {type: [string, 'null']}
+        asset_name: {type: [string, 'null']}
+        assignee_id: {type: [string, 'null'], format: uuid}
+        assignee_name: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        reply_due_at: {type: [string, 'null'], format: date-time}
+        replied_at: {type: [string, 'null'], format: date-time}
+        resolve_due_at: {type: string, format: date-time}
+        done_at: {type: [string, 'null'], format: date-time}
+        ended_at: {type: [string, 'null'], format: date-time}
+        late: {type: boolean, description: 'Nobody replied, or the work is not done, in time'}
+        description: {type: [string, 'null']}
+        contact: {type: [string, 'null'], description: 'How to reach whoever asked, while it is open'}
+        category_id: {type: string, format: uuid}
+        asset_id: {type: [string, 'null'], format: uuid}
+        created_by_name: {type: [string, 'null']}
+        yours: {type: boolean, description: The caller or their household asked}
+        for_resident: {type: boolean, description: The resident confirms the result}
+        rating: {type: [integer, 'null']}
+        closes_at: {type: [string, 'null'], format: date-time, description: When finished work closes without an answer}
+        updates: {type: array, items: {$ref: '#/components/schemas/TicketUpdate'}}
+        work: {oneOf: [{$ref: '#/components/schemas/TicketWork'}, {type: 'null'}], description: Null for those who only asked}
+        actions: {type: array, items: {type: string, enum: [assign, change, start, complete, close, reopen, cancel, comment, note, add_task, check, log]}, description: What the caller may do now}
+    NewTicket:
+      type: object
+      additionalProperties: false
+      required: [category_id, priority, title, description]
+      properties:
+        category_id: {type: string, format: uuid}
+        priority: {type: string, enum: [normal, urgent, emergency]}
+        title: {type: string}
+        description: {type: string}
+        unit_id: {type: [string, 'null'], format: uuid, description: The home it is about}
+        place: {type: [string, 'null'], description: Needed when it is about no home}
+        contact: {type: [string, 'null']}
+        asset_id: {type: [string, 'null'], format: uuid, description: For staff}
+        checklist: {type: array, items: {type: string}, description: For staff}
+    TicketChange:
+      type: object
+      description: Leave out what stays the same
+      additionalProperties: false
+      properties:
+        category_id: {type: [string, 'null'], format: uuid}
+        priority: {type: [string, 'null'], enum: [normal, urgent, emergency, null]}
+        asset_id: {type: [string, 'null'], format: uuid}
+    Worker:
+      type: object
+      additionalProperties: false
+      required: [id, display_name]
+      properties:
+        id: {type: string, format: uuid}
+        display_name: {type: string}
+    TicketAssignment:
+      type: object
+      additionalProperties: false
+      required: [user_id]
+      properties:
+        user_id: {type: string, format: uuid}
+    TicketText:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: {type: string}
+    TicketConfirmation:
+      type: object
+      additionalProperties: false
+      properties:
+        rating: {type: [integer, 'null'], minimum: 1, maximum: 5}
+        text: {type: [string, 'null']}
+    TicketComment:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: {type: string}
+        internal: {type: boolean, description: Only for those who work on it}
+    TicketPhoto:
+      type: object
+      additionalProperties: false
+      required: [id, by_staff, url, expires_at]
+      properties:
+        id: {type: string, format: uuid}
+        by_staff: {type: boolean}
+        url: {type: string}
+        expires_at: {type: string, format: date-time}
+    NewTicketTask:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: {type: string}
+    TicketTaskResult:
+      type: object
+      additionalProperties: false
+      required: [result]
+      properties:
+        result: {type: string, enum: [ok, problem, not_applicable]}
+        note: {type: [string, 'null'], description: Needed for a problem}
+    NewWorkLog:
+      type: object
+      additionalProperties: false
+      required: [minutes]
+      properties:
+        minutes: {type: integer, minimum: 1, maximum: 1440}
+        note: {type: [string, 'null']}
+    PartUse:
+      type: object
+      additionalProperties: false
+      required: [part_id, quantity]
+      properties:
+        part_id: {type: string, format: uuid}
+        quantity: {type: number}
+        returned: {type: boolean, description: They go back into the store}
+    AssetListItem:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, category_id, category_name, place, status]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string, description: The number on its label}
+        name: {type: string}
+        category_id: {type: string, format: uuid}
+        category_name: {type: string}
+        place: {type: [string, 'null']}
+        status: {type: string, enum: [active, retired]}
+    Asset:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, category_id, category_name, place, status, manufacturer, model, serial_number, installed_on, retired_at, retired_reason, version, readings, documents, contracts, plans]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string, description: The number on its label}
+        name: {type: string}
+        category_id: {type: string, format: uuid}
+        category_name: {type: string}
+        place: {type: [string, 'null']}
+        status: {type: string, enum: [active, retired]}
+        manufacturer: {type: [string, 'null']}
+        model: {type: [string, 'null']}
+        serial_number: {type: [string, 'null']}
+        installed_on: {type: [string, 'null'], format: date}
+        retired_at: {type: [string, 'null'], format: date-time}
+        retired_reason: {type: [string, 'null']}
+        version: {type: integer}
+        readings: {type: array, items: {$ref: '#/components/schemas/AssetReading'}}
+        documents: {type: array, items: {$ref: '#/components/schemas/AssetDocument'}}
+        contracts: {type: array, items: {$ref: '#/components/schemas/ServiceContract'}}
+        plans: {type: array, items: {$ref: '#/components/schemas/MaintenancePlan'}}
+    AssetReading:
+      type: object
+      additionalProperties: false
+      required: [id, name, value, read_by, read_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        value: {type: number}
+        read_by: {type: [string, 'null']}
+        read_at: {type: string, format: date-time}
+    AssetDocument:
+      type: object
+      additionalProperties: false
+      required: [id, file_name, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        file_name: {type: string}
+        created_at: {type: string, format: date-time}
+    NewAsset:
+      type: object
+      additionalProperties: false
+      required: [code, name, category_id]
+      properties:
+        code: {type: string}
+        name: {type: string}
+        category_id: {type: string, format: uuid, description: 'The kind of request that it belongs to, which decides the team'}
+        place: {type: [string, 'null']}
+        manufacturer: {type: [string, 'null']}
+        model: {type: [string, 'null']}
+        serial_number: {type: [string, 'null']}
+        installed_on: {type: [string, 'null'], format: date}
+    AssetChange:
+      type: object
+      additionalProperties: false
+      required: [code, name, category_id, version]
+      properties:
+        code: {type: string}
+        name: {type: string}
+        category_id: {type: string, format: uuid, description: 'The kind of request that it belongs to, which decides the team'}
+        place: {type: [string, 'null']}
+        manufacturer: {type: [string, 'null']}
+        model: {type: [string, 'null']}
+        serial_number: {type: [string, 'null']}
+        installed_on: {type: [string, 'null'], format: date}
+        version: {type: integer}
+    NewAssetReading:
+      type: object
+      additionalProperties: false
+      required: [name, value]
+      properties:
+        name: {type: string, description: 'What was read, such as running hours'}
+        value: {type: number}
+    MaintenancePlan:
+      type: object
+      additionalProperties: false
+      required: [id, title, instructions, category_id, category_name, asset_id, asset_name, place, assignee_id, assignee_name, checklist, every, unit, first_on, next_on, days_to_finish, status, version]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        instructions: {type: [string, 'null']}
+        category_id: {type: string, format: uuid}
+        category_name: {type: string}
+        asset_id: {type: [string, 'null'], format: uuid}
+        asset_name: {type: [string, 'null']}
+        place: {type: [string, 'null']}
+        assignee_id: {type: [string, 'null'], format: uuid}
+        assignee_name: {type: [string, 'null']}
+        checklist: {type: array, items: {type: string}}
+        every: {type: integer}
+        unit: {type: string, enum: [day, week, month]}
+        first_on: {type: string, format: date}
+        next_on: {type: string, format: date}
+        days_to_finish: {type: integer}
+        status: {type: string, enum: [active, paused]}
+        version: {type: integer}
+    NewMaintenancePlan:
+      type: object
+      additionalProperties: false
+      required: [title, category_id, every, unit, first_on, days_to_finish]
+      properties:
+        title: {type: string}
+        instructions: {type: [string, 'null']}
+        category_id: {type: string, format: uuid}
+        asset_id: {type: [string, 'null'], format: uuid}
+        place: {type: [string, 'null']}
+        assignee_id: {type: [string, 'null'], format: uuid, description: Gets the work at once}
+        checklist: {type: array, items: {type: string}}
+        every: {type: integer, minimum: 1, maximum: 365}
+        unit: {type: string, enum: [day, week, month]}
+        first_on: {type: string, format: date}
+        days_to_finish: {type: integer, minimum: 1, maximum: 90, description: Working days}
+    MaintenancePlanChange:
+      type: object
+      additionalProperties: false
+      required: [title, category_id, every, unit, first_on, days_to_finish, status, version]
+      properties:
+        title: {type: string}
+        instructions: {type: [string, 'null']}
+        category_id: {type: string, format: uuid}
+        asset_id: {type: [string, 'null'], format: uuid}
+        place: {type: [string, 'null']}
+        assignee_id: {type: [string, 'null'], format: uuid, description: Gets the work at once}
+        checklist: {type: array, items: {type: string}}
+        every: {type: integer, minimum: 1, maximum: 365}
+        unit: {type: string, enum: [day, week, month]}
+        first_on: {type: string, format: date}
+        days_to_finish: {type: integer, minimum: 1, maximum: 90, description: Working days}
+        status: {type: string, enum: [active, paused]}
+        version: {type: integer}
+    AssetName:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    ServiceContract:
+      type: object
+      additionalProperties: false
+      required: [id, kind, provider, phone, reference, starts_on, ends_on, note, version, assets]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [maintenance, warranty]}
+        provider: {type: string}
+        phone: {type: [string, 'null']}
+        reference: {type: [string, 'null']}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date, description: The last day on which it counts}
+        note: {type: [string, 'null']}
+        version: {type: integer}
+        assets: {type: array, items: {$ref: '#/components/schemas/AssetName'}}
+    NewServiceContract:
+      type: object
+      additionalProperties: false
+      required: [kind, provider, starts_on, ends_on]
+      properties:
+        kind: {type: string, enum: [maintenance, warranty]}
+        provider: {type: string}
+        phone: {type: [string, 'null']}
+        reference: {type: [string, 'null']}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date, description: The last day on which it counts}
+        note: {type: [string, 'null']}
+        asset_ids: {type: array, items: {type: string, format: uuid}}
+    ServiceContractChange:
+      type: object
+      additionalProperties: false
+      required: [kind, provider, starts_on, ends_on, version]
+      properties:
+        kind: {type: string, enum: [maintenance, warranty]}
+        provider: {type: string}
+        phone: {type: [string, 'null']}
+        reference: {type: [string, 'null']}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date, description: The last day on which it counts}
+        note: {type: [string, 'null']}
+        asset_ids: {type: array, items: {type: string, format: uuid}}
+        version: {type: integer}
+    SparePart:
+      type: object
+      additionalProperties: false
+      required: [id, name, unit, place, minimum, on_hand, status, version]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        unit: {type: string, description: 'What is counted, such as pieces or metres'}
+        place: {type: [string, 'null']}
+        minimum: {type: number, description: Someone is told when there is less}
+        on_hand: {type: number}
+        status: {type: string, enum: [active, retired]}
+        version: {type: integer}
+    NewSparePart:
+      type: object
+      additionalProperties: false
+      required: [name, unit]
+      properties:
+        name: {type: string}
+        unit: {type: string, description: 'What is counted, such as pieces or metres'}
+        place: {type: [string, 'null']}
+        minimum: {type: number, description: Someone is told when there is less}
+    SparePartChange:
+      type: object
+      additionalProperties: false
+      required: [name, unit, minimum, status, version]
+      properties:
+        name: {type: string}
+        unit: {type: string, description: 'What is counted, such as pieces or metres'}
+        place: {type: [string, 'null']}
+        minimum: {type: number, description: Someone is told when there is less}
+        status: {type: string, enum: [active, retired]}
+        version: {type: integer}
+    StockMovement:
+      type: object
+      additionalProperties: false
+      required: [id, kind, quantity, ticket_id, ticket_number, note, created_by, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [received, used, returned, corrected]}
+        quantity: {type: number, description: Below zero for what left the store}
+        ticket_id: {type: [string, 'null'], format: uuid}
+        ticket_number: {type: [integer, 'null']}
+        note: {type: [string, 'null']}
+        created_by: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+    NewStockMovement:
+      type: object
+      additionalProperties: false
+      required: [kind, quantity]
+      properties:
+        kind: {type: string, enum: [received, counted], description: Counted is for how much there really is}
+        quantity: {type: number}
+        note: {type: [string, 'null'], description: Needed after counting}

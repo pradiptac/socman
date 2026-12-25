@@ -54,14 +54,15 @@ type CommunicationsDelivery struct {
 }
 
 type CommunicationsMessagePreference struct {
-	TenantID       uuid.UUID
-	SocietyID      uuid.UUID
-	UserID         uuid.UUID
-	NoticeEmails   bool
-	MeetingEmails  bool
-	ApprovalEmails bool
-	UpdatedAt      time.Time
-	GateEmails     bool
+	TenantID          uuid.UUID
+	SocietyID         uuid.UUID
+	UserID            uuid.UUID
+	NoticeEmails      bool
+	MeetingEmails     bool
+	ApprovalEmails    bool
+	UpdatedAt         time.Time
+	GateEmails        bool
+	MaintenanceEmails bool
 }
 
 type CommunicationsNotification struct {
@@ -285,6 +286,300 @@ type IntegrationsOutboxEvent struct {
 	Attempts       int32
 	Replays        int32
 	LastError      *string
+	AvailableAt    time.Time
+}
+
+type MaintenanceAsset struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	Code          string
+	Name          string
+	CategoryID    uuid.UUID
+	Place         *string
+	Manufacturer  *string
+	Model         *string
+	SerialNumber  *string
+	InstalledOn   pgtype.Date
+	Status        string
+	RetiredAt     *time.Time
+	RetiredReason *string
+	Version       int32
+	CreatedAt     time.Time
+}
+
+type MaintenanceAssetDocument struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	AssetID   uuid.UUID
+	FileID    uuid.UUID
+	CreatedAt time.Time
+}
+
+type MaintenanceAssetReading struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	AssetID   uuid.UUID
+	Name      string
+	Value     float64
+	ReadBy    uuid.UUID
+	ReadAt    time.Time
+}
+
+type MaintenanceCategory struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	Name         string
+	DepartmentID *uuid.UUID
+	Status       string
+	Version      int32
+	CreatedAt    time.Time
+}
+
+type MaintenanceContract struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Kind      string
+	Provider  string
+	Phone     *string
+	Reference *string
+	StartsOn  pgtype.Date
+	EndsOn    pgtype.Date
+	Note      *string
+	Version   int32
+	CreatedAt time.Time
+}
+
+type MaintenanceContractAsset struct {
+	ContractID uuid.UUID
+	AssetID    uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+}
+
+type MaintenanceHoliday struct {
+	SocietyID uuid.UUID
+	TenantID  uuid.UUID
+	Day       pgtype.Date
+	Name      string
+}
+
+type MaintenanceNumber struct {
+	SocietyID uuid.UUID
+	TenantID  uuid.UUID
+	Last      int32
+}
+
+type MaintenancePlan struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	Title        string
+	Instructions *string
+	CategoryID   uuid.UUID
+	AssetID      *uuid.UUID
+	Place        *string
+	AssigneeID   *uuid.UUID
+	Checklist    []string
+	Every        int16
+	Unit         string
+	FirstOn      pgtype.Date
+	NextOn       pgtype.Date
+	DaysToFinish int16
+	Status       string
+	Version      int32
+	CreatedAt    time.Time
+}
+
+type MaintenancePlanRun struct {
+	PlanID     uuid.UUID
+	PlannedFor pgtype.Date
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	TicketID   *uuid.UUID
+	CreatedAt  time.Time
+}
+
+type MaintenanceSetting struct {
+	SocietyID   uuid.UUID
+	TenantID    uuid.UUID
+	Weekdays    []int16
+	FromMinute  int16
+	UntilMinute int16
+	Version     int32
+}
+
+type MaintenanceSlaEvent struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	TicketID   uuid.UUID
+	Kind       string
+	DueAt      time.Time
+	OccurredAt time.Time
+}
+
+type MaintenanceSlaPolicy struct {
+	SocietyID      uuid.UUID
+	TenantID       uuid.UUID
+	Priority       string
+	AroundTheClock bool
+	ReplyAmount    int16
+	ReplyUnit      string
+	ResolveAmount  int16
+	ResolveUnit    string
+}
+
+type MaintenanceSparePart struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Name      string
+	Unit      string
+	Place     *string
+	Minimum   float64
+	OnHand    float64
+	Status    string
+	Version   int32
+	CreatedAt time.Time
+}
+
+type MaintenanceStockMovement struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	PartID    uuid.UUID
+	Kind      string
+	Quantity  float64
+	TicketID  *uuid.UUID
+	Note      *string
+	CreatedBy uuid.UUID
+	CreatedAt time.Time
+}
+
+type MaintenanceTicket struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	Number         int32
+	Kind           string
+	CategoryID     uuid.UUID
+	DepartmentID   *uuid.UUID
+	Priority       string
+	Title          string
+	Description    *string
+	UnitID         *uuid.UUID
+	HouseholdSince pgtype.Date
+	Place          *string
+	Contact        *string
+	AssetID        *uuid.UUID
+	PlanID         *uuid.UUID
+	CreatedBy      *uuid.UUID
+	ForResident    bool
+	Status         string
+	AssigneeID     *uuid.UUID
+	CreatedAt      time.Time
+	CountsFrom     time.Time
+	ReplyDueAt     *time.Time
+	RepliedAt      *time.Time
+	ResolveDueAt   time.Time
+	DoneAt         *time.Time
+	EndedAt        *time.Time
+	Rating         *int16
+}
+
+type MaintenanceTicketDetail struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	Number         int32
+	Kind           string
+	CategoryID     uuid.UUID
+	DepartmentID   *uuid.UUID
+	Priority       string
+	Title          string
+	Description    *string
+	UnitID         *uuid.UUID
+	HouseholdSince pgtype.Date
+	Place          *string
+	Contact        *string
+	AssetID        *uuid.UUID
+	PlanID         *uuid.UUID
+	CreatedBy      *uuid.UUID
+	ForResident    bool
+	Status         string
+	AssigneeID     *uuid.UUID
+	CreatedAt      time.Time
+	CountsFrom     time.Time
+	ReplyDueAt     *time.Time
+	RepliedAt      *time.Time
+	ResolveDueAt   time.Time
+	DoneAt         *time.Time
+	EndedAt        *time.Time
+	Rating         *int16
+	CategoryName   string
+	DepartmentName *string
+	UnitCode       *string
+	AssetCode      *string
+	AssetName      *string
+	AssigneeName   *string
+	CreatedByName  *string
+}
+
+type MaintenanceTicketOwner struct {
+	TicketID uuid.UUID
+	UserID   *uuid.UUID
+}
+
+type MaintenanceTicketPhoto struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	TicketID  uuid.UUID
+	FileID    uuid.UUID
+	ByStaff   bool
+	CreatedAt time.Time
+}
+
+type MaintenanceTicketTask struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	TicketID  uuid.UUID
+	Position  int16
+	Title     string
+	Result    *string
+	Note      *string
+	CheckedBy *uuid.UUID
+	CheckedAt *time.Time
+}
+
+type MaintenanceTicketUpdate struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	TicketID   uuid.UUID
+	Kind       string
+	ActorID    *uuid.UUID
+	Text       *string
+	AssigneeID *uuid.UUID
+	Value      *string
+	CreatedAt  time.Time
+}
+
+type MaintenanceWorkLog struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	TicketID  uuid.UUID
+	UserID    uuid.UUID
+	Minutes   int16
+	Note      *string
+	CreatedAt time.Time
 }
 
 type OrganizationAgendaItem struct {
@@ -336,6 +631,16 @@ type OrganizationCommitteeMember struct {
 	ValidUntil  pgtype.Date
 	CreatedBy   uuid.UUID
 	CreatedAt   time.Time
+}
+
+type OrganizationDepartment struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Name      string
+	Status    string
+	Version   int32
+	CreatedAt time.Time
 }
 
 type OrganizationMeeting struct {

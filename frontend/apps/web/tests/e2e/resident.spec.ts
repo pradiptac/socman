@@ -114,8 +114,12 @@ test("a resident keeps their details and asks the office for a change", async ({
   await signIn(office, "lakeview.office@example.com");
   await turnOnTwoStep(office);
   await menu.getByRole("link", { name: "Household requests" }).click();
+  await expect(office.getByRole("heading", { level: 1, name: "Household requests" })).toBeVisible();
   await inspect(office, "requests");
   await office.getByRole("link", { name: "Someone joins the household" }).click();
+  await expect(
+    office.getByRole("heading", { level: 1, name: "Someone joins the household" }),
+  ).toBeVisible();
   await inspect(office, "request");
   await office.getByRole("button", { name: "Approve" }).click();
   await box.getByRole("button", { name: "Already on the register" }).click();

@@ -99,11 +99,12 @@ WHERE a.id = @id;
 
 -- name: ListAssignments :many
 SELECT a.id, a.user_id, u.display_name, r.code AS role_code, r.name AS role_name, a.scope_type,
-    a.valid_from, a.valid_until, a.created_at, g.name AS gate_name
+    a.valid_from, a.valid_until, a.created_at, g.name AS gate_name, d.name AS department_name
 FROM iam.role_assignments a
 JOIN iam.roles r ON r.id = a.role_id
 JOIN identity.users u ON u.id = a.user_id
 LEFT JOIN security.gates g ON a.scope_type = 'gate' AND g.id = a.scope_id
+LEFT JOIN organization.departments d ON a.scope_type = 'department' AND d.id = a.scope_id
 WHERE a.tenant_id = @tenant_id AND a.society_id IS NOT DISTINCT FROM sqlc.narg('society_id')::uuid
     AND a.status <> 'revoked' AND (a.created_at, a.id) < (@before_at::timestamptz, @before_id::uuid)
 ORDER BY a.created_at DESC, a.id DESC
@@ -125,3 +126,6 @@ WHERE a.user_id = @user_id AND a.tenant_id = @tenant_id AND a.status <> 'revoked
 
 -- name: IsGateOf :one
 SELECT EXISTS (SELECT 1 FROM security.gates WHERE id = @id AND society_id = @society_id AND status = 'active');
+
+-- name: IsDepartmentOf :one
+SELECT EXISTS (SELECT 1 FROM organization.departments WHERE id = @id AND society_id = @society_id AND status = 'active');

@@ -12,6 +12,8 @@ import { NoticeList, useNotices } from "@/features/governance/notices";
 import { useParcels } from "@/features/gate/parcels";
 import { useRequests } from "@/features/household/requests";
 import { requestKinds } from "@/features/household/words";
+import { useTickets } from "@/features/maintenance/tickets";
+import { useWork } from "@/features/maintenance/work";
 import { useUnread } from "@/features/messages/messages";
 import { useGateEvents } from "@/features/gate/gate-log";
 import { atTime, people, visitPurposes } from "@/features/gate/words";
@@ -19,7 +21,7 @@ import { floorName, uses } from "@/features/property/words";
 import { Answer } from "@/features/visitors/answer";
 import { api, call } from "@/lib/api/client";
 import { formatDateTime, formatDay } from "@/lib/format";
-import { decides, navigation, onlyGuard, onlyResident } from "@/lib/navigation";
+import { decides, maintains, navigation, onlyGuard, onlyResident } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 import { useQuery } from "@tanstack/react-query";
@@ -51,6 +53,8 @@ export function Home() {
         {can("visitor.pass.create") && <AtTheGate />}
         <NewMessages />
         {can("visitor.pass.create") && <MyParcels />}
+        {can("maintenance.ticket.create") && onlyResident(me) && <ToConfirm />}
+        {maintains(can) && <MaintenanceWork />}
         {can("security.override.review") && <ToReview />}
         {decides(can) && <Waiting />}
         {can("property.unit.view") && onlyResident(me) && <MyUnits />}
@@ -122,6 +126,42 @@ function MyParcels() {
       <Link href="/parcels" className="link">
         {count === 1 ? "1 parcel waits" : `${count} parcels wait`} for you at the gate
       </Link>
+    </p>
+  );
+}
+
+function ToConfirm() {
+  const tickets = useTickets("open");
+  const done = tickets.data?.filter((ticket) => ticket.status === "done") ?? [];
+  return done.map((ticket) => (
+    <p key={ticket.id} className="rounded-md border-l-4 border-marigold bg-marigold-soft px-4 py-3">
+      Is this solved?{" "}
+      <Link href={`/maintenance/${ticket.id}`} className="link">
+        {ticket.title}
+      </Link>
+    </p>
+  ));
+}
+
+function MaintenanceWork() {
+  const { me, can } = useCurrent();
+  const work = useWork();
+  const rows = work.data ?? [];
+  const some = [
+    [rows.filter((t) => can("maintenance.ticket.assign") && t.status === "open"), "for nobody yet"],
+    [rows.filter((t) => t.assignee_id === me.user.id && t.status !== "done"), "for you"],
+    [rows.filter((t) => t.late && t.status !== "done"), "late"],
+  ] as const;
+  const words = some
+    .filter(([tickets]) => tickets.length > 0)
+    .map(([tickets, what]) => `${tickets.length} ${what}`);
+  if (words.length === 0) return null;
+  return (
+    <p className="rounded-md border-l-4 border-marigold bg-marigold-soft px-4 py-3">
+      <Link href="/work" className="link">
+        Maintenance work
+      </Link>
+      : {words.join(", ")}
     </p>
   );
 }

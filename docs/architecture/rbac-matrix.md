@@ -101,6 +101,35 @@ Roles from §3 without a seeded template are added with the module that gives th
 - **Nobody reviews an exception of their own.**
 - A supervisor may answer for a household, and must say why. The household can read it.
 
+## Added in Phase 5
+
+New role: **`maintenance_supervisor`** runs one maintenance team. `technician` and `maintenance_manager` can count for one
+team or for the whole society, which is chosen when the role is given.
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `society.department.view`, `society.department.manage` | Teams and who works in them | View: maintenance supervisor. Both: maintenance manager, society admin |
+| `society.approval.oversee` | Be told when nobody decides a request | Society admin |
+| `maintenance.category.view` | The kinds of requests | Everyone who can ask, work or read |
+| `maintenance.settings.manage` | Kinds, working time, holidays, deadlines | Maintenance manager, society admin |
+| `maintenance.ticket.view` | Requests | Resident (own), technician (assigned), supervisor (team), maintenance manager, society admin, president, secretary, treasurer |
+| `maintenance.ticket.create` | Ask for a repair | Resident (own), supervisor (team), maintenance manager, society admin |
+| `maintenance.ticket.assign` | Give work to someone, change or cancel it | Supervisor (team), maintenance manager, society admin |
+| `maintenance.ticket.work` | Start and finish work, check steps, record time and parts | Technician (assigned), supervisor (team), maintenance manager |
+| `maintenance.ticket.close` | Confirm or reopen | Resident (own), supervisor (team), maintenance manager, society admin |
+| `maintenance.asset.view`, `maintenance.reading.record` | Equipment, and what its meters show | Technician (only where they have work), supervisor (team), maintenance manager, society admin; president and treasurer read |
+| `maintenance.asset.manage` | Add, edit and retire equipment | Maintenance manager, society admin |
+| `maintenance.plan.manage`, `maintenance.contract.manage` | Regular work; contracts and warranties | Maintenance manager, society admin |
+| `maintenance.part.view` | Spare parts | Technician, supervisor, maintenance manager, society admin |
+| `maintenance.part.manage` | Receive and correct stock | Maintenance manager, society admin |
+
+- **Permission is not enough to confirm work.** A request of a resident is confirmed by the resident, other work by someone
+  who did not do it.
+- **Notes, time and parts are for staff.** A resident who also works in maintenance sees them on the requests of the team,
+  not because the request is theirs.
+- `club_manager` has permissions here too. They count for a club, so they do nothing until clubs exist (Phase 7).
+- The lists of kinds and of parts belong to the whole society, so every technician reads all of them.
+
 ## MFA
 
 Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant.

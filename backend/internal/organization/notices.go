@@ -32,7 +32,7 @@ type NoticeListItem struct {
 // Notices lists what the reader should see: current notices, and for those who write or publish them
 // also drafts, expired and withdrawn ones.
 func (s *Service) Notices(ctx context.Context, p *authorization.Principal, societyID uuid.UUID, c httpx.Cursor) (page httpx.PageOf[NoticeListItem], err error) {
-	err = s.inSociety(ctx, p, societyID, authorization.NoticeView, func(q *dbgen.Queries, at authorization.Resource) error {
+	err = s.inside(ctx, p, societyID, authorization.NoticeView, func(q *dbgen.Queries, at authorization.Resource) error {
 		today, err := q.SocietyToday(ctx, societyID)
 		if err != nil {
 			return err
@@ -239,7 +239,15 @@ func (s *Service) changeNotice(ctx context.Context, p *authorization.Principal, 
 // An expired notice stays readable for someone who has its address.
 func loadNotice(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.GetNoticeRow, bool, error) {
 	n, err := q.GetNotice(ctx, dbgen.GetNoticeParams{UserID: p.UserID, ID: id})
-	if err := reach(err, p, permission, "notice", n.ID, n.TenantID, n.SocietyID); err != nil {
+	if permission == authorization.NoticeView {
+		// Notices are for everyone in the society, also for those whose role counts for one team.
+		if err = found(err, p, "notice", n.SocietyID); err == nil {
+			err = p.RequireSomewhere(permission)
+		}
+	} else {
+		err = reach(err, p, permission, "notice", n.ID, n.TenantID, n.SocietyID)
+	}
+	if err != nil {
 		return n, false, err
 	}
 	inside := handlesNotices(p, authorization.Resource{ID: n.ID, TenantID: n.TenantID, SocietyID: n.SocietyID})

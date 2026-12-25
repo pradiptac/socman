@@ -19,8 +19,10 @@ import (
 	"github.com/hibiken/asynq"
 	"github.com/prometheus/client_golang/prometheus"
 
+	"github.com/pradiptac/socman/backend/internal/approval"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/identity"
+	"github.com/pradiptac/socman/backend/internal/maintenance"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
@@ -88,6 +90,8 @@ func run() error {
 	}
 	handlers := people.Handlers(sender)
 	maps.Copy(handlers, notification.Handlers(sender, cfg.PublicURL))
+	maps.Copy(handlers, approval.Handlers())
+	maps.Copy(handlers, maintenance.Handlers())
 	runner := outbox.NewRunner(db, client, handlers, log)
 
 	consumer := asynq.NewServer(redis, asynq.Config{Concurrency: 10, Logger: queueLog{log}, ShutdownTimeout: 20 * time.Second})

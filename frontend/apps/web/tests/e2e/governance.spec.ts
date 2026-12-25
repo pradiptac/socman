@@ -114,6 +114,9 @@ test("a meeting leads to a resolution that someone else approves", async ({ brow
   const president = await as(browser, "president@example.com");
   await president.getByRole("link", { name: "1 decision waits for you" }).click();
   await president.getByRole("link", { name: "Repaint both towers" }).click();
+  await expect(
+    president.getByRole("heading", { level: 1, name: "Repaint both towers" }),
+  ).toBeVisible();
   await inspect(president, "resolution-waiting");
   await president.getByRole("button", { name: "Send back" }).click();
   await president.getByLabel("Reason").fill("Name the price");
@@ -177,5 +180,6 @@ test("a committee keeps the history of its terms", async ({ browser }) => {
     secretary.getByRole("row", { name: /Ira Resident Treasurer Jan 1, 2025 to Dec 31, 2025/ }),
   ).toBeVisible();
   await secretary.getByRole("link", { name: "Committees" }).click();
+  await expect(secretary.getByRole("heading", { level: 1, name: "Committees" })).toBeVisible();
   await inspect(secretary, "committees");
 });

@@ -167,6 +167,9 @@ type NewMember struct {
 	Roles       []string `json:"roles"`
 	// GateID is where a role that belongs to one gate counts.
 	GateID *uuid.UUID `json:"gate_id"`
+	// DepartmentID is the team for which a maintenance role counts. A role that can also count for all
+	// teams does so without one.
+	DepartmentID *uuid.UUID `json:"department_id"`
 }
 
 type Created struct {
@@ -231,7 +234,7 @@ func (s *Service) AddMemberTx(ctx context.Context, q *dbgen.Queries, actor, tena
 		return Created{}, err
 	}
 	for _, role := range in.Roles {
-		if _, err := assign(ctx, q, actor, tenantID, societyID, NewAssignment{UserID: userID, Role: role, GateID: in.GateID}); err != nil {
+		if _, err := assign(ctx, q, actor, tenantID, societyID, NewAssignment{UserID: userID, Role: role, GateID: in.GateID, DepartmentID: in.DepartmentID}); err != nil {
 			return Created{}, err
 		}
 	}
@@ -296,9 +299,10 @@ type Assignment struct {
 	RoleName    string    `json:"role_name"`
 	Scope       string    `json:"scope"`
 	// GateName is null for a role that counts everywhere here.
-	GateName   *string    `json:"gate_name"`
-	ValidFrom  time.Time  `json:"valid_from"`
-	ValidUntil *time.Time `json:"valid_until"`
+	GateName       *string    `json:"gate_name"`
+	DepartmentName *string    `json:"department_name"`
+	ValidFrom      time.Time  `json:"valid_from"`
+	ValidUntil     *time.Time `json:"valid_until"`
 }
 
 func (s *Service) Assignments(ctx context.Context, p *Principal, c httpx.Cursor) (page httpx.PageOf[Assignment], err error) {
@@ -313,7 +317,7 @@ func (s *Service) Assignments(ctx context.Context, p *Principal, c httpx.Cursor)
 		page = httpx.NewPage(rows, c,
 			func(r dbgen.ListAssignmentsRow) (time.Time, uuid.UUID) { return r.CreatedAt, r.ID },
 			func(r dbgen.ListAssignmentsRow) Assignment {
-				return Assignment{r.ID, r.UserID, r.DisplayName, r.RoleCode, r.RoleName, r.ScopeType, r.GateName, r.ValidFrom, r.ValidUntil}
+				return Assignment{r.ID, r.UserID, r.DisplayName, r.RoleCode, r.RoleName, r.ScopeType, r.GateName, r.DepartmentName, r.ValidFrom, r.ValidUntil}
 			})
 		return err
 	})
@@ -321,10 +325,11 @@ func (s *Service) Assignments(ctx context.Context, p *Principal, c httpx.Cursor)
 }
 
 type NewAssignment struct {
-	UserID     uuid.UUID  `json:"user_id"`
-	Role       string     `json:"role"`
-	GateID     *uuid.UUID `json:"gate_id"`
-	ValidUntil *time.Time `json:"valid_until"`
+	UserID       uuid.UUID  `json:"user_id"`
+	Role         string     `json:"role"`
+	GateID       *uuid.UUID `json:"gate_id"`
+	DepartmentID *uuid.UUID `json:"department_id"`
+	ValidUntil   *time.Time `json:"valid_until"`
 }
 
 // Assign gives a member a role at the place the principal is working in.
@@ -364,7 +369,7 @@ func assign(ctx context.Context, q *dbgen.Queries, actor, tenantID, societyID uu
 	if err != nil && !database.IsNoRows(err) {
 		return Created{}, err
 	}
-	var gate *uuid.UUID
+	var gate, department, within *uuid.UUID
 	if scope == ScopeSociety && slices.Contains(role.AssignableScopes, ScopeGate) {
 		scope, gate = ScopeGate, in.GateID
 		here := false
@@ -376,6 +381,21 @@ func assign(ctx context.Context, q *dbgen.Queries, actor, tenantID, societyID uu
 		if !here {
 			return Created{}, apperr.Invalid(apperr.Detail{Field: "gate_id", Message: "Choose the gate where this person works."})
 		}
+		within = gate
+	}
+	if scope == ScopeSociety && slices.Contains(role.AssignableScopes, ScopeDepartment) &&
+		(in.DepartmentID != nil || !slices.Contains(role.AssignableScopes, ScopeSociety)) {
+		scope, department = ScopeDepartment, in.DepartmentID
+		here := false
+		if department != nil {
+			if here, err = q.IsDepartmentOf(ctx, dbgen.IsDepartmentOfParams{ID: *department, SocietyID: societyID}); err != nil {
+				return Created{}, err
+			}
+		}
+		if !here {
+			return Created{}, apperr.Invalid(apperr.Detail{Field: "department_id", Message: "Choose the team of this person."})
+		}
+		within = department
 	}
 	if !slices.Contains(role.AssignableScopes, scope) {
 		return Created{}, apperr.Invalid(apperr.Detail{Field: "role", Message: "This role cannot be given here: " + in.Role + "."})
@@ -389,7 +409,7 @@ func assign(ctx context.Context, q *dbgen.Queries, actor, tenantID, societyID uu
 	}
 	id, err := q.InsertAssignmentIfNew(ctx, dbgen.InsertAssignmentIfNewParams{
 		UserID: in.UserID, RoleID: role.ID,
-		ScopeType: scope, TenantID: &tenantID, SocietyID: Ref(societyID), ScopeID: gate, ValidUntil: in.ValidUntil, GrantedBy: &actor,
+		ScopeType: scope, TenantID: &tenantID, SocietyID: Ref(societyID), ScopeID: within, ValidUntil: in.ValidUntil, GrantedBy: &actor,
 	})
 	if database.IsNoRows(err) {
 		return Created{}, apperr.Conflict("ALREADY_ASSIGNED", "This person already has this role.")
@@ -401,7 +421,7 @@ func assign(ctx context.Context, q *dbgen.Queries, actor, tenantID, societyID uu
 		TenantID: &tenantID, SocietyID: Ref(societyID),
 		ActorID: &actor, Action: "iam.role.assign", ResourceType: "role_assignment", ResourceID: &id,
 		Outcome:  audit.Success,
-		Metadata: map[string]any{"user_id": in.UserID, "role": in.Role, "gate_id": gate, "valid_until": in.ValidUntil},
+		Metadata: map[string]any{"user_id": in.UserID, "role": in.Role, "gate_id": gate, "department_id": department, "valid_until": in.ValidUntil},
 	})
 }
 

@@ -38,10 +38,15 @@ func spread(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEve
 	if a.UserID != nil {
 		people = []uuid.UUID{*a.UserID}
 	} else {
+		audience := dbgen.ListAudienceParams{
+			TenantID: *e.TenantID, SocietyID: &a.SocietyID, AccountWide: a.AccountWide, Permission: a.Permission, DepartmentID: a.DepartmentID,
+		}
 		var err error
-		if people, err = q.ListAudience(ctx, dbgen.ListAudienceParams{
-			TenantID: *e.TenantID, SocietyID: &a.SocietyID, AccountWide: a.AccountWide, Permission: a.Permission,
-		}); err != nil {
+		if people, err = q.ListAudience(ctx, audience); err == nil && a.DepartmentID != nil && len(people) == 0 {
+			audience.DepartmentID = nil
+			people, err = q.ListAudience(ctx, audience)
+		}
+		if err != nil {
 			return err
 		}
 	}

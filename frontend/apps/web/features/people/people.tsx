@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, type UseFormRegisterReturn } from "react-hook-form";
 import { z } from "zod";
 
 import {
@@ -22,11 +22,12 @@ import {
   Panel,
 } from "@/components/ui";
 import { useGates } from "@/features/gate/gates";
-import { api, call, type Member } from "@/lib/api/client";
+import { useTeams } from "@/features/maintenance/teams";
+import { api, call, type Member, type Role } from "@/lib/api/client";
 import { contextLabel } from "@/lib/contexts";
 import { email, showErrors, text, useIdempotencyKey } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
-import { belongsToGate, isRoleOf, useRoles } from "@/lib/roles";
+import { belongsToGate, isRoleOf, teamOf, useRoles } from "@/lib/roles";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
@@ -190,19 +191,91 @@ function useAssignableRoles(enabled = true) {
   };
 }
 
-/** The gates at which someone can work, for the roles that belong to one. */
-function useGateChoice(enabled: boolean) {
-  const gates = useGates(enabled);
-  return gates.data?.filter((gate) => gate.status === "active") ?? [];
+/** Where the chosen roles count, for those that belong to one gate or one team. */
+function usePlaces(roles: Role[]) {
+  const atGate = roles.some(belongsToGate);
+  const kinds = roles.map(teamOf);
+  const inTeam = kinds.some((kind) => kind !== "none");
+  const needsTeam = kinds.includes("needed");
+  const gates = useGates(atGate);
+  const teams = useTeams(inTeam);
+  return {
+    atGate,
+    inTeam,
+    needsTeam,
+    gates: active(gates.data),
+    teams: active(teams.data),
+    /** What is sent, and the field that still has to be filled in. */
+    read(values: { gate_id: string; department_id: string }) {
+      return {
+        gate_id: atGate ? values.gate_id : null,
+        department_id: (inTeam && values.department_id) || null,
+        missing: (atGate && !values.gate_id
+          ? { field: "gate_id", message: "Choose the gate." }
+          : needsTeam && !values.department_id
+            ? { field: "department_id", message: "Choose the team." }
+            : undefined) as { field: "gate_id" | "department_id"; message: string } | undefined,
+      };
+    },
+  };
 }
 
-const chooseGate = "Choose the gate.";
+const active = <T extends { status: string }>(places: T[] | undefined) =>
+  places?.filter((place) => place.status === "active") ?? [];
+
+function PlaceFields({
+  places,
+  errors,
+  gate,
+  team,
+}: {
+  places: ReturnType<typeof usePlaces>;
+  errors: { gate_id?: { message?: string }; department_id?: { message?: string } };
+  gate: UseFormRegisterReturn;
+  team: UseFormRegisterReturn;
+}) {
+  const options = (rows: { id: string; name: string }[]) =>
+    rows.map((row) => (
+      <option key={row.id} value={row.id}>
+        {row.name}
+      </option>
+    ));
+  return (
+    <>
+      {places.atGate && (
+        <Field label="Gate" error={errors.gate_id?.message}>
+          {(props) => (
+            <select {...props} {...gate}>
+              <option value="">Choose a gate</option>
+              {options(places.gates)}
+            </select>
+          )}
+        </Field>
+      )}
+      {places.inTeam && (
+        <Field
+          label="Maintenance team"
+          hint="It gets the requests that this person sees."
+          error={errors.department_id?.message}
+        >
+          {(props) => (
+            <select {...props} {...team}>
+              <option value="">{places.needsTeam ? "Choose a team" : "All teams"}</option>
+              {options(places.teams)}
+            </select>
+          )}
+        </Field>
+      )}
+    </>
+  );
+}
 
 const invitation = z.object({
   display_name: text(120),
   email,
   roles: z.array(z.string()),
   gate_id: z.string(),
+  department_id: z.string(),
 });
 
 function Invite({
@@ -220,15 +293,21 @@ function Invite({
   const roles = useAssignableRoles(withRoles);
   const { register, handleSubmit, setError, control, formState } = useForm({
     resolver: zodResolver(invitation),
-    defaultValues: { display_name: "", email: "", roles: [] as string[], gate_id: "" },
+    defaultValues: {
+      display_name: "",
+      email: "",
+      roles: [] as string[],
+      gate_id: "",
+      department_id: "",
+    },
   });
   const { errors, isSubmitting } = formState;
   const chosen = useWatch({ control, name: "roles" });
-  const atGate = !!roles.data?.some((role) => belongsToGate(role) && chosen.includes(role.code));
-  const gates = useGateChoice(atGate);
-  const submit = handleSubmit(async ({ gate_id, ...values }) => {
-    if (atGate && !gate_id) return setError("gate_id", { message: chooseGate });
-    const body = { ...values, gate_id: atGate ? gate_id : null };
+  const places = usePlaces(roles.data?.filter((role) => chosen.includes(role.code)) ?? []);
+  const submit = handleSubmit(async (values) => {
+    const { missing, ...place } = places.read(values);
+    if (missing) return setError(missing.field, { message: missing.message });
+    const body = { ...values, ...place };
     try {
       await call(
         api.POST("/iam/memberships", {
@@ -238,7 +317,7 @@ function Invite({
       );
       onDone(body.display_name);
     } catch (error) {
-      showErrors(error, setError, ["display_name", "email", "gate_id"]);
+      showErrors(error, setError, ["display_name", "email", "gate_id", "department_id"]);
     }
   });
   return (
@@ -282,20 +361,12 @@ function Invite({
             </Loaded>
           </fieldset>
         )}
-        {atGate && (
-          <Field label="Gate" error={errors.gate_id?.message}>
-            {(props) => (
-              <select {...props} {...register("gate_id")}>
-                <option value="">Choose a gate</option>
-                {gates.map((gate) => (
-                  <option key={gate.id} value={gate.id}>
-                    {gate.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-        )}
+        <PlaceFields
+          places={places}
+          errors={errors}
+          gate={register("gate_id")}
+          team={register("department_id")}
+        />
         <DialogActions onCancel={onClose}>
           <Button type="submit" variant="primary" busy={isSubmitting}>
             Invite
@@ -309,6 +380,7 @@ function Invite({
 const roleForm = z.object({
   role: z.string().min(1, "Choose a role."),
   gate_id: z.string(),
+  department_id: z.string(),
   until: z.string(),
 });
 
@@ -326,21 +398,21 @@ function GiveRole({
   const roles = useAssignableRoles();
   const { register, handleSubmit, setError, control, formState } = useForm({
     resolver: zodResolver(roleForm),
-    defaultValues: { role: "", gate_id: "", until: "" },
+    defaultValues: { role: "", gate_id: "", department_id: "", until: "" },
   });
   const { errors, isSubmitting } = formState;
   const picked = useWatch({ control, name: "role" });
-  const atGate = !!roles.data?.some((role) => belongsToGate(role) && role.code === picked);
-  const gates = useGateChoice(atGate);
-  const submit = handleSubmit(async ({ role, gate_id, until }) => {
-    if (atGate && !gate_id) return setError("gate_id", { message: chooseGate });
+  const places = usePlaces(roles.data?.filter((role) => role.code === picked) ?? []);
+  const submit = handleSubmit(async ({ role, until, ...values }) => {
+    const { missing, ...place } = places.read(values);
+    if (missing) return setError(missing.field, { message: missing.message });
     try {
       await call(
         api.POST("/iam/role-assignments", {
           body: {
             user_id: member.user_id,
             role,
-            gate_id: atGate ? gate_id : null,
+            ...place,
             // Through the end of the chosen day, where the administrator is.
             valid_until: until ? new Date(`${until}T23:59:59`).toISOString() : null,
           },
@@ -348,7 +420,7 @@ function GiveRole({
       );
       onDone(roles.data?.find((r) => r.code === role)?.name ?? role);
     } catch (error) {
-      showErrors(error, setError, ["role", "gate_id"]);
+      showErrors(error, setError, ["role", "gate_id", "department_id"]);
     }
   });
   return (
@@ -370,20 +442,12 @@ function GiveRole({
                 </select>
               )}
             </Field>
-            {atGate && (
-              <Field label="Gate" error={errors.gate_id?.message}>
-                {(props) => (
-                  <select {...props} {...register("gate_id")}>
-                    <option value="">Choose a gate</option>
-                    {gates.map((gate) => (
-                      <option key={gate.id} value={gate.id}>
-                        {gate.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-            )}
+            <PlaceFields
+              places={places}
+              errors={errors}
+              gate={register("gate_id")}
+              team={register("department_id")}
+            />
             <Field
               label="Last day (optional)"
               hint="The role ends by itself after this day."

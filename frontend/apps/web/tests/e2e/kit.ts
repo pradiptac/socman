@@ -92,6 +92,8 @@ export async function emailedLink(to: string, about = ""): Promise<string> {
 
 /** Checks a finished screen for accessibility faults and sideways scrolling. */
 export async function inspect(page: Page, name: string) {
+  // When moving between screens, the title follows a moment after the content.
+  await expect(page, `${name} has a title`).toHaveTitle(/\S/);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

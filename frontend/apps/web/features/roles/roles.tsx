@@ -70,7 +70,9 @@ function Assignments() {
                       <td className="font-semibold">{a.display_name}</td>
                       <td data-label="Role">
                         {a.role_name}
-                        {a.gate_name && <span className="text-muted">, {a.gate_name}</span>}
+                        {(a.gate_name ?? a.department_name) && (
+                          <span className="text-muted">, {a.gate_name ?? a.department_name}</span>
+                        )}
                       </td>
                       <td data-label="From">{formatDate(a.valid_from)}</td>
                       <td data-label="Until">

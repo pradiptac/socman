@@ -1,16 +1,18 @@
 -- name: ListAudience :many
 -- Everyone who may use a permission across the whole society today. People who hold it through a role in
--- the whole account are left out unless asked for: they may look after dozens of societies.
+-- the whole account are left out unless asked for: they may look after dozens of societies. With a team,
+-- those whose role counts for that team, and nobody else.
 WITH held AS (
     SELECT a.user_id, a.role_id FROM iam.role_assignments a
     WHERE a.tenant_id = @tenant_id AND a.status = 'active'
         AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
-        AND (a.scope_type = 'society' AND a.society_id = @society_id OR a.scope_type = 'tenant' AND @account_wide::boolean)
+        AND CASE WHEN sqlc.narg('department_id')::uuid IS NOT NULL THEN a.scope_type = 'department' AND a.scope_id = sqlc.narg('department_id')::uuid
+            ELSE a.scope_type = 'society' AND a.society_id = @society_id OR a.scope_type = 'tenant' AND @account_wide::boolean END
         AND EXISTS (SELECT 1 FROM iam.current_memberships m WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
             AND (m.society_id IS NULL OR m.society_id = @society_id))
     UNION
     SELECT c.user_id, r.id FROM property.current_access c, iam.roles r
-    WHERE r.code = 'resident' AND c.society_id = @society_id
+    WHERE r.code = 'resident' AND c.society_id = @society_id AND sqlc.narg('department_id')::uuid IS NULL
 )
 SELECT DISTINCT h.user_id FROM held h
 JOIN iam.role_permissions rp ON rp.role_id = h.role_id AND rp.access = 'any'
@@ -88,10 +90,11 @@ WHERE user_id = @user_id AND subject_type = @subject_type AND subject_id = @subj
 SELECT * FROM communications.message_preferences WHERE society_id = @society_id AND user_id = @user_id;
 
 -- name: SetMessagePreferences :exec
-INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, gate_emails)
-VALUES (@tenant_id, @society_id, @user_id, @notice_emails, @meeting_emails, @approval_emails, @gate_emails)
+INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails)
+VALUES (@tenant_id, @society_id, @user_id, @notice_emails, @meeting_emails, @approval_emails, @gate_emails, @maintenance_emails)
 ON CONFLICT (society_id, user_id) DO UPDATE SET notice_emails = EXCLUDED.notice_emails,
-    meeting_emails = EXCLUDED.meeting_emails, approval_emails = EXCLUDED.approval_emails, gate_emails = EXCLUDED.gate_emails, updated_at = now();
+    meeting_emails = EXCLUDED.meeting_emails, approval_emails = EXCLUDED.approval_emails, gate_emails = EXCLUDED.gate_emails,
+    maintenance_emails = EXCLUDED.maintenance_emails, updated_at = now();
 
 -- name: CountEmailsAbout :one
 SELECT count(*) FILTER (WHERE d.status = 'sent') AS sent,

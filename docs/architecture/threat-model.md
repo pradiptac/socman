@@ -44,6 +44,12 @@ Scope: Phases 1 to 4. Extend it in each phase. "Tested" names where the control 
 | A gate device is stolen | Data of one shift, encrypted with a key the browser never gives out, for four hours; a supervisor withdraws it | `gate.spec.ts`, `tests/gate_test.go` |
 | Forged or repeated entries of a device | Signed by a registered device, and tied to a shift; each entry counts once | `tests/gate_test.go` |
 | A device's clock is set back to keep an old pass alive | The server refuses new data for a wrong clock, corrects the times and flags them | `tests/gate_test.go`, `rules.test.ts` |
+| A photo gives away where or when it was taken | Decoded and written again without that data | `document` unit tests, `tests/maintenance_test.go` |
+| An image file that attacks the reader | Size and pixels are checked before decoding; only the new file is stored | `document` unit tests |
+| Neighbours or other teams read a request | Access follows the household, the team or the person it was given to; anything else does not exist for them | `tests/maintenance_test.go`, `maintenance.spec.ts` |
+| Staff notes reach the resident | They are left out by the API, not by the screen | `tests/maintenance_test.go`, `maintenance.spec.ts` |
+| A technician confirms their own work | Refused; the resident or someone else confirms | `tests/maintenance_test.go` |
+| Deadlines are changed to hide a miss | Settings count for new requests only, and every miss is kept | `tests/maintenance_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
@@ -54,7 +60,8 @@ Scope: Phases 1 to 4. Extend it in each phase. "Tested" names where the control 
 - Passwords are not checked against a breach list. Planned for Phase 12.
 - Nobody can reset another person's two-step verification. Someone who loses both phone and recovery codes
   needs a database operator. A safe procedure is needed before go-live (Phase 12 at the latest).
-- Uploads are not scanned for viruses until Phase 9. Only staff who verify ownership can open them.
+- Uploads are not scanned for viruses until Phase 9. Only staff who verify ownership can open proofs, and only those who
+  see the equipment can open its documents. Photos are written again and need no scan.
 - A society admin can record an owner and verify them alone. Societies with two administrators may want to forbid
   that; it is one flag in `property.verification`.
 - Emergency contacts and vehicles of former residents stay on record until retention periods are decided (Phase 9).
@@ -63,5 +70,9 @@ Scope: Phases 1 to 4. Extend it in each phase. "Tested" names where the control 
 - Devices without a connection cannot see each other: a pass for one visit could be used at two gates. A supervisor sees
   it afterwards.
 - Whoever takes over a guard's unlocked device during a shift can act as that guard until the shift or sign-in is ended.
+- What a technician types stays readable on the phone until it is sent or they sign out (ADR-0016).
+- Residents write free text and send photos, which can show or name other people. The form says who sees them.
+- Requests, their photos and contact lines are kept without an end until retention periods are decided (Phase 9). The
+  contact line is no longer shown once a request has ended.
 - Email carries the title of a notice or meeting. Titles should not name people; nothing enforces that.
 - Support staff have no route into customer data. The approved, time-limited route is Phase 11.

@@ -18,5 +18,9 @@ sql:
           - {db_type: interval, go_type: time.Duration}
           - {db_type: pg_catalog.interval, go_type: time.Duration}
           - {column: property.units.area_sq_m, go_type: {type: float64, pointer: true}}
+          - {column: maintenance.asset_readings.value, go_type: float64}
+          - {column: maintenance.spare_parts.minimum, go_type: float64}
+          - {column: maintenance.spare_parts.on_hand, go_type: float64}
+          - {column: maintenance.stock_movements.quantity, go_type: float64}
           - {db_type: jsonb, go_type: {import: encoding/json, type: RawMessage}}
           - {db_type: jsonb, nullable: true, go_type: {import: encoding/json, type: RawMessage}}

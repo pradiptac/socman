@@ -178,6 +178,7 @@ test("an invited visitor comes in with the code and leaves", async ({ browser, p
   await inspect(host, "phone-visit");
   await go(host, "Visitors");
   await host.getByRole("link", { name: "Tara Tutor" }).first().click();
+  await expect(host.getByRole("heading", { level: 1, name: "Tara Tutor" })).toBeVisible();
   await inspect(host, "phone-invitation");
   await host.getByRole("button", { name: "Cancel invitation" }).click();
   await host.getByRole("dialog").getByRole("button", { name: "Cancel invitation" }).click();
@@ -278,6 +279,7 @@ test("the household answers for a visitor without a code", async ({ browser }) =
   const supervisor = await (await browser.newContext()).newPage();
   await signIn(supervisor, "supervisor@example.com");
   await supervisor.getByRole("link", { name: /exceptions? at the gates/ }).click();
+  await expect(supervisor.getByRole("heading", { level: 1, name: "Gate log" })).toBeVisible();
   await inspect(supervisor, "gate-log");
   await supervisor.getByRole("button", { name: "Review Ambulance" }).click();
   await supervisor.getByLabel("What you found").fill("Checked with block A. It was right.");

@@ -65,6 +65,8 @@ services:
 
   web:
     build: {context: frontend/apps/web, dockerfile: ../../../infrastructure/docker/web.Dockerfile}
+    # Photos come from here, and the page may load images from nowhere else.
+    environment: {S3_PUBLIC_ENDPOINT: "http://localhost:7070"}
     profiles: [app]
 
   edge:

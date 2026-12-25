@@ -2980,6 +2980,749 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/societies/{societyId}/departments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List teams and who works in them */
+    get: operations["listDepartments"];
+    put?: never;
+    /** Add a team */
+    post: operations["addDepartment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/departments/{departmentId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        departmentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Rename, close or reopen a team
+     * @description A team cannot close while kinds of requests or unfinished work go to it.
+     */
+    patch: operations["updateDepartment"];
+    trace?: never;
+  };
+  "/societies/{societyId}/maintenance-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** Show working hours, holidays and deadlines */
+    get: operations["getMaintenanceSettings"];
+    /**
+     * Set working hours, holidays and deadlines
+     * @description Requests that are already open keep their deadlines.
+     */
+    put: operations["setMaintenanceSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/ticket-categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List the kinds of requests */
+    get: operations["listTicketCategories"];
+    put?: never;
+    /** Add a kind of request */
+    post: operations["addTicketCategory"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ticket-categories/{categoryId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        categoryId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a kind of request
+     * @description Requests that already came in stay with their team.
+     */
+    patch: operations["updateTicketCategory"];
+    trace?: never;
+  };
+  "/societies/{societyId}/tickets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List requests and planned work
+     * @description Newest first. Residents get those of their household, technicians those that were given to them, and supervisors those of their team.
+     */
+    get: operations["listTickets"];
+    put?: never;
+    /**
+     * Ask for maintenance
+     * @description Goes to the team for this kind of request.
+     */
+    post: operations["createTicket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/work": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List unfinished work, the most pressing first
+     * @description At most 200. Of the caller, their teams, or everyone, but not what they asked for themselves.
+     */
+    get: operations["listWork"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tickets/{ticketId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a request */
+    get: operations["getTicket"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change the kind, priority or equipment of a request
+     * @description Another kind may take it to another team. A new priority sets new deadlines that still count from when it was asked.
+     */
+    patch: operations["changeTicket"];
+    trace?: never;
+  };
+  "/tickets/{ticketId}/workers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    /** List who can be given a request */
+    get: operations["listWorkers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tickets/{ticketId}/assign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Give a request to someone */
+    post: operations["assignTicket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tickets/{ticketId}/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start the work */
+    post: operations["startTicket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tickets/{ticketId}/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Say what was done
+     * @description The whole checklist has to be gone through first.
+     */
+    post: operations["completeTicket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tickets/{ticketId}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm that it is solved
+     * @description By the resident who asked, or for other work by someone who did not do it. Without an answer it closes by itself after 3 days.
+     */
+    post: operations["closeTicket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tickets/{ticketId}/reopen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Say that it is not solved
+     * @description Until 7 days after it was closed.
+     */
+    post: operations["reopenTicket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tickets/{ticketId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a request
+     * @description Residents can until the work starts.
+     */
+    post: operations["cancelTicket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tickets/{ticketId}/comments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Write a comment */
+    post: operations["commentTicket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tickets/{ticketId}/photos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get links to the photos
+     * @description The links work for one minute.
+     */
+    get: operations["listTicketPhotos"];
+    put?: never;
+    /**
+     * Add a photo
+     * @description At most 5 by the resident and 5 by the staff. Only the picture is kept, without the place and time in the file.
+     */
+    post: operations["addTicketPhoto"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tickets/{ticketId}/tasks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a step to the checklist */
+    post: operations["addTicketTask"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ticket-tasks/{taskId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        taskId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Say how a step went */
+    patch: operations["checkTicketTask"];
+    trace?: never;
+  };
+  "/tickets/{ticketId}/work-logs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record time spent */
+    post: operations["logWork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tickets/{ticketId}/parts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take parts out of the store for this work, or bring them back */
+    post: operations["usePart"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/assets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List equipment
+     * @description Ordered by name. Technicians get what they have unfinished work on.
+     */
+    get: operations["listAssets"];
+    put?: never;
+    /** Add equipment */
+    post: operations["addAsset"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assets/{assetId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show equipment
+     * @description With the last 50 readings.
+     */
+    get: operations["getAsset"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change equipment */
+    patch: operations["updateAsset"];
+    trace?: never;
+  };
+  "/assets/{assetId}/retire": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take equipment out of use
+     * @description Its record and history stay. Regular work on it is paused.
+     */
+    post: operations["retireAsset"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assets/{assetId}/tickets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the work on this equipment
+     * @description Only work that the caller may see.
+     */
+    get: operations["listAssetTickets"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assets/{assetId}/readings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record what a meter shows
+     * @description Nobody can change or remove a reading.
+     */
+    post: operations["addAssetReading"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assets/{assetId}/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a manual or certificate */
+    post: operations["addAssetDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/asset-documents/{assetDocumentId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetDocumentId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to a document of equipment
+     * @description The link works for one minute.
+     */
+    get: operations["openAssetDocument"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/maintenance-plans": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List regular work */
+    get: operations["listMaintenancePlans"];
+    put?: never;
+    /**
+     * Plan regular work
+     * @description On each of its days it makes planned work with its checklist, unless the work from the time before is unfinished.
+     */
+    post: operations["addMaintenancePlan"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/maintenance-plans/{planId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        planId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change, pause or resume regular work */
+    patch: operations["updateMaintenancePlan"];
+    trace?: never;
+  };
+  "/societies/{societyId}/service-contracts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List service contracts and warranties */
+    get: operations["listServiceContracts"];
+    put?: never;
+    /**
+     * Add a service contract or warranty
+     * @description Those who manage contracts are told 30 days before it ends.
+     */
+    post: operations["addServiceContract"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/service-contracts/{contractId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a service contract or warranty */
+    patch: operations["updateServiceContract"];
+    trace?: never;
+  };
+  "/societies/{societyId}/spare-parts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List spare parts */
+    get: operations["listSpareParts"];
+    put?: never;
+    /** Add a spare part */
+    post: operations["addSparePart"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/spare-parts/{partId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        partId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a spare part */
+    patch: operations["updateSparePart"];
+    trace?: never;
+  };
+  "/spare-parts/{partId}/movements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        partId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List what came in and went out
+     * @description Nobody can change or remove these.
+     */
+    get: operations["listStockMovements"];
+    put?: never;
+    /** Take parts into the store, or correct the amount after counting */
+    post: operations["moveSparePart"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3668,7 +4411,7 @@ export interface components {
       /** Format: uuid */
       id: string;
       /** @enum {string} */
-      topic: "notices" | "meetings" | "approvals" | "requests" | "gate";
+      topic: "notices" | "meetings" | "approvals" | "requests" | "gate" | "maintenance";
       title: string;
       /** @description Where the web app shows more */
       path: string;
@@ -3689,12 +4432,14 @@ export interface components {
       meeting_emails: boolean;
       approval_emails: boolean;
       gate_emails: boolean;
+      maintenance_emails: boolean;
     };
     NotificationPreferencesChange: {
       notice_emails?: boolean;
       meeting_emails?: boolean;
       approval_emails?: boolean;
       gate_emails?: boolean;
+      maintenance_emails?: boolean;
     };
     Approval: {
       /** Format: uuid */
@@ -4093,6 +4838,11 @@ export interface components {
        * @description Needed for a role that belongs to one gate
        */
       gate_id?: string | null;
+      /**
+       * Format: uuid
+       * @description The team for which a maintenance role counts
+       */
+      department_id?: string | null;
     };
     RoleAssignment: {
       /** Format: uuid */
@@ -4105,6 +4855,8 @@ export interface components {
       scope: string;
       /** @description Set for a role that belongs to one gate */
       gate_name: string | null;
+      /** @description Set for a role that belongs to one team */
+      department_name: string | null;
       /** Format: date-time */
       valid_from: string;
       /** Format: date-time */
@@ -4119,6 +4871,11 @@ export interface components {
        * @description Needed for a role that belongs to one gate
        */
       gate_id?: string | null;
+      /**
+       * Format: uuid
+       * @description The team for which a maintenance role counts
+       */
+      department_id?: string | null;
       /** Format: date-time */
       valid_until?: string | null;
     };
@@ -4846,6 +5603,622 @@ export interface components {
     };
     SyncedEvents: {
       events: components["schemas"]["SyncedEvent"][];
+    };
+    DepartmentMember: {
+      /** Format: uuid */
+      user_id: string;
+      display_name: string;
+      role_name: string;
+    };
+    Department: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+      members: components["schemas"]["DepartmentMember"][];
+    };
+    NewDepartment: {
+      name: string;
+    };
+    DepartmentChange: {
+      name: string;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    /** @description In working time, a day is the same time on the next working day */
+    Target: {
+      amount: number;
+      /** @enum {string} */
+      unit: "hours" | "days";
+    };
+    Deadlines: {
+      /** @enum {string} */
+      priority: "normal" | "urgent" | "emergency";
+      /** @description Nights, Sundays and holidays count too */
+      around_the_clock: boolean;
+      reply: components["schemas"]["Target"];
+      resolve: components["schemas"]["Target"];
+    };
+    Holiday: {
+      /** Format: date */
+      day: string;
+      name: string;
+    };
+    MaintenanceSettings: {
+      /** @description Days on which someone works, 1 for Monday */
+      weekdays: number[];
+      /** @description Minutes after midnight */
+      from_minute: number;
+      until_minute: number;
+      holidays: components["schemas"]["Holiday"][];
+      policies: components["schemas"]["Deadlines"][];
+      /** @description 0 until the society has set its own */
+      version: number;
+    };
+    TicketCategory: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: uuid */
+      department_id: string | null;
+      department_name: string | null;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    NewTicketCategory: {
+      name: string;
+      /**
+       * Format: uuid
+       * @description The team that gets these requests
+       */
+      department_id?: string | null;
+    };
+    TicketCategoryChange: {
+      name: string;
+      /**
+       * Format: uuid
+       * @description The team that gets these requests
+       */
+      department_id?: string | null;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    TicketListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /**
+       * @description Planned work comes from a plan
+       * @enum {string}
+       */
+      kind: "request" | "planned";
+      title: string;
+      category_name: string;
+      department_name: string | null;
+      /** @enum {string} */
+      priority: "normal" | "urgent" | "emergency";
+      /** @enum {string} */
+      status: "open" | "assigned" | "started" | "done" | "closed" | "cancelled";
+      unit_code: string | null;
+      place: string | null;
+      asset_name: string | null;
+      /** Format: uuid */
+      assignee_id: string | null;
+      assignee_name: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      reply_due_at: string | null;
+      /** Format: date-time */
+      replied_at: string | null;
+      /** Format: date-time */
+      resolve_due_at: string;
+      /** Format: date-time */
+      done_at: string | null;
+      /** Format: date-time */
+      ended_at: string | null;
+      /** @description Nobody replied, or the work is not done, in time */
+      late: boolean;
+    };
+    TicketUpdate: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description Only those who work on it see a note
+       * @enum {string}
+       */
+      kind:
+        | "comment"
+        | "note"
+        | "assigned"
+        | "started"
+        | "done"
+        | "closed"
+        | "reopened"
+        | "cancelled"
+        | "moved"
+        | "priority"
+        | "asset";
+      /** @description Null for what happened by itself */
+      actor_name: string | null;
+      text: string | null;
+      assignee_name: string | null;
+      /** @description The new kind, priority or equipment */
+      value: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    TicketTask: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** @enum {string|null} */
+      result: "ok" | "problem" | "not_applicable" | null;
+      note: string | null;
+      checked_by_name: string | null;
+      /** Format: date-time */
+      checked_at: string | null;
+    };
+    WorkLog: {
+      /** Format: uuid */
+      id: string;
+      name: string | null;
+      minutes: number;
+      note: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    UsedPart: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      unit: string;
+      quantity: number;
+    };
+    TicketWork: {
+      tasks: components["schemas"]["TicketTask"][];
+      logs: components["schemas"]["WorkLog"][];
+      parts: components["schemas"]["UsedPart"][];
+    };
+    Ticket: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /**
+       * @description Planned work comes from a plan
+       * @enum {string}
+       */
+      kind: "request" | "planned";
+      title: string;
+      category_name: string;
+      department_name: string | null;
+      /** @enum {string} */
+      priority: "normal" | "urgent" | "emergency";
+      /** @enum {string} */
+      status: "open" | "assigned" | "started" | "done" | "closed" | "cancelled";
+      unit_code: string | null;
+      place: string | null;
+      asset_name: string | null;
+      /** Format: uuid */
+      assignee_id: string | null;
+      assignee_name: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      reply_due_at: string | null;
+      /** Format: date-time */
+      replied_at: string | null;
+      /** Format: date-time */
+      resolve_due_at: string;
+      /** Format: date-time */
+      done_at: string | null;
+      /** Format: date-time */
+      ended_at: string | null;
+      /** @description Nobody replied, or the work is not done, in time */
+      late: boolean;
+      description: string | null;
+      /** @description How to reach whoever asked, while it is open */
+      contact: string | null;
+      /** Format: uuid */
+      category_id: string;
+      /** Format: uuid */
+      asset_id: string | null;
+      created_by_name: string | null;
+      /** @description The caller or their household asked */
+      yours: boolean;
+      /** @description The resident confirms the result */
+      for_resident: boolean;
+      rating: number | null;
+      /**
+       * Format: date-time
+       * @description When finished work closes without an answer
+       */
+      closes_at: string | null;
+      updates: components["schemas"]["TicketUpdate"][];
+      /** @description Null for those who only asked */
+      work: components["schemas"]["TicketWork"] | null;
+      /** @description What the caller may do now */
+      actions: (
+        | "assign"
+        | "change"
+        | "start"
+        | "complete"
+        | "close"
+        | "reopen"
+        | "cancel"
+        | "comment"
+        | "note"
+        | "add_task"
+        | "check"
+        | "log"
+      )[];
+    };
+    NewTicket: {
+      /** Format: uuid */
+      category_id: string;
+      /** @enum {string} */
+      priority: "normal" | "urgent" | "emergency";
+      title: string;
+      description: string;
+      /**
+       * Format: uuid
+       * @description The home it is about
+       */
+      unit_id?: string | null;
+      /** @description Needed when it is about no home */
+      place?: string | null;
+      contact?: string | null;
+      /**
+       * Format: uuid
+       * @description For staff
+       */
+      asset_id?: string | null;
+      /** @description For staff */
+      checklist?: string[];
+    };
+    /** @description Leave out what stays the same */
+    TicketChange: {
+      /** Format: uuid */
+      category_id?: string | null;
+      /** @enum {string|null} */
+      priority?: "normal" | "urgent" | "emergency" | null;
+      /** Format: uuid */
+      asset_id?: string | null;
+    };
+    Worker: {
+      /** Format: uuid */
+      id: string;
+      display_name: string;
+    };
+    TicketAssignment: {
+      /** Format: uuid */
+      user_id: string;
+    };
+    TicketText: {
+      text: string;
+    };
+    TicketConfirmation: {
+      rating?: number | null;
+      text?: string | null;
+    };
+    TicketComment: {
+      text: string;
+      /** @description Only for those who work on it */
+      internal?: boolean;
+    };
+    TicketPhoto: {
+      /** Format: uuid */
+      id: string;
+      by_staff: boolean;
+      url: string;
+      /** Format: date-time */
+      expires_at: string;
+    };
+    NewTicketTask: {
+      title: string;
+    };
+    TicketTaskResult: {
+      /** @enum {string} */
+      result: "ok" | "problem" | "not_applicable";
+      /** @description Needed for a problem */
+      note?: string | null;
+    };
+    NewWorkLog: {
+      minutes: number;
+      note?: string | null;
+    };
+    PartUse: {
+      /** Format: uuid */
+      part_id: string;
+      quantity: number;
+      /** @description They go back into the store */
+      returned?: boolean;
+    };
+    AssetListItem: {
+      /** Format: uuid */
+      id: string;
+      /** @description The number on its label */
+      code: string;
+      name: string;
+      /** Format: uuid */
+      category_id: string;
+      category_name: string;
+      place: string | null;
+      /** @enum {string} */
+      status: "active" | "retired";
+    };
+    Asset: {
+      /** Format: uuid */
+      id: string;
+      /** @description The number on its label */
+      code: string;
+      name: string;
+      /** Format: uuid */
+      category_id: string;
+      category_name: string;
+      place: string | null;
+      /** @enum {string} */
+      status: "active" | "retired";
+      manufacturer: string | null;
+      model: string | null;
+      serial_number: string | null;
+      /** Format: date */
+      installed_on: string | null;
+      /** Format: date-time */
+      retired_at: string | null;
+      retired_reason: string | null;
+      version: number;
+      readings: components["schemas"]["AssetReading"][];
+      documents: components["schemas"]["AssetDocument"][];
+      contracts: components["schemas"]["ServiceContract"][];
+      plans: components["schemas"]["MaintenancePlan"][];
+    };
+    AssetReading: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      value: number;
+      read_by: string | null;
+      /** Format: date-time */
+      read_at: string;
+    };
+    AssetDocument: {
+      /** Format: uuid */
+      id: string;
+      file_name: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    NewAsset: {
+      code: string;
+      name: string;
+      /**
+       * Format: uuid
+       * @description The kind of request that it belongs to, which decides the team
+       */
+      category_id: string;
+      place?: string | null;
+      manufacturer?: string | null;
+      model?: string | null;
+      serial_number?: string | null;
+      /** Format: date */
+      installed_on?: string | null;
+    };
+    AssetChange: {
+      code: string;
+      name: string;
+      /**
+       * Format: uuid
+       * @description The kind of request that it belongs to, which decides the team
+       */
+      category_id: string;
+      place?: string | null;
+      manufacturer?: string | null;
+      model?: string | null;
+      serial_number?: string | null;
+      /** Format: date */
+      installed_on?: string | null;
+      version: number;
+    };
+    NewAssetReading: {
+      /** @description What was read, such as running hours */
+      name: string;
+      value: number;
+    };
+    MaintenancePlan: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      instructions: string | null;
+      /** Format: uuid */
+      category_id: string;
+      category_name: string;
+      /** Format: uuid */
+      asset_id: string | null;
+      asset_name: string | null;
+      place: string | null;
+      /** Format: uuid */
+      assignee_id: string | null;
+      assignee_name: string | null;
+      checklist: string[];
+      every: number;
+      /** @enum {string} */
+      unit: "day" | "week" | "month";
+      /** Format: date */
+      first_on: string;
+      /** Format: date */
+      next_on: string;
+      days_to_finish: number;
+      /** @enum {string} */
+      status: "active" | "paused";
+      version: number;
+    };
+    NewMaintenancePlan: {
+      title: string;
+      instructions?: string | null;
+      /** Format: uuid */
+      category_id: string;
+      /** Format: uuid */
+      asset_id?: string | null;
+      place?: string | null;
+      /**
+       * Format: uuid
+       * @description Gets the work at once
+       */
+      assignee_id?: string | null;
+      checklist?: string[];
+      every: number;
+      /** @enum {string} */
+      unit: "day" | "week" | "month";
+      /** Format: date */
+      first_on: string;
+      /** @description Working days */
+      days_to_finish: number;
+    };
+    MaintenancePlanChange: {
+      title: string;
+      instructions?: string | null;
+      /** Format: uuid */
+      category_id: string;
+      /** Format: uuid */
+      asset_id?: string | null;
+      place?: string | null;
+      /**
+       * Format: uuid
+       * @description Gets the work at once
+       */
+      assignee_id?: string | null;
+      checklist?: string[];
+      every: number;
+      /** @enum {string} */
+      unit: "day" | "week" | "month";
+      /** Format: date */
+      first_on: string;
+      /** @description Working days */
+      days_to_finish: number;
+      /** @enum {string} */
+      status: "active" | "paused";
+      version: number;
+    };
+    AssetName: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+    };
+    ServiceContract: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "maintenance" | "warranty";
+      provider: string;
+      phone: string | null;
+      reference: string | null;
+      /** Format: date */
+      starts_on: string;
+      /**
+       * Format: date
+       * @description The last day on which it counts
+       */
+      ends_on: string;
+      note: string | null;
+      version: number;
+      assets: components["schemas"]["AssetName"][];
+    };
+    NewServiceContract: {
+      /** @enum {string} */
+      kind: "maintenance" | "warranty";
+      provider: string;
+      phone?: string | null;
+      reference?: string | null;
+      /** Format: date */
+      starts_on: string;
+      /**
+       * Format: date
+       * @description The last day on which it counts
+       */
+      ends_on: string;
+      note?: string | null;
+      asset_ids?: string[];
+    };
+    ServiceContractChange: {
+      /** @enum {string} */
+      kind: "maintenance" | "warranty";
+      provider: string;
+      phone?: string | null;
+      reference?: string | null;
+      /** Format: date */
+      starts_on: string;
+      /**
+       * Format: date
+       * @description The last day on which it counts
+       */
+      ends_on: string;
+      note?: string | null;
+      asset_ids?: string[];
+      version: number;
+    };
+    SparePart: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description What is counted, such as pieces or metres */
+      unit: string;
+      place: string | null;
+      /** @description Someone is told when there is less */
+      minimum: number;
+      on_hand: number;
+      /** @enum {string} */
+      status: "active" | "retired";
+      version: number;
+    };
+    NewSparePart: {
+      name: string;
+      /** @description What is counted, such as pieces or metres */
+      unit: string;
+      place?: string | null;
+      /** @description Someone is told when there is less */
+      minimum?: number;
+    };
+    SparePartChange: {
+      name: string;
+      /** @description What is counted, such as pieces or metres */
+      unit: string;
+      place?: string | null;
+      /** @description Someone is told when there is less */
+      minimum: number;
+      /** @enum {string} */
+      status: "active" | "retired";
+      version: number;
+    };
+    StockMovement: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "received" | "used" | "returned" | "corrected";
+      /** @description Below zero for what left the store */
+      quantity: number;
+      /** Format: uuid */
+      ticket_id: string | null;
+      ticket_number: number | null;
+      note: string | null;
+      created_by: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    NewStockMovement: {
+      /**
+       * @description Counted is for how much there really is
+       * @enum {string}
+       */
+      kind: "received" | "counted";
+      quantity: number;
+      /** @description Needed after counting */
+      note?: string | null;
     };
   };
   responses: {
@@ -10312,6 +11685,1491 @@ export interface operations {
         content: {
           "application/json": {
             data: components["schemas"]["SyncedEvents"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listDepartments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Department"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addDepartment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewDepartment"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateDepartment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        departmentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DepartmentChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getMaintenanceSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MaintenanceSettings"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setMaintenanceSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MaintenanceSettings"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listTicketCategories: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TicketCategory"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addTicketCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewTicketCategory"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateTicketCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        categoryId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketCategoryChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listTickets: {
+    parameters: {
+      query?: {
+        state?: "open" | "ended";
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TicketListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createTicket: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewTicket"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listWork: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TicketListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Ticket"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  changeTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listWorkers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Worker"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  assignTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketAssignment"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  startTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  completeTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketText"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  closeTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketConfirmation"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  reopenTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketText"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketText"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  commentTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketComment"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listTicketPhotos: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TicketPhoto"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addTicketPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addTicketTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewTicketTask"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  checkTicketTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        taskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketTaskResult"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  logWork: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewWorkLog"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  usePart: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        ticketId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PartUse"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listAssets: {
+    parameters: {
+      query?: {
+        /** @description Part of the name, number or place */
+        search?: string;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AssetListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addAsset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewAsset"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getAsset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Asset"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateAsset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssetChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  retireAsset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listAssetTickets: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TicketListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addAssetReading: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewAssetReading"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addAssetDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openAssetDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetDocumentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listMaintenancePlans: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MaintenancePlan"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addMaintenancePlan: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewMaintenancePlan"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateMaintenancePlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        planId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MaintenancePlanChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listServiceContracts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ServiceContract"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addServiceContract: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewServiceContract"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateServiceContract: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ServiceContractChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listSpareParts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SparePart"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addSparePart: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewSparePart"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateSparePart: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        partId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SparePartChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listStockMovements: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        partId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["StockMovement"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  moveSparePart: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        partId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewStockMovement"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
             meta: components["schemas"]["Meta"];
           };
         };

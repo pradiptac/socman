@@ -16,7 +16,7 @@ export const toMinutes = (time: string) => {
 };
 
 const two = (n: number) => String(n).padStart(2, "0");
-const toTime = (minutes: number) => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
+export const toTime = (minutes: number) => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 
 type Times = Pick<
   VisitorPass,

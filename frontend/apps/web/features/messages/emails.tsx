@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Notice, FormError, Loaded, PageHeader, Panel } from "@/components/ui";
 import { api, call, errorMessage, type NotificationPreferences } from "@/lib/api/client";
-import { decides } from "@/lib/navigation";
+import { decides, maintains } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 
 import { Toggle } from "@/components/toggle";
@@ -49,6 +49,14 @@ export function Emails() {
         ? "When a visitor waits for your answer, comes in, or a parcel arrives."
         : "When a guard makes an exception or reports an incident.",
       can("visitor.pass.create") || can("security.override.review"),
+    ],
+    [
+      "maintenance_emails",
+      "Maintenance",
+      maintains(can)
+        ? "When a request comes in, is given to you, or runs late."
+        : "When someone answers your request or finishes the work.",
+      can("maintenance.ticket.view") && (can("maintenance.ticket.create") || maintains(can)),
     ],
   ];
   return (

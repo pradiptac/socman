@@ -58,6 +58,26 @@ describe("navigation", () => {
     ]);
   });
 
+  it("puts the screens of maintenance behind one entry", () => {
+    const resident = person("society", ["maintenance.ticket.view", "maintenance.ticket.create"]);
+    expect(navigation({ ...resident, roles: ["resident"] })).toContainEqual({
+      href: "/maintenance",
+      label: "Maintenance",
+      also: [],
+    });
+    const technician = person("society", [
+      "maintenance.ticket.view",
+      "maintenance.ticket.work",
+      "maintenance.asset.view",
+      "maintenance.part.view",
+    ]);
+    expect(navigation(technician)).toContainEqual({
+      href: "/work",
+      label: "Maintenance",
+      also: ["/maintenance", "/equipment", "/parts"],
+    });
+  });
+
   it("shows platform staff only platform screens", () => {
     const me = person("platform", ["platform.tenant.view", "platform.audit.view"]);
     expect(labels(me)).toEqual(["Customer accounts", "Audit trail"]);

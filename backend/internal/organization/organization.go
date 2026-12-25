@@ -40,7 +40,12 @@ func (s *Service) Routes() []httpx.Route {
 	}
 	view, manage, approve := authorization.CommitteeView, authorization.CommitteeManage, authorization.ResolutionApprove
 	read, write, publish := authorization.NoticeView, authorization.NoticeCreate, authorization.NoticePublish
+	department := endpoint.Record{Param: "departmentId", What: "team"}
 	return []httpx.Route{
+		route("GET", "/societies/{societyId}/departments", authorization.DepartmentView, endpoint.Get(society, s.Departments)),
+		route("POST", "/societies/{societyId}/departments", authorization.DepartmentManage, endpoint.Create(society, s.AddDepartment)),
+		route("PATCH", "/departments/{departmentId}", authorization.DepartmentManage, endpoint.Act(department, s.UpdateDepartment)),
+
 		route("GET", "/societies/{societyId}/committees", view, endpoint.Get(society, s.Committees)),
 		route("POST", "/societies/{societyId}/committees", manage, endpoint.Create(society, s.CreateCommittee)),
 		route("GET", "/committees/{committeeId}", view, endpoint.Get(committee, s.Committee)),
@@ -86,6 +91,21 @@ func (in Reason) check() error {
 	return v.Err()
 }
 
+// inside is inSociety for what everyone who works anywhere in the society may read, also when their role
+// counts for one team only.
+func (s *Service) inside(ctx context.Context, p *authorization.Principal, id uuid.UUID, permission string, fn func(*dbgen.Queries, authorization.Resource) error) error {
+	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		society, err := tenancy.LoadSociety(ctx, q, p, id)
+		if err != nil {
+			return err
+		}
+		if err := p.RequireSomewhere(permission); err != nil {
+			return err
+		}
+		return fn(q, tenancy.At(society))
+	})
+}
+
 // inSociety runs fn for a list or a new record of a society, once the principal may do it there.
 func (s *Service) inSociety(ctx context.Context, p *authorization.Principal, id uuid.UUID, permission string, fn func(*dbgen.Queries, authorization.Resource) error) error {
 	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
@@ -115,13 +135,17 @@ func (s *Service) create(ctx context.Context, p *authorization.Principal, societ
 
 // reach checks that a loaded record exists, lies in the session's society, and may be used.
 func reach(err error, p *authorization.Principal, permission, what string, id, tenantID, societyID uuid.UUID) error {
-	if database.IsNoRows(err) || err == nil && p.SocietyID != uuid.Nil && p.SocietyID != societyID {
-		return apperr.NotFound(what)
-	}
-	if err != nil {
+	if err := found(err, p, what, societyID); err != nil {
 		return err
 	}
 	return p.Require(permission, authorization.Resource{ID: id, TenantID: tenantID, SocietyID: societyID})
+}
+
+func found(err error, p *authorization.Principal, what string, societyID uuid.UUID) error {
+	if database.IsNoRows(err) || err == nil && p.SocietyID != uuid.Nil && p.SocietyID != societyID {
+		return apperr.NotFound(what)
+	}
+	return err
 }
 
 // one turns "no row changed" into a conflict.

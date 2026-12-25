@@ -8,6 +8,7 @@ import { Plate } from "@/components/plate";
 import { Button, Dialog, FormError, Loaded, Notice, PageHeader } from "@/components/ui";
 import { WorkspaceList } from "@/features/auth/workspace-list";
 import { clearDevice } from "@/features/gate/offline/sync";
+import { forgetDrafts } from "@/features/maintenance/use-draft";
 import { useUnread } from "@/features/messages/messages";
 import { errorMessage, type Me } from "@/lib/api/client";
 import { contextKey, contextLabel, useContexts, useSwitchContext } from "@/lib/contexts";
@@ -39,6 +40,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const path = usePathname();
   const signOut = useSignOut();
   const leave = async () => {
+    forgetDrafts();
     // Entries that cannot be sent now stay, encrypted, for the next guard.
     await clearDevice().catch(() => {});
     await signOut();
@@ -53,14 +55,14 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const wanted = useSearchParams().get("society");
   const elsewhere = wanted && wanted !== me.context.society_id ? wanted : undefined;
 
-  const link = (href: string, label: string, count = 0) => (
+  // The home screen is above everything, so it does not hold the others.
+  const holds = (href: string) => href !== "/" && (path === href || path.startsWith(`${href}/`));
+  const link = (href: string, label: string, { count = 0, also = [] as string[] } = {}) => (
     <li key={href}>
       <Link
         href={href}
         onClick={() => setMenuAt(undefined)} // Also when it leads to the same screen.
-        aria-current={
-          path === href ? "page" : href !== "/" && path.startsWith(`${href}/`) ? "true" : undefined
-        }
+        aria-current={path === href ? "page" : [href, ...also].some(holds) ? "true" : undefined}
         className="block rounded-md px-3 py-2 font-medium hover:bg-wall aria-[current]:bg-accent aria-[current]:text-white"
       >
         {label}
@@ -111,7 +113,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
           <nav aria-label="Main">
             <ul className="space-y-1">
               {navigation(me).map((i) =>
-                link(i.href, i.label, i.href === "/messages" ? unread : 0),
+                link(i.href, i.label, { also: i.also, count: i.href === "/messages" ? unread : 0 }),
               )}
             </ul>
           </nav>

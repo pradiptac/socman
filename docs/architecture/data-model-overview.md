@@ -114,6 +114,37 @@ The view `property.unit_hosts` says who answers for a unit today: its household 
 Its `since` tells one household from the next. Passes, visits, parcels and engagements keep it as `household_since`, so
 whoever moves in later does not see them.
 
+## Phase 5 tables
+
+```mermaid
+erDiagram
+  SOCIETIES ||--o{ DEPARTMENTS : has
+  SOCIETIES ||--o| SETTINGS : "works by"
+  SETTINGS ||--o{ HOLIDAYS : "is closed on"
+  SETTINGS ||--o{ SLA_POLICIES : promises
+  DEPARTMENTS |o--o{ CATEGORIES : "looks after"
+  CATEGORIES ||--o{ TICKETS : "is about"
+  CATEGORIES ||--o{ ASSETS : "belongs to"
+  UNITS |o--o{ TICKETS : "asked for"
+  ASSETS |o--o{ TICKETS : "worked on in"
+  TICKETS ||--o{ TICKET_UPDATES : "happened as"
+  TICKETS ||--o{ TICKET_PHOTOS : shows
+  TICKETS ||--o{ TICKET_TASKS : "checked by"
+  TICKETS ||--o{ WORK_LOGS : took
+  TICKETS ||--o{ SLA_EVENTS : missed
+  ASSETS ||--o{ ASSET_READINGS : "read as"
+  ASSETS ||--o{ ASSET_DOCUMENTS : has
+  ASSETS }o--o{ CONTRACTS : "covered by"
+  ASSETS |o--o{ PLANS : "cared for by"
+  PLANS ||--o{ PLAN_RUNS : "came round as"
+  PLAN_RUNS ||--o| TICKETS : creates
+  SPARE_PARTS ||--o{ STOCK_MOVEMENTS : "counted by"
+  TICKETS |o--o{ STOCK_MOVEMENTS : uses
+```
+
+Updates, readings, movements, time and missed deadlines are only ever added. The view `maintenance.ticket_owners` says
+whose request it is: the household that lived there when it was made, or whoever asked about a shared place.
+
 ## Conventions
 
 - UUID keys, `timestamptz` in UTC, money as `bigint` minor units with a currency code.

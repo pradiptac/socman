@@ -101,8 +101,12 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			}
 			gates = append(gates, id)
 		}
-		guard := func(email, name, role string, gate *uuid.UUID) error {
-			_, err := members.AddMemberTx(ctx, q, staff, greenfield, lakeview, authorization.NewMember{Email: email, DisplayName: name, Roles: []string{role}, GateID: gate})
+		ids, err := teams(ctx, q, greenfield, lakeview)
+		if err != nil {
+			return err
+		}
+		worker := func(email, name, role string, gate, team *uuid.UUID) error {
+			_, err := members.AddMemberTx(ctx, q, staff, greenfield, lakeview, authorization.NewMember{Email: email, DisplayName: name, Roles: []string{role}, GateID: gate, DepartmentID: team})
 			if err != nil {
 				return err
 			}
@@ -111,13 +115,17 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			return err
 		}
 		if err := errors.Join(
-			guard("supervisor@example.com", "Sunita Supervisor", "security_supervisor", nil),
-			guard("guard@example.com", "Gopal Guard", "gate_guard", &gates[0]),
-			guard("guard.back@example.com", "Bina Guard", "gate_guard", &gates[1]),
+			worker("supervisor@example.com", "Sunita Supervisor", "security_supervisor", nil, nil),
+			worker("guard@example.com", "Gopal Guard", "gate_guard", &gates[0], nil),
+			worker("guard.back@example.com", "Bina Guard", "gate_guard", &gates[1], nil),
+			worker("maintenance@example.com", "Manoj Maintenance", "maintenance_manager", nil, nil),
+			worker("plumbing@example.com", "Bala Supervisor", "maintenance_supervisor", nil, ptr(ids["Plumbing"])),
+			worker("electrical@example.com", "Esha Supervisor", "maintenance_supervisor", nil, ptr(ids["Electrical"])),
+			worker("technician@example.com", "Tarun Technician", "technician", nil, ptr(ids["Plumbing"])),
 		); err != nil {
 			return err
 		}
-		if err := gatehouse(ctx, q, greenfield, lakeview, gates[0]); err != nil {
+		if err := errors.Join(gatehouse(ctx, q, greenfield, lakeview, gates[0]), workshop(ctx, q, greenfield, lakeview, ids)); err != nil {
 			return err
 		}
 		for _, id := range people {

@@ -1,12 +1,12 @@
 -- name: AddOutboxEvent :one
-INSERT INTO integrations.outbox_events (tenant_id, aggregate_type, aggregate_id, event_type, payload)
-VALUES (@tenant_id, @aggregate_type, @aggregate_id, @event_type, @payload)
+INSERT INTO integrations.outbox_events (tenant_id, aggregate_type, aggregate_id, event_type, payload, available_at)
+VALUES (@tenant_id, @aggregate_type, @aggregate_id, @event_type, @payload, COALESCE(sqlc.narg('available_at')::timestamptz, now()))
 RETURNING id;
 
 -- name: LockUnpublishedEvents :many
 SELECT id, replays FROM integrations.outbox_events
-WHERE published_at IS NULL
-ORDER BY occurred_at
+WHERE published_at IS NULL AND available_at <= now()
+ORDER BY available_at
 LIMIT @row_limit
 FOR UPDATE SKIP LOCKED;
 
@@ -37,7 +37,8 @@ SET published_at = NULL, dead_lettered_at = NULL, replays = replays + 1
 WHERE id = @id AND dead_lettered_at IS NOT NULL;
 
 -- name: OutboxBacklog :one
-SELECT count(*) FILTER (WHERE published_at IS NULL) AS unpublished,
+-- Events that wait for their time are not late.
+SELECT count(*) FILTER (WHERE published_at IS NULL AND available_at <= now()) AS unpublished,
     count(*) FILTER (WHERE dead_lettered_at IS NOT NULL) AS dead
 FROM integrations.outbox_events WHERE published_at IS NULL OR dead_lettered_at IS NOT NULL;
 

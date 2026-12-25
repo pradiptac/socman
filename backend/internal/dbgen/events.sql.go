@@ -8,13 +8,14 @@ package dbgen
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"github.com/google/uuid"
 )
 
 const addOutboxEvent = `-- name: AddOutboxEvent :one
-INSERT INTO integrations.outbox_events (tenant_id, aggregate_type, aggregate_id, event_type, payload)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO integrations.outbox_events (tenant_id, aggregate_type, aggregate_id, event_type, payload, available_at)
+VALUES ($1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()))
 RETURNING id
 `
 
@@ -24,6 +25,7 @@ type AddOutboxEventParams struct {
 	AggregateID   uuid.UUID
 	EventType     string
 	Payload       json.RawMessage
+	AvailableAt   *time.Time
 }
 
 func (q *Queries) AddOutboxEvent(ctx context.Context, arg AddOutboxEventParams) (uuid.UUID, error) {
@@ -33,6 +35,7 @@ func (q *Queries) AddOutboxEvent(ctx context.Context, arg AddOutboxEventParams) 
 		arg.AggregateID,
 		arg.EventType,
 		arg.Payload,
+		arg.AvailableAt,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -72,7 +75,7 @@ func (q *Queries) ClaimIdempotencyKey(ctx context.Context, arg ClaimIdempotencyK
 }
 
 const getEvent = `-- name: GetEvent :one
-SELECT id, tenant_id, aggregate_type, aggregate_id, event_type, payload, occurred_at, published_at, processed_at, dead_lettered_at, attempts, replays, last_error FROM integrations.outbox_events WHERE id = $1
+SELECT id, tenant_id, aggregate_type, aggregate_id, event_type, payload, occurred_at, published_at, processed_at, dead_lettered_at, attempts, replays, last_error, available_at FROM integrations.outbox_events WHERE id = $1
 `
 
 func (q *Queries) GetEvent(ctx context.Context, id uuid.UUID) (IntegrationsOutboxEvent, error) {
@@ -92,6 +95,7 @@ func (q *Queries) GetEvent(ctx context.Context, id uuid.UUID) (IntegrationsOutbo
 		&i.Attempts,
 		&i.Replays,
 		&i.LastError,
+		&i.AvailableAt,
 	)
 	return i, err
 }
@@ -127,7 +131,7 @@ func (q *Queries) GetIdempotentResponse(ctx context.Context, arg GetIdempotentRe
 }
 
 const lockPendingEvent = `-- name: LockPendingEvent :one
-SELECT id, tenant_id, aggregate_type, aggregate_id, event_type, payload, occurred_at, published_at, processed_at, dead_lettered_at, attempts, replays, last_error FROM integrations.outbox_events WHERE id = $1 AND processed_at IS NULL FOR UPDATE
+SELECT id, tenant_id, aggregate_type, aggregate_id, event_type, payload, occurred_at, published_at, processed_at, dead_lettered_at, attempts, replays, last_error, available_at FROM integrations.outbox_events WHERE id = $1 AND processed_at IS NULL FOR UPDATE
 `
 
 // Returns no row when the event is already processed.
@@ -148,14 +152,15 @@ func (q *Queries) LockPendingEvent(ctx context.Context, id uuid.UUID) (Integrati
 		&i.Attempts,
 		&i.Replays,
 		&i.LastError,
+		&i.AvailableAt,
 	)
 	return i, err
 }
 
 const lockUnpublishedEvents = `-- name: LockUnpublishedEvents :many
 SELECT id, replays FROM integrations.outbox_events
-WHERE published_at IS NULL
-ORDER BY occurred_at
+WHERE published_at IS NULL AND available_at <= now()
+ORDER BY available_at
 LIMIT $1
 FOR UPDATE SKIP LOCKED
 `
@@ -224,7 +229,7 @@ func (q *Queries) MarkEventsPublished(ctx context.Context, ids []uuid.UUID) erro
 }
 
 const outboxBacklog = `-- name: OutboxBacklog :one
-SELECT count(*) FILTER (WHERE published_at IS NULL) AS unpublished,
+SELECT count(*) FILTER (WHERE published_at IS NULL AND available_at <= now()) AS unpublished,
     count(*) FILTER (WHERE dead_lettered_at IS NOT NULL) AS dead
 FROM integrations.outbox_events WHERE published_at IS NULL OR dead_lettered_at IS NOT NULL
 `
@@ -234,6 +239,7 @@ type OutboxBacklogRow struct {
 	Dead        int64
 }
 
+// Events that wait for their time are not late.
 func (q *Queries) OutboxBacklog(ctx context.Context) (OutboxBacklogRow, error) {
 	row := q.db.QueryRow(ctx, outboxBacklog)
 	var i OutboxBacklogRow

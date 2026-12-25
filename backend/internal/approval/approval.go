@@ -5,6 +5,8 @@ package approval
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 )
 
 // Kinds of subject.
@@ -59,10 +62,59 @@ func Open(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s S
 	if err != nil {
 		return err
 	}
+	for _, days := range []int{RemindAfter, EscalateAfter} {
+		if err := outbox.Add(ctx, q, outbox.Event{
+			TenantID: &s.TenantID, Type: eventWaiting, AggregateType: notification.SubjectApproval, AggregateID: id,
+			Payload: waiting{days, s.Path}, NotBefore: time.Now().AddDate(0, 0, days),
+		}); err != nil {
+			return err
+		}
+	}
 	return notification.Announce(ctx, q, s.TenantID, notification.Announcement{
 		SocietyID: s.SocietyID, Topic: notification.Approvals, Title: "Waiting for your decision: " + s.Summary, Path: s.Path,
 		SubjectType: notification.SubjectApproval, SubjectID: id, Permission: s.Permission, AccountWide: true, Except: p.UserID,
 	})
+}
+
+// Days after which a request without a decision is brought up again: first with those who can decide, then
+// with the administrators of the society. Nothing is ever decided by waiting.
+const (
+	RemindAfter   = 2
+	EscalateAfter = 5
+)
+
+const eventWaiting = "approval.waiting"
+
+type waiting struct {
+	Days int    `json:"days"`
+	Path string `json:"path"`
+}
+
+// Handlers returns the background jobs of this package.
+func Handlers() map[string]outbox.Handler {
+	return map[string]outbox.Handler{eventWaiting: {Run: remind}}
+}
+
+func remind(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEvent) error {
+	var w waiting
+	if err := json.Unmarshal(e.Payload, &w); err != nil {
+		return err
+	}
+	a, err := q.GetApproval(ctx, e.AggregateID)
+	if err != nil || a.Status != Pending {
+		return err
+	}
+	out := notification.Announcement{
+		SocietyID: a.SocietyID, Topic: notification.Approvals, Path: w.Path, SubjectType: notification.SubjectApproval, SubjectID: a.ID,
+		Title: "Still waiting for your decision: " + a.Summary, Permission: a.Permission, AccountWide: true,
+	}
+	if w.Days >= EscalateAfter {
+		out.Title = fmt.Sprintf("Nobody has decided this for %d days: %s", w.Days, a.Summary)
+		out.Permission, out.AccountWide = authorization.ApprovalOversee, false
+	} else if !a.SelfDecisionAllowed {
+		out.Except = a.RequestedBy
+	}
+	return notification.Announce(ctx, q, a.TenantID, out)
 }
 
 // Close records the outcome of the open request and reports whether the person who asked also decided. It

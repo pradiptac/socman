@@ -43,6 +43,24 @@ const (
 	NoticeView           = "society.notice.view"
 	NoticeCreate         = "society.notice.create"
 	NoticePublish        = "society.notice.publish"
+	DepartmentView       = "society.department.view"
+	DepartmentManage     = "society.department.manage"
+	ApprovalOversee      = "society.approval.oversee"
+
+	TicketView        = "maintenance.ticket.view"
+	TicketCreate      = "maintenance.ticket.create"
+	TicketAssign      = "maintenance.ticket.assign"
+	TicketWork        = "maintenance.ticket.work"
+	TicketClose       = "maintenance.ticket.close"
+	CategoryView      = "maintenance.category.view"
+	MaintenanceManage = "maintenance.settings.manage"
+	AssetView         = "maintenance.asset.view"
+	AssetManage       = "maintenance.asset.manage"
+	ReadingRecord     = "maintenance.reading.record"
+	PlanManage        = "maintenance.plan.manage"
+	ContractManage    = "maintenance.contract.manage"
+	PartView          = "maintenance.part.view"
+	PartManage        = "maintenance.part.manage"
 
 	SelfView               = "resident.self.view"
 	SelfManage             = "resident.self.manage"
@@ -181,6 +199,18 @@ func (p *Principal) RequireSomewhere(permission string) error {
 
 // Holds is Require for deciding what an answer includes, rather than whether there is one.
 func (p *Principal) Holds(permission string, r Resource) bool { return p.Require(permission, r) == nil }
+
+// Departments lists the teams for whose records the principal holds a permission. Someone who holds it
+// for the whole society needs no such list.
+func (p *Principal) Departments(permission string) []uuid.UUID {
+	out := []uuid.UUID{}
+	for _, g := range p.Grants {
+		if g.Permission == permission && g.Scope == ScopeDepartment && g.Access == AccessAny && p.RequireSomewhere(permission) == nil {
+			out = append(out, g.ScopeID)
+		}
+	}
+	return out
+}
 
 func (p *Principal) decide(permission string, applies func(Grant) bool) error {
 	if slices.Contains(p.Denied, permission) {

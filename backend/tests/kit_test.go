@@ -33,7 +33,9 @@ import (
 	"github.com/pquerna/otp/totp"
 
 	"github.com/pradiptac/socman/backend/api"
+	"github.com/pradiptac/socman/backend/internal/approval"
 	"github.com/pradiptac/socman/backend/internal/identity"
+	"github.com/pradiptac/socman/backend/internal/maintenance"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
@@ -190,6 +192,8 @@ func newEnv(t *testing.T) *env {
 	mb := &mailbox{}
 	handlers := identity.NewService(db, hasher, box, public).Handlers(mb)
 	maps.Copy(handlers, notification.Handlers(mb, public))
+	maps.Copy(handlers, approval.Handlers())
+	maps.Copy(handlers, maintenance.Handlers())
 	runner := outbox.NewRunner(db, nil, handlers, log)
 	return &env{t: t, owner: owner, db: db, server: srv, http: ts, mail: mb, runner: runner, log: buf}
 }
@@ -242,7 +246,7 @@ func (m *mailbox) lastLink(t *testing.T) string {
 func (e *env) work() {
 	e.t.Helper()
 	for {
-		rows, err := e.owner.Query(e.t.Context(), `SELECT id FROM integrations.outbox_events WHERE processed_at IS NULL ORDER BY occurred_at`)
+		rows, err := e.owner.Query(e.t.Context(), `SELECT id FROM integrations.outbox_events WHERE processed_at IS NULL AND available_at <= now() ORDER BY available_at, id`)
 		must(e.t, err)
 		ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 		must(e.t, err)
@@ -428,6 +432,30 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	parcel := add("security.parcels", "unit_id, gate_id, carrier, received_by", "$3, $4, 'Post', $5", unit, gate, by.ID)
 	incident := add("security.incidents", "category, title, description, reported_by", "'theft', 'Bicycle', 'It is gone.', $3", by.ID)
 	add("security.incident_updates", "incident_id, status, note, created_by", "$3, 'open', 'Asked around.', $4", incident, by.ID)
+	team := add("organization.departments", "name", "'Plumbing'")
+	category := add("maintenance.categories", "name, department_id", "'Water', $3", team)
+	e.exec(`INSERT INTO maintenance.settings (tenant_id, society_id, weekdays, from_minute, until_minute) VALUES ($1, $2, '{1}', 0, 60)`, tenant, society)
+	e.exec(`INSERT INTO maintenance.holidays (tenant_id, society_id, day, name) VALUES ($1, $2, '2030-01-01', 'New Year')`, tenant, society)
+	e.exec(`INSERT INTO maintenance.sla_policies (tenant_id, society_id, priority, around_the_clock, reply_amount, reply_unit, resolve_amount, resolve_unit)
+		VALUES ($1, $2, 'normal', false, 1, 'days', 2, 'days')`, tenant, society)
+	e.exec(`INSERT INTO maintenance.numbers (tenant_id, society_id, last) VALUES ($1, $2, 1)`, tenant, society)
+	asset := add("maintenance.assets", "code, name, category_id", "'P1', 'Pump', $3", category)
+	add("maintenance.asset_readings", "asset_id, name, value, read_by", "$3, 'Hours', 1, $4", asset, by.ID)
+	manual := add("maintenance.asset_documents", "asset_id, file_id", "$3, $4", asset, file)
+	agreement := add("maintenance.contracts", "kind, provider, starts_on, ends_on", "'warranty', 'Pumps Ltd', '2020-01-01', '2030-01-01'")
+	e.exec(`INSERT INTO maintenance.contract_assets (tenant_id, society_id, contract_id, asset_id) VALUES ($1, $2, $3, $4)`, tenant, society, agreement, asset)
+	plan := add("maintenance.plans", "title, category_id, asset_id, every, unit, first_on, next_on, days_to_finish",
+		"'Service', $3, $4, 1, 'month', '2030-01-01', '2030-01-01', 2", category, asset)
+	ticket := add("maintenance.tickets", `number, kind, category_id, department_id, priority, title, description, unit_id, household_since, created_by, for_resident,
+		counts_from, resolve_due_at`, "1, 'request', $3, $4, 'normal', 'Tap', 'It drips.', $5, '2020-01-01', $6, true, now(), now() + interval '1 day'", category, team, unit, by.ID)
+	add("maintenance.ticket_updates", "ticket_id, kind, actor_id, text", "$3, 'comment', $4, 'Hello'", ticket, by.ID)
+	add("maintenance.ticket_photos", "ticket_id, file_id, by_staff", "$3, $4, false", ticket, file)
+	task := add("maintenance.ticket_tasks", "ticket_id, position, title", "$3, 1, 'Look'", ticket)
+	add("maintenance.work_logs", "ticket_id, user_id, minutes", "$3, $4, 5", ticket, by.ID)
+	add("maintenance.sla_events", "ticket_id, kind, due_at", "$3, 'reply_soon', now()", ticket)
+	e.exec(`INSERT INTO maintenance.plan_runs (tenant_id, society_id, plan_id, planned_for) VALUES ($1, $2, $3, '2029-12-01')`, tenant, society, plan)
+	part := add("maintenance.spare_parts", "name, unit, on_hand", "'Washer', 'pieces', 1")
+	add("maintenance.stock_movements", "part_id, kind, quantity, created_by", "$3, 'received', 1, $4", part, by.ID)
 	organization := scalar[uuid.UUID](e, `INSERT INTO platform.organizations (tenant_id, name, organization_type) VALUES ($1, 'Branch', 'management_company') RETURNING id`, tenant)
 	return map[string]uuid.UUID{
 		"{residentId}": resident, "{unitId}": unit, "{ownershipId}": ownership, "{occupancyId}": occupancy, "{householdMemberId}": member,
@@ -436,6 +464,8 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 		"{emergencyContactId}": contact, "{vehicleId}": vehicle, "{moveRequestId}": move, "{notificationId}": told,
 		"{gateId}": gate, "{shiftId}": shift, "{passId}": pass, "{visitId}": visit, "{eventId}": event, "{helperId}": helper, "{engagementId}": engagement,
 		"{blocklistEntryId}": blocked, "{parcelId}": parcel, "{incidentId}": incident, "{deviceId}": device,
+		"{departmentId}": team, "{categoryId}": category, "{ticketId}": ticket, "{taskId}": task, "{assetId}": asset, "{assetDocumentId}": manual,
+		"{planId}": plan, "{contractId}": agreement, "{partId}": part,
 	}
 }
 
@@ -481,7 +511,7 @@ func (c *client) raw(method, path string, body []byte) response {
 }
 
 // upload sends a file the way a browser form does.
-func (c *client) upload(path, name string, content []byte) response {
+func (c *client) upload(method, path, name string, content []byte) response {
 	c.e.t.Helper()
 	var b bytes.Buffer
 	form := multipart.NewWriter(&b)
@@ -490,7 +520,7 @@ func (c *client) upload(path, name string, content []byte) response {
 	_, err = part.Write(content)
 	must(c.e.t, err)
 	must(c.e.t, form.Close())
-	return c.send("PUT", path, form.FormDataContentType(), b.Bytes())
+	return c.send(method, path, form.FormDataContentType(), b.Bytes())
 }
 
 func (c *client) send(method, path, contentType string, body []byte) response {

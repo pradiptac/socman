@@ -8,6 +8,8 @@ set aside as dead. Nothing is lost while Redis or the mail server is down.
 2. Look at its metrics:
    - `outbox_unpublished_events` grows: the worker is down, or cannot reach Redis. It catches up by itself.
    - `outbox_dead_events` is above zero: continue with 3.
+   Reminders, deadlines and planned work are events that wait for their time (ADR-0017). They are not counted here
+   until it has come.
 3. See why they failed:
 
    ```sql

@@ -115,7 +115,7 @@ except for notices that ask for confirmation.
 | Requests to move | One request also covers a single person joining or leaving | That is what happens most often in a household |
 | Profile photo and copies of identity documents | Not built | No stated use, and a copy can leak (ADR-0013) |
 | Offline use | Only a page that says there is no connection | Nothing personal may stay on a phone (ADR-0007) |
-| Approval timeouts and escalation | Not built. Open requests show on the home screen of whoever decides | The blueprint names no periods. Decide with maintenance in Phase 5 |
+| Approval timeouts and escalation | Reminder after 2 days, message to the administrator after 5; nothing is decided by itself | Built in Phase 5 (ADR-0017) |
 
 ## 7. What Phase 4 built differently
 
@@ -132,6 +132,24 @@ check the passes of the day without a connection; and no photographs until a ret
 | Resident, vehicle and helper photographs | Not built | See above |
 | Calls through the application | The guard's own phone dials, after the resident agreed | Telephony, SMS and push need the providers of Phase 9 (ADR-0014) |
 | Gate barriers and readers | Phase 10 | The core works with a camera or a hand scanner |
+
+## 8. What Phase 5 built differently
+
+The owner approved on 2026-12-25: a first reply within 1 hour for emergencies, 4 hours for urgent and 1 working day for
+normal requests, solved within 4 hours, 1 day and 5 days, which each society can change; a request goes to the team for its
+kind, and the supervisor picks the person; the resident confirms, it closes after 3 days without an answer, and can be
+opened again for 7 days; approvals are followed up after 2 and 5 days and never decided by time; and up to 5 photos without
+their location, seen only by the household and those who handle the request.
+
+| Blueprint | Built | Why |
+|---|---|---|
+| `tickets`, `work_orders`, `ticket_assignments`, `ticket_comments` | `tickets` with `ticket_updates` | One state machine instead of two that must agree. The updates keep every assignment (ADR-0016) |
+| `inspections`, `checklists` | Planned work with steps | An inspection is work with a list of what to look at |
+| `amc_contracts`, `warranties` | `contracts` with a kind | They differ only in name: a company answers for equipment until a day |
+| States such as "on hold" or "waiting for parts" | A comment | They stop the clock for whoever wants it stopped. Add one when a society needs it |
+| Costs and purchase of parts | Phase 8 | They need vendors and approvals by amount |
+| Reports on deadlines | Phase 9 | `maintenance.sla_events` already keeps every miss |
+| "Offline draft support" | The text a technician types stays on the device | See ADR-0016 |
 
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.
