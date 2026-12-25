@@ -1,0 +1,49 @@
+# CommunityOS
+
+Runs housing societies: people and roles today; property, visitors, maintenance, accounts and clubs in the
+phases to come. One installation serves many management companies and societies, kept strictly apart.
+
+**Status:** Phase 1 of 12 is complete (sign-in, customer accounts, societies, roles, audit trail).
+
+- Plan: [master blueprint](docs/master-development-blueprint.md), and
+  [what the review changed in it](docs/architecture/blueprint-review.md)
+- Design: [containers](docs/architecture/container-diagram.md),
+  [domains](docs/architecture/domain-boundaries.md), [threats](docs/architecture/threat-model.md),
+  [roles](docs/architecture/rbac-matrix.md), [decisions](docs/decisions)
+- API: [backend/api/openapi.yaml](backend/api/openapi.yaml)
+- Running it: [deployment](docs/operations/deployment.md), [runbooks](docs/runbooks)
+
+## Start
+
+Needs Docker, Go 1.27, Node.js 24 and pnpm 10.
+
+```sh
+make setup            # creates .env, installs tools and dependencies
+make services migrate-up seed
+make dev              # http://localhost:3000, emails at http://localhost:8025
+```
+
+Every seeded person has the password `communityos-dev`:
+
+| Sign in as | To see |
+| --- | --- |
+| `platform@example.com` | All customer accounts |
+| `manager@example.com` | A management company with two societies |
+| `lakeview.admin@example.com`, `palm.admin@example.com` | One society of that company each |
+| `sunrise.admin@example.com` | A society of another customer |
+| `resident@example.com` | A resident of two societies |
+
+Administrators must set up two-step verification before their role works. Any authenticator app will do.
+
+To run everything in containers instead: `docker compose --profile app up --build`, then
+`docker compose --profile app run --rm migrate migrate seed`.
+
+## Check
+
+```sh
+make test               # unit tests
+make test-integration   # against PostgreSQL and Redis
+make build test-e2e     # browser tests, on a database of their own
+make lint
+make help               # everything else
+```

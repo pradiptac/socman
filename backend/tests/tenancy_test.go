@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/pradiptac/socman/backend/internal/audit"
 )
 
 type tenantView struct {
@@ -94,8 +96,14 @@ func TestSuspension(t *testing.T) {
 	if n := scalar[int](e, `SELECT count(*) FROM audit.audit_events WHERE action = 'platform.tenant.status'`); n != 2 {
 		t.Errorf("recorded %d status changes, want 2", n)
 	}
-	if n := len(data[[]map[string]any](e.signIn(e.platformPerson("aud", "platform_auditor")).do("GET", "/platform/audit/events", nil).want(200))); n == 0 {
-		t.Error("the platform trail is empty")
+	auditor := e.signIn(e.platformPerson("aud", "platform_auditor"))
+	latest := data[[]audit.Entry](auditor.do("GET", "/platform/audit/events", nil).want(200))[0]
+	if latest.Action != "platform.tenant.status" || latest.TargetName == "" || latest.ActorName == nil {
+		t.Errorf("the platform trail does not say who changed which account: %+v", latest)
+	}
+	latest = data[[]audit.Entry](admin.do("GET", "/audit/events", nil).want(200))[0]
+	if latest.Action != "iam.membership.create" || latest.TargetName != "X" {
+		t.Errorf("the account's trail does not say who was added: %+v", latest)
 	}
 }
 

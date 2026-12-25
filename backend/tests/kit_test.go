@@ -43,9 +43,11 @@ import (
 )
 
 const (
-	password  = "a perfectly good password"
-	apiLogin  = "communityos_test_api"
-	apiSecret = "test-only"
+	password = "a perfectly good password"
+	apiLogin = "communityos_test_api"
+	secret   = "test-only"
+	// Runs the migrations. Like the production owner, it is no superuser and may not create roles.
+	ownerLogin = "communityos_test_owner"
 )
 
 var (
@@ -94,17 +96,26 @@ func setup(ctx context.Context) (func(), error) {
 	if hashed, err = hasher.Hash(ctx, password); err != nil {
 		return nil, err
 	}
-	if err := adminExec(ctx, "CREATE DATABASE "+templateDB); err != nil {
+	for _, role := range []string{
+		"communityos_app NOLOGIN",
+		fmt.Sprintf("%s LOGIN PASSWORD '%s' IN ROLE communityos_app", apiLogin, secret),
+		fmt.Sprintf("%s LOGIN PASSWORD '%s'", ownerLogin, secret),
+	} {
+		err := adminExec(ctx, "DO $$ BEGIN CREATE ROLE "+role+
+			"; EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$")
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := adminExec(ctx, "CREATE DATABASE "+templateDB+" OWNER "+ownerLogin); err != nil {
 		return nil, err
 	}
 	drop := func() { _ = adminExec(ctx, "DROP DATABASE IF EXISTS "+templateDB+" WITH (FORCE)") }
-	if err := schema.Up(databaseURL(templateDB, nil)); err != nil {
+	if err := schema.Up(databaseURL(templateDB, url.UserPassword(ownerLogin, secret))); err != nil {
 		drop()
 		return nil, err
 	}
-	err = adminExec(ctx, fmt.Sprintf(`DO $$ BEGIN CREATE ROLE %s LOGIN PASSWORD '%s' IN ROLE communityos_app;
-		EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$`, apiLogin, apiSecret))
-	return drop, err
+	return drop, nil
 }
 
 func adminExec(ctx context.Context, sql string) error {
@@ -151,7 +162,7 @@ func newEnv(t *testing.T) *env {
 	owner, err := pgxpool.New(ctx, databaseURL(name, nil))
 	must(t, err)
 	t.Cleanup(owner.Close)
-	db, err := database.Open(ctx, databaseURL(name, url.UserPassword(apiLogin, apiSecret)))
+	db, err := database.Open(ctx, databaseURL(name, url.UserPassword(apiLogin, secret)))
 	must(t, err)
 	t.Cleanup(db.Close)
 

@@ -1,0 +1,102 @@
+import { createHmac } from "node:crypto";
+
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test as base, type Page } from "@playwright/test";
+
+/** Every seeded person has it. See backend/internal/devseed. */
+export const password = "communityos-dev";
+
+/** Fails a test when the browser reports an error, which includes blocked scripts and styles. */
+export const test = base.extend<{ problems: string[] }>({
+  problems: [
+    async ({ context }, use) => {
+      const problems: string[] = [];
+      context.on("console", (message) => {
+        // The browser logs refused requests by itself. Tests check those on the screen.
+        if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) {
+          problems.push(message.text());
+        }
+      });
+      context.on("weberror", (error) => problems.push(error.error().message));
+      await use(problems);
+      expect(problems).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
+
+export async function signIn(page: Page, email: string, secret = password) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(secret);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** Turns on two-step verification from inside the workspace. Returns the recovery codes. */
+export async function turnOnTwoStep(page: Page, secret = password): Promise<string[]> {
+  await page.getByRole("link", { name: "Set it up" }).click();
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await page.getByRole("textbox", { name: "Password" }).fill(secret);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("img", { name: "QR code for your authenticator app" })).toBeVisible();
+  const uri = await page.getByRole("link", { name: "open it in the app" }).getAttribute("href");
+  await page.getByLabel("Code from the app").fill(totp(new URL(uri!).searchParams.get("secret")!));
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByText("Save these recovery codes now.")).toBeVisible();
+  const codes = await page
+    .getByRole("list")
+    .filter({ hasNot: page.getByRole("link") })
+    .first()
+    .getByRole("listitem")
+    .allInnerTexts();
+  await page.getByRole("button", { name: "I have saved them" }).click();
+  return codes;
+}
+
+function totp(base32: string): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = [...base32].map((c) => alphabet.indexOf(c).toString(2).padStart(5, "0")).join("");
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const mac = createHmac("sha1", key).update(counter).digest();
+  const at = mac[19]! & 15;
+  return String((mac.readUInt32BE(at) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+const mailbox = process.env.MAILBOX_URL ?? "http://localhost:8025";
+
+/** Waits for the newest email to an address and returns the link in it. */
+export async function emailedLink(to: string): Promise<string> {
+  let link: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const query = encodeURIComponent(`to:${to}`);
+        const found = await (await fetch(`${mailbox}/api/v1/search?query=${query}`)).json();
+        if (!found.messages.length) return undefined;
+        const message = await fetch(`${mailbox}/api/v1/message/${found.messages[0].ID}`);
+        link = ((await message.json()).Text as string).match(/https?:\S+/)?.[0];
+        return link;
+      },
+      { timeout: 15_000 },
+    )
+    .toBeTruthy();
+  return link!;
+}
+
+/** Checks a finished screen for accessibility faults and sideways scrolling. */
+export async function inspect(page: Page, name: string) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations.map((v) => `${name}: ${v.id} at ${v.nodes[0]?.target}`)).toEqual([]);
+  const extra = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(extra, `${name} scrolls sideways`).toBe(0);
+  const folder = process.env.SCREENSHOTS;
+  if (folder) await page.screenshot({ path: `${folder}/${name}.png` });
+}

@@ -82,9 +82,13 @@ func (q *Queries) AddSecurityEvent(ctx context.Context, arg AddSecurityEventPara
 
 const listAuditEvents = `-- name: ListAuditEvents :many
 SELECT e.id, e.society_id, e.action, e.resource_type, e.resource_id, e.outcome, e.request_id, e.metadata,
-    e.occurred_at, e.actor_user_id, u.display_name AS actor_name
+    e.occurred_at, e.actor_user_id, u.display_name AS actor_name,
+    COALESCE(person.display_name, society.name, tenant.name, '')::text AS target_name
 FROM audit.audit_events e
 LEFT JOIN identity.users u ON u.id = e.actor_user_id
+LEFT JOIN identity.users person ON person.id = (e.metadata ->> 'user_id')::uuid
+LEFT JOIN platform.societies society ON e.resource_type = 'society' AND society.id = e.resource_id
+LEFT JOIN platform.tenants tenant ON e.resource_type = 'tenant' AND tenant.id = e.resource_id
 WHERE e.tenant_id IS NOT DISTINCT FROM $1::uuid
     AND ($2::uuid IS NULL OR e.society_id = $2::uuid)
     AND (e.occurred_at, e.id) < ($3::timestamptz, $4::uuid)
@@ -112,6 +116,7 @@ type ListAuditEventsRow struct {
 	OccurredAt   time.Time
 	ActorUserID  *uuid.UUID
 	ActorName    *string
+	TargetName   string
 }
 
 // A null tenant lists platform events. A null society lists the whole tenant.
@@ -142,6 +147,7 @@ func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams
 			&i.OccurredAt,
 			&i.ActorUserID,
 			&i.ActorName,
+			&i.TargetName,
 		); err != nil {
 			return nil, err
 		}

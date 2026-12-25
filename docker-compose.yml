@@ -1,0 +1,66 @@
+# Local development. `docker compose up -d` starts the services the code needs.
+# `docker compose --profile app up --build` also runs the application in containers.
+name: communityos
+
+x-backend: &backend
+  build: {context: backend, dockerfile: ../infrastructure/docker/backend.Dockerfile}
+  image: communityos-backend
+  profiles: [app]
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://communityos_api:local-api@postgres:5432/communityos?sslmode=disable
+    MIGRATION_DATABASE_URL: postgres://communityos_owner:local-owner@postgres:5432/communityos?sslmode=disable
+    REDIS_URL: redis://redis:6379/0
+    SMTP_ADDR: mail:1025
+    TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment: {POSTGRES_DB: communityos, POSTGRES_PASSWORD: local-superuser}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./infrastructure/docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck: {test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U postgres -d communityos], interval: 2s, retries: 30}
+
+  redis:
+    image: redis:8-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck: {test: [CMD, redis-cli, ping], interval: 2s, retries: 30}
+
+  # Catches every email. Read them at http://localhost:8025.
+  mail:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+
+  migrate:
+    <<: *backend
+    command: [migrate, up]
+    depends_on: {postgres: {condition: service_healthy}}
+
+  api:
+    <<: *backend
+    command: [api]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+
+  worker:
+    <<: *backend
+    command: [worker]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+
+  web:
+    build: {context: frontend/apps/web, dockerfile: ../../../infrastructure/docker/web.Dockerfile}
+    profiles: [app]
+
+  edge:
+    image: caddy:2-alpine
+    profiles: [app]
+    ports: ["127.0.0.1:3000:3000"]
+    volumes: ["./infrastructure/docker/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    depends_on: [api, web]
+
+volumes:
+  postgres:

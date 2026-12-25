@@ -17,7 +17,7 @@ import (
 	"github.com/pradiptac/socman/backend/api"
 )
 
-func apiUser() *url.Userinfo { return url.UserPassword(apiLogin, apiSecret) }
+func apiUser() *url.Userinfo { return url.UserPassword(apiLogin, secret) }
 
 func nextCursor(r response) string {
 	r.t.Helper()

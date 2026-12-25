@@ -1155,12 +1155,13 @@ components:
     AuditEvent:
       type: object
       additionalProperties: false
-      required: [id, occurred_at, actor_id, actor_name, action, resource_type, resource_id, society_id, outcome, request_id, metadata]
+      required: [id, occurred_at, actor_id, actor_name, target_name, action, resource_type, resource_id, society_id, outcome, request_id, metadata]
       properties:
         id: {type: string, format: uuid}
         occurred_at: {type: string, format: date-time}
         actor_id: {type: [string, 'null'], format: uuid}
-        actor_name: {type: [string, 'null']}
+        actor_name: {type: [string, 'null'], description: 'Null for the system, and for platform staff in the trail of a customer account'}
+        target_name: {type: string, description: 'The person, society or account that the event is about, or empty'}
         action: {type: string}
         resource_type: {type: string}
         resource_id: {type: [string, 'null'], format: uuid}

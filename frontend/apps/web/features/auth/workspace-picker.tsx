@@ -1,0 +1,44 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
+import { Button, Loaded } from "@/components/ui";
+import { requiredStep } from "@/lib/navigation";
+import { safePath } from "@/lib/safe-path";
+import { useMe, useSignOut } from "@/lib/session";
+
+import { WorkspaceList } from "./workspace-list";
+
+export function WorkspacePicker() {
+  const router = useRouter();
+  const query = useMe();
+  const signOut = useSignOut();
+  const step = query.data === undefined ? undefined : requiredStep(query.data);
+
+  useEffect(() => {
+    if (step === "/login" || step === "/verify") router.replace(step);
+  }, [step, router]);
+
+  return (
+    <Loaded query={query}>
+      {(me) =>
+        me && step !== "/verify" ? (
+          <div className="space-y-5">
+            <h1>Choose a workspace</h1>
+            <WorkspaceList
+              onDone={() =>
+                router.replace(safePath(new URLSearchParams(window.location.search).get("next")))
+              }
+            />
+            <p>
+              <Button variant="quiet" onClick={() => signOut()}>
+                Sign out
+              </Button>
+            </p>
+          </div>
+        ) : null
+      }
+    </Loaded>
+  );
+}

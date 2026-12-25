@@ -2,8 +2,9 @@
 
 ```mermaid
 flowchart TB
-  b[Browser] --> w[Next.js web]
-  w -- /api/v1 rewrite --> a[Go API]
+  b[Browser] --> e[Edge proxy]
+  e --> w[Next.js web]
+  e -- /api/v1 --> a[Go API]
   a --> pg[(PostgreSQL)]
   k[Go worker] --> pg
   k --> r[(Redis)]
@@ -13,7 +14,8 @@ flowchart TB
 
 | Container | Responsibility | State |
 |---|---|---|
-| `web` | UI, PWA shell. Proxies `/api/v1` so cookies stay same-origin | None |
+| `edge` | TLS, one origin for web and API, and the client address that throttling and audit rely on | Certificates |
+| `web` | UI, PWA shell. In development it also forwards `/api/v1` | None |
 | `api` | All business operations, authentication, authorization | None |
 | `worker` | Relays the outbox to Redis, runs jobs | None |
 | `migrate` | Schema migrations, bootstrap admin, development seed | None |

@@ -1,0 +1,92 @@
+import { expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
+
+test("a society administrator manages people and roles, in their society only", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(60_000);
+  await signIn(page, "palm.admin@example.com");
+  await turnOnTwoStep(page);
+  await page.getByRole("link", { name: "People" }).click();
+  await expect(page.getByRole("row", { name: /Rohan Resident/ })).toBeVisible();
+  // They live in Lakeview too, but Lakeview's own people stay invisible here.
+  await expect(page.getByRole("row", { name: /Tara Treasurer/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Vikram Secretary");
+  await page.getByLabel("Email").fill("vikram@example.com");
+  await page.getByRole("checkbox", { name: "Secretary" }).check();
+  await inspect(page, "invite");
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByText("Vikram Secretary was added to Palm Grove Heights.")).toBeVisible();
+  await expect(page.getByText("Has not set a password yet")).toBeVisible();
+  await inspect(page, "people");
+
+  await page.getByRole("button", { name: "Give a role to Vikram Secretary" }).click();
+  await page.getByLabel("Role", { exact: true }).selectOption("Secretary");
+  await page.getByRole("button", { name: "Give role" }).click();
+  await expect(page.getByText("This person already has this role.")).toBeVisible();
+  await page.getByLabel("Role", { exact: true }).selectOption("Committee member");
+  await page.getByRole("button", { name: "Give role" }).click();
+  await expect(page.getByText("Vikram Secretary now has the role Committee member.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Roles" }).click();
+  await inspect(page, "roles");
+  await page
+    .getByRole("button", { name: "Take away Committee member from Vikram Secretary" })
+    .click();
+  await inspect(page, "take-away");
+  await page.getByRole("button", { name: "Take role away" }).click();
+  await expect(
+    page.getByRole("button", { name: "Take away Committee member from Vikram Secretary" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /from Priya Admin/ })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "People" }).click();
+  await page.getByRole("button", { name: "Remove Vikram Secretary" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove Vikram Secretary" })).toBeFocused();
+  await page.getByRole("button", { name: "Remove Vikram Secretary" }).click();
+  await page.getByRole("button", { name: "Remove person" }).click();
+  await expect(
+    page.getByText("Vikram Secretary was removed from Palm Grove Heights."),
+  ).toBeVisible();
+
+  // Another customer's administrator opens the address of this society.
+  await page.getByRole("link", { name: "Society details" }).click();
+  await expect(page.getByRole("heading", { name: "Palm Grove Heights" })).toBeVisible();
+  const address = page.url();
+  const stranger = await (await browser.newContext()).newPage();
+  await signIn(stranger, "sunrise.admin@example.com");
+  await turnOnTwoStep(stranger);
+  await stranger.goto(address);
+  await expect(
+    stranger.getByText("This society does not exist or you cannot see it."),
+  ).toBeVisible();
+  await expect(stranger.getByText("Palm Grove Heights")).toHaveCount(0);
+});
+
+test("works on a phone", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 740 },
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await signIn(page, "manager@example.com");
+  await page.getByRole("button", { name: "Greenfield Property Management All societies" }).click();
+  await expect(page.getByText("Your role needs two-step verification.")).toBeVisible();
+  await inspect(page, "phone-two-step");
+  await turnOnTwoStep(page);
+  await expect(page.getByRole("link", { name: "People" })).toBeHidden();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await inspect(page, "phone-menu");
+  await page.getByRole("link", { name: "People" }).click();
+  await expect(page.getByText("Meera Manager (you)")).toBeVisible();
+  await expect(page.getByRole("link", { name: "People" })).toBeHidden();
+  await inspect(page, "phone-people");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Societies" }).click();
+  await expect(page.getByRole("link", { name: "Lakeview Residency" })).toBeVisible();
+  await inspect(page, "phone-societies");
+});

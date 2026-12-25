@@ -70,6 +70,7 @@ type Entry struct {
 	OccurredAt   time.Time       `json:"occurred_at"`
 	ActorID      *uuid.UUID      `json:"actor_id"`
 	ActorName    *string         `json:"actor_name"`
+	TargetName   string          `json:"target_name"`
 	Action       string          `json:"action"`
 	ResourceType string          `json:"resource_type"`
 	ResourceID   *uuid.UUID      `json:"resource_id"`
@@ -93,7 +94,7 @@ func List(ctx context.Context, q *dbgen.Queries, tenantID, societyID *uuid.UUID,
 		func(r dbgen.ListAuditEventsRow) (time.Time, uuid.UUID) { return r.OccurredAt, r.ID },
 		func(r dbgen.ListAuditEventsRow) Entry {
 			return Entry{
-				ID: r.ID, OccurredAt: r.OccurredAt, ActorID: r.ActorUserID, ActorName: r.ActorName,
+				ID: r.ID, OccurredAt: r.OccurredAt, ActorID: r.ActorUserID, ActorName: r.ActorName, TargetName: r.TargetName,
 				Action: r.Action, ResourceType: r.ResourceType, ResourceID: r.ResourceID, SocietyID: r.SocietyID,
 				Outcome: r.Outcome, RequestID: r.RequestID, Metadata: r.Metadata,
 			}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -23,9 +24,9 @@ var discardLog = slog.New(slog.NewTextHandler(io.Discard, nil))
 func TestMigrationsReverse(t *testing.T) {
 	t.Parallel()
 	name := "cos_mig_" + strings.ReplaceAll(uuid.NewString(), "-", "")
-	must(t, adminExec(t.Context(), "CREATE DATABASE "+name))
+	must(t, adminExec(t.Context(), "CREATE DATABASE "+name+" OWNER "+ownerLogin))
 	t.Cleanup(func() { _ = adminExec(context.Background(), "DROP DATABASE "+name+" WITH (FORCE)") })
-	m, err := schema.Open(databaseURL(name, nil))
+	m, err := schema.Open(databaseURL(name, url.UserPassword(ownerLogin, secret)))
 	must(t, err)
 	defer func() { _, _ = m.Close() }()
 	must(t, m.Up())

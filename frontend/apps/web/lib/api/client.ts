@@ -1,0 +1,73 @@
+import createClient from "openapi-fetch";
+
+import type { components, paths } from "./schema";
+import { sessionFetch } from "./session-fetch";
+
+type Schemas = components["schemas"];
+export type Me = Schemas["Me"];
+export type Context = Schemas["Context"];
+export type ContextKind = Context["kind"];
+export type Tenant = Schemas["Tenant"];
+export type Society = Schemas["Society"];
+export type Member = Schemas["Member"];
+export type Role = Schemas["Role"];
+export type RoleAssignment = Schemas["RoleAssignment"];
+export type AuditEvent = Schemas["AuditEvent"];
+export type Session = Schemas["Session"];
+export type FieldError = Schemas["FieldError"];
+
+export const api = createClient<paths>({
+  baseUrl: typeof window === "undefined" ? "http://localhost/api/v1" : "/api/v1",
+  fetch: sessionFetch(
+    (request) => fetch(request),
+    () => window.location.origin,
+  ),
+});
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly details: FieldError[] = [],
+    readonly requestId = "",
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export function toApiError(status: number, body: unknown): ApiError {
+  const error = (body as Partial<Schemas["Error"]> | undefined)?.error;
+  if (error?.code) {
+    return new ApiError(status, error.code, error.message, error.details, error.request_id);
+  }
+  // Something between the browser and the API answered, such as a proxy during a restart.
+  return new ApiError(
+    status,
+    "UNAVAILABLE",
+    "CommunityOS is not responding. Try again in a minute.",
+  );
+}
+
+/** Returns the body of a successful call and throws `ApiError` for any other answer. */
+export async function call<T>(
+  request: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<T> {
+  let result;
+  try {
+    result = await request;
+  } catch {
+    throw new ApiError(
+      0,
+      "OFFLINE",
+      "Cannot reach CommunityOS. Check your connection and try again.",
+    );
+  }
+  if (!result.response.ok) throw toApiError(result.response.status, result.error);
+  return result.data as T;
+}
+
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : "This page stopped working. Reload it.";
+}

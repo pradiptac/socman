@@ -1,0 +1,76 @@
+SHELL := /bin/bash
+WEB := frontend/apps/web
+TOOLS := $(CURDIR)/bin
+SQLC_VERSION := v1.32.0
+export PATH := $(TOOLS):$(PATH)
+
+# Superuser login that may create databases. Each integration test gets its own.
+TEST_DATABASE_URL ?= postgres://postgres:local-superuser@localhost:5432/postgres?sslmode=disable
+TEST_REDIS_URL ?= redis://localhost:6379/9
+
+LOAD_ENV := set -a; source .env; set +a;
+
+.DEFAULT_GOAL := help
+.PHONY: help setup services dev test test-integration test-e2e smoke lint format migrate-up migrate-down seed generate openapi check-generated build
+
+help: ## Show this list
+	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 20
+
+setup: ## Create .env, install tools and dependencies
+	@test -f .env || { sed "s|^ENCRYPTION_KEY=$$|ENCRYPTION_KEY=$$(openssl rand -base64 32)|" .env.example > .env; echo "created .env"; }
+	GOBIN=$(TOOLS) go install github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION)
+	cd backend && go mod download
+	cd $(WEB) && pnpm install --frozen-lockfile
+
+services: ## Start PostgreSQL, Redis and the test mailbox
+	docker compose up -d --wait postgres redis mail
+
+dev: services migrate-up ## Run api, worker and web with your local code
+	@$(LOAD_ENV) trap 'kill 0' EXIT; \
+	(cd backend && go run ./cmd/api) & \
+	(cd backend && OPS_ADDR=:9091 go run ./cmd/worker) & \
+	(cd $(WEB) && pnpm dev) & \
+	wait
+
+test: ## Run unit tests
+	cd backend && go test $$(go list ./... | grep -v /tests)
+	cd $(WEB) && pnpm test
+
+test-integration: ## Run tests against PostgreSQL and Redis
+	cd backend && CI=1 TEST_DATABASE_URL='$(TEST_DATABASE_URL)' TEST_REDIS_URL='$(TEST_REDIS_URL)' go test -race -count=1 ./tests/
+
+test-e2e: ## Run browser tests on a throwaway database (after `make build services`)
+	cd $(WEB) && pnpm test:e2e
+
+smoke: ## Check the containers of `docker compose --profile app`
+	bash infrastructure/docker/smoke.sh
+
+lint: ## Check style and types
+	cd backend && golangci-lint run ./...
+	cd $(WEB) && pnpm lint && pnpm typecheck
+
+format: ## Rewrite files in the standard style
+	cd backend && golangci-lint fmt
+	cd $(WEB) && pnpm format
+
+migrate-up: ## Apply pending migrations
+	@$(LOAD_ENV) cd backend && go run ./cmd/migrate up
+
+migrate-down: ## Reverse the newest migration
+	@$(LOAD_ENV) cd backend && go run ./cmd/migrate down
+
+seed: ## Add invented development data
+	@$(LOAD_ENV) cd backend && go run ./cmd/migrate seed
+
+generate: openapi ## Regenerate database code and API types
+	cd backend && sqlc generate
+
+openapi: ## Regenerate the web client's types from backend/api/openapi.yaml
+	cd $(WEB) && pnpm generate:api
+
+check-generated: generate ## Fail if generated files are out of date
+	git diff --exit-code -- backend/internal/dbgen $(WEB)/lib/api/schema.d.ts
+
+build: ## Build every binary and the web application
+	mkdir -p bin && cd backend && go build -trimpath -o ../bin/ ./cmd/...
+	cd $(WEB) && pnpm build

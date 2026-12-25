@@ -25,11 +25,14 @@ BEGIN
 END
 $$;
 
--- Privileges are granted to this group role; login users are members of it. Roles are shared by the
--- whole cluster, so another database may already have created it, possibly at this very moment.
+-- Privileges are granted to this group role; login users are members of it. Normally an administrator
+-- creates it, because the login that runs migrations may not create roles. It is created here only for a
+-- login that may. Roles are shared by the whole cluster, so another database may be doing the same.
 DO $$
 BEGIN
-    CREATE ROLE communityos_app NOLOGIN;
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'communityos_app') THEN
+        CREATE ROLE communityos_app NOLOGIN;
+    END IF;
 EXCEPTION WHEN duplicate_object OR unique_violation THEN
     NULL;
 END

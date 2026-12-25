@@ -1,0 +1,16 @@
+# The only public entrance. It overwrites X-Forwarded-For with the address it sees, which sign-in limits and
+# the audit trail rely on; the web server would pass on whatever the client claims.
+# SITE_ADDRESS is a domain name in production, and Caddy then obtains its certificate by itself.
+{$SITE_ADDRESS::3000} {
+	encode zstd gzip
+	header -Server
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=31536000"
+
+	handle /api/v1/* {
+		reverse_proxy api:8080
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
