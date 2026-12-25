@@ -4,6 +4,7 @@ const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
+  agentRules: false, // CLAUDE.md already points to the documentation.
   headers: async () => [
     {
       source: "/:path*",
