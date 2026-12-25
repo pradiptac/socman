@@ -43,6 +43,8 @@ test("renews an expired session without a new sign-in", async ({ context, page }
   await page.getByRole("button", { name: "Lakeview Residency" }).click();
   await expect(page.getByRole("heading", { name: "Hello, Rohan Resident" })).toBeVisible();
 
+  // A renewal that is cut off by leaving the page asks for a new sign-in (see docs/architecture/threat-model.md).
+  await page.waitForLoadState("networkidle");
   await context.clearCookies({ name: "cos_access" });
   await page.goto("/security");
   await expect(page.getByText("(this device)")).toBeVisible();

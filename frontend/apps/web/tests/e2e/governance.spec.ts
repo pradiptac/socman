@@ -112,7 +112,7 @@ test("a meeting leads to a resolution that someone else approves", async ({ brow
   await expect(secretary.getByRole("button", { name: "Approve" })).toHaveCount(0);
 
   const president = await as(browser, "president@example.com");
-  await president.getByRole("link", { name: "1 decision waits for you" }).click();
+  await president.getByRole("link", { name: /decisions? waits? for you$/ }).click();
   await president.getByRole("link", { name: "Repaint both towers" }).click();
   await expect(
     president.getByRole("heading", { level: 1, name: "Repaint both towers" }),

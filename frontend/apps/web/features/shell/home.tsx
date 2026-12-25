@@ -9,6 +9,7 @@ import { Empty, Loaded, PageHeader, Panel, Section } from "@/components/ui";
 import { useApprovals } from "@/features/governance/approvals";
 import { useMeetings } from "@/features/governance/meetings";
 import { NoticeList, useNotices } from "@/features/governance/notices";
+import { useDues } from "@/features/finance/data";
 import { useParcels } from "@/features/gate/parcels";
 import { useRequests } from "@/features/household/requests";
 import { requestKinds } from "@/features/household/words";
@@ -20,7 +21,7 @@ import { atTime, people, visitPurposes } from "@/features/gate/words";
 import { floorName, uses } from "@/features/property/words";
 import { Answer } from "@/features/visitors/answer";
 import { api, call } from "@/lib/api/client";
-import { formatDateTime, formatDay } from "@/lib/format";
+import { formatDateTime, formatDay, formatMoney } from "@/lib/format";
 import { decides, maintains, navigation, onlyGuard, onlyResident } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
@@ -54,6 +55,7 @@ export function Home() {
         <NewMessages />
         {can("visitor.pass.create") && <MyParcels />}
         {can("maintenance.ticket.create") && onlyResident(me) && <ToConfirm />}
+        {me.roles.includes("resident") && can("finance.invoice.view") && <ToPay />}
         {maintains(can) && <MaintenanceWork />}
         {can("security.override.review") && <ToReview />}
         {decides(can) && <Waiting />}
@@ -126,6 +128,23 @@ function MyParcels() {
       <Link href="/parcels" className="link">
         {count === 1 ? "1 parcel waits" : `${count} parcels wait`} for you at the gate
       </Link>
+    </p>
+  );
+}
+
+function ToPay() {
+  const dues = useDues({ mine: true });
+  if (!dues.data?.due_minor) return null;
+  const { due_minor, overdue_minor, currency } = dues.data;
+  return (
+    <p
+      className={`rounded-md border-l-4 px-4 py-3 ${overdue_minor > 0 ? "border-marigold bg-marigold-soft" : "border-accent bg-white"}`}
+    >
+      <Link href="/my-bills" className="link">
+        {formatMoney(due_minor, currency)} to pay
+      </Link>{" "}
+      for your unit
+      {overdue_minor > 0 && `, of which ${formatMoney(overdue_minor, currency)} is late`}
     </p>
   );
 }

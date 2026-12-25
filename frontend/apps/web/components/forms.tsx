@@ -153,6 +153,32 @@ export function Select<T extends FieldValues>({
   );
 }
 
+/** Several of a few things. The field holds the values of those that are ticked. */
+export function Checks<T extends FieldValues>({
+  form,
+  name,
+  label,
+  hint,
+  options,
+}: Common<T> & { options: [string, string][] }) {
+  const error = problem(form, name);
+  return (
+    <fieldset className="space-y-1">
+      <legend className="font-medium">{label}</legend>
+      {hint && <p className="text-sm text-muted">{hint}</p>}
+      <div className="flex flex-wrap gap-x-6">
+        {options.map(([value, words]) => (
+          <label key={value} className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" value={value} className="size-5" {...form.register(name)} />
+            {words}
+          </label>
+        ))}
+      </div>
+      {error && <p className="text-sm font-medium text-danger">{error}</p>}
+    </fieldset>
+  );
+}
+
 /** For an action that needs an explanation, which the people concerned can read. */
 export function ReasonDialog({
   title,

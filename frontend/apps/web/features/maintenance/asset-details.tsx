@@ -1,17 +1,14 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { z } from "zod";
 
+import { FileDialog } from "@/components/file-dialog";
 import { Done, FormDialog, Input, ReasonDialog } from "@/components/forms";
 import {
   Button,
-  Dialog,
-  DialogActions,
   Empty,
   Facts,
-  Field,
   FormError,
   Loaded,
   LoadMore,
@@ -294,58 +291,22 @@ function Document({ file }: { file: AssetDocument }) {
   );
 }
 
-const accepted = ["application/pdf", "image/jpeg", "image/png"];
-
 function AddDocument({ asset, onClose, onDone }: Saved) {
-  const [file, setFile] = useState<File>();
-  const [problem, setProblem] = useState<string>();
-  const upload = useMutation({
-    mutationFn: async (chosenFile: File) => {
-      const form = new FormData();
-      form.append("file", chosenFile);
-      await call(
-        api.POST("/assets/{assetId}/documents", {
-          params: { path: { assetId: asset.id } },
-          body: { file: "" }, // The type describes a file as text. The form below is what is sent.
-          bodySerializer: () => form,
-        }),
-      );
-      await onDone("The document was added.");
-    },
-  });
   return (
-    <Dialog title={`Add a document about ${asset.name}`} onClose={onClose}>
-      <form
-        noValidate
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!file) setProblem("Choose a file.");
-          else if (!accepted.includes(file.type)) setProblem("Choose a PDF, JPEG or PNG file.");
-          else if (file.size > 10 * 1024 * 1024) setProblem("Choose a file of at most 10 MB.");
-          else upload.mutate(file);
-        }}
-      >
-        <FormError message={upload.error ? errorMessage(upload.error) : undefined} />
-        <Field label="File" hint="PDF, JPEG or PNG, up to 10 MB." error={problem}>
-          {(props) => (
-            <input
-              type="file"
-              accept={accepted.join(",")}
-              {...props}
-              onChange={(event) => {
-                setProblem(undefined);
-                setFile(event.target.files?.[0]);
-              }}
-            />
-          )}
-        </Field>
-        <DialogActions onCancel={onClose}>
-          <Button type="submit" variant="primary" busy={upload.isPending}>
-            Add document
-          </Button>
-        </DialogActions>
-      </form>
-    </Dialog>
+    <FileDialog
+      title={`Add a document about ${asset.name}`}
+      save="Add document"
+      onClose={onClose}
+      onSend={async (form) => {
+        await call(
+          api.POST("/assets/{assetId}/documents", {
+            params: { path: { assetId: asset.id } },
+            body: { file: "" }, // The type describes a file as text. The form is what is sent.
+            bodySerializer: () => form,
+          }),
+        );
+        await onDone("The document was added.");
+      }}
+    />
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { deviceName, formatShare, phase } from "./format";
+import { deviceName, formatMoney, formatShare, phase, typedMoney } from "./format";
 
 it.each([
   [
@@ -19,6 +19,13 @@ it.each([
   [null, "Unknown device"],
 ])("deviceName(%j)", (userAgent, name) => {
   expect(deviceName(userAgent)).toBe(name);
+});
+
+it("writes rupees the way they are written in India", () => {
+  expect(formatMoney(12345678950, "INR")).toBe("₹12,34,56,789.50");
+  expect(formatMoney(-5, "INR")).toBe("−₹0.05");
+  expect(formatMoney(100000, "INR", false)).toBe("1,000.00");
+  expect(typedMoney(125050, "INR")).toBe("1250.50");
 });
 
 describe("phase", () => {

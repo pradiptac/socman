@@ -2,6 +2,7 @@ package tests
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/url"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/pradiptac/socman/backend/internal/schema"
@@ -37,7 +39,7 @@ func TestMigrationsReverse(t *testing.T) {
 	defer pool.Close()
 	var left int
 	must(t, pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_namespace WHERE nspname IN ('platform', 'identity', 'iam', 'integrations', 'audit',
-		'resident', 'property', 'documents', 'organization', 'communications', 'security', 'maintenance')`).Scan(&left))
+		'resident', 'property', 'documents', 'organization', 'communications', 'security', 'maintenance', 'finance')`).Scan(&left))
 	if left != 0 {
 		t.Errorf("%d schemas were left behind", left)
 	}
@@ -54,6 +56,24 @@ func TestDatabaseRules(t *testing.T) {
 	p := e.person("rita")
 	e.exec(`INSERT INTO audit.audit_events (tenant_id, action, resource_type, outcome) VALUES ($1, 'a', 'r', 'success')`, a)
 	e.exec(`INSERT INTO audit.security_events (event_type, outcome) VALUES ('login', 'success')`)
+
+	mine := e.society(a, "one")
+	unit := e.unit(a, mine, "A-1")
+	file := scalar[uuid.UUID](e, `INSERT INTO documents.files (tenant_id, society_id, storage_key, file_name, content_type, size_bytes, sha256, uploaded_by)
+		VALUES ($1, $2, 'x', 'x.pdf', 'application/pdf', 1, sha256(''), $3) RETURNING id`, a, mine, p.ID)
+	money := e.books(a, mine, unit, file, p)
+	e.exec(`UPDATE finance.journals SET narration = 'Final', status = 'posted', number = 1, posted_by = created_by, posted_at = now()`)
+	e.exec(`INSERT INTO finance.periods (tenant_id, society_id, book_id, fiscal_year_id, starts_on, ends_on, status, closed_by, closed_at)
+		SELECT tenant_id, society_id, book_id, id, '2026-02-01', '2026-02-28', 'closed', $1, now() FROM finance.fiscal_years`, p.ID)
+	for narration, d := range map[string]struct {
+		on     string
+		credit int
+	}{"Lopsided": {"2026-01-10", 99}, "Early": {"2020-01-10", 100}, "Closed": {"2026-02-10", 100}} {
+		id := scalar[uuid.UUID](e, `INSERT INTO finance.journals (tenant_id, society_id, book_id, posted_on, source_type, narration, created_by)
+			VALUES ($1, $2, $3, $4::text::date, 'manual', $5, $6) RETURNING id`, a, mine, money["{bookId}"], d.on, narration, p.ID)
+		e.exec(`INSERT INTO finance.journal_lines (tenant_id, society_id, book_id, journal_id, position, account_id, debit_minor, credit_minor)
+			VALUES ($1, $2, $3, $4, 1, $5, 100, 0), ($1, $2, $3, $4, 2, $5, 0, $6)`, a, mine, money["{bookId}"], id, money["{accountId}"], d.credit)
+	}
 
 	for _, tc := range []struct {
 		name, sql string
@@ -72,14 +92,37 @@ func TestDatabaseRules(t *testing.T) {
 		{"gate event truncate by the owner", `TRUNCATE security.gate_events CASCADE`, nil},
 		{"request history update by the owner", `UPDATE maintenance.ticket_updates SET text = 'x'`, nil},
 		{"stock movement delete by the owner", `DELETE FROM maintenance.stock_movements`, nil},
+		{"entry that does not balance", `UPDATE finance.journals SET status = 'posted', number = 1, posted_by = created_by, posted_at = now() WHERE narration = 'Lopsided'`, nil},
+		{"entry in a month without books", `UPDATE finance.journals SET status = 'posted', number = 1, posted_by = created_by, posted_at = now() WHERE narration = 'Early'`, nil},
+		{"entry in a closed month", `UPDATE finance.journals SET status = 'posted', number = 1, posted_by = created_by, posted_at = now() WHERE narration = 'Closed'`, nil},
+		{"entry that starts out as posted", `INSERT INTO finance.journals (tenant_id, society_id, book_id, posted_on, source_type, narration, created_by, status, number, period_id, posted_by, posted_at)
+			SELECT tenant_id, society_id, book_id, posted_on, 'manual', 'x', created_by, 'posted', 99, period_id, created_by, now() FROM finance.journals WHERE narration = 'Final'`, nil},
+		{"change of a posted entry by the owner", `UPDATE finance.journals SET narration = 'x' WHERE narration = 'Final'`, nil},
+		{"removal of a posted entry by the owner", `DELETE FROM finance.journals WHERE narration = 'Final'`, nil},
+		{"change of a posted line by the owner", `UPDATE finance.journal_lines SET debit_minor = 1 WHERE debit_minor > 0`, nil},
+		{"removal of posted lines by the owner", `DELETE FROM finance.journal_lines`, nil},
+		{"emptying the ledger by the owner", `TRUNCATE finance.journal_lines CASCADE`, nil},
+		{"line with a debit and a credit", `INSERT INTO finance.journal_lines (tenant_id, society_id, book_id, journal_id, position, account_id, debit_minor, credit_minor)
+			SELECT tenant_id, society_id, book_id, journal_id, 9, account_id, 5, 5 FROM finance.journal_lines l JOIN finance.journals j USING (tenant_id, society_id, book_id) WHERE j.narration = 'Lopsided'`, nil},
+		{"payment used for more than it is", `INSERT INTO finance.allocations (tenant_id, society_id, book_id, payment_id, invoice_id, journal_id, amount_minor)
+			SELECT p.tenant_id, p.society_id, p.book_id, p.id, i.id, j.id, p.amount_minor - p.allocated_minor + 1 FROM finance.payments p, finance.invoices i, finance.journals j WHERE j.narration = 'Final'`, nil},
+		{"change of an allocation", `UPDATE finance.allocations SET amount_minor = 1`, nil},
+		{"change of the amount of a payment", `UPDATE finance.payments SET amount_minor = 900`, nil},
+		{"change of the total of a bill", `UPDATE finance.invoices SET total_minor = 900`, nil},
+		{"change of the lines of a bill", `UPDATE finance.invoice_lines SET amount_minor = 900`, nil},
+		{"removal of a sent bill", `DELETE FROM finance.invoices`, nil},
+		{"approval of one's own correction", `UPDATE finance.corrections SET status = 'approved', decided_by = requested_by, decided_at = now()`, nil},
 		{"platform role inside a tenant", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type, tenant_id) SELECT $1, id, 'platform', $2 FROM iam.roles LIMIT 1`, []any{p.ID, a}},
 		{"tenant role without a tenant", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type) SELECT $1, id, 'tenant' FROM iam.roles LIMIT 1`, []any{p.ID}},
 		{"self-granted role", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type, granted_by) SELECT $1, id, 'platform', $1 FROM iam.roles LIMIT 1`, []any{p.ID}},
 		{"same email in another case", `INSERT INTO identity.users (display_name, primary_email) VALUES ('x', 'RITA@example.com')`, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := e.owner.Exec(t.Context(), tc.sql, tc.args...); err == nil {
-				t.Error("the database accepted it")
+			_, err := e.owner.Exec(t.Context(), tc.sql, tc.args...)
+			var refused *pgconn.PgError
+			// Class 23 is for broken rules, and the triggers that keep records use it too.
+			if !errors.As(err, &refused) || !strings.HasPrefix(refused.Code, "23") {
+				t.Errorf("the database did not refuse it: %v", err)
 			}
 		})
 	}
@@ -105,6 +148,11 @@ func TestAPILoginHasOnlyWhatItNeeds(t *testing.T) {
 		`UPDATE maintenance.ticket_updates SET text = 'x'`,
 		`DELETE FROM maintenance.tickets`,
 		`DELETE FROM maintenance.assets`,
+		`UPDATE finance.journal_lines SET debit_minor = 1`,
+		`DELETE FROM finance.journals`,
+		`DELETE FROM finance.payments`,
+		`DELETE FROM finance.allocations`,
+		`UPDATE finance.fiscal_years SET name = 'x'`,
 		`DELETE FROM platform.tenants`,
 		`ALTER TABLE platform.tenants DISABLE ROW LEVEL SECURITY`,
 		`CREATE TABLE platform.x (id int)`,

@@ -1,0 +1,411 @@
+import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
+
+import { expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
+
+test.describe.configure({ mode: "serial" });
+test.setTimeout(120_000);
+
+const timeZone = "Asia/Kolkata";
+const phone = { viewport: { width: 360, height: 740 }, hasTouch: true };
+
+async function as(browser: Browser, email: string, options?: BrowserContextOptions) {
+  const page = await (await browser.newContext({ timezoneId: timeZone, ...options })).newPage();
+  await signIn(page, email);
+  await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
+  return page;
+}
+
+const heading = (page: Page, name: string | RegExp) =>
+  expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+/** Opens one of the screens of the accounts by the tabs above them. */
+async function tab(page: Page, name: string) {
+  await page.getByRole("navigation", { name: "Accounts" }).getByRole("link", { name }).click();
+  await heading(page, name === "Settings" ? "Settings of the accounts" : name);
+}
+
+/** The date at the society, which is ahead of the clock of a test server for a part of each day. */
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone });
+
+// The office works through all of it in one go, so that two-step verification is set up once.
+let accountant: Page;
+let treasurer: Page;
+
+test("an owner sees what to pay, a bill and a receipt", async ({ browser }) => {
+  const owner = await as(browser, "owner@example.com", phone);
+  await expect(owner.getByText(/ to pay for your unit, of which .* is late/)).toBeVisible();
+  await owner.getByRole("link", { name: / to pay$/ }).click();
+  await heading(owner, "Your bills");
+  await expect(owner.getByText("City Bank, account 0000 0000 4321")).toBeVisible();
+  await expect(owner.getByRole("link", { name: /^Bill \d+, / })).toHaveCount(4);
+  await inspect(owner, "phone-my-bills");
+
+  const partly = owner.getByRole("row").filter({ hasText: "₹1,636.00" });
+  await partly.getByRole("link").click();
+  await heading(owner, /^Bill \d+$/);
+  await expect(owner.getByText("Lakeview Residency Owners Association").first()).toBeVisible();
+  await expect(owner.getByRole("row", { name: "Maintenance (888 sq ft) ₹2,886.00" })).toBeVisible();
+  await expect(owner.getByRole("row", { name: "Left to pay ₹1,636.00" })).toBeVisible();
+  await expect(owner.getByRole("button", { name: "Cancel this bill" })).toHaveCount(0);
+  await inspect(owner, "phone-bill");
+
+  await owner.getByRole("link", { name: /^Receipt/ }).click();
+  await heading(owner, /^Receipt \d+$/);
+  await expect(owner.getByText("Oscar Owner")).toBeVisible();
+  await expect(owner.getByText("In the books")).toHaveCount(0);
+  await inspect(owner, "phone-receipt");
+
+  // The accounts of the society stay closed to them.
+  await owner.goto("/reports");
+  await expect(owner.getByText(/not allowed|cannot|permission/i).first()).toBeVisible();
+  await owner.context().close();
+});
+
+test("a tenant learns that bills go to the owner", async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await signIn(page, "resident@example.com");
+  await page.getByRole("button", { name: /^Lakeview Residency/ }).click();
+  await heading(page, /^Hello/);
+  await page.goto("/my-bills");
+  await expect(page.getByText("Bills go to the owners of a unit.")).toBeVisible();
+  await inspect(page, "my-bills-tenant");
+  await page.context().close();
+});
+
+test("the office records a payment", async ({ browser }) => {
+  accountant = await as(browser, "accountant@example.com");
+  await turnOnTwoStep(accountant);
+  await accountant.getByRole("link", { name: "Accounts" }).click();
+  await heading(accountant, "Dues");
+  await expect(accountant.getByRole("link", { name: "A-201" })).toBeVisible();
+  await inspect(accountant, "dues");
+  await accountant.getByLabel("Only those that are late").check();
+  await expect(accountant.getByRole("link", { name: "B-201" })).toHaveCount(0);
+
+  await accountant.getByRole("button", { name: "Record a payment", exact: true }).click();
+  const form = accountant.getByRole("dialog");
+  await form.getByRole("button", { name: "Record payment" }).click();
+  await expect(form.getByText("Enter more than zero.")).toBeVisible();
+  await form.getByLabel("Unit").fill("a-20");
+  await form.getByRole("button", { name: /^A-201/ }).click();
+  await form.getByLabel("Paid by").fill("Sara Secretary");
+  await form.getByLabel("Amount in INR").fill("7,000");
+  await form.getByLabel("How", { exact: true }).selectOption("Cheque");
+  await form.getByLabel("Arrived in").selectOption("City Bank");
+  await form.getByRole("button", { name: "Record payment" }).click();
+  await expect(form.getByText("Enter the number of the cheque.")).toBeVisible();
+  await form.getByLabel("Cheque number").fill("770012");
+  await expect(form.getByLabel("Settles first")).toBeVisible();
+  await inspect(accountant, "record-payment");
+  await form.getByRole("button", { name: "Record payment" }).click();
+  await expect(
+    accountant.getByText("₹7,000.00 from Sara Secretary was recorded for A-201."),
+  ).toBeVisible();
+
+  // It settled the oldest bill, and the rest went to the next one.
+  await accountant.getByRole("link", { name: "A-201" }).click();
+  await heading(accountant, "Dues of A-201");
+  await expect(accountant.getByRole("row").filter({ hasText: "₹6,420.00" })).toContainText("Paid");
+  await expect(accountant.getByRole("row").filter({ hasText: "₹2,556.00" })).toHaveCount(1);
+  await inspect(accountant, "unit-dues");
+  await accountant.getByRole("link", { name: /^Receipt/ }).click();
+  await heading(accountant, /^Receipt/);
+  await expect(accountant.getByText(/Anita Accountant recorded it in “City Bank”/)).toBeVisible();
+  await inspect(accountant, "receipt");
+  await accountant.emulateMedia({ media: "print" });
+  await expect(accountant.getByRole("link", { name: "All payments" })).toBeHidden();
+  await expect(accountant.getByRole("navigation", { name: "Main" })).toBeHidden();
+  await inspect(accountant, "receipt-printed");
+  await accountant.emulateMedia({ media: "screen" });
+  await tab(accountant, "Payments");
+  await expect(accountant.getByText("770012")).toBeVisible();
+  await inspect(accountant, "payments");
+});
+
+test("bills of a month are prepared, approved by someone else and sent", async ({ browser }) => {
+  await tab(accountant, "Monthly bills");
+  const dialog = accountant.getByRole("dialog");
+  await expect(accountant.getByText("₹3.25 for each square foot")).toBeVisible();
+  await inspect(accountant, "billing");
+
+  await accountant.getByRole("button", { name: "Add a charge" }).click();
+  await dialog.getByLabel("Name").fill("Storage room");
+  await dialog.getByLabel("How much").selectOption("An amount for each unit that you choose");
+  await dialog.getByLabel("Goes to").selectOption("Other income");
+  await dialog.getByLabel("Units and amounts in INR").fill("A-101 300\nZ-999 300");
+  await dialog.getByRole("button", { name: "Add charge" }).click();
+  await expect(dialog.getByText("Line 2: there is no unit Z-999 in use.")).toBeVisible();
+  await dialog.getByLabel("Units and amounts in INR").fill("A-101 300\nA-102\t1,300.50");
+  await inspect(accountant, "add-charge");
+  await dialog.getByRole("button", { name: "Add charge" }).click();
+  await expect(accountant.getByText("Storage room was added.")).toBeVisible();
+  await expect(accountant.getByText("Set for 2 units").first()).toBeVisible();
+
+  const [year, month] = today().split("-").map(Number);
+  const next = new Date(Date.UTC(year!, month!, 1)).toISOString().slice(0, 7);
+  await accountant.getByRole("button", { name: "Prepare a month" }).click();
+  await dialog.getByLabel("Month").fill(next);
+  await dialog.getByRole("button", { name: "Prepare bills" }).click();
+  await heading(accountant, /^Bills for /);
+  await expect(
+    accountant.getByText("No owner is recorded, so the bill names nobody."),
+  ).toBeVisible();
+  await expect(accountant.getByRole("row").filter({ hasText: "₹4,436.50" })).toContainText("A-102");
+  await inspect(accountant, "billing-run");
+  await accountant.getByRole("button", { name: "Ask for approval" }).click();
+  await dialog.getByRole("button", { name: "Ask for approval" }).click();
+  await expect(accountant.getByText("The bills now wait for approval.")).toBeVisible();
+  await expect(accountant.getByRole("button", { name: "Approve and send" })).toHaveCount(0);
+  const title = (await accountant.getByRole("heading", { level: 1 }).innerText()).slice(10);
+
+  treasurer = await as(browser, "treasurer@example.com");
+  await turnOnTwoStep(treasurer);
+  await treasurer.getByRole("link", { name: "Home" }).click();
+  await treasurer.getByRole("link", { name: /decisions wait for you$/ }).click();
+  await heading(treasurer, "Approvals");
+  await inspect(treasurer, "approvals-accounts");
+  await treasurer.getByRole("link", { name: new RegExp(title) }).click();
+  await treasurer.getByRole("button", { name: "Approve and send" }).click();
+  await expect(treasurer.getByRole("dialog")).toContainText("get their numbers");
+  await treasurer.getByRole("dialog").getByRole("button", { name: "Approve and send" }).click();
+  await expect(treasurer.getByText("The bills were sent.")).toBeVisible();
+  await expect(treasurer.getByText(/^Tara Treasurer approved it/)).toBeVisible();
+  await inspect(treasurer, "billing-run-sent");
+
+  // The treasurer owns A-102, and gets a bill like everyone else.
+  await treasurer.getByRole("link", { name: "Your bills" }).click();
+  await expect(treasurer.getByRole("row").filter({ hasText: title })).toContainText("₹4,436.50");
+
+  // They find any bill by its unit.
+  await tab(accountant, "Dues");
+  await accountant.getByRole("link", { name: "Find a bill" }).click();
+  await accountant.getByLabel("Search bills").fill("A-103");
+  await accountant.getByLabel("Which bills").selectOption("Not fully paid");
+  await expect(accountant.getByRole("cell", { name: "A-103" })).toHaveCount(2);
+  await inspect(accountant, "bills");
+});
+
+test("money goes back only after someone else approved it", async () => {
+  await tab(accountant, "Corrections");
+  await accountant.getByRole("link", { name: /^Pay back from payment/ }).click();
+  await expect(accountant.getByRole("button", { name: "Take back" })).toBeVisible();
+  await expect(accountant.getByRole("button", { name: "Approve" })).toHaveCount(0);
+
+  await treasurer.getByRole("link", { name: "Accounts" }).click();
+  await tab(treasurer, "Corrections");
+  await inspect(treasurer, "corrections");
+  await treasurer.getByRole("link", { name: /^Pay back from payment/ }).click();
+  await inspect(treasurer, "correction");
+  await treasurer.getByRole("button", { name: "Approve" }).click();
+  await treasurer.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await expect(treasurer.getByText("It was approved and is in the books.")).toBeVisible();
+  await treasurer.getByRole("link", { name: "Open the payment" }).click();
+  await expect(treasurer.getByRole("row", { name: "Paid back ₹5,000.00" })).toBeVisible();
+});
+
+test("an expense gets its receipt, and a mistake is undone", async () => {
+  await tab(accountant, "Expenses");
+  await expect(accountant.getByText("New door roller for the lift in Aster")).toBeVisible();
+  await inspect(accountant, "expenses");
+  const dialog = accountant.getByRole("dialog");
+  await accountant.getByRole("button", { name: "Record an expense" }).click();
+  await dialog.getByLabel("What for").fill("Light bulbs");
+  await dialog.getByLabel("Paid to").fill("Lake Road Hardware");
+  await dialog.getByLabel("Amount in INR").fill("840.50");
+  await dialog.getByLabel("Account").selectOption("Repairs and maintenance");
+  await dialog.getByLabel("Paid from").selectOption("Cash in hand");
+  await dialog.getByLabel("How", { exact: true }).selectOption("Cash");
+  await inspect(accountant, "record-expense");
+  await dialog.getByRole("button", { name: "Record expense" }).click();
+  await heading(accountant, "Light bulbs");
+  await accountant.getByRole("button", { name: "Add the receipt" }).click();
+  await dialog.getByRole("button", { name: "Add receipt" }).click();
+  await expect(dialog.getByText("Choose a file.")).toBeVisible();
+  const picture = await accountant.screenshot({ type: "png" });
+  await dialog
+    .getByLabel("File")
+    .setInputFiles([{ name: "bulbs.png", mimeType: "image/png", buffer: picture }]);
+  await dialog.getByRole("button", { name: "Add receipt" }).click();
+  await expect(accountant.getByRole("button", { name: "Download the receipt" })).toBeVisible();
+  await accountant.getByRole("button", { name: "Undo this expense" }).click();
+  await dialog.getByLabel("Reason").fill("Recorded twice");
+  await inspect(accountant, "undo-expense");
+  await dialog.getByRole("button", { name: "Ask for approval" }).click();
+  await expect(accountant.getByText("Someone asked to undo this expense.")).toBeVisible();
+  await inspect(accountant, "expense");
+  await accountant.getByRole("link", { name: "See the request" }).click();
+  await heading(accountant, /^Undo expense/);
+  const address = new URL(accountant.url()).pathname;
+  await treasurer.goto(address);
+  await treasurer.getByRole("button", { name: "Turn down" }).click();
+  await treasurer.getByLabel("Reason").fill("The other one was for March");
+  await treasurer.getByRole("dialog").getByRole("button", { name: "Turn down" }).click();
+  await expect(
+    treasurer.getByText(/turned it down on .*: The other one was for March/),
+  ).toBeVisible();
+});
+
+test("an entry by hand counts once it is posted", async () => {
+  await tab(accountant, "Entries");
+  await inspect(accountant, "entries");
+  await accountant.getByRole("button", { name: "Write an entry" }).click();
+  const dialog = accountant.getByRole("dialog");
+  await dialog.getByLabel("What happened").fill("Money moved to the reserve fund");
+  const [first, second] = [1, 2].map((n) => dialog.getByRole("group", { name: `Line ${n}` }));
+  await first!.getByLabel("Account").selectOption("3100 Opening balances");
+  await first!.getByLabel("Debit").fill("50,000");
+  await second!.getByLabel("Account").selectOption("3200 Reserve fund");
+  await second!.getByLabel("Credit").fill("5000");
+  await dialog.getByRole("button", { name: "Save as draft" }).click();
+  await expect(dialog.getByText("The debits and credits have to be equal.")).toBeVisible();
+  await second!.getByLabel("Credit").fill("50000");
+  await expect(dialog.getByText("Debits ₹50,000.00, credits ₹50,000.00")).toBeVisible();
+  await inspect(accountant, "write-entry");
+  await dialog.getByRole("button", { name: "Save as draft" }).click();
+  await heading(accountant, "Entry, not posted yet");
+  await expect(accountant.getByText(/above ₹1,000.00, so someone else has/)).toBeVisible();
+  await expect(accountant.getByRole("button", { name: "Post", exact: true })).toHaveCount(0);
+  await inspect(accountant, "entry-draft");
+
+  await treasurer.goto(new URL(accountant.url()).pathname);
+  await treasurer.getByRole("button", { name: "Post", exact: true }).click();
+  await treasurer.getByRole("dialog").getByRole("button", { name: "Post", exact: true }).click();
+  await expect(treasurer.getByText("The entry was posted.")).toBeVisible();
+  await heading(treasurer, /^Entry \d+$/);
+  await inspect(treasurer, "entry");
+});
+
+test("the books are compared with the statement of the bank", async () => {
+  await tab(accountant, "Bank and cash");
+  await inspect(accountant, "bank");
+  await accountant.getByRole("link", { name: "City Bank" }).click();
+  await heading(accountant, "City Bank");
+  await inspect(accountant, "bank-account");
+  const balance = await accountant.locator("dd").first().innerText();
+  await accountant.getByRole("button", { name: "Compare with the statement" }).click();
+  const dialog = accountant.getByRole("dialog");
+  await dialog.getByLabel("Last day of the statement").fill(today());
+  await dialog.getByLabel(/^Balance on that day/).fill(balance.replace("₹", ""));
+  await dialog.getByRole("button", { name: "Start" }).click();
+  await heading(accountant, /^City Bank up to/);
+  await expect(accountant.getByRole("button", { name: "Finish" })).toBeDisabled();
+  await accountant.getByRole("checkbox").first().click();
+  await expect(accountant.getByRole("checkbox").first()).toBeChecked();
+  await inspect(accountant, "comparison");
+  await accountant.getByRole("button", { name: /^Tick all/ }).click();
+  await expect(accountant.getByRole("button", { name: "Finish" })).toBeEnabled();
+  await accountant.getByRole("button", { name: "Finish" }).click();
+  await dialog.getByRole("button", { name: "Finish" }).click();
+  await expect(accountant.getByText("The books agree with the statement.")).toBeVisible();
+});
+
+test("reports lead to what is behind them, and months close in order", async ({ browser }) => {
+  await tab(treasurer, "Reports");
+  await expect(treasurer.getByRole("cell", { name: "Surplus" })).toBeVisible();
+  await inspect(treasurer, "report-result");
+  await treasurer.getByLabel("Report").selectOption("What the society owns and owes");
+  await expect(treasurer.getByText("Owed and funds together")).toBeVisible();
+  await expect(treasurer.getByText("The two sides differ.")).toHaveCount(0);
+  await inspect(treasurer, "report-position");
+  await treasurer.getByLabel("Report").selectOption("Balances of all accounts");
+  await expect(treasurer.getByRole("columnheader", { name: "At the end" })).toBeVisible();
+  await inspect(treasurer, "report-balances");
+  const download = treasurer.waitForEvent("download");
+  await treasurer.getByRole("link", { name: /^Download all entries/ }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+  await treasurer.getByRole("link", { name: "1002 City Bank" }).click();
+  await heading(treasurer, "City Bank");
+  await inspect(treasurer, "ledger");
+
+  await tab(treasurer, "Settings");
+  await inspect(treasurer, "book-settings");
+  const dialog = treasurer.getByRole("dialog");
+  await treasurer
+    .getByRole("button", { name: /^Close / })
+    .first()
+    .click();
+  await dialog.getByRole("button", { name: "Close the month" }).click();
+  await expect(treasurer.getByText(/ is closed\.$/)).toBeVisible();
+  await treasurer.getByRole("button", { name: "Change the rules" }).click();
+  await dialog.getByLabel("Late fee").selectOption("A percentage of what is late, each month");
+  await dialog.getByLabel("Late fee in percent a month").fill("1.5");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(
+    dialog.getByText("Say who confirmed that the society may charge this."),
+  ).toBeVisible();
+  await inspect(treasurer, "book-rules");
+  await dialog.getByLabel("Who confirmed it").fill("Bylaw 71, checked by our accountant");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(treasurer.getByText("1.5% each month, 0 days after the due date")).toBeVisible();
+
+  // The same screens on a phone, for someone who only reads them.
+  const secretary = await as(browser, "secretary@example.com", phone);
+  await secretary.getByRole("button", { name: "Menu" }).click();
+  await secretary.locator("#menu").getByRole("link", { name: "Accounts" }).click();
+  await heading(secretary, "Expenses");
+  await expect(secretary.getByRole("button", { name: "Record an expense" })).toHaveCount(0);
+  await inspect(secretary, "phone-expenses");
+  for (const [name, shot] of [
+    ["Bank and cash", "bank"],
+    ["Reports", "reports"],
+    ["Settings", "settings"],
+  ] as const) {
+    await tab(secretary, name);
+    await expect(secretary.getByText("Loading…")).toHaveCount(0);
+    await inspect(secretary, `phone-${shot}`);
+  }
+  await secretary.context().close();
+
+  await treasurer.setViewportSize(phone.viewport);
+  for (const [name, shot] of [
+    ["Dues", "dues"],
+    ["Monthly bills", "billing"],
+    ["Payments", "payments"],
+    ["Entries", "entries"],
+    ["Corrections", "corrections"],
+  ] as const) {
+    await tab(treasurer, name);
+    await expect(treasurer.getByText("Loading…")).toHaveCount(0);
+    await inspect(treasurer, `phone-office-${shot}`);
+  }
+});
+
+test("a society opens its books", async ({ browser }) => {
+  const page = await as(browser, "palm.treasurer@example.com");
+  await turnOnTwoStep(page);
+  await page.getByRole("link", { name: "Accounts" }).click();
+  await expect(page.getByText("The books of this society are not open yet")).toBeVisible();
+  await page.getByRole("link", { name: "Open the books" }).click();
+  await heading(page, "Open the books");
+  await inspect(page, "books-not-open");
+  await page.getByRole("button", { name: "Open the books" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Open the books" }).click();
+  await expect(dialog.getByText("This is required.")).toBeVisible();
+  await dialog.getByLabel("Registered name").fill("Palm Grove Welfare Association");
+  await inspect(page, "open-books");
+
+  // Until then, owners learn why there are no bills.
+  const owner = await (await browser.newContext()).newPage();
+  await signIn(owner, "resident@example.com");
+  await owner.getByRole("button", { name: /^Palm Grove/ }).click();
+  await heading(owner, /^Hello/);
+  await owner.getByRole("link", { name: "Your bills" }).click();
+  await expect(owner.getByText("does not send its bills through CommunityOS yet")).toBeVisible();
+  await inspect(owner, "my-bills-no-books");
+
+  await dialog.getByRole("button", { name: "Open the books" }).click();
+  await expect(page.getByText(/^The books are open\./)).toBeVisible();
+  await tab(page, "Bank and cash");
+  await page.getByRole("button", { name: "Add an account" }).click();
+  await dialog.getByLabel("Name", { exact: true }).fill("Harbour Bank");
+  await dialog.getByLabel(/^Last digits/).fill("123456789");
+  await dialog.getByRole("button", { name: "Add account" }).click();
+  await expect(dialog.getByText("Enter only the last 2 to 4 digits.")).toBeVisible();
+  await dialog.getByLabel(/^Last digits/).fill("6789");
+  await dialog.getByRole("button", { name: "Add account" }).click();
+  await expect(page.getByText("Harbour Bank was added.")).toBeVisible();
+  await expect(page.getByText("ending in 6789")).toBeVisible();
+  await tab(page, "Dues");
+  await expect(page.getByText("No unit owes anything, and nobody has paid ahead.")).toBeVisible();
+});

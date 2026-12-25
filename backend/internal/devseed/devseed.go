@@ -83,9 +83,11 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			member(greenfield, lakeview, "lakeview.admin@example.com", "Arjun Admin", "society_admin"),
 			member(greenfield, lakeview, "lakeview.office@example.com", "Leela Office", "society_admin"),
 			member(greenfield, lakeview, "treasurer@example.com", "Tara Treasurer", "treasurer"),
+			member(greenfield, lakeview, "accountant@example.com", "Anita Accountant", "accountant"),
 			member(greenfield, lakeview, "secretary@example.com", "Sara Secretary", "secretary"),
 			member(greenfield, lakeview, "president@example.com", "Prem President", "president"),
 			member(greenfield, palm, "palm.admin@example.com", "Priya Admin", "society_admin"),
+			member(greenfield, palm, "palm.treasurer@example.com", "Pavan Treasurer", "treasurer"),
 			member(sunrise, sunriseSociety, "sunrise.admin@example.com", "Sunil Admin", "society_admin"),
 		); err != nil {
 			return err
@@ -138,5 +140,8 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 	if database.IsUniqueViolation(err) {
 		return nil
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return accounts(ctx, db)
 }

@@ -1,4 +1,5 @@
 import type { AuditEvent } from "@/lib/api/client";
+import { formatMoney } from "@/lib/format";
 
 const actions: Record<string, string> = {
   "platform.tenant.create": "Created a customer account",
@@ -131,6 +132,40 @@ const actions: Record<string, string> = {
   "maintenance.part.create": "Added a spare part",
   "maintenance.part.update": "Edited a spare part",
   "maintenance.part.move": "Changed the stock of a spare part",
+  "finance.book.open": "Opened the books",
+  "finance.book.update": "Changed the rules of the books",
+  "finance.book.add_year": "Added a financial year",
+  "finance.period.close": "Closed a month of the books",
+  "finance.period.reopen": "Opened a month of the books again",
+  "finance.account.create": "Added an account to the books",
+  "finance.account.update": "Edited an account of the books",
+  "finance.money_account.create": "Added a bank account or cash box",
+  "finance.money_account.update": "Edited a bank account or cash box",
+  "finance.tax.create": "Added a tax",
+  "finance.tax.update": "Edited a tax",
+  "finance.charge.create": "Added a charge",
+  "finance.charge.change": "Changed a charge",
+  "finance.charge.end": "Ended a charge",
+  "finance.billing.prepare": "Prepared bills",
+  "finance.billing.submit": "Asked for approval of bills",
+  "finance.billing.publish": "Approved and sent bills",
+  "finance.billing.reject": "Sent bills back to the office",
+  "finance.billing.discard": "Discarded bills",
+  "finance.payment.record": "Recorded a payment",
+  "finance.expense.record": "Recorded an expense",
+  "finance.expense.add_receipt": "Added the receipt of an expense",
+  "finance.journal.create": "Wrote an entry in the books",
+  "finance.journal.update": "Edited an entry before it was posted",
+  "finance.journal.post": "Posted an entry in the books",
+  "finance.journal.discard": "Discarded an entry of the books",
+  "finance.correction.request": "Asked for a correction or refund",
+  "finance.correction.approve": "Approved a correction or refund",
+  "finance.correction.reject": "Turned down a correction or refund",
+  "finance.correction.withdraw": "Took back a request for a correction or refund",
+  "finance.reconciliation.start": "Began to compare the books with the bank",
+  "finance.reconciliation.finish": "Finished comparing the books with the bank",
+  "finance.reconciliation.discard": "Stopped comparing the books with the bank",
+  "finance.report.export": "Downloaded the entries of the books",
   "iam.membership.create": "Added a person",
   "iam.membership.end": "Removed a person",
   "iam.role.assign": "Gave a role",
@@ -158,11 +193,17 @@ function inWords(value: unknown): string {
 /** Details as label and value. IDs are left out: they are in the API for whoever has to trace them. */
 export function facts(metadata: AuditEvent["metadata"]): [string, string][] {
   return Object.entries(metadata)
-    .filter(([key, value]) => value !== null && value !== "" && !/(^|_)id$/.test(key))
-    .map(([key, value]) => [
-      capital(key),
-      key === "role" ? capital(String(value)) : inWords(value),
-    ]);
+    .filter(
+      ([key, value]) =>
+        value !== null && value !== "" && !/(^|_)id$/.test(key) && key !== "currency",
+    )
+    .map(([key, value]) => {
+      if (key.endsWith("_minor") && typeof value === "number") {
+        const amount = formatMoney(value, String(metadata.currency ?? "INR"));
+        return [capital(key.slice(0, -"_minor".length)), amount];
+      }
+      return [capital(key), key === "role" ? capital(String(value)) : inWords(value)];
+    });
 }
 
 export function actor(event: Pick<AuditEvent, "actor_id" | "actor_name">): string {

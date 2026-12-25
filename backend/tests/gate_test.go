@@ -732,6 +732,8 @@ func TestOfflineEventsAreJudgedAfterwards(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	revoked, blocked, good := s.invite(), s.invite(object{"phone": "9876543210"}), s.invite()
+	// Shortly after midnight, five hours ago was yesterday.
+	s.exec(`UPDATE security.passes SET first_day = first_day - 1 WHERE id = $1`, good.ID)
 	d := s.tablet()
 	d.load()
 	enters := func(code gateCode, at time.Time) security.OfflineEvent {

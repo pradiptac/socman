@@ -26,6 +26,8 @@ const (
 	Ownership   = "ownership"
 	Resolution  = "resolution"
 	MoveRequest = "move_request"
+	BillingRun  = "billing_run"
+	Correction  = "correction"
 )
 
 // What becomes of a request.
@@ -37,7 +39,10 @@ const (
 )
 
 // deciding lists every permission that decides some request.
-var deciding = []string{authorization.OwnershipVerify, authorization.ResolutionApprove, authorization.MoveRequestDecide}
+var deciding = []string{
+	authorization.OwnershipVerify, authorization.ResolutionApprove, authorization.MoveRequestDecide,
+	authorization.InvoiceApprove, authorization.CorrectionApprove,
+}
 
 // Subject is what a decision is about.
 type Subject struct {

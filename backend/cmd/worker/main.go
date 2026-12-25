@@ -21,6 +21,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/internal/approval"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/finance"
 	"github.com/pradiptac/socman/backend/internal/identity"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
 	"github.com/pradiptac/socman/backend/internal/notification"
@@ -92,6 +93,7 @@ func run() error {
 	maps.Copy(handlers, notification.Handlers(sender, cfg.PublicURL))
 	maps.Copy(handlers, approval.Handlers())
 	maps.Copy(handlers, maintenance.Handlers())
+	maps.Copy(handlers, finance.Handlers())
 	runner := outbox.NewRunner(db, client, handlers, log)
 
 	consumer := asynq.NewServer(redis, asynq.Config{Concurrency: 10, Logger: queueLog{log}, ShutdownTimeout: 20 * time.Second})

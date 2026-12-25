@@ -32,6 +32,41 @@ export function formatPeriod({ valid_from, valid_until }: Period): string {
   return `${formatDay(valid_from)} to ${formatDay(valid_until)}`;
 }
 
+/** How many digits follow the point in a currency: 2 for INR, 0 for JPY. */
+export const decimals = (currency: string) =>
+  new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
+    .maximumFractionDigits ?? 2;
+
+const moneyFormats = new Map<string, Intl.NumberFormat>();
+
+/** 12345600 becomes "₹1,23,456.00". Rupees are grouped the way they are in India, wherever the reader is. */
+export function formatMoney(minor: number, currency: string, sign = true): string {
+  const key = currency + sign;
+  let format = moneyFormats.get(key);
+  if (!format) {
+    const digits = decimals(currency);
+    format = new Intl.NumberFormat(
+      currency === "INR" ? "en-IN" : undefined,
+      sign
+        ? { style: "currency", currency }
+        : { minimumFractionDigits: digits, maximumFractionDigits: digits },
+    );
+    moneyFormats.set(key, format);
+  }
+  return format.format(minor / 10 ** decimals(currency)).replace("-", "−");
+}
+
+/** An amount the way someone would type it into a field. */
+export const typedMoney = (minor: number, currency: string) =>
+  (minor / 10 ** decimals(currency)).toFixed(decimals(currency));
+
+const monthName = new Intl.DateTimeFormat(undefined, {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+export const formatMonth = (iso: string) => monthName.format(new Date(iso));
+
 /** 3333 becomes "33.33%". */
 export const formatShare = (basisPoints: number) => `${basisPoints / 100}%`;
 

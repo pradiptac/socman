@@ -76,7 +76,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   );
 
   return (
-    <div data-kind={kind} className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
+    <div data-kind={kind} className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr] print:block">
       <a
         href="#content"
         className="sr-only rounded-md bg-white px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10"
@@ -84,7 +84,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
         Skip to content
       </a>
 
-      <header className="border-line bg-white p-4 max-lg:border-b lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:border-r">
+      <header className="print:hidden border-line bg-white p-4 max-lg:border-b lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:border-r">
         <div className="flex items-start gap-3">
           <button
             type="button"
@@ -138,7 +138,11 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       </header>
 
-      <main id="content" tabIndex={-1} className="min-w-0 px-4 py-8 outline-none sm:px-8 lg:px-12">
+      <main
+        id="content"
+        tabIndex={-1}
+        className="min-w-0 px-4 py-8 outline-none print:p-0 sm:px-8 lg:px-12"
+      >
         <div className="max-w-5xl space-y-6">
           {me.context.read_only && (
             <Notice tone="warning">

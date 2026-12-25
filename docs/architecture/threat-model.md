@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phases 1 to 4. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 to 6. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -50,6 +50,15 @@ Scope: Phases 1 to 4. Extend it in each phase. "Tested" names where the control 
 | Staff notes reach the resident | They are left out by the API, not by the screen | `tests/maintenance_test.go`, `maintenance.spec.ts` |
 | A technician confirms their own work | Refused; the resident or someone else confirms | `tests/maintenance_test.go` |
 | Deadlines are changed to hide a miss | Settings count for new requests only, and every miss is kept | `tests/maintenance_test.go` |
+| Someone changes the books afterwards | Posted entries, sent bills, payments and allocations are final in the database; corrections add to them | `tests/finance_test.go` |
+| One person takes money and hides it | Bills, corrections and refunds need someone else, and so do entries above a limit; every step is audited with its amount | `tests/finance_test.go`, `finance.spec.ts` |
+| Entries slipped into a finished month | A closed month refuses them, also while it is being closed | `tests/finance_test.go` |
+| A payment or bill counts twice | Idempotency keys, one entry for each source, references that count once | `tests/finance_test.go` |
+| More money is used or paid back than there is | Checks on the sums that a trigger keeps, tried at the same moment | `tests/finance_test.go` |
+| An owner reads the bills of a neighbour, or of the owner before | Access follows the unit owned today and the day it was bought; anything else does not exist for them | `tests/finance_test.go` |
+| The books of a club and a society mix | Foreign keys that include the book, and permissions that do not reach a club | `tests/finance_test.go` |
+| A text in an export runs as a formula | Neutralised in the file | `accounting` unit tests |
+| Full bank account numbers leak | Only the last 2 to 4 digits are stored. How to pay is text the society writes for its bills | `tests/finance_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
@@ -60,8 +69,13 @@ Scope: Phases 1 to 4. Extend it in each phase. "Tested" names where the control 
 - Passwords are not checked against a breach list. Planned for Phase 12.
 - Nobody can reset another person's two-step verification. Someone who loses both phone and recovery codes
   needs a database operator. A safe procedure is needed before go-live (Phase 12 at the latest).
+- When the connection breaks at the very moment a session is renewed, the person has to sign in again, because the
+  renewal token counts once. Handing out a new one for a few seconds would avoid it and weaken that rule.
+- The treasurer alone can open the last closed month again. The reason stays in the audit trail.
+- A treasurer and an accountant who act together can record what they like. The internal auditor and the comparison with
+  the bank are there to notice.
 - Uploads are not scanned for viruses until Phase 9. Only staff who verify ownership can open proofs, and only those who
-  see the equipment can open its documents. Photos are written again and need no scan.
+  see the equipment or the expenses can open their documents. Photos are written again and need no scan.
 - A society admin can record an owner and verify them alone. Societies with two administrators may want to forbid
   that; it is one flag in `property.verification`.
 - Emergency contacts and vehicles of former residents stay on record until retention periods are decided (Phase 9).

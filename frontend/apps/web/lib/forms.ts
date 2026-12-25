@@ -3,6 +3,7 @@ import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { z } from "zod";
 
 import { ApiError, errorMessage } from "@/lib/api/client";
+import { decimals } from "@/lib/format";
 
 /** Shows each server error at its field. What belongs to no visible field goes to the top of the form. */
 export function showErrors<T extends FieldValues>(
@@ -68,6 +69,42 @@ export const headcount = z
   .regex(/^\d+$/, "Enter a number from 1 to 50.")
   .transform(Number)
   .refine((count) => count >= 1 && count <= 50, "Enter a number from 1 to 50.");
+export const wholeNumber = (max: number) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d+$/, `Enter a number from 0 to ${max}.`)
+    .transform(Number)
+    .refine((count) => count <= max, `Enter a number from 0 to ${max}.`);
+/** A month field holds "2026-04". The API wants its first day. */
+export const month = z
+  .string()
+  .regex(/^\d{4}-\d{2}$/, "Choose a month.")
+  .transform((value) => `${value}-01`);
+export const optionalMonth = z.string().transform((value) => (value ? `${value}-01` : null));
+
+/**
+ * An amount of money in the smallest unit of its currency, worked out on the digits so that nothing is
+ * rounded. "1,250.5" becomes 125050. An empty field becomes null.
+ */
+export function minorUnits(typed: string, currency: string): number | null | undefined {
+  const plain = typed.replace(/[\s,]/g, "");
+  if (!plain) return null;
+  const [, whole, part = ""] = plain.match(/^(\d{1,12})(?:\.(\d+))?$/) ?? [];
+  if (!whole || part.length > decimals(currency)) return undefined;
+  return Number(whole + part.padEnd(decimals(currency), "0"));
+}
+
+export const optionalMoney = (currency: string) =>
+  z.string().transform((typed, ctx) => {
+    const amount = minorUnits(typed, currency);
+    if (amount !== undefined) return amount;
+    const example = decimals(currency) ? "1250 or 1250.50" : "1250";
+    ctx.addIssue({ code: "custom", message: `Enter an amount, such as ${example}.` });
+    return z.NEVER;
+  });
+export const money = (currency: string) =>
+  optionalMoney(currency).refine((amount): amount is number => !!amount, "Enter more than zero.");
 
 /** A percentage as basis points, worked out on the digits so that nothing is rounded. */
 export const share = z

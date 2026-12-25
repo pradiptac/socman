@@ -130,6 +130,31 @@ team or for the whole society, which is chosen when the role is given.
 - `club_manager` has permissions here too. They count for a club, so they do nothing until clubs exist (Phase 7).
 - The lists of kinds and of parts belong to the whole society, so every technician reads all of them.
 
+## Added in Phase 6
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `finance.book.manage` | Open the books, set their rules, close and open months | Treasurer |
+| `finance.account.manage` | Accounts, bank accounts, charges and taxes | Treasurer, accountant |
+| `finance.invoice.view` | Bills, payments and dues | Resident (own), treasurer, accountant, president, internal auditor |
+| `finance.invoice.create` | Prepare bills and ask for approval | Treasurer, accountant |
+| `finance.invoice.approve` | Send bills that someone else prepared | Treasurer, president |
+| `finance.payment.record`, `finance.expense.record` | Record what came in and what was paid | Treasurer, accountant |
+| `finance.bank.reconcile` | Compare the books with the bank | Treasurer, accountant |
+| `finance.journal.view` | Entries | Treasurer, accountant, internal auditor |
+| `finance.journal.create`, `finance.journal.post` | Write an entry by hand, and post it | Treasurer, accountant |
+| `finance.correction.view` | Corrections and refunds | Treasurer, accountant, president, internal auditor |
+| `finance.correction.request` | Ask for one | Treasurer, accountant |
+| `finance.correction.approve` | Approve one that someone else asked for | Treasurer, president |
+| `finance.report.view` | Reports, expenses and bank balances | Treasurer, accountant, president, secretary, internal auditor |
+| `finance.report.export` | Download all entries | Treasurer, accountant, internal auditor |
+
+- **Nobody approves their own.** This holds for bills, corrections, refunds, and entries above the limit; for corrections and
+  refunds the database refuses it too. A society needs two of accountant, treasurer and president to work.
+- **"Own" bills are those of units someone owns today** (ADR-0019). Tenants see none.
+- **A society admin has no access to the accounts.** They can give someone the role of treasurer, but not to themselves.
+- None of these permissions reaches a club. Its books come with roles of the club in Phase 7.
+
 ## MFA
 
 Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant.

@@ -63,6 +63,7 @@ type CommunicationsMessagePreference struct {
 	UpdatedAt         time.Time
 	GateEmails        bool
 	MaintenanceEmails bool
+	BillEmails        bool
 }
 
 type CommunicationsNotification struct {
@@ -92,6 +93,355 @@ type DocumentsFile struct {
 	Sha256      []byte
 	UploadedBy  uuid.UUID
 	CreatedAt   time.Time
+}
+
+type FinanceAccount struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookID    uuid.UUID
+	Code      string
+	Name      string
+	Type      string
+	Purpose   *string
+	Status    string
+	Version   int32
+	CreatedAt time.Time
+}
+
+type FinanceAllocation struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	PaymentID   uuid.UUID
+	InvoiceID   uuid.UUID
+	JournalID   uuid.UUID
+	AmountMinor int64
+	CreatedAt   time.Time
+}
+
+type FinanceBillingRun struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	Month       pgtype.Date
+	Title       string
+	IssueOn     pgtype.Date
+	DueOn       pgtype.Date
+	Problems    json.RawMessage
+	Status      string
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+	PublishedBy *uuid.UUID
+	PublishedAt *time.Time
+}
+
+type FinanceBook struct {
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	SocietyID          uuid.UUID
+	LegalEntityID      uuid.UUID
+	ClubID             *uuid.UUID
+	Name               string
+	Currency           string
+	FirstMonth         int16
+	PaymentDetails     *string
+	DueDays            int16
+	OwnEntryLimitMinor int64
+	LateFeeKind        string
+	LateFeeValue       int64
+	LateFeeGraceDays   int16
+	LateFeeBasis       *string
+	Version            int32
+	CreatedBy          uuid.UUID
+	CreatedAt          time.Time
+}
+
+type FinanceCharge struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	Name        string
+	AccountID   uuid.UUID
+	Method      string
+	AmountMinor *int64
+	UnitTypes   []string
+	FirstMonth  pgtype.Date
+	LastMonth   pgtype.Date
+	Version     int32
+	CreatedAt   time.Time
+}
+
+type FinanceChargeTax struct {
+	ChargeID uuid.UUID
+	TaxID    uuid.UUID
+	TenantID uuid.UUID
+	BookID   uuid.UUID
+}
+
+type FinanceChargeUnit struct {
+	ChargeID    uuid.UUID
+	UnitID      uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	AmountMinor int64
+}
+
+type FinanceCorrection struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	Number         int32
+	Kind           string
+	InvoiceID      *uuid.UUID
+	PaymentID      *uuid.UUID
+	ExpenseID      *uuid.UUID
+	JournalID      *uuid.UUID
+	AmountMinor    int64
+	MoneyAccountID *uuid.UUID
+	Method         *string
+	Reference      *string
+	Reason         string
+	Status         string
+	RequestedBy    uuid.UUID
+	RequestedAt    time.Time
+	DecidedBy      *uuid.UUID
+	DecidedAt      *time.Time
+}
+
+type FinanceCounter struct {
+	BookID    uuid.UUID
+	Kind      string
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Last      int32
+}
+
+type FinanceExpense struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	Number         int32
+	PaidOn         pgtype.Date
+	Payee          string
+	Description    string
+	AccountID      uuid.UUID
+	MoneyAccountID uuid.UUID
+	Method         string
+	Reference      *string
+	AmountMinor    int64
+	FileID         *uuid.UUID
+	Status         string
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+}
+
+type FinanceFiscalYear struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookID    uuid.UUID
+	Name      string
+	StartsOn  pgtype.Date
+	EndsOn    pgtype.Date
+	CreatedAt time.Time
+}
+
+type FinanceInvoice struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	BookID       uuid.UUID
+	RunID        uuid.UUID
+	UnitID       uuid.UUID
+	Number       *int32
+	ResidentID   *uuid.UUID
+	BillTo       *string
+	IssueOn      pgtype.Date
+	DueOn        pgtype.Date
+	TotalMinor   int64
+	LateFeeMinor int64
+	PaidMinor    int64
+	Status       string
+	CreatedAt    time.Time
+}
+
+type FinanceInvoiceLine struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	InvoiceID   uuid.UUID
+	Position    int32
+	Kind        string
+	ChargeID    *uuid.UUID
+	AccountID   uuid.UUID
+	Description string
+	AmountMinor int64
+}
+
+type FinanceInvoiceReader struct {
+	InvoiceID uuid.UUID
+	UserID    *uuid.UUID
+}
+
+type FinanceJournal struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	BookID     uuid.UUID
+	Number     *int32
+	PostedOn   pgtype.Date
+	PeriodID   *uuid.UUID
+	SourceType string
+	SourceID   *uuid.UUID
+	Narration  string
+	Status     string
+	ReversesID *uuid.UUID
+	Version    int32
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+	PostedBy   *uuid.UUID
+	PostedAt   *time.Time
+}
+
+type FinanceJournalLine struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	JournalID   uuid.UUID
+	Position    int32
+	AccountID   uuid.UUID
+	DebitMinor  int64
+	CreditMinor int64
+	UnitID      *uuid.UUID
+	Note        *string
+}
+
+type FinanceLedger struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	JournalID   uuid.UUID
+	Position    int32
+	AccountID   uuid.UUID
+	DebitMinor  int64
+	CreditMinor int64
+	UnitID      *uuid.UUID
+	Note        *string
+	ChangeMinor int64
+	PostedOn    pgtype.Date
+	Number      *int32
+	Narration   string
+	SourceType  string
+	SourceID    *uuid.UUID
+}
+
+type FinanceLegalEntity struct {
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	SocietyID          uuid.UUID
+	Name               string
+	RegistrationNumber *string
+	TaxNumber          *string
+	CreatedAt          time.Time
+}
+
+type FinanceMoneyAccount struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookID    uuid.UUID
+	AccountID uuid.UUID
+	Kind      string
+	BankName  *string
+	Ending    *string
+	Version   int32
+	CreatedAt time.Time
+}
+
+type FinancePayment struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	Number         int32
+	UnitID         uuid.UUID
+	Payer          string
+	MoneyAccountID uuid.UUID
+	Method         string
+	Reference      *string
+	ReceivedOn     pgtype.Date
+	AmountMinor    int64
+	AllocatedMinor int64
+	RefundedMinor  int64
+	Note           *string
+	Status         string
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+}
+
+type FinancePaymentReader struct {
+	PaymentID uuid.UUID
+	UserID    *uuid.UUID
+}
+
+type FinancePeriod struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	BookID       uuid.UUID
+	FiscalYearID uuid.UUID
+	StartsOn     pgtype.Date
+	EndsOn       pgtype.Date
+	Status       string
+	ClosedBy     *uuid.UUID
+	ClosedAt     *time.Time
+}
+
+type FinanceReconciledLine struct {
+	JournalLineID    uuid.UUID
+	ReconciliationID uuid.UUID
+	TenantID         uuid.UUID
+	SocietyID        uuid.UUID
+	BookID           uuid.UUID
+}
+
+type FinanceReconciliation struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	MoneyAccountID uuid.UUID
+	EndsOn         pgtype.Date
+	ClosingMinor   int64
+	Status         string
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	FinishedBy     *uuid.UUID
+	FinishedAt     *time.Time
+}
+
+type FinanceTax struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	BookID          uuid.UUID
+	Name            string
+	RateBasisPoints int32
+	AccountID       uuid.UUID
+	Basis           string
+	Status          string
+	Version         int32
+	CreatedAt       time.Time
 }
 
 type IamAuthorizationPolicy struct {
@@ -905,6 +1255,16 @@ type PropertyUnitHost struct {
 	UserID      *uuid.UUID
 	DisplayName string
 	Since       pgtype.Date
+}
+
+type PropertyUnitOwner struct {
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	UnitID      uuid.UUID
+	ResidentID  uuid.UUID
+	UserID      *uuid.UUID
+	DisplayName string
+	Since       any
 }
 
 type ResidentConsent struct {

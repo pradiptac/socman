@@ -3723,6 +3723,1028 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/societies/{societyId}/books": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** Show the books with their years and months */
+    get: operations["listBooks"];
+    put?: never;
+    /**
+     * Open the books
+     * @description Comes with a usual list of accounts that can be changed, and the months of the first year.
+     */
+    post: operations["openBooks"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change the rules of the books
+     * @description A late fee needs a note of who confirmed that the society may charge it.
+     */
+    patch: operations["updateBook"];
+    trace?: never;
+  };
+  "/books/{bookId}/years": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add the next financial year */
+    post: operations["addYear"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/periods/{periodId}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Close a month
+     * @description Nothing can be posted in a closed month. Months close in order.
+     */
+    post: operations["closePeriod"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/periods/{periodId}/reopen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Open a closed month again
+     * @description The last closed month first.
+     */
+    post: operations["reopenPeriod"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/accounts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** List the accounts with their balances */
+    get: operations["listAccounts"];
+    put?: never;
+    /** Add an account */
+    post: operations["addAccount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/accounts/{accountId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accountId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Rename, close or reopen an account */
+    patch: operations["updateAccount"];
+    trace?: never;
+  };
+  "/accounts/{accountId}/ledger": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accountId: string;
+      };
+      cookie?: never;
+    };
+    /** Show every posting to an account */
+    get: operations["getLedger"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/money-accounts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** List bank accounts and cash */
+    get: operations["listMoneyAccounts"];
+    put?: never;
+    /**
+     * Add a bank account or cash box
+     * @description Only the last digits of an account number are kept.
+     */
+    post: operations["addMoneyAccount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/money-accounts/{moneyAccountId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moneyAccountId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a bank account or cash box */
+    patch: operations["updateMoneyAccount"];
+    trace?: never;
+  };
+  "/books/{bookId}/journals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the entries
+     * @description Newest first.
+     */
+    get: operations["listEntries"];
+    put?: never;
+    /**
+     * Write an entry
+     * @description It stays a draft until it is posted. Accounts that follow from bills and payments cannot be used.
+     */
+    post: operations["addEntry"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/journals/{journalId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        journalId: string;
+      };
+      cookie?: never;
+    };
+    /** Show an entry */
+    get: operations["getEntry"];
+    /**
+     * Change a draft
+     * @description Only by whoever wrote it.
+     */
+    put: operations["updateEntry"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/journals/{journalId}/post": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        journalId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post a draft
+     * @description A posted entry never changes. Above the limit of the books, someone else than its author has to post it.
+     */
+    post: operations["postEntry"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/journals/{journalId}/discard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        journalId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Discard a draft */
+    post: operations["discardEntry"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/money-accounts/{moneyAccountId}/reconciliations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moneyAccountId: string;
+      };
+      cookie?: never;
+    };
+    /** List comparisons with bank statements */
+    get: operations["listReconciliations"];
+    put?: never;
+    /** Start comparing with a bank statement */
+    post: operations["startReconciliation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reconciliations/{reconciliationId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reconciliationId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a comparison with a bank statement */
+    get: operations["getReconciliation"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reconciliations/{reconciliationId}/lines": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reconciliationId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Say which postings are on the statement */
+    post: operations["markBankLines"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reconciliations/{reconciliationId}/finish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reconciliationId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Finish a comparison without a difference */
+    post: operations["finishReconciliation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reconciliations/{reconciliationId}/discard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reconciliationId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Discard a comparison */
+    post: operations["discardReconciliation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/trial-balance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** Show the trial balance */
+    get: operations["getTrialBalance"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/profit-and-loss": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** Show income and expenses */
+    get: operations["getProfitAndLoss"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/balance-sheet": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** Show what the society has and owes on a day */
+    get: operations["getBalanceSheet"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Download all postings of some days as a table
+     * @description The download is recorded in the activity log.
+     */
+    get: operations["exportEntries"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/taxes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** List taxes */
+    get: operations["listTaxes"];
+    put?: never;
+    /**
+     * Add a tax
+     * @description The application suggests no rate. A note says who confirmed it.
+     */
+    post: operations["addTax"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/taxes/{taxId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        taxId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a tax for bills that are prepared from now on */
+    patch: operations["updateTax"];
+    trace?: never;
+  };
+  "/books/{bookId}/charges": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** List what units pay every month */
+    get: operations["listCharges"];
+    put?: never;
+    /** Add a monthly charge */
+    post: operations["addCharge"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/charges/{chargeId}/change": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        chargeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change a charge from a month on
+     * @description Months before keep the old charge. A charge that no bill has used is corrected in place.
+     */
+    post: operations["changeCharge"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/charges/{chargeId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        chargeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End a charge */
+    post: operations["endCharge"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/billing-runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List sets of bills
+     * @description Newest first.
+     */
+    get: operations["listBillingRuns"];
+    put?: never;
+    /**
+     * Prepare the bills of a month, or extra bills
+     * @description Nobody gets them until someone else has approved them. A month has only one set.
+     */
+    post: operations["prepareBills"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/billing-runs/{billingRunId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a set of bills */
+    get: operations["getBillingRun"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/billing-runs/{billingRunId}/invoices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the bills of a set
+     * @description Ordered by unit.
+     */
+    get: operations["listBillsOfRun"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/billing-runs/{billingRunId}/prepare": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Work out the bills of a month anew */
+    post: operations["prepareBillsAgain"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/billing-runs/{billingRunId}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask for approval */
+    post: operations["submitBills"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/billing-runs/{billingRunId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve and send the bills
+     * @description Numbers and posts each bill, uses what was paid ahead and tells the owners. Not by whoever asked for approval.
+     */
+    post: operations["approveBills"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/billing-runs/{billingRunId}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Return the bills to those who prepared them */
+    post: operations["rejectBills"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/billing-runs/{billingRunId}/discard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Discard bills that were not sent */
+    post: operations["discardBills"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/dues": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show what units owe
+     * @description Owners get their own units.
+     */
+    get: operations["getDues"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/invoices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List bills
+     * @description Newest first. Owners get those of their units.
+     */
+    get: operations["listBills"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/invoices/{invoiceId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invoiceId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a bill */
+    get: operations["getBill"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List payments
+     * @description Newest first. Owners get those of their units.
+     */
+    get: operations["listPayments"];
+    put?: never;
+    /**
+     * Record money that came in
+     * @description It pays the bill that was named, then the oldest one. What is left counts for the next bills.
+     */
+    post: operations["recordPayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payments/{paymentId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a payment and its receipt */
+    get: operations["getPayment"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/expenses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List expenses
+     * @description Newest first.
+     */
+    get: operations["listExpenses"];
+    put?: never;
+    /** Record money that was paid */
+    post: operations["recordExpense"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/expenses/{expenseId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        expenseId: string;
+      };
+      cookie?: never;
+    };
+    /** Show an expense */
+    get: operations["getExpense"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/expenses/{expenseId}/receipt": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        expenseId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to the receipt
+     * @description The link works for one minute.
+     */
+    get: operations["openExpenseReceipt"];
+    /**
+     * Add the receipt of an expense
+     * @description Only once.
+     */
+    put: operations["addExpenseReceipt"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/corrections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List corrections and refunds
+     * @description Newest first.
+     */
+    get: operations["listCorrections"];
+    put?: never;
+    /**
+     * Ask to undo something or to pay money back
+     * @description Nothing happens until someone else has approved it.
+     */
+    post: operations["requestCorrection"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/corrections/{correctionId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        correctionId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a correction */
+    get: operations["getCorrection"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/corrections/{correctionId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        correctionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve and carry out a correction
+     * @description Posts the opposite of the first entry, or the refund. Not by whoever asked for it.
+     */
+    post: operations["approveCorrection"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/corrections/{correctionId}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        correctionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reject a correction */
+    post: operations["rejectCorrection"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/corrections/{correctionId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        correctionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Withdraw a correction */
+    post: operations["withdrawCorrection"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4433,6 +5455,7 @@ export interface components {
       approval_emails: boolean;
       gate_emails: boolean;
       maintenance_emails: boolean;
+      bill_emails: boolean;
     };
     NotificationPreferencesChange: {
       notice_emails?: boolean;
@@ -4440,12 +5463,13 @@ export interface components {
       approval_emails?: boolean;
       gate_emails?: boolean;
       maintenance_emails?: boolean;
+      bill_emails?: boolean;
     };
     Approval: {
       /** Format: uuid */
       id: string;
       /** @enum {string} */
-      kind: "ownership" | "resolution" | "move_request";
+      kind: "ownership" | "resolution" | "move_request" | "billing_run" | "correction";
       /** Format: uuid */
       subject_id: string;
       /**
@@ -6219,6 +7243,1007 @@ export interface components {
       quantity: number;
       /** @description Needed after counting */
       note?: string | null;
+    };
+    LegalEntity: {
+      /** @description The registered name */
+      name: string;
+      registration_number?: string | null;
+      /** @description Printed on bills */
+      tax_number?: string | null;
+    };
+    BookMonth: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      /** @enum {string} */
+      status: "open" | "closed";
+      closed_by: string | null;
+      /** Format: date-time */
+      closed_at: string | null;
+    };
+    BookYear: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      months: components["schemas"]["BookMonth"][];
+    };
+    Book: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      currency: string;
+      /** @description How to pay, on every bill */
+      payment_details: string | null;
+      due_days: number;
+      /**
+       * Format: int64
+       * @description Up to this amount someone may post an entry that they wrote
+       */
+      own_entry_limit_minor: number;
+      /** @enum {string} */
+      late_fee_kind: "none" | "fixed" | "percent";
+      /**
+       * Format: int64
+       * @description An amount, or hundredths of a percent
+       */
+      late_fee_value: number;
+      late_fee_grace_days: number;
+      /** @description Who confirmed that the society may charge it */
+      late_fee_basis: string | null;
+      legal_entity: components["schemas"]["LegalEntity"];
+      version: number;
+      years: components["schemas"]["BookYear"][];
+    };
+    NewBook: {
+      legal_entity: components["schemas"]["LegalEntity"];
+      /**
+       * Format: date
+       * @description The first day of the financial year in which the books begin
+       */
+      year_starts_on: string;
+    };
+    BookChange: {
+      /** @description How to pay, on every bill */
+      payment_details?: string | null;
+      due_days: number;
+      /**
+       * Format: int64
+       * @description Up to this amount someone may post an entry that they wrote
+       */
+      own_entry_limit_minor: number;
+      /** @enum {string} */
+      late_fee_kind: "none" | "fixed" | "percent";
+      /**
+       * Format: int64
+       * @description An amount, or hundredths of a percent
+       */
+      late_fee_value: number;
+      late_fee_grace_days: number;
+      /** @description Who confirmed that the society may charge it */
+      late_fee_basis?: string | null;
+      legal_entity: components["schemas"]["LegalEntity"];
+      version: number;
+    };
+    BookAccount: {
+      /** Format: uuid */
+      id: string;
+      code: string;
+      name: string;
+      /** @enum {string} */
+      type: "asset" | "liability" | "equity" | "income" | "expense";
+      /**
+       * @description What the application uses it for
+       * @enum {string|null}
+       */
+      purpose: "dues" | "credit" | "opening" | "late_fee" | "money" | null;
+      /** @enum {string} */
+      status: "active" | "closed";
+      /**
+       * Format: int64
+       * @description Above zero for more debits than credits
+       */
+      balance_minor: number;
+      version: number;
+    };
+    NewAccount: {
+      code: string;
+      name: string;
+      /** @enum {string} */
+      type: "asset" | "liability" | "equity" | "income" | "expense";
+    };
+    AccountChange: {
+      name: string;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    MoneyAccount: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      account_id: string;
+      name: string;
+      /**
+       * @description Clearing is for money that a payment service still holds
+       * @enum {string}
+       */
+      kind: "bank" | "cash" | "clearing";
+      bank_name: string | null;
+      /** @description The last digits of the account number */
+      ending: string | null;
+      /** @enum {string} */
+      status: "active" | "closed";
+      /** Format: int64 */
+      balance_minor: number;
+      /**
+       * Format: date
+       * @description Up to this day the books agree with the bank
+       */
+      compared_until: string | null;
+      /** Format: uuid */
+      open_reconciliation_id: string | null;
+      version: number;
+    };
+    NewMoneyAccount: {
+      name: string;
+      /**
+       * @description Clearing is for money that a payment service still holds
+       * @enum {string}
+       */
+      kind: "bank" | "cash" | "clearing";
+      bank_name?: string | null;
+      /** @description The last digits of the account number */
+      ending?: string | null;
+    };
+    MoneyAccountChange: {
+      name: string;
+      bank_name?: string | null;
+      ending?: string | null;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    EntryListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number | null;
+      /** Format: date */
+      posted_on: string;
+      narration: string;
+      /** @enum {string} */
+      status: "draft" | "posted" | "discarded";
+      /**
+       * @description What it came from
+       * @enum {string}
+       */
+      source: "manual" | "invoice" | "payment" | "settlement" | "expense" | "correction";
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: date-time */
+      created_at: string;
+    };
+    NewEntryLine: {
+      /** Format: uuid */
+      account_id: string;
+      /** Format: int64 */
+      debit_minor?: number;
+      /** Format: int64 */
+      credit_minor?: number;
+      note?: string | null;
+    };
+    EntryLine: {
+      /** Format: uuid */
+      account_id: string;
+      /** Format: int64 */
+      debit_minor: number;
+      /** Format: int64 */
+      credit_minor: number;
+      note: string | null;
+      account_code: string;
+      account_name: string;
+      unit_code: string | null;
+    };
+    EntryName: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+    };
+    Entry: {
+      /** Format: uuid */
+      id: string;
+      number: number | null;
+      /** Format: date */
+      posted_on: string;
+      narration: string;
+      /** @enum {string} */
+      status: "draft" | "posted" | "discarded";
+      /**
+       * @description What it came from
+       * @enum {string}
+       */
+      source: "manual" | "invoice" | "payment" | "settlement" | "expense" | "correction";
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: uuid */
+      source_id: string | null;
+      version: number;
+      created_by: string;
+      created_by_you: boolean;
+      posted_by: string | null;
+      /** Format: date-time */
+      posted_at: string | null;
+      reverses: components["schemas"]["EntryName"] | null;
+      reversed_by: components["schemas"]["EntryName"] | null;
+      lines: components["schemas"]["EntryLine"][];
+      /** @description False for an entry that someone else has to post */
+      can_post: boolean;
+      /**
+       * Format: uuid
+       * @description A request to undo it that waits for a decision
+       */
+      correction_id: string | null;
+    };
+    NewEntry: {
+      /** Format: date */
+      posted_on: string;
+      narration: string;
+      lines: components["schemas"]["NewEntryLine"][];
+    };
+    EntryChange: {
+      /** Format: date */
+      posted_on: string;
+      narration: string;
+      lines: components["schemas"]["NewEntryLine"][];
+      version: number;
+    };
+    SeenVersion: {
+      version: number;
+    };
+    ReconciliationListItem: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * Format: date
+       * @description The last day of the statement
+       */
+      ends_on: string;
+      /** Format: int64 */
+      closing_minor: number;
+      /** @enum {string} */
+      status: "open" | "finished" | "discarded";
+      finished_by: string | null;
+      /** Format: date-time */
+      finished_at: string | null;
+    };
+    NewReconciliation: {
+      /** Format: date */
+      ends_on: string;
+      /**
+       * Format: int64
+       * @description The balance on the statement at the end of that day
+       */
+      closing_minor: number;
+    };
+    BankLine: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      journal_id: string;
+      number: number;
+      /** Format: date */
+      posted_on: string;
+      narration: string;
+      /**
+       * Format: int64
+       * @description Above zero for money that came in
+       */
+      amount_minor: number;
+      found: boolean;
+    };
+    Reconciliation: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * Format: date
+       * @description The last day of the statement
+       */
+      ends_on: string;
+      /** Format: int64 */
+      closing_minor: number;
+      /** @enum {string} */
+      status: "open" | "finished" | "discarded";
+      finished_by: string | null;
+      /** Format: date-time */
+      finished_at: string | null;
+      /** Format: uuid */
+      money_account_id: string;
+      name: string;
+      /**
+       * Format: int64
+       * @description Where the last statement ended
+       */
+      opening_minor: number;
+      /** Format: int64 */
+      found_minor: number;
+      /**
+       * Format: int64
+       * @description What the statement says beyond what was found
+       */
+      difference_minor: number;
+      /** Format: int64 */
+      book_minor: number;
+      lines: components["schemas"]["BankLine"][];
+    };
+    BankMarks: {
+      line_ids: string[];
+      found: boolean;
+    };
+    TrialBalanceLine: {
+      /** Format: uuid */
+      id: string;
+      code: string;
+      name: string;
+      /** @enum {string} */
+      type: "asset" | "liability" | "equity" | "income" | "expense";
+      /**
+       * Format: int64
+       * @description Above zero for more debits than credits
+       */
+      before_minor: number;
+      /** Format: int64 */
+      debit_minor: number;
+      /** Format: int64 */
+      credit_minor: number;
+      /** Format: int64 */
+      after_minor: number;
+    };
+    TrialBalance: {
+      accounts: components["schemas"]["TrialBalanceLine"][];
+      /** Format: int64 */
+      debit_minor: number;
+      /** Format: int64 */
+      credit_minor: number;
+    };
+    AccountAmount: {
+      /** Format: uuid */
+      id: string;
+      code: string;
+      name: string;
+      /** Format: int64 */
+      amount_minor: number;
+    };
+    AccountGroup: {
+      accounts: components["schemas"]["AccountAmount"][];
+      /** Format: int64 */
+      total_minor: number;
+    };
+    ProfitAndLoss: {
+      income: components["schemas"]["AccountGroup"];
+      expenses: components["schemas"]["AccountGroup"];
+      /** Format: int64 */
+      surplus_minor: number;
+    };
+    BalanceSheet: {
+      assets: components["schemas"]["AccountGroup"];
+      liabilities: components["schemas"]["AccountGroup"];
+      equity: components["schemas"]["AccountGroup"];
+      /** Format: int64 */
+      earlier_surplus_minor: number;
+      /** Format: int64 */
+      surplus_of_year_minor: number;
+      /** Format: int64 */
+      assets_minor: number;
+      /** Format: int64 */
+      owed_and_equity_minor: number;
+    };
+    LedgerLine: {
+      /** Format: uuid */
+      journal_id: string;
+      number: number;
+      /** Format: date */
+      posted_on: string;
+      narration: string;
+      note: string | null;
+      unit_code: string | null;
+      /** Format: int64 */
+      debit_minor: number;
+      /** Format: int64 */
+      credit_minor: number;
+      /** Format: int64 */
+      balance_minor: number;
+    };
+    Ledger: {
+      account: components["schemas"]["BookAccount"];
+      /** Format: int64 */
+      before_minor: number;
+      /** Format: int64 */
+      after_minor: number;
+      lines: components["schemas"]["LedgerLine"][];
+    };
+    Tax: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description Hundredths of a percent */
+      rate_basis_points: number;
+      /** Format: uuid */
+      account_id: string;
+      /** @description Who confirmed the rate */
+      basis: string;
+      account_name: string;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    NewTax: {
+      name: string;
+      /** @description Hundredths of a percent */
+      rate_basis_points: number;
+      /** Format: uuid */
+      account_id: string;
+      /** @description Who confirmed the rate */
+      basis: string;
+    };
+    TaxChange: {
+      name: string;
+      /** @description Hundredths of a percent */
+      rate_basis_points: number;
+      /** Format: uuid */
+      account_id: string;
+      /** @description Who confirmed the rate */
+      basis: string;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    UnitAmount: {
+      /** Format: uuid */
+      unit_id: string;
+      unit_code?: string;
+      /** Format: int64 */
+      amount_minor: number;
+    };
+    Charge: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: uuid */
+      account_id: string;
+      /** @enum {string} */
+      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit";
+      /**
+       * Format: int64
+       * @description For one unit, square metre or square foot
+       */
+      amount_minor: number | null;
+      /** @description For method by_unit */
+      units: components["schemas"]["UnitAmount"][] | null;
+      /** @description Null for all kinds of units */
+      unit_types: ("apartment" | "house" | "shop" | "office" | "other")[] | null;
+      tax_ids: string[] | null;
+      /**
+       * Format: date
+       * @description The first day of the month
+       */
+      first_month: string;
+      /**
+       * Format: date
+       * @description The first day of the last month
+       */
+      last_month: string | null;
+      account_name: string;
+      version: number;
+    };
+    NewCharge: {
+      name: string;
+      /** Format: uuid */
+      account_id: string;
+      /** @enum {string} */
+      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit";
+      /**
+       * Format: int64
+       * @description For one unit, square metre or square foot
+       */
+      amount_minor?: number | null;
+      /** @description For method by_unit */
+      units?: components["schemas"]["UnitAmount"][] | null;
+      /** @description Null for all kinds of units */
+      unit_types?: ("apartment" | "house" | "shop" | "office" | "other")[] | null;
+      tax_ids?: string[] | null;
+      /**
+       * Format: date
+       * @description The first day of the month
+       */
+      first_month: string;
+      /**
+       * Format: date
+       * @description The first day of the last month
+       */
+      last_month?: string | null;
+    };
+    ChargeChange: {
+      name: string;
+      /** Format: uuid */
+      account_id: string;
+      /** @enum {string} */
+      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit";
+      /**
+       * Format: int64
+       * @description For one unit, square metre or square foot
+       */
+      amount_minor?: number | null;
+      /** @description For method by_unit */
+      units?: components["schemas"]["UnitAmount"][] | null;
+      /** @description Null for all kinds of units */
+      unit_types?: ("apartment" | "house" | "shop" | "office" | "other")[] | null;
+      tax_ids?: string[] | null;
+      /**
+       * Format: date
+       * @description The first day of the month
+       */
+      first_month: string;
+      /**
+       * Format: date
+       * @description The first day of the last month
+       */
+      last_month?: string | null;
+      version: number;
+    };
+    ChargeEnd: {
+      /** Format: date */
+      last_month: string;
+      version: number;
+    };
+    BillingRunListItem: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * Format: date
+       * @description Null for extra bills
+       */
+      month: string | null;
+      title: string;
+      /** Format: date */
+      issue_on: string;
+      /** Format: date */
+      due_on: string;
+      /** @enum {string} */
+      status: "draft" | "in_review" | "published" | "discarded";
+      bills: number;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      /** Format: date-time */
+      created_at: string;
+    };
+    BillingProblem: {
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /** @enum {string} */
+      kind: "no_area" | "no_owner" | "nothing_to_pay" | "too_much";
+      /** @description What could not be worked out */
+      charge?: string;
+    };
+    BillingRun: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * Format: date
+       * @description Null for extra bills
+       */
+      month: string | null;
+      title: string;
+      /** Format: date */
+      issue_on: string;
+      /** Format: date */
+      due_on: string;
+      /** @enum {string} */
+      status: "draft" | "in_review" | "published" | "discarded";
+      bills: number;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      /** Format: date-time */
+      created_at: string;
+      currency: string;
+      problems: components["schemas"]["BillingProblem"][];
+      created_by: string;
+      /** Format: date-time */
+      published_at: string | null;
+      decisions: components["schemas"]["Decision"][];
+    };
+    RunBill: {
+      /** Format: uuid */
+      id: string;
+      number: number | null;
+      unit_code: string;
+      bill_to: string | null;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      late_fee_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      /** @enum {string} */
+      status: "draft" | "published" | "cancelled";
+    };
+    ExtraCharge: {
+      description: string;
+      /** Format: uuid */
+      account_id: string;
+      units: components["schemas"]["UnitAmount"][];
+    };
+    NewBillingRun: {
+      /**
+       * Format: date
+       * @description The first day of the month. Leave it out for extra bills
+       */
+      month?: string | null;
+      /** @description For extra bills */
+      title?: string;
+      /** Format: date */
+      issue_on: string;
+      /**
+       * Format: date
+       * @description Follows from the rules of the books when left out
+       */
+      due_on?: string | null;
+      extra?: components["schemas"]["ExtraCharge"][];
+    };
+    UnitBalance: {
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /** Format: int64 */
+      due_minor: number;
+      /** Format: int64 */
+      overdue_minor: number;
+      /**
+       * Format: int64
+       * @description Paid ahead
+       */
+      credit_minor: number;
+      /** Format: date */
+      oldest_due_on: string | null;
+    };
+    Dues: {
+      /**
+       * Format: uuid
+       * @description Null as long as the society keeps no books here
+       */
+      book_id: string | null;
+      currency: string;
+      payment_details: string | null;
+      /** Format: int64 */
+      due_minor: number;
+      /** Format: int64 */
+      overdue_minor: number;
+      /** Format: int64 */
+      credit_minor: number;
+      units: components["schemas"]["UnitBalance"][];
+    };
+    BillListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number | null;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      title: string;
+      bill_to: string | null;
+      /** Format: date */
+      issue_on: string;
+      /** Format: date */
+      due_on: string;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      /** @enum {string} */
+      status: "draft" | "published" | "cancelled";
+      overdue: boolean;
+    };
+    BillLine: {
+      /** @enum {string} */
+      kind: "charge" | "tax" | "late_fee" | "extra";
+      description: string;
+      /** Format: int64 */
+      amount_minor: number;
+    };
+    /** @description What one payment pays of one bill */
+    Allocation: {
+      /** Format: uuid */
+      payment_id: string;
+      payment_number: number;
+      /** Format: date */
+      received_on: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      /** Format: uuid */
+      invoice_id: string;
+      invoice_number: number;
+      invoice_title: string;
+      /** Format: int64 */
+      amount_minor: number;
+    };
+    Bill: {
+      /** Format: uuid */
+      id: string;
+      number: number | null;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      title: string;
+      bill_to: string | null;
+      /** Format: date */
+      issue_on: string;
+      /** Format: date */
+      due_on: string;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      /** @enum {string} */
+      status: "draft" | "published" | "cancelled";
+      overdue: boolean;
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      issuer: components["schemas"]["LegalEntity"];
+      payment_details: string | null;
+      lines: components["schemas"]["BillLine"][];
+      payments: components["schemas"]["Allocation"][];
+      /**
+       * Format: uuid
+       * @description For the office
+       */
+      run_id: string | null;
+      /**
+       * Format: uuid
+       * @description For the office
+       */
+      entry_id: string | null;
+      /**
+       * Format: uuid
+       * @description For the office
+       */
+      correction_id: string | null;
+    };
+    PaymentListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      payer: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      reference: string | null;
+      /** Format: date */
+      received_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      /**
+       * Format: int64
+       * @description Counts for the next bills or can be paid back
+       */
+      left_minor: number;
+      /** Format: int64 */
+      refunded_minor: number;
+      /** @enum {string} */
+      status: "received" | "reversed";
+    };
+    Payment: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      payer: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      reference: string | null;
+      /** Format: date */
+      received_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      /**
+       * Format: int64
+       * @description Counts for the next bills or can be paid back
+       */
+      left_minor: number;
+      /** Format: int64 */
+      refunded_minor: number;
+      /** @enum {string} */
+      status: "received" | "reversed";
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      issuer: components["schemas"]["LegalEntity"];
+      allocations: components["schemas"]["Allocation"][];
+      /** @description For the office */
+      money_account: string | null;
+      /** @description For the office */
+      note: string | null;
+      /** @description For the office */
+      recorded_by: string | null;
+      /**
+       * Format: uuid
+       * @description For the office
+       */
+      entry_id: string | null;
+      /**
+       * Format: uuid
+       * @description For the office
+       */
+      correction_id: string | null;
+    };
+    NewPayment: {
+      /** Format: uuid */
+      unit_id: string;
+      payer: string;
+      /** Format: uuid */
+      money_account_id: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      /** @description Needed for a cheque */
+      reference?: string | null;
+      /** Format: date */
+      received_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      note?: string | null;
+      /**
+       * Format: uuid
+       * @description A bill that the payer named
+       */
+      invoice_id?: string | null;
+    };
+    ExpenseListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** Format: date */
+      paid_on: string;
+      payee: string;
+      description: string;
+      account_name: string;
+      /** Format: int64 */
+      amount_minor: number;
+      has_receipt: boolean;
+      /** @enum {string} */
+      status: "paid" | "reversed";
+    };
+    Expense: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** Format: date */
+      paid_on: string;
+      payee: string;
+      description: string;
+      account_name: string;
+      /** Format: int64 */
+      amount_minor: number;
+      has_receipt: boolean;
+      /** @enum {string} */
+      status: "paid" | "reversed";
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      reference: string | null;
+      money_account: string;
+      recorded_by: string;
+      file_name: string | null;
+      /** Format: uuid */
+      entry_id: string | null;
+      /** Format: uuid */
+      correction_id: string | null;
+    };
+    NewExpense: {
+      /** Format: date */
+      paid_on: string;
+      payee: string;
+      description: string;
+      /**
+       * Format: uuid
+       * @description What the money was spent on
+       */
+      account_id: string;
+      /** Format: uuid */
+      money_account_id: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      reference?: string | null;
+      /** Format: int64 */
+      amount_minor: number;
+    };
+    CorrectionListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /**
+       * @description What is undone, or that it is a refund
+       * @enum {string}
+       */
+      kind: "invoice" | "payment" | "refund" | "expense" | "journal";
+      subject_number: number;
+      unit_code: string | null;
+      /** Format: int64 */
+      amount_minor: number;
+      reason: string;
+      /** @enum {string} */
+      status: "pending" | "approved" | "rejected" | "withdrawn";
+      requested_by: string;
+      /** Format: date-time */
+      requested_at: string;
+    };
+    Correction: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /**
+       * @description What is undone, or that it is a refund
+       * @enum {string}
+       */
+      kind: "invoice" | "payment" | "refund" | "expense" | "journal";
+      subject_number: number;
+      unit_code: string | null;
+      /** Format: int64 */
+      amount_minor: number;
+      reason: string;
+      /** @enum {string} */
+      status: "pending" | "approved" | "rejected" | "withdrawn";
+      requested_by: string;
+      /** Format: date-time */
+      requested_at: string;
+      currency: string;
+      /** Format: uuid */
+      subject_id: string;
+      money_account: string | null;
+      /** @enum {string|null} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other" | null;
+      reference: string | null;
+      /** Format: uuid */
+      entry_id: string | null;
+      entry_number: number | null;
+      decisions: components["schemas"]["Decision"][];
+    };
+    NewCorrection: {
+      /**
+       * @description What is undone, or that it is a refund
+       * @enum {string}
+       */
+      kind: "invoice" | "payment" | "refund" | "expense" | "journal";
+      /** Format: uuid */
+      subject_id: string;
+      reason: string;
+      /**
+       * Format: int64
+       * @description For a refund
+       */
+      amount_minor?: number;
+      /** Format: uuid */
+      money_account_id?: string | null;
+      /** @enum {string|null} */
+      method?: "transfer" | "upi" | "cheque" | "cash" | "other" | null;
+      reference?: string | null;
     };
   };
   responses: {
@@ -13180,6 +15205,1912 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  listBooks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Book"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  openBooks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewBook"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateBook: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BookChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addYear: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  closePeriod: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  reopenPeriod: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listAccounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookAccount"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewAccount"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accountId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AccountChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getLedger: {
+    parameters: {
+      query: {
+        /** @description The first day */
+        from: string;
+        /** @description The last day */
+        until: string;
+      };
+      header?: never;
+      path: {
+        accountId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Ledger"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listMoneyAccounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MoneyAccount"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addMoneyAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewMoneyAccount"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateMoneyAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moneyAccountId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MoneyAccountChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listEntries: {
+    parameters: {
+      query?: {
+        status?: "draft" | "posted";
+        /** @description Only those that someone wrote by hand */
+        manual?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["EntryListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addEntry: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewEntry"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getEntry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        journalId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Entry"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateEntry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        journalId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EntryChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  postEntry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        journalId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SeenVersion"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  discardEntry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        journalId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listReconciliations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moneyAccountId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ReconciliationListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  startReconciliation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moneyAccountId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewReconciliation"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getReconciliation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reconciliationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Reconciliation"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  markBankLines: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reconciliationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BankMarks"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  finishReconciliation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reconciliationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  discardReconciliation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reconciliationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  getTrialBalance: {
+    parameters: {
+      query: {
+        /** @description The first day. Everything before it counts when it is left out */
+        from?: string;
+        /** @description The last day */
+        until: string;
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TrialBalance"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getProfitAndLoss: {
+    parameters: {
+      query: {
+        /** @description The first day. Everything before it counts when it is left out */
+        from?: string;
+        /** @description The last day */
+        until: string;
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ProfitAndLoss"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getBalanceSheet: {
+    parameters: {
+      query: {
+        /** @description The last day */
+        until: string;
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BalanceSheet"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  exportEntries: {
+    parameters: {
+      query: {
+        /** @description The first day */
+        from: string;
+        /** @description The last day */
+        until: string;
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": string;
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listTaxes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Tax"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addTax: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewTax"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateTax: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        taxId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TaxChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listCharges: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Charge"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addCharge: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewCharge"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  changeCharge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        chargeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChargeChange"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  endCharge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        chargeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChargeEnd"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listBillingRuns: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BillingRunListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  prepareBills: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewBillingRun"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getBillingRun: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BillingRun"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listBillsOfRun: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RunBill"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  prepareBillsAgain: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  submitBills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  approveBills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  rejectBills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  discardBills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billingRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  getDues: {
+    parameters: {
+      query?: {
+        unit_id?: string;
+        /** @description Only what belongs to units that the caller owns */
+        mine?: boolean;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Dues"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listBills: {
+    parameters: {
+      query?: {
+        unit_id?: string;
+        state?: "open" | "overdue" | "paid" | "cancelled";
+        /** @description Part of the unit, name or number */
+        search?: string;
+        /** @description Only what belongs to units that the caller owns */
+        mine?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BillListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invoiceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Bill"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listPayments: {
+    parameters: {
+      query?: {
+        unit_id?: string;
+        /** @description Part of the unit, payer, reference or number */
+        search?: string;
+        /** @description Only what belongs to units that the caller owns */
+        mine?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PaymentListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  recordPayment: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPayment"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPayment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Payment"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listExpenses: {
+    parameters: {
+      query?: {
+        /** @description Part of the payee, description or number */
+        search?: string;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ExpenseListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  recordExpense: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewExpense"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getExpense: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        expenseId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Expense"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  openExpenseReceipt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        expenseId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addExpenseReceipt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        expenseId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listCorrections: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CorrectionListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  requestCorrection: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewCorrection"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getCorrection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        correctionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Correction"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  approveCorrection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        correctionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  rejectCorrection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        correctionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawCorrection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        correctionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
 }

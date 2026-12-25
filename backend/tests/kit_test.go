@@ -34,6 +34,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/api"
 	"github.com/pradiptac/socman/backend/internal/approval"
+	"github.com/pradiptac/socman/backend/internal/finance"
 	"github.com/pradiptac/socman/backend/internal/identity"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
 	"github.com/pradiptac/socman/backend/internal/notification"
@@ -194,6 +195,7 @@ func newEnv(t *testing.T) *env {
 	maps.Copy(handlers, notification.Handlers(mb, public))
 	maps.Copy(handlers, approval.Handlers())
 	maps.Copy(handlers, maintenance.Handlers())
+	maps.Copy(handlers, finance.Handlers())
 	runner := outbox.NewRunner(db, nil, handlers, log)
 	return &env{t: t, owner: owner, db: db, server: srv, http: ts, mail: mb, runner: runner, log: buf}
 }
@@ -456,8 +458,9 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	e.exec(`INSERT INTO maintenance.plan_runs (tenant_id, society_id, plan_id, planned_for) VALUES ($1, $2, $3, '2029-12-01')`, tenant, society, plan)
 	part := add("maintenance.spare_parts", "name, unit, on_hand", "'Washer', 'pieces', 1")
 	add("maintenance.stock_movements", "part_id, kind, quantity, created_by", "$3, 'received', 1, $4", part, by.ID)
+	books := e.books(tenant, society, unit, file, by)
 	organization := scalar[uuid.UUID](e, `INSERT INTO platform.organizations (tenant_id, name, organization_type) VALUES ($1, 'Branch', 'management_company') RETURNING id`, tenant)
-	return map[string]uuid.UUID{
+	ids := map[string]uuid.UUID{
 		"{residentId}": resident, "{unitId}": unit, "{ownershipId}": ownership, "{occupancyId}": occupancy, "{householdMemberId}": member,
 		"{buildingId}": building, "{floorId}": floor, "{committeeId}": committee, "{committeeMemberId}": term, "{meetingId}": meeting,
 		"{resolutionId}": resolution, "{noticeId}": notice, "{managementLinkId}": link, "{organizationId}": organization,
@@ -466,6 +469,51 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 		"{blocklistEntryId}": blocked, "{parcelId}": parcel, "{incidentId}": incident, "{deviceId}": device,
 		"{departmentId}": team, "{categoryId}": category, "{ticketId}": ticket, "{taskId}": task, "{assetId}": asset, "{assetDocumentId}": manual,
 		"{planId}": plan, "{contractId}": agreement, "{partId}": part,
+	}
+	maps.Copy(ids, books)
+	return ids
+}
+
+// books puts at least one row into every table about money. It returns the IDs by path parameter.
+func (e *env) books(tenant, society, unit, file uuid.UUID, by person) map[string]uuid.UUID {
+	e.t.Helper()
+	entity := scalar[uuid.UUID](e, `INSERT INTO finance.legal_entities (tenant_id, society_id, name) VALUES ($1, $2, 'Home') RETURNING id`, tenant, society)
+	book := scalar[uuid.UUID](e, `INSERT INTO finance.books (tenant_id, society_id, legal_entity_id, name, currency, first_month, created_by)
+		VALUES ($1, $2, $3, 'Home', 'INR', 1, $4) RETURNING id`, tenant, society, entity, by.ID)
+	add := func(table, columns, values string, args ...any) uuid.UUID {
+		e.t.Helper()
+		return scalar[uuid.UUID](e, `INSERT INTO finance.`+table+` (tenant_id, society_id, book_id, `+columns+`) VALUES ($1, $2, $3, `+values+`) RETURNING id`,
+			append([]any{tenant, society, book}, args...)...)
+	}
+	e.exec(`INSERT INTO finance.counters (tenant_id, society_id, book_id, kind, last) VALUES ($1, $2, $3, 'journal', 5)`, tenant, society, book)
+	year := add("fiscal_years", "name, starts_on, ends_on", "'2026', '2026-01-01', '2026-12-31'")
+	month := add("periods", "fiscal_year_id, starts_on, ends_on", "$4, '2026-01-01', '2026-01-31'", year)
+	dues := add("accounts", "code, name, type, purpose", "'1100', 'Dues', 'asset', 'dues'")
+	income := add("accounts", "code, name, type", "'4100', 'Income', 'income'")
+	bank := add("accounts", "code, name, type, purpose", "'1001', 'Bank', 'asset', 'money'")
+	money := add("money_accounts", "account_id, kind", "$4, 'bank'", bank)
+	entry := add("journals", "posted_on, source_type, narration, created_by", "'2026-01-05', 'manual', 'Interest', $4", by.ID)
+	line := add("journal_lines", "journal_id, position, account_id, debit_minor", "$4, 1, $5, 100", entry, bank)
+	add("journal_lines", "journal_id, position, account_id, credit_minor", "$4, 2, $5, 100", entry, income)
+	tax := add("taxes", "name, rate_basis_points, account_id, basis", "'GST', 1800, $4, 'The accountant'", income)
+	charge := add("charges", "name, account_id, method, first_month", "'Water', $4, 'by_unit', '2026-01-01'", income)
+	e.exec(`INSERT INTO finance.charge_units (charge_id, unit_id, tenant_id, society_id, book_id, amount_minor) VALUES ($4, $5, $1, $2, $3, 100)`, tenant, society, book, charge, unit)
+	e.exec(`INSERT INTO finance.charge_taxes (charge_id, tax_id, tenant_id, book_id) VALUES ($3, $4, $1, $2)`, tenant, book, charge, tax)
+	run := add("billing_runs", "title, issue_on, due_on, created_by", "'January 2026', '2026-01-01', '2026-01-10', $4", by.ID)
+	invoice := add("invoices", "run_id, unit_id, issue_on, due_on, total_minor", "$4, $5, '2026-01-01', '2026-01-10', 100", run, unit)
+	add("invoice_lines", "invoice_id, position, kind, account_id, description, amount_minor", "$4, 1, 'extra', $5, 'Water', 100", invoice, income)
+	e.exec(`UPDATE finance.invoices SET status = 'published', number = 1 WHERE id = $1`, invoice)
+	payment := add("payments", "number, unit_id, payer, money_account_id, method, received_on, amount_minor, created_by",
+		"1, $4, 'Someone', $5, 'cash', '2026-01-05', 100, $6", unit, money, by.ID)
+	add("allocations", "payment_id, invoice_id, journal_id, amount_minor", "$4, $5, $6, 40", payment, invoice, entry)
+	expense := add("expenses", "number, paid_on, payee, description, account_id, money_account_id, method, amount_minor, file_id, created_by",
+		"1, '2026-01-05', 'Shop', 'Bulbs', $4, $5, 'cash', 100, $6, $7", dues, money, file, by.ID)
+	correction := add("corrections", "number, kind, expense_id, amount_minor, reason, requested_by", "1, 'expense', $4, 100, 'Twice', $5", expense, by.ID)
+	comparison := add("reconciliations", "money_account_id, ends_on, closing_minor, created_by", "$4, '2026-01-31', 100, $5", money, by.ID)
+	e.exec(`INSERT INTO finance.reconciled_lines (journal_line_id, reconciliation_id, tenant_id, society_id, book_id) VALUES ($4, $5, $1, $2, $3)`, tenant, society, book, line, comparison)
+	return map[string]uuid.UUID{
+		"{bookId}": book, "{periodId}": month, "{accountId}": income, "{moneyAccountId}": money, "{journalId}": entry, "{reconciliationId}": comparison,
+		"{taxId}": tax, "{chargeId}": charge, "{billingRunId}": run, "{invoiceId}": invoice, "{paymentId}": payment, "{expenseId}": expense, "{correctionId}": correction,
 	}
 }
 

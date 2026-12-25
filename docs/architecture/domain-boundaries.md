@@ -34,4 +34,7 @@ Each module owns its tables. Another module reads them through the owner's Go se
    read. Each still writes only its own. `security` may read units and `property.unit_hosts`, the view of who answers for a
    unit today, and so may `maintenance`; `iam` may read the name of a gate or a department, and whether it exists, for roles that
    belong to one. `organization` owns departments and reads from `iam` who works in them.
-6. Whoever changes something says so with `notification.Announce`. Only `notification` decides who is told and how.
+6. `finance` may read units, and `property.unit_owners`, the view of who owns a unit today. It gets an approval and stores a
+   receipt through the services of `approval` and `document`. `accounting` and `finance` share one schema: `accounting`
+   owns books, accounts, months, entries and bank comparisons, `finance` the rest.
+7. Whoever changes something says so with `notification.Announce`. Only `notification` decides who is told and how.

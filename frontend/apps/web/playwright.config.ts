@@ -11,6 +11,7 @@ export default defineConfig({
   use: {
     actionTimeout: 10_000,
     baseURL: `http://localhost:${port}`,
+    timezoneId: "Asia/Kolkata", // As at the seeded societies. Their day may differ from that of the server.
     screenshot: "only-on-failure",
     contextOptions: { reducedMotion: "reduce" },
   },

@@ -21,12 +21,16 @@ const kinds: Record<Approval["kind"], string> = {
   ownership: "Check the proof and verify the owner",
   resolution: "Approve the resolution or send it back",
   move_request: "Approve the change of a household or turn it down",
+  billing_run: "Check the bills and send them out, or send them back",
+  correction: "Approve the correction or refund, or turn it down",
 };
 
 const places: Record<Approval["kind"], (approval: Approval) => string> = {
   ownership: (approval) => `/units/${approval.unit_id}`,
   resolution: (approval) => `/resolutions/${approval.subject_id}`,
   move_request: (approval) => `/requests/${approval.subject_id}`,
+  billing_run: (approval) => `/billing/${approval.subject_id}`,
+  correction: (approval) => `/corrections/${approval.subject_id}`,
 };
 
 export function Approvals() {

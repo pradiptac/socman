@@ -18,15 +18,15 @@ Each row was reproduced against PostgreSQL 16, not found by reading alone.
 | S1 | `citext` is used but the extension is never created; `identity.users` and 17 dependent statements fail | Drop `citext`; keep the `lower(email)` unique index |
 | S2 | `visitor_events` references `visitor_passes(tenant_id, society_id, id)`, which has no unique constraint | Add it (**done, Phase 4**) |
 | S3 | `bookings` references `facility_slots` on five columns with no unique constraint | Add it (Phase 7) |
-| S4 | `payment_allocations` references `payments` and `invoices` on three columns with no unique constraints | Add both (Phase 6) |
+| S4 | `payment_allocations` references `payments` and `invoices` on three columns with no unique constraints | Done in Phase 6: composite foreign keys |
 
 ### It loads after those fixes but accepts data the blueprint forbids
 
 | # | Accepted by the schema | Rule broken | Fix |
 |---|---|---|---|
-| S5 | A legal entity for a tenant and society that do not exist | §0.1 rule 6 | Foreign keys on every tenant column (Phase 6) |
-| S6 | Tenant A's accounting book on tenant B's legal entity | §0.1 rule 6, §5.5 | Composite tenant foreign keys (Phase 6) |
-| S7 | The same journal reversed twice | §5.5 | Unique `reversal_of_journal_id` (Phase 6) |
+| S5 | A legal entity for a tenant and society that do not exist | §0.1 rule 6 | Done in Phase 6: foreign keys on every tenant column |
+| S6 | Tenant A's accounting book on tenant B's legal entity | §0.1 rule 6, §5.5 | Done in Phase 6: composite tenant foreign keys |
+| S7 | The same journal reversed twice | §5.5 | Done in Phase 6: unique `reverses_id` |
 | S8 | A role assignment in tenant A for tenant B's society | §6, §16.2 | Composite foreign key (**done, Phase 1**) |
 | S9 | Two passwords for one user | §13.1 | Partial unique index (**done, Phase 1**) |
 | S10 | An audit row edited after the fact | §13.4, §20.2 | Trigger plus no `UPDATE` grant (**done, Phase 1**) |
@@ -47,14 +47,14 @@ And one that it wrongly rejects:
 | S15 | Outbox has no next-attempt, error or dead-letter columns, though §14 needs them | Added (**done, Phase 1**) |
 | S16 | `visitor_events` has no device event ID, device time or offline flag, though §11.2 needs them | **Done, Phase 4** |
 | S17 | `visitor_passes` has no OTP hash, although §7.4 requires OTP validation | **Done, Phase 4** |
-| S18 | `journal_lines` permits a line with zero debit and zero credit | Phase 6 |
+| S18 | `journal_lines` permits a line with zero debit and zero credit | Done in Phase 6 |
 
 ## 2. Contradictions in the text
 
 | # | Contradiction | Resolution |
 |---|---|---|
 | C1 | §4.4 puts `workers/` and `integrations/` at the root; Go's `internal/` rule stops them importing the backend | Worker is `backend/cmd/worker`; adapters live beside their module in `backend/internal` |
-| C2 | §5.3 lists both `finance.journals` and `finance.journal_entries` | Treat as one: `finance.journals` + `journal_lines` |
+| C2 | §5.3 lists both `finance.journals` and `finance.journal_entries` | Treated as one: `finance.journals` + `journal_lines` |
 | C3 | Departments appear in `organization`, `hr` and `club` | `organization.departments` is the only one, with an optional club reference |
 | C4 | §5.3 puts `approval_requests` in `finance`, but procurement, HR and resolutions need it | A generic approval component, built in Phase 2 with resolutions |
 | C5 | §6.3 uses "Own", "Limited", "Gate-minimum" and similar, which its legend does not define | Mapped to `any` / `own` / `assigned` access; see `rbac-matrix.md` |
@@ -87,7 +87,7 @@ accountant still has to confirm Q4 before Phase 6.
 | Q5 | Can residents sign themselves up? | §10.1 implies yes, §9.2 implies no | Invitation only. Adding a request-to-join flow later is easy | Phase 3 |
 
 Lower-stakes choices to settle in their own phase: what happens when a host does not answer the gate
-(settled, section 7), rounding and payment allocation order (Phase 6), refund tiers (Phase 7), retention periods
+(settled, section 7), rounding and payment allocation order (settled, section 9), refund tiers (Phase 7), retention periods
 (Phase 9), and payment, SMS and WhatsApp providers (Phases 6 and 9).
 
 ## 5. What Phase 2 built differently
@@ -150,6 +150,25 @@ their location, seen only by the household and those who handle the request.
 | Costs and purchase of parts | Phase 8 | They need vendors and approvals by amount |
 | Reports on deadlines | Phase 9 | `maintenance.sla_events` already keeps every miss |
 | "Offline draft support" | The text a technician types stays on the device | See ADR-0016 |
+
+## 9. What Phase 6 built differently
+
+The owner approved on 2026-12-25: each charge is the same for every unit, by area, or set for each unit, and bills go out
+monthly; each line is rounded to the paisa and the total is not rounded; a payment settles the oldest bill first unless it
+names another, and the rest stays as credit; the office records payments until the owner chooses a provider; posted entries
+are only reversed, and someone else approves every reversal and refund; and late fees and GST stay off until a society
+enters rates that its accountant has confirmed. ADR-0003 lists what an accountant still has to confirm.
+
+| Blueprint | Built | Why |
+|---|---|---|
+| `payment_allocations` and a call to allocate | Allocated when a payment is recorded or a bill is sent | One rule and no second way around it (ADR-0019) |
+| `refunds`, `credit_notes` and reversals | `corrections` with a kind | All of them ask, wait for someone else, and post an entry |
+| Approval of single invoices | Approval of all the bills of a month | Nobody can check hundreds of bills one by one. The list says what looks wrong |
+| `recurring_charges` that send by themselves | Someone prepares the month, someone else sends it | A wrong charge would otherwise reach every owner |
+| Online payment and webhooks | Not built | The provider is not chosen. Clearing accounts are ready for it |
+| Budgets (§7.7) | Not built | §17.7 does not list them. They belong with purchasing in Phase 8 |
+| Importing bank statements | Entries are ticked by hand | Every bank has its own format. Add the first one when a society names its bank |
+| PDF files of bills | The browser prints bills, receipts and reports, or saves them as PDF | No second layout to keep equal |
 
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

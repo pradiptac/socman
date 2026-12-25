@@ -145,6 +145,41 @@ erDiagram
 Updates, readings, movements, time and missed deadlines are only ever added. The view `maintenance.ticket_owners` says
 whose request it is: the household that lived there when it was made, or whoever asked about a shared place.
 
+## Phase 6 tables
+
+```mermaid
+erDiagram
+  SOCIETIES ||--o{ LEGAL_ENTITIES : "acts as"
+  LEGAL_ENTITIES ||--o{ BOOKS : keeps
+  BOOKS ||--o{ FISCAL_YEARS : has
+  FISCAL_YEARS ||--o{ PERIODS : "is split in"
+  BOOKS ||--o{ ACCOUNTS : lists
+  ACCOUNTS ||--o| MONEY_ACCOUNTS : "is a bank or cash in"
+  BOOKS ||--o{ JOURNALS : records
+  PERIODS |o--o{ JOURNALS : "posted in"
+  JOURNALS ||--o{ JOURNAL_LINES : has
+  ACCOUNTS ||--o{ JOURNAL_LINES : "moved by"
+  JOURNALS |o--o| JOURNALS : reverses
+  BOOKS ||--o{ CHARGES : asks
+  CHARGES ||--o{ CHARGE_UNITS : "sets for"
+  CHARGES }o--o{ TAXES : adds
+  BOOKS ||--o{ BILLING_RUNS : prepares
+  BILLING_RUNS ||--o{ INVOICES : holds
+  UNITS ||--o{ INVOICES : owes
+  INVOICES ||--o{ INVOICE_LINES : has
+  UNITS ||--o{ PAYMENTS : pays
+  PAYMENTS ||--o{ ALLOCATIONS : "used in"
+  INVOICES ||--o{ ALLOCATIONS : "paid by"
+  MONEY_ACCOUNTS ||--o{ EXPENSES : pays
+  BOOKS ||--o{ CORRECTIONS : undoes
+  MONEY_ACCOUNTS ||--o{ RECONCILIATIONS : "compared in"
+  RECONCILIATIONS ||--o{ RECONCILED_LINES : finds
+```
+
+Every table names its book, and foreign keys keep a row from mixing two. The view `property.unit_owners` says who owns a
+unit today, `finance.invoice_readers` and `finance.payment_readers` who may read a bill or payment as their own, and
+`finance.ledger` is every posted line with its date.
+
 ## Conventions
 
 - UUID keys, `timestamptz` in UTC, money as `bigint` minor units with a currency code.

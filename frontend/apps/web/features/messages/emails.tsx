@@ -58,6 +58,12 @@ export function Emails() {
         : "When someone answers your request or finishes the work.",
       can("maintenance.ticket.view") && (can("maintenance.ticket.create") || maintains(can)),
     ],
+    [
+      "bill_emails",
+      "Bills",
+      "When a new bill is there, before it is due, and when it is late.",
+      me.roles.includes("resident") && can("finance.invoice.view"),
+    ],
   ];
   return (
     <>

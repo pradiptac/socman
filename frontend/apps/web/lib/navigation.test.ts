@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ContextKind, Me } from "@/lib/api/client";
 
-import { navigation, requiredStep } from "./navigation";
+import { financeScreens, navigation, requiredStep } from "./navigation";
 
 function person(kind: ContextKind, permissions: string[] = [], mfa: Partial<Me["mfa"]> = {}): Me {
   return {
@@ -76,6 +76,27 @@ describe("navigation", () => {
       label: "Maintenance",
       also: ["/maintenance", "/equipment", "/parts"],
     });
+  });
+
+  it("shows owners their bills, and the office the accounts", () => {
+    const owner = person("society", ["finance.invoice.view"]);
+    expect(labels({ ...owner, roles: ["resident"] })).toEqual(["Home", "Messages", "Your bills"]);
+
+    const president = person("society", [
+      "finance.invoice.view",
+      "finance.report.view",
+      "finance.correction.view",
+    ]);
+    const both = navigation({ ...president, roles: ["resident", "president"] });
+    expect(both.map((item) => item.label)).toContain("Your bills");
+    expect(both).toContainEqual({
+      href: "/dues",
+      label: "Accounts",
+      also: expect.arrayContaining(["/bills", "/payments", "/corrections", "/reports"]),
+    });
+    // Whoever only reads reports is not offered what units owe.
+    const secretary = person("society", ["finance.report.view"]);
+    expect(financeScreens({ ...secretary, roles: ["secretary"] })[0]?.href).toBe("/expenses");
   });
 
   it("shows platform staff only platform screens", () => {

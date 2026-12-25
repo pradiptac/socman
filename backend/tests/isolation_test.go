@@ -45,7 +45,7 @@ func TestNoCrossTenantAccess(t *testing.T) {
 			t.Fatalf("%s has a parameter this test does not know", r.Path)
 		}
 		try := func(c *client) response {
-			if r.Method == "PUT" && strings.HasSuffix(path, "/proof") || r.Method == "POST" && (strings.HasSuffix(path, "/photos") || strings.HasSuffix(path, "/documents")) {
+			if r.Method == "PUT" && (strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/receipt")) || r.Method == "POST" && (strings.HasSuffix(path, "/photos") || strings.HasSuffix(path, "/documents")) {
 				return c.upload(r.Method, path, "deed.pdf", []byte("%PDF-1.7"))
 			}
 			// Empty on purpose: what is wrong with a request must not show before the record is out of reach.
@@ -60,7 +60,7 @@ func TestNoCrossTenantAccess(t *testing.T) {
 		}
 		tried++
 	}
-	if tried < 170 {
+	if tried < 240 {
 		t.Fatalf("only %d endpoints were tried", tried)
 	}
 	if scalar[int](e, `SELECT count(*) FROM iam.memberships WHERE id = $1 AND status = 'active'`, membership) != 1 {

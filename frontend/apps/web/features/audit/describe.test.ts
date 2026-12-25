@@ -4,9 +4,7 @@ import { actor, describe, facts } from "./describe";
 
 it("puts known actions in words and shows the code of unknown ones", () => {
   expect(describe({ action: "iam.role.assign", outcome: "success" })).toBe("Gave a role");
-  expect(describe({ action: "finance.journal.post", outcome: "success" })).toBe(
-    "finance.journal.post",
-  );
+  expect(describe({ action: "club.court.book", outcome: "success" })).toBe("club.court.book");
 });
 
 it("never presents a refused action as done", () => {
@@ -20,6 +18,10 @@ it("leaves out ids and empty values", () => {
     ["Role", "Resident"],
     ["Paid", "0"],
   ]);
+});
+
+it("shows amounts with their currency", () => {
+  expect(facts({ amount_minor: 125050, currency: "INR" })).toEqual([["Amount", "₹1,250.50"]]);
 });
 
 it("shows what a field was and became", () => {

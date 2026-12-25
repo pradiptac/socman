@@ -54,6 +54,13 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     can("resident.helper.view") && { href: "/helpers", label: "Household help" },
     can("security.parcel.view") && { href: "/parcels", label: "Parcels" },
     maintenance(me),
+    can("finance.invoice.view") &&
+      me.roles.includes("resident") && {
+        href: "/my-bills",
+        label: "Your bills",
+        also: seesDues(can) ? [] : ["/bills", "/payments"],
+      },
+    finance(me),
     can("security.incident.view") && { href: "/incidents", label: "Incidents" },
     can("security.override.review") && { href: "/gate-log", label: "Gate log" },
     can("security.blocklist.manage") && { href: "/blocklist", label: "Not let in" },
@@ -95,11 +102,45 @@ export function maintenanceScreens(me: Me): NavItem[] {
   return screens.filter((screen) => screen !== false);
 }
 
+/** Like maintenance: one entry in the menu, and its screens beside each other. */
+function finance(me: Me): NavItem | false {
+  const [first, ...others] = financeScreens(me);
+  return (
+    !!first && {
+      href: first.href,
+      label: "Accounts",
+      also: [first, ...others].flatMap(({ href, also = [] }) => [href, ...also]),
+    }
+  );
+}
+
+/** For those who see what every unit owes. An owner has the same permission for their own units only. */
+export const seesDues = (can: (permission: string) => boolean) => can("finance.correction.view");
+
+export function financeScreens(me: Me): NavItem[] {
+  const can = (permission: string) => me.permissions.includes(permission);
+  if (!can("finance.report.view")) return [];
+  const screens: (NavItem | false)[] = [
+    seesDues(can) && { href: "/dues", label: "Dues", also: ["/bills"] },
+    can("finance.invoice.create") && { href: "/billing", label: "Monthly bills" },
+    seesDues(can) && { href: "/payments", label: "Payments" },
+    { href: "/expenses", label: "Expenses" },
+    { href: "/bank", label: "Bank and cash", also: ["/comparisons"] },
+    can("finance.journal.view") && { href: "/entries", label: "Entries" },
+    seesDues(can) && { href: "/corrections", label: "Corrections" },
+    { href: "/reports", label: "Reports" },
+    { href: "/book-settings", label: "Settings" },
+  ];
+  return screens.filter((screen) => screen !== false);
+}
+
 /** For those who decide on what others ask for. */
 export const decides = (can: (permission: string) => boolean) =>
   can("property.ownership.verify") ||
   can("society.resolution.approve") ||
-  can("property.move_request.decide");
+  can("property.move_request.decide") ||
+  can("finance.invoice.approve") ||
+  can("finance.correction.approve");
 
 /** For those who do maintenance work or give it to others. */
 export const maintains = (can: (permission: string) => boolean) =>
