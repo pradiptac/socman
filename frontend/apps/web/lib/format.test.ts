@@ -1,6 +1,6 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { deviceName } from "./format";
+import { deviceName, formatShare, phase } from "./format";
 
 it.each([
   [
@@ -19,4 +19,24 @@ it.each([
   [null, "Unknown device"],
 ])("deviceName(%j)", (userAgent, name) => {
   expect(deviceName(userAgent)).toBe(name);
+});
+
+describe("phase", () => {
+  const on = "2026-07-01";
+  it.each([
+    ["2026-01-01", null, "current"],
+    ["2026-07-01", null, "current"],
+    ["2026-07-02", null, "upcoming"],
+    ["2026-01-01", "2026-07-01", "past"],
+    ["2026-01-01", "2026-07-02", "current"],
+    // Cancelled before it began.
+    ["2026-08-01", "2026-08-01", "past"],
+  ])("from %s until %s is %s", (valid_from, valid_until, expected) => {
+    expect(phase({ valid_from, valid_until }, on)).toBe(expected);
+  });
+});
+
+it("shows a share without losing a part", () => {
+  expect(formatShare(3333)).toBe("33.33%");
+  expect(formatShare(10000)).toBe("100%");
 });

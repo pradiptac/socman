@@ -6,6 +6,8 @@ flowchart TB
   e --> w[Next.js web]
   e -- /api/v1 --> a[Go API]
   a --> pg[(PostgreSQL)]
+  a --> s[(File storage)]
+  b -- signed link --> s
   k[Go worker] --> pg
   k --> r[(Redis)]
   k --> smtp[SMTP]
@@ -20,6 +22,7 @@ flowchart TB
 | `worker` | Relays the outbox to Redis, runs jobs | None |
 | `migrate` | Schema migrations, bootstrap admin, development seed | None |
 | PostgreSQL | Source of truth, including every business event | Durable |
+| File storage | Uploaded documents, in a private bucket that speaks the S3 protocol | Durable |
 | Redis | Job transport only. Losing it loses no business event | Disposable |
 
 The API does not need Redis: login throttling is held in PostgreSQL, so a Redis outage delays email but

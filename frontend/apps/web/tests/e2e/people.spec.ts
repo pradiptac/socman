@@ -8,8 +8,8 @@ test("a society administrator manages people and roles, in their society only", 
   await signIn(page, "palm.admin@example.com");
   await turnOnTwoStep(page);
   await page.getByRole("link", { name: "People" }).click();
-  await expect(page.getByRole("row", { name: /Rohan Resident/ })).toBeVisible();
-  // They live in Lakeview too, but Lakeview's own people stay invisible here.
+  await expect(page.getByRole("row", { name: /Priya Admin/ })).toBeVisible();
+  // People of the other society of the same company stay invisible here.
   await expect(page.getByRole("row", { name: /Tara Treasurer/ })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Invite someone" }).click();
@@ -86,7 +86,7 @@ test("works on a phone", async ({ browser }) => {
   await expect(page.getByRole("link", { name: "People" })).toBeHidden();
   await inspect(page, "phone-people");
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("link", { name: "Societies" }).click();
+  await page.getByRole("link", { name: "Societies", exact: true }).click();
   await expect(page.getByRole("link", { name: "Lakeview Residency" })).toBeVisible();
   await inspect(page, "phone-societies");
 });

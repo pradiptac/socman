@@ -75,7 +75,8 @@ The alternative was to build stubs in Phase 3, which §0.1 rule 12 forbids.
 
 ## 4. Questions for the owner
 
-None blocks Phase 1. Each has a recommendation, which is **not** adopted until you approve it.
+**The owner approved all five recommendations on 2026-12-25.** Q1 and Q2 are built (ADR-0008, ADR-0011). An
+accountant still has to confirm Q4 before Phase 6.
 
 | # | Question | Why it matters | Recommendation | Needed by |
 |---|---|---|---|---|
@@ -88,6 +89,19 @@ None blocks Phase 1. Each has a recommendation, which is **not** adopted until y
 Lower-stakes choices to settle in their own phase: what happens when a host does not answer the gate
 (Phase 4), rounding and payment allocation order (Phase 6), refund tiers (Phase 7), retention periods
 (Phase 9), and payment, SMS and WhatsApp providers (Phases 6 and 9).
+
+## 5. What Phase 2 built differently
+
+| Blueprint | Built | Why |
+|---|---|---|
+| Endpoints under `/households` | `/occupancies/{id}/members` | A household is the people of one occupancy; a second record would have to be kept equal to it |
+| Lists filtered by a society parameter | Nested under `/societies/{societyId}` | The path then says whose data it is, and is checked against the session |
+| `resident` as an assigned role | Follows from ownership or occupancy | Former occupants lose access without anyone acting (ADR-0008) |
+| Departments | Phase 5 | Nothing uses them before maintenance teams |
+| Move-in and move-out *requests* by residents | Phase 3 | They start in the resident's app. Staff record moves today |
+| Emergency contacts, identity checks, vehicles | Phase 3 | They belong to the resident profile |
+| Messages about notices, meetings and approvals | Phase 3 | The notification channels arrive there (P3). Everything is visible on the home screen |
+| Virus scanning of uploads | Phase 9 | Needs a scanning service; see ADR-0009 |
 
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

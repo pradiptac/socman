@@ -67,6 +67,15 @@ func TestManagementLink(t *testing.T) {
 	send(worker, "treasurer").wantCode(409, "ALREADY_A_MEMBER")
 	send(second, "society_admin").want(201)
 
+	account := data[struct {
+		Code      string
+		MayManage bool `json:"may_manage_others"`
+	}](head.do("GET", path("tenants", company, ""), nil))
+	if account.Code != "bright-homes" || !account.MayManage {
+		t.Errorf("the company cannot tell a society its code: %+v", account)
+	}
+	head.do("GET", path("tenants", h.tenant, ""), nil).want(404)
+
 	// The company's own account does not contain the society, only the way there.
 	head.do("GET", h.at, nil).want(404)
 	head.enter("society", &h.tenant, &h.society).want(404)

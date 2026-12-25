@@ -27,6 +27,7 @@ func (s *Service) Routes() []httpx.Route {
 		{Method: "PATCH", Path: "/platform/tenants/{tenantId}", Access: httpx.Permitted, Permission: manage, Handler: endpoint.Change(account, s.UpdateTenant)},
 		{Method: "POST", Path: "/platform/tenants/{tenantId}/suspend", Access: httpx.Permitted, Permission: suspend, Handler: endpoint.Change(account, s.Suspend)},
 		{Method: "POST", Path: "/platform/tenants/{tenantId}/activate", Access: httpx.Permitted, Permission: suspend, Handler: endpoint.Get(account, s.Activate)},
+		{Method: "GET", Path: "/tenants/{tenantId}", Access: httpx.Permitted, Permission: authorization.TenantSocietyView, Handler: endpoint.Get(account, s.Account)},
 		{Method: "GET", Path: "/tenants/{tenantId}/societies", Access: httpx.Permitted, Permission: authorization.TenantSocietyView, Handler: endpoint.Page(account, s.Societies)},
 		{Method: "POST", Path: "/tenants/{tenantId}/societies", Access: httpx.Permitted, Permission: authorization.TenantSocietyCreate, Handler: s.postSociety},
 		{Method: "GET", Path: "/societies/{societyId}", Access: httpx.Permitted, Permission: authorization.SocietySettingsView, Handler: endpoint.Get(society, s.Society)},

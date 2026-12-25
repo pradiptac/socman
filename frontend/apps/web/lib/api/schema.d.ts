@@ -1238,6 +1238,25 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/tenants/{tenantId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /** Show the account that you work in */
+    get: operations["getAccount"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/tenants/{tenantId}/organizations": {
     parameters: {
       query?: never;
@@ -2340,6 +2359,15 @@ export interface components {
     NoticeReading: {
       acknowledge: boolean;
     };
+    Account: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description What a society enters to let this account manage it */
+      code: string;
+      /** @description False for the account of a single customer */
+      may_manage_others: boolean;
+    };
     Organization: {
       /** Format: uuid */
       id: string;
@@ -3437,7 +3465,7 @@ export interface operations {
   listUnits: {
     parameters: {
       query?: {
-        /** @description Part of the number */
+        /** @description Part of the number or of the name of an owner today */
         search?: string;
         building_id?: string;
         /** @description `meta.next_cursor` of the previous page */
@@ -4983,6 +5011,34 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  getAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Account"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
   listOrganizations: {

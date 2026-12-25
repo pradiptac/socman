@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import {
+  Badge,
   Button,
   ConfirmDialog,
   Dialog,
@@ -57,7 +58,9 @@ export function People() {
         intro={
           me.context.kind === "tenant"
             ? `Staff of ${place}. Each society keeps its own list.`
-            : `Everyone who can sign in to ${place}.`
+            : me.context.kind === "society"
+              ? `Everyone who works for ${place} or helps to run it. Owners and occupants are under Residents.`
+              : `Everyone who can sign in to ${place}.`
         }
         action={
           mayManage && (
@@ -99,11 +102,14 @@ export function People() {
                             {self && <span className="font-normal text-muted"> (you)</span>}
                           </p>
                           <p className="text-sm break-all text-muted">{member.email}</p>
+                          {member.from_company && (
+                            <p className="mt-1">
+                              <Badge>Sent by the management company</Badge>
+                            </p>
+                          )}
                           {member.pending && (
-                            <p className="mt-1 text-sm">
-                              <span className="rounded bg-marigold-soft px-2 py-0.5 font-medium">
-                                Has not set a password yet
-                              </span>
+                            <p className="mt-1">
+                              <Badge attention>Has not set a password yet</Badge>
                             </p>
                           )}
                         </td>

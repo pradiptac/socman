@@ -1,9 +1,10 @@
 # CommunityOS
 
-Runs housing societies: people and roles today; property, visitors, maintenance, accounts and clubs in the
-phases to come. One installation serves many management companies and societies, kept strictly apart.
+Runs housing societies: people, units, owners, committees and notices today; visitors, maintenance,
+accounts and clubs in the phases to come. One installation serves many management companies and societies, kept strictly apart.
 
-**Status:** Phase 1 of 12 is complete (sign-in, customer accounts, societies, roles, audit trail).
+**Status:** Phases 1 and 2 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
+owners and occupants with their history, committees, meetings, resolutions, notices, and management companies.
 
 - Plan: [master blueprint](docs/master-development-blueprint.md), and
   [what the review changed in it](docs/architecture/blueprint-review.md)
@@ -30,8 +31,11 @@ Every seeded person has the password `communityos-dev`:
 | `platform@example.com` | All customer accounts |
 | `manager@example.com` | A management company with two societies |
 | `lakeview.admin@example.com`, `palm.admin@example.com` | One society of that company each |
+| `president@example.com`, `secretary@example.com` | Committee members of the first society, who need no two-step verification |
+| `owner@example.com` | An owner who rents their flat out |
+| `resident@example.com` | A tenant in one society who owns a flat in another |
 | `sunrise.admin@example.com` | A society of another customer |
-| `resident@example.com` | A resident of two societies |
+| `bright.admin@example.com` | A management company that Sunrise could hire |
 
 Administrators must set up two-step verification before their role works. Any authenticator app will do.
 
@@ -42,7 +46,7 @@ To run everything in containers instead: `docker compose --profile app up --buil
 
 ```sh
 make test               # unit tests
-make test-integration   # against PostgreSQL and Redis
+make test-integration   # against PostgreSQL, Redis and file storage
 make build test-e2e     # browser tests, on a database of their own
 make lint
 make help               # everything else

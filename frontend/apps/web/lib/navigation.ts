@@ -10,6 +10,13 @@ export function navigation(me: Me): NavItem[] {
     kind === "platform" &&
       can("platform.tenant.view") && { href: "/accounts", label: "Customer accounts" },
     kind === "tenant" && can("tenant.society.view") && { href: "/societies", label: "Societies" },
+    kind === "tenant" && can("tenant.society.view") && { href: "/companies", label: "Companies" },
+    kind === "tenant" &&
+      can("tenant.management.manage") && {
+        href: "/managed-societies",
+        label: "Societies of others",
+      },
+    ...(kind === "society" ? societyScreens(me, can) : []),
     kind === "society" &&
       can("society.settings.view") && {
         href: `/societies/${society_id}`,
@@ -24,6 +31,29 @@ export function navigation(me: Me): NavItem[] {
   ];
   return items.filter((item) => item !== false);
 }
+
+function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem | false)[] {
+  return [
+    { href: "/", label: "Home" },
+    decides(can) && { href: "/approvals", label: "Approvals" },
+    can("society.notice.view") && { href: "/notices", label: "Notices" },
+    can("property.unit.view") && {
+      href: "/units",
+      label: onlyResident(me) ? "Your units" : "Units",
+    },
+    can("resident.profile.view") && { href: "/residents", label: "Residents" },
+    can("society.committee.view") && { href: "/committees", label: "Committees" },
+    can("society.committee.view") && { href: "/meetings", label: "Meetings" },
+    can("society.committee.view") && { href: "/resolutions", label: "Resolutions" },
+  ];
+}
+
+/** For those who decide on what others ask for. */
+export const decides = (can: (permission: string) => boolean) =>
+  can("property.ownership.verify") || can("society.resolution.approve");
+
+/** True for someone who is here only because of a unit, and so sees only their own. */
+export const onlyResident = (me: Me) => me.roles.every((role) => role === "resident");
 
 /** Where a signed-in person must go before anything else, or null when they can carry on. */
 export function requiredStep(me: Me | null): "/login" | "/verify" | "/workspaces" | null {

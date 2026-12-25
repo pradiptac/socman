@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phase 1. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 and 2. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -20,6 +20,15 @@ Scope: Phase 1. Extend it in each phase. "Tested" names where the control is pro
 | Privileged account without MFA | Roles flagged `requires_mfa` give nothing until the session is MFA-verified | `tests/mfa_test.go` |
 | Audit tampering | Append-only trigger, and no update or delete grant | `tests/schema_test.go` |
 | Memory exhaustion through hashing | Bounded concurrent hashing | `secure` unit tests |
+| Former owner or occupant keeps access | Access is derived from today's dates on every request, not stored | `tests/property_test.go`, `property.spec.ts` |
+| Resident reads a neighbour's data | A unit that is not theirs is 404; names only, never contact details, for their own | `tests/property_test.go` |
+| History changed to hide or claim ownership | A trigger allows only an end date, a verification and a proof | `tests/property_test.go` |
+| False claim of ownership | No access before verification; the proof, each look at it and self-verification are audited | `tests/property_test.go` |
+| Leaked link to a document | Private bucket; signed links live one minute | `tests/property_test.go` |
+| Harmful upload | Type found from the content, size limit, always downloaded and never shown on our own address | `document` unit tests |
+| One person passes a resolution | Whoever asks cannot decide, in the service and in the database | `tests/governance_test.go` |
+| Management company keeps access after the contract | Ending the link ends its people's access at once; so does leaving the company | `tests/management_test.go` |
+| Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
 ## Accepted for now
@@ -29,4 +38,7 @@ Scope: Phase 1. Extend it in each phase. "Tested" names where the control is pro
 - Passwords are not checked against a breach list. Planned for Phase 12.
 - Nobody can reset another person's two-step verification. Someone who loses both phone and recovery codes
   needs a database operator. A safe procedure is needed before go-live (Phase 12 at the latest).
+- Uploads are not scanned for viruses until Phase 9. Only staff who verify ownership can open them.
+- A society admin can record an owner and verify them alone. Societies with two administrators may want to forbid
+  that; it is one flag in `property.verification`.
 - Support staff have no route into customer data. The approved, time-limited route is Phase 11.

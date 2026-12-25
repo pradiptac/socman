@@ -761,7 +761,7 @@ paths:
       x-access: permitted
       x-permission: property.unit.view
       parameters:
-        - {name: search, in: query, schema: {type: string}, description: Part of the number}
+        - {name: search, in: query, schema: {type: string}, description: Part of the number or of the name of an owner today}
         - {name: building_id, in: query, schema: {type: string, format: uuid}}
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -1979,6 +1979,30 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /tenants/{tenantId}:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getAccount
+      tags: [Societies]
+      summary: Show the account that you work in
+      x-access: permitted
+      x-permission: tenant.society.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Account'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /tenants/{tenantId}/organizations:
     parameters:
       - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -3306,6 +3330,15 @@ components:
       required: [acknowledge]
       properties:
         acknowledge: {type: boolean}
+    Account:
+      type: object
+      additionalProperties: false
+      required: [id, name, code, may_manage_others]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        code: {type: string, description: What a society enters to let this account manage it}
+        may_manage_others: {type: boolean, description: False for the account of a single customer}
     Organization:
       type: object
       additionalProperties: false

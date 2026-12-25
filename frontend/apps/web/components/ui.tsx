@@ -245,14 +245,16 @@ export function ConfirmDialog({
 
 export function LoadMore({
   query,
+  words = "Show older entries",
 }: {
+  words?: string;
   query: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown };
 }) {
   if (!query.hasNextPage) return null;
   return (
     <div className="border-t border-line p-3">
       <Button variant="quiet" busy={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
-        Show older entries
+        {words}
       </Button>
     </div>
   );
@@ -266,4 +268,60 @@ export function Panel({ children, className = "" }: { children: ReactNode; class
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="px-4 py-8 text-muted">{children}</p>;
+}
+
+/** A heading with its own action, for screens with several parts. */
+export function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h2 id={id}>{title}</h2>
+        {action && <div className="flex flex-wrap gap-3">{action}</div>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function Badge({
+  attention = false,
+  children,
+}: {
+  attention?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={`inline-block rounded px-2 py-0.5 text-sm font-medium ${attention ? "bg-marigold-soft" : "bg-wall"}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Text as someone typed it, with its line breaks. */
+export function Prose({ children }: { children: string }) {
+  return <p className="max-w-prose break-words whitespace-pre-line">{children}</p>;
+}
+
+export function Facts({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="flex flex-wrap gap-x-10 gap-y-3 [&_dd]:font-medium [&_dt]:text-sm [&_dt]:text-muted">
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }

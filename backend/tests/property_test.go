@@ -182,6 +182,13 @@ func TestOwnershipHistory(t *testing.T) {
 	transfer("2020-06-01", sale).want(200)
 	transfer("2019-01-01", map[string]any{"resident_id": first}).wantCode(409, "LATER_OWNERSHIP")
 
+	// By number or by the name of an owner of today. Anil has sold.
+	for search, want := range map[string]int{"chit": 1, "a-1": 1, "anil": 0} {
+		if got := data[[]created](h.admin.do("GET", h.at+"/units?search="+search, nil).want(200)); len(got) != want {
+			t.Errorf("searching %q found %d units, want %d", search, len(got), want)
+		}
+	}
+
 	history := data[[]ownershipView](h.admin.do("GET", path("units", unit, "/ownerships"), nil).want(200))
 	if len(history) != 3 {
 		t.Fatalf("the history has %d entries, want 3", len(history))
@@ -407,6 +414,9 @@ func TestProofOfOwnership(t *testing.T) {
 		b, err := io.ReadAll(res.Body)
 		must(t, err)
 		return res, b
+	}
+	if !strings.Contains(link.URL, "X-Amz-Expires=60&") {
+		t.Errorf("the link does not end after a minute: %s", link.URL)
 	}
 	res, body := fetch(link.URL)
 	if res.StatusCode != 200 || !bytes.Equal(body, pdf) || !strings.HasPrefix(res.Header.Get("Content-Disposition"), "attachment") {

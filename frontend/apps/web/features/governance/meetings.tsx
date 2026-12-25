@@ -1,0 +1,385 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { z } from "zod";
+
+import { Done, FormDialog, Input, ReasonDialog, Select, TextArea } from "@/components/forms";
+import {
+  Button,
+  Empty,
+  Facts,
+  Loaded,
+  LoadMore,
+  PageHeader,
+  Panel,
+  Prose,
+  Section,
+} from "@/components/ui";
+import { choices, codesOf } from "@/features/property/words";
+import { api, call, type Meeting } from "@/lib/api/client";
+import { chosen, optionalText, text } from "@/lib/forms";
+import { formatDateTime, localDateTime } from "@/lib/format";
+import { useCurrent } from "@/lib/session";
+import { useDialogs } from "@/lib/use-dialogs";
+import { usePages } from "@/lib/use-pages";
+
+import { useCommittees } from "./committees";
+import { meetingKinds, meetingStatus } from "./words";
+
+export function useMeetings(enabled = true) {
+  const { societyId } = useCurrent();
+  return usePages(
+    ["meetings", societyId],
+    (cursor) =>
+      call(
+        api.GET("/societies/{societyId}/meetings", {
+          params: { path: { societyId }, query: { cursor } },
+        }),
+      ),
+    enabled,
+  );
+}
+
+const lines = z
+  .string()
+  .transform((value) =>
+    value
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean),
+  )
+  .refine((items) => items.length <= 50, "List at most 50 items.")
+  .refine(
+    (items) => items.every((item) => item.length <= 200),
+    "Keep each item to one short line.",
+  );
+const details = {
+  title: text(200),
+  starts_at: chosen("Choose a date and time.").transform((value) => new Date(value).toISOString()),
+  venue: optionalText(200),
+  agenda: lines,
+};
+const newMeeting = z
+  .object({ kind: z.enum(codesOf(meetingKinds)), committee_id: z.string(), ...details })
+  .refine((v) => v.kind !== "committee" || v.committee_id, {
+    path: ["committee_id"],
+    message: "Choose a committee.",
+  });
+
+export function Meetings() {
+  const { may, societyId } = useCurrent();
+  const router = useRouter();
+  const meetings = useMeetings();
+  const [adding, setAdding] = useState(false);
+  const committees = useCommittees(adding);
+  return (
+    <>
+      <PageHeader
+        title="Meetings"
+        intro="General and committee meetings, with their agenda and minutes."
+        action={
+          may("society.committee.manage") && (
+            <Button variant="primary" onClick={() => setAdding(true)}>
+              Plan a meeting
+            </Button>
+          )
+        }
+      />
+      <Loaded query={meetings}>
+        {(rows) => (
+          <Panel>
+            {rows.length === 0 ? (
+              <Empty>No meetings are recorded yet.</Empty>
+            ) : (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Meeting</th>
+                    <th scope="col">Date and time</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((meeting) => (
+                    <tr key={meeting.id}>
+                      <td>
+                        <Link href={`/meetings/${meeting.id}`} className="link">
+                          {meeting.title}
+                        </Link>
+                        <p className="text-sm text-muted">
+                          {meeting.committee_name ?? meetingKinds[meeting.kind]}
+                        </p>
+                      </td>
+                      <td>{formatDateTime(meeting.starts_at)}</td>
+                      <td data-label="Status">
+                        {meetingStatus[meeting.status]}
+                        {meeting.has_minutes && ", with minutes"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <LoadMore query={meetings} words="Show earlier meetings" />
+          </Panel>
+        )}
+      </Loaded>
+      {adding && (
+        <FormDialog
+          title="Plan a meeting"
+          schema={newMeeting}
+          defaults={{
+            kind: "general",
+            committee_id: "",
+            title: "",
+            starts_at: "",
+            venue: "",
+            agenda: "",
+          }}
+          save="Plan meeting"
+          onClose={() => setAdding(false)}
+          onSave={async (values, key) => {
+            const committee_id = values.kind === "committee" ? values.committee_id : null;
+            const { data } = await call(
+              api.POST("/societies/{societyId}/meetings", {
+                params: { path: { societyId }, header: { "Idempotency-Key": key } },
+                body: { ...values, committee_id },
+              }),
+            );
+            router.push(`/meetings/${data.id}`);
+          }}
+        >
+          {(form) => (
+            <>
+              <Select form={form} name="kind" label="Kind" options={choices(meetingKinds)} />
+              {form.watch("kind") === "committee" && (
+                <Select
+                  form={form}
+                  name="committee_id"
+                  label="Committee"
+                  hint="Only committee members and auditors see its meetings."
+                  empty="Choose a committee"
+                  options={(committees.data ?? [])
+                    .filter((committee) => committee.status === "active")
+                    .map((committee) => [committee.id, committee.name])}
+                />
+              )}
+              <Input form={form} name="title" label="Title" />
+              <Input form={form} name="starts_at" type="datetime-local" label="Date and time" />
+              <Input form={form} name="venue" label="Place (optional)" />
+              <TextArea
+                form={form}
+                name="agenda"
+                label="Agenda (optional)"
+                hint="One item on each line."
+                rows={5}
+              />
+            </>
+          )}
+        </FormDialog>
+      )}
+    </>
+  );
+}
+
+export function MeetingDetails({ id }: { id: string }) {
+  const { may } = useCurrent();
+  const { open, done, show, close, finish } = useDialogs<{
+    name: "edit" | "cancel" | "minutes";
+    meeting: Meeting;
+  }>();
+  const params = { path: { meetingId: id } };
+  const query = useQuery({
+    queryKey: ["meeting", id],
+    queryFn: async () => (await call(api.GET("/meetings/{meetingId}", { params }))).data,
+  });
+  const [now] = useState(() => new Date().toISOString());
+  return (
+    <Loaded query={query}>
+      {(meeting) => {
+        const planned = meeting.status === "scheduled";
+        const mayManage = may("society.committee.manage");
+        const [latest, ...older] = meeting.minutes;
+        return (
+          <>
+            <PageHeader
+              title={meeting.title}
+              intro={meeting.committee_name ?? meetingKinds[meeting.kind]}
+              action={
+                mayManage && (
+                  <div className="flex flex-wrap gap-3">
+                    {planned && (
+                      <>
+                        <Button onClick={() => show({ name: "cancel", meeting })}>
+                          Cancel meeting
+                        </Button>
+                        <Button onClick={() => show({ name: "edit", meeting })}>Edit</Button>
+                      </>
+                    )}
+                    {meeting.status !== "cancelled" && meeting.starts_at <= now && (
+                      <Button
+                        variant={latest ? "secondary" : "primary"}
+                        onClick={() => show({ name: "minutes", meeting })}
+                      >
+                        {latest ? "Correct the minutes" : "Record minutes"}
+                      </Button>
+                    )}
+                  </div>
+                )
+              }
+            />
+            <Done message={done} />
+            <div className="space-y-10">
+              <Facts
+                items={[
+                  ["Date and time", formatDateTime(meeting.starts_at)],
+                  ["Place", meeting.venue ?? "Not set"],
+                  [
+                    "Status",
+                    meeting.cancel_reason
+                      ? `Cancelled: ${meeting.cancel_reason}`
+                      : meetingStatus[meeting.status],
+                  ],
+                ]}
+              />
+              <Section title="Agenda">
+                {meeting.agenda.length === 0 ? (
+                  <p className="text-muted">No agenda was set.</p>
+                ) : (
+                  <ol className="max-w-prose list-decimal space-y-1 pl-6">
+                    {meeting.agenda.map((item, index) => (
+                      <li key={index}>{item}</li>
+                    ))}
+                  </ol>
+                )}
+              </Section>
+              {(latest || !planned) && (
+                <Section title="Minutes">
+                  {latest ? (
+                    <Panel className="space-y-3 p-6">
+                      <p className="text-sm text-muted">
+                        Recorded by {latest.recorded_by} on {formatDateTime(latest.recorded_at)}
+                        {older.length > 0 && ". This is a corrected version."}
+                      </p>
+                      <Prose>{latest.body}</Prose>
+                    </Panel>
+                  ) : (
+                    <p className="text-muted">No minutes were recorded.</p>
+                  )}
+                  {older.length > 0 && (
+                    <details className="mt-3">
+                      <summary className="cursor-pointer py-2 font-medium text-accent">
+                        Earlier versions ({older.length})
+                      </summary>
+                      <div className="space-y-3">
+                        {older.map((minutes) => (
+                          <Panel key={minutes.revision} className="space-y-3 p-6">
+                            <p className="text-sm text-muted">
+                              Recorded by {minutes.recorded_by} on{" "}
+                              {formatDateTime(minutes.recorded_at)}
+                            </p>
+                            <Prose>{minutes.body}</Prose>
+                          </Panel>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                </Section>
+              )}
+            </div>
+            {open?.name === "edit" && (
+              <FormDialog
+                title="Edit meeting"
+                schema={z.object(details)}
+                defaults={{
+                  title: open.meeting.title,
+                  starts_at: localDateTime(open.meeting.starts_at),
+                  venue: open.meeting.venue ?? "",
+                  agenda: open.meeting.agenda.join("\n"),
+                }}
+                save="Save changes"
+                onClose={close}
+                onSave={async (values) => {
+                  await call(
+                    api.PATCH("/meetings/{meetingId}", {
+                      params,
+                      body: { ...values, version: open.meeting.version },
+                    }),
+                  );
+                  await finish("Changes saved.");
+                }}
+              >
+                {(form) => (
+                  <>
+                    <Input form={form} name="title" label="Title" />
+                    <Input
+                      form={form}
+                      name="starts_at"
+                      type="datetime-local"
+                      label="Date and time"
+                    />
+                    <Input form={form} name="venue" label="Place (optional)" />
+                    <TextArea
+                      form={form}
+                      name="agenda"
+                      label="Agenda (optional)"
+                      hint="One item on each line."
+                      rows={5}
+                    />
+                  </>
+                )}
+              </FormDialog>
+            )}
+            {open?.name === "cancel" && (
+              <ReasonDialog
+                title="Cancel this meeting?"
+                confirm="Cancel meeting"
+                onClose={close}
+                onSave={async (reason) => {
+                  await call(
+                    api.POST("/meetings/{meetingId}/cancel", { params, body: { reason } }),
+                  );
+                  await finish("The meeting was cancelled.");
+                }}
+              >
+                <p>It stays in the list as cancelled, with your reason.</p>
+              </ReasonDialog>
+            )}
+            {open?.name === "minutes" && (
+              <FormDialog
+                title={latest ? "Correct the minutes" : "Record minutes"}
+                schema={minutesForm}
+                defaults={{ body: open.meeting.minutes[0]?.body ?? "" }}
+                save="Save minutes"
+                onClose={close}
+                onSave={async (body) => {
+                  await call(api.POST("/meetings/{meetingId}/minutes", { params, body }));
+                  await finish("The minutes were saved.");
+                }}
+              >
+                {(form) => (
+                  <TextArea
+                    form={form}
+                    name="body"
+                    label="Minutes"
+                    hint={
+                      latest
+                        ? "The earlier version stays readable."
+                        : "The meeting then counts as held."
+                    }
+                    rows={12}
+                  />
+                )}
+              </FormDialog>
+            )}
+          </>
+        );
+      }}
+    </Loaded>
+  );
+}
+
+const minutesForm = z.object({ body: text(20000) });

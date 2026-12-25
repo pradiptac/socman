@@ -83,6 +83,30 @@ func (s *Service) Tenant(ctx context.Context, p *authorization.Principal, id uui
 	return out, err
 }
 
+// Account is what the people of a customer account see of it.
+type Account struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+	// Code is what a society enters to let the account manage it.
+	Code      string `json:"code"`
+	MayManage bool   `json:"may_manage_others"`
+}
+
+func (s *Service) Account(ctx context.Context, p *authorization.Principal, id uuid.UUID) (out Account, err error) {
+	if err := tenantHere(p, id); err != nil {
+		return out, err
+	}
+	if err := p.Require(authorization.TenantSocietyView, p.Here()); err != nil {
+		return out, err
+	}
+	err = s.db.TenantTx(ctx, id, func(q *dbgen.Queries) error {
+		t, err := q.GetTenant(ctx, id)
+		out = Account{t.ID, t.Name, t.Code, t.TenantType != "direct_customer"}
+		return err
+	})
+	return out, err
+}
+
 type NewTenant struct {
 	Code            string `json:"code"`
 	Name            string `json:"name"`

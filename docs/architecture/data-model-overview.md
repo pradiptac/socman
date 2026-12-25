@@ -33,6 +33,38 @@ A **membership** says a user belongs to a tenant or society. A **role assignment
 do there. Both are needed: when a membership ends, its role assignments stop working at once, even if
 nobody revokes them.
 
+## Phase 2 tables
+
+```mermaid
+erDiagram
+  SOCIETIES ||--o{ BUILDINGS : has
+  BUILDINGS ||--o{ FLOORS : has
+  BUILDINGS ||--o{ UNITS : contains
+  FLOORS |o--o{ UNITS : "are on"
+  SOCIETIES ||--o{ RESIDENTS : registers
+  USERS |o--o{ RESIDENTS : "signs in as"
+  UNITS ||--o{ OWNERSHIPS : "owned in"
+  RESIDENTS ||--o{ OWNERSHIPS : holds
+  FILES |o--o{ OWNERSHIPS : proves
+  UNITS ||--o{ OCCUPANCIES : "used in"
+  OCCUPANCIES ||--o{ HOUSEHOLD_MEMBERS : "lived in by"
+  RESIDENTS ||--o{ HOUSEHOLD_MEMBERS : "is one of"
+  COMMITTEES ||--o{ COMMITTEE_MEMBERS : "served by"
+  RESIDENTS ||--o{ COMMITTEE_MEMBERS : serves
+  COMMITTEES |o--o{ MEETINGS : holds
+  MEETINGS ||--o{ AGENDA_ITEMS : plans
+  MEETINGS ||--o{ MEETING_MINUTES : records
+  MEETINGS |o--o{ RESOLUTIONS : "decided at"
+  SOCIETIES ||--o{ APPROVAL_REQUESTS : "waits on"
+  SOCIETIES ||--o{ NOTICES : publishes
+  NOTICES ||--o{ NOTICE_READS : "read in"
+  SOCIETIES ||--o{ MANAGEMENT_LINKS : offers
+  MANAGEMENT_LINKS |o--o{ MEMBERSHIPS : "sends people as"
+```
+
+Ownerships, occupancies, household members and committee terms are periods from `valid_from` up to, but not
+including, `valid_until` (ADR-0008). The view `property.current_access` reads who may see a unit today from them.
+
 ## Conventions
 
 - UUID keys, `timestamptz` in UTC, money as `bigint` minor units with a currency code.

@@ -43,8 +43,10 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
     <li key={href}>
       <Link
         href={href}
-        aria-current={path === href ? "page" : undefined}
-        className="block rounded-md px-3 py-2 font-medium hover:bg-wall aria-[current=page]:bg-accent aria-[current=page]:text-white"
+        aria-current={
+          path === href ? "page" : href !== "/" && path.startsWith(`${href}/`) ? "true" : undefined
+        }
+        className="block rounded-md px-3 py-2 font-medium hover:bg-wall aria-[current]:bg-accent aria-[current]:text-white"
       >
         {label}
       </Link>

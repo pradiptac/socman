@@ -4,6 +4,7 @@
 browser ── https ── edge (Caddy) ─┬─ /api/v1/* ── api ──── PostgreSQL
                                   └─ the rest ─── web       │
                                         worker ─────────────┴── Redis, SMTP
+   └── https, signed links ── file storage ── api
 ```
 
 `docker-compose.yml` runs this topology locally (`--profile app`). It is not a production configuration: its
@@ -19,7 +20,9 @@ comes with Phase 11.
   `X-Forwarded-For`.
 - `TRUSTED_PROXIES` names the networks of the edge, and no wider.
 - Port 9090 of the api and worker (`/livez`, `/readyz`, `/metrics`) stays private.
-- `APP_ENV=production` requires https, marks cookies `Secure`, requires TLS for SMTP, and refuses `seed` and
+- **The bucket is private.** Turn on encryption at rest and block all public access. The API's key may read and write
+  objects in this bucket and nothing else. Browsers download through signed links from `S3_PUBLIC_ENDPOINT`.
+- `APP_ENV=production` requires https (for the storage address too), marks cookies `Secure`, requires TLS for SMTP, and refuses `seed` and
   `migrate down`.
 
 ## Database logins
@@ -62,4 +65,5 @@ To go back, deploy the previous images. The schema stays.
 
 ## Not there yet
 
-Backups with restore drills, alerting and tracing (Phase 12); object storage (first needed for documents).
+Backups with restore drills, alerting and tracing (Phase 12); virus scanning, retention and versions of files (Phase 9).
+Until then, back up the bucket together with the database.

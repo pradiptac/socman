@@ -70,7 +70,15 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 		if err != nil {
 			return err
 		}
+		// A company without societies of its own, for Sunrise to hire.
+		bright, err := tenant("bright-homes", "Bright Homes Management", "management_company")
+		if err != nil {
+			return err
+		}
 		if err := errors.Join(
+			member(bright, uuid.Nil, "bright.admin@example.com", "Bela Bright", "tenant_admin"),
+			member(bright, uuid.Nil, "bright.staff@example.com", "Wasim Worker"),
+			member(sunrise, sunriseSociety, "sunrise.office@example.com", "Sonia Office", "society_admin"),
 			member(greenfield, uuid.Nil, "manager@example.com", "Meera Manager", "tenant_admin"),
 			member(greenfield, lakeview, "lakeview.admin@example.com", "Arjun Admin", "society_admin"),
 			member(greenfield, lakeview, "treasurer@example.com", "Tara Treasurer", "treasurer"),

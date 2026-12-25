@@ -50,3 +50,28 @@ export const newPassword = z
   .string()
   .min(12, "Use at least 12 characters.")
   .max(128, "Use at most 128 characters.");
+/** An empty field is sent as null. */
+export const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, "This is too long.")
+    .transform((value) => value || null);
+export const optionalEmail = z.union([z.literal("").transform(() => null), email]);
+export const day = z.string().min(1, "Choose a date.");
+export const optionalDay = z.string().transform((value) => value || null);
+export const chosen = (message: string) => z.string().min(1, message);
+
+/** A percentage as basis points, worked out on the digits so that nothing is rounded. */
+export const share = z
+  .string()
+  .trim()
+  .regex(/^(\d{1,3}(\.\d{1,2})?)?$/, "Enter a percentage, such as 50 or 33.33.")
+  .transform((value) => {
+    if (!value) return null;
+    const [whole = "", part = ""] = value.split(".");
+    return Number(whole + part.padEnd(2, "0"));
+  })
+  .refine((points) => points === null || (points >= 1 && points <= 10000), {
+    message: "Enter a percentage from 0.01 to 100.",
+  });

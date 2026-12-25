@@ -78,7 +78,10 @@ JOIN property.buildings b ON b.id = u.building_id
 LEFT JOIN property.floors f ON f.id = u.floor_id
 WHERE u.society_id = @society_id AND u.code > @after_code::text
     AND (sqlc.narg('building_id')::uuid IS NULL OR u.building_id = sqlc.narg('building_id')::uuid)
-    AND (@search::text = '' OR strpos(lower(u.code), lower(@search::text)) > 0)
+    AND (@search::text = '' OR strpos(lower(u.code), lower(@search::text)) > 0 OR EXISTS (
+        SELECT 1 FROM property.ownerships o JOIN resident.residents r ON r.id = o.resident_id
+        WHERE o.unit_id = u.id AND o.verification_status <> 'rejected' AND strpos(lower(r.display_name), lower(@search::text)) > 0
+            AND o.valid_from <= @today::date AND (o.valid_until IS NULL OR o.valid_until > @today::date)))
     AND (sqlc.narg('only_for')::uuid IS NULL OR EXISTS (
         SELECT 1 FROM property.current_access c WHERE c.unit_id = u.id AND c.user_id = sqlc.narg('only_for')::uuid))
 ORDER BY u.code

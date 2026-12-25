@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { TimezoneOptions } from "@/components/timezone-options";
 import { Button, Field, FormError, Loaded, Notice, PageHeader, Panel } from "@/components/ui";
+import { SocietyManagement } from "@/features/management/society-management";
 import { api, ApiError, call, type Society } from "@/lib/api/client";
 import { showErrors, text } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
@@ -48,6 +49,9 @@ export function SocietyDetails({ id }: { id: string }) {
                 </div>
               ))}
             </dl>
+          </div>
+          <div className="mt-10 space-y-10">
+            <SocietyManagement society={s} />
           </div>
         </>
       )}

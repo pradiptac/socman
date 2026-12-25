@@ -45,6 +45,21 @@ A wider scope covers a narrower one, with two exceptions:
 
 Roles from §3 without a seeded template are added with the module that gives them something to do.
 
+## Added in Phase 2
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `society.committee.participate` | Read drafts of resolutions and committee meetings | Society admin, president, secretary, treasurer, committee member, internal auditor |
+| `society.management.manage` | Give an outside company access, and end it | Tenant admin, society admin |
+| `tenant.organization.manage` | Companies inside an account | Tenant admin |
+| `tenant.management.manage` | Accept a society of another account and send people | Tenant admin |
+
+- **`resident` cannot be given.** Whoever owns (verified) or lives in a unit today has it, for that unit.
+- **A society admin records and verifies owners.** The audit trail shows when one person did both.
+- **Resolutions need two people:** society admin or secretary drafts, president or society admin approves, and never
+  the person who asked.
+- Reading resident contact details needs `resident.profile.view`. The treasurer and accountant see names and units only.
+
 ## MFA
 
 Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant.

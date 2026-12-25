@@ -25,7 +25,14 @@ export function useMe() {
 export function useCurrent() {
   const { data } = useMe();
   if (!data) throw new Error("useCurrent needs a signed-in person");
-  return { me: data, can: (permission: string) => data.permissions.includes(permission) };
+  const can = (permission: string) => data.permissions.includes(permission);
+  return {
+    me: data,
+    can,
+    /** Like `can`, for what changes something: nothing can change while the account is suspended. */
+    may: (permission: string) => can(permission) && !data.context.read_only,
+    societyId: data.context.society_id ?? "",
+  };
 }
 
 /** Drops everything read as the previous person or workspace. */

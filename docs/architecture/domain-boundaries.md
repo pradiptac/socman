@@ -11,6 +11,7 @@ Each module owns its tables. Another module reads them through the owner's Go se
 | Audit | `audit` | `audit` | Platform security | 1 |
 | Outbox, idempotency | `platform/*` | `integrations` | Platform | 1 |
 | Governance, property, residents | `organization`, `property`, `resident` | same names | Society | 2 |
+| Approvals (shared component) | `approval` | `organization` | Society | 2 |
 | Files (storage adapter) | `document` | `documents` | Platform | 2, 9 |
 | Notifications | `notification` | `communications` | Platform | 3, 9 |
 | Gate, visitors, deliveries | `security` | `security` | Security operations | 4 |
@@ -29,3 +30,5 @@ Each module owns its tables. Another module reads them through the owner's Go se
    explicit settlement record.
 3. A module publishes facts through the outbox. It does not call another module's worker.
 4. Ownership and occupancy are dated relationships. They are never stored as roles.
+5. `organization`, `property` and `resident` describe one society together and may join each other's tables when they
+   read. Each still writes only its own.

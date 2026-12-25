@@ -1,0 +1,201 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import type { ComponentProps, ReactNode } from "react";
+import {
+  useForm,
+  type DefaultValues,
+  type FieldValues,
+  type Path,
+  type Resolver,
+  type UseFormReturn,
+} from "react-hook-form";
+import { z } from "zod";
+
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  DialogActions,
+  Field,
+  FormError,
+  Notice,
+} from "@/components/ui";
+import { showErrors, text, useIdempotencyKey } from "@/lib/forms";
+
+type Shape = z.ZodType<FieldValues, FieldValues>;
+// The third type is what the schema turns the fields into. The inputs below only need the first.
+export type Form<T extends FieldValues> = Pick<
+  UseFormReturn<T>,
+  "register" | "formState" | "getFieldState" | "control" | "setValue" | "watch"
+>;
+
+/** A form in a dialog. `onSave` sends it and reports success itself; what it throws is shown here. */
+export function FormDialog<S extends Shape>({
+  title,
+  schema,
+  defaults,
+  save,
+  tone = "primary",
+  onSave,
+  onClose,
+  children,
+}: {
+  title: string;
+  schema: S;
+  defaults: z.input<S>;
+  save: string;
+  tone?: "primary" | "danger";
+  /** `key` is the idempotency key of these values. */
+  onSave: (values: z.output<S>, key: string) => Promise<unknown>;
+  onClose: () => void;
+  children: (form: Form<z.input<S>>) => ReactNode;
+}) {
+  const key = useIdempotencyKey();
+  const form = useForm<z.input<S>, unknown, z.output<S>>({
+    resolver: zodResolver(schema) as unknown as Resolver<z.input<S>, unknown, z.output<S>>,
+    defaultValues: defaults as DefaultValues<z.input<S>>,
+  });
+  const { errors, isSubmitting } = form.formState;
+  const submit = form.handleSubmit(async (values) => {
+    try {
+      await onSave(values, key(values));
+    } catch (error) {
+      showErrors(error, form.setError, Object.keys(defaults) as Path<z.input<S>>[]);
+    }
+  });
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <FormError message={errors.root?.message} />
+        {children(form as unknown as Form<z.input<S>>)}
+        <DialogActions onCancel={onClose}>
+          <Button type="submit" variant={tone} busy={isSubmitting}>
+            {save}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}
+
+type Common<T extends FieldValues> = {
+  form: Form<T>;
+  name: Path<T>;
+  label: string;
+  hint?: string;
+};
+
+const problem = <T extends FieldValues>(form: Form<T>, name: Path<T>) =>
+  form.getFieldState(name, form.formState).error?.message;
+
+export function Input<T extends FieldValues>({
+  form,
+  name,
+  label,
+  hint,
+  ...rest
+}: Common<T> & Omit<ComponentProps<"input">, "form" | "name">) {
+  return (
+    <Field label={label} hint={hint} error={problem(form, name)}>
+      {(props) => <input autoComplete="off" {...rest} {...props} {...form.register(name)} />}
+    </Field>
+  );
+}
+
+export function TextArea<T extends FieldValues>({
+  form,
+  name,
+  label,
+  hint,
+  rows = 6,
+}: Common<T> & { rows?: number }) {
+  return (
+    <Field label={label} hint={hint} error={problem(form, name)}>
+      {(props) => <textarea rows={rows} {...props} {...form.register(name)} />}
+    </Field>
+  );
+}
+
+export function Select<T extends FieldValues>({
+  form,
+  name,
+  label,
+  hint,
+  options,
+  empty,
+}: Common<T> & {
+  /** Value and words, in the order shown. */
+  options: [string, string][];
+  /** What an empty choice is called. Without it there is none. */
+  empty?: string;
+}) {
+  return (
+    <Field label={label} hint={hint} error={problem(form, name)}>
+      {(props) => (
+        <select {...props} {...form.register(name)}>
+          {empty !== undefined && <option value="">{empty}</option>}
+          {options.map(([value, words]) => (
+            <option key={value} value={value}>
+              {words}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
+  );
+}
+
+/** For an action that needs an explanation, which the people concerned can read. */
+export function ReasonDialog({
+  title,
+  confirm,
+  children,
+  onSave,
+  onClose,
+}: {
+  title: string;
+  confirm: string;
+  children?: ReactNode;
+  onSave: (reason: string) => Promise<unknown>;
+  onClose: () => void;
+}) {
+  return (
+    <FormDialog
+      title={title}
+      schema={reasonForm}
+      defaults={{ reason: "" }}
+      save={confirm}
+      tone="danger"
+      onSave={({ reason }) => onSave(reason)}
+      onClose={onClose}
+    >
+      {(form) => (
+        <>
+          {children}
+          <TextArea form={form} name="reason" label="Reason" rows={3} />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+const reasonForm = z.object({ reason: text(500) });
+
+/** Asks once and then acts. */
+export function ActionDialog({
+  onSave,
+  ...dialog
+}: Omit<ComponentProps<typeof ConfirmDialog>, "mutation"> & { onSave: () => Promise<unknown> }) {
+  const mutation = useMutation({ mutationFn: onSave });
+  return <ConfirmDialog {...dialog} mutation={mutation} />;
+}
+
+export function Done({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <div className="mb-6">
+      <Notice>{message}</Notice>
+    </div>
+  );
+}

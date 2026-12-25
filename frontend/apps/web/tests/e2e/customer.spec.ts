@@ -44,7 +44,7 @@ test("platform staff create a customer, whose administrator sets it up", async (
   await signIn(customer, admin, chosen);
   const codes = await turnOnTwoStep(customer, chosen);
   expect(codes.length).toBeGreaterThanOrEqual(8);
-  await customer.getByRole("link", { name: "Societies" }).click();
+  await customer.getByRole("link", { name: "Societies", exact: true }).click();
   await expect(customer.getByText("There are no societies yet.")).toBeVisible();
   await customer.getByRole("button", { name: "Add society" }).click();
   await customer.getByLabel("Society name").fill("Hillside One");
