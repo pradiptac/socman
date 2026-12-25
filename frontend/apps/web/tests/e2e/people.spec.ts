@@ -4,7 +4,7 @@ test("a society administrator manages people and roles, in their society only", 
   page,
   browser,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await signIn(page, "palm.admin@example.com");
   await turnOnTwoStep(page);
   await page.getByRole("link", { name: "People" }).click();
@@ -53,6 +53,26 @@ test("a society administrator manages people and roles, in their society only", 
   await expect(
     page.getByText("Vikram Secretary was removed from Palm Grove Heights."),
   ).toBeVisible();
+
+  // The administrator adds a club and hands it over. The role counts for that club only.
+  await page.getByRole("link", { name: "Clubs" }).click();
+  await expect(page.getByText("There is no club yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Add a club" }).click();
+  await inspect(page, "club-new");
+  await page.getByLabel("Name", { exact: true }).fill("Palm Swimmers");
+  await page.getByRole("dialog").getByRole("button", { name: "Add club" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Palm Swimmers" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Its accounts" })).toHaveCount(0);
+  await page.getByRole("link", { name: "People" }).click();
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Cara Coach");
+  await page.getByLabel("Email").fill("cara@example.com");
+  await page.getByRole("checkbox", { name: "Club manager" }).check();
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByText("Choose the club.")).toBeVisible();
+  await page.getByLabel("Club", { exact: true }).selectOption("Palm Swimmers");
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByText("Cara Coach was added to Palm Grove Heights.")).toBeVisible();
 
   // A guard works at one gate, so the role asks for it.
   await page.getByRole("link", { name: "Gates" }).click();

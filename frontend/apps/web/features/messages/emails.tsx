@@ -64,6 +64,14 @@ export function Emails() {
       "When a new bill is there, before it is due, and when it is late.",
       me.roles.includes("resident") && can("finance.invoice.view"),
     ],
+    [
+      "club_emails",
+      "Clubs",
+      can("club.membership.view")
+        ? "When someone wants to join, and about your own bookings and bills."
+        : "About your membership, bookings, places from a waiting list, and bills.",
+      can("club.club.view"),
+    ],
   ];
   return (
     <>

@@ -11,7 +11,7 @@ flowchart LR
   cos[(CommunityOS)]
   cos --> mail[Email provider]
   cos -. Phase 9 .-> msg[SMS and WhatsApp]
-  cos -. Phase 6 .-> pay[Payment gateway]
+  cos -. Provider to be chosen .-> pay[Payment gateway]
   cos -. Phase 10 .-> hw[Gate hardware, attendance, CCTV references]
 ```
 
@@ -22,4 +22,4 @@ flowchart LR
 | External providers | Semi-trusted | Callbacks must be signed and idempotent |
 | Gate devices | Untrusted network | Reach a restricted gateway, never the database |
 
-Solid lines exist after Phase 1. Dotted lines arrive in the phase shown.
+Solid lines exist after Phase 1. Dotted lines arrive in the phase shown, or once the owner has chosen a provider.

@@ -20,16 +20,15 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, errorMessage, type Book, type MoneyAccount } from "@/lib/api/client";
 import { day, minorUnits, optionalText, text } from "@/lib/forms";
 import { formatDate, formatDay, formatMoney } from "@/lib/format";
-import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 
-import { useMoneyAccounts } from "./data";
+import { useBooks, useMoneyAccounts } from "./data";
 import { InBook, Sums } from "./frame";
 import { moneyKinds } from "./words";
 
 export function Bank() {
-  const { may } = useCurrent();
+  const { may, place } = useBooks();
   const { open, done, show, close, finish } = useDialogs<{ name: "add" }>();
   return (
     <InBook title="Bank and cash">
@@ -37,7 +36,7 @@ export function Bank() {
         <>
           <PageHeader
             title="Bank and cash"
-            intro="Where the money of the society is, according to the books."
+            intro={`Where the money of the ${place} is, according to the books.`}
             action={
               may("finance.account.manage") && (
                 <Button onClick={() => show({ name: "add" })}>Add an account</Button>
@@ -203,7 +202,7 @@ function AccountForm({
 
 /** One bank account or cash box, and how often it was compared with the statement. */
 export function MoneyAccountDetails({ id }: { id: string }) {
-  const { may } = useCurrent();
+  const { may } = useBooks();
   const openNew = useOpenNew();
   const { open, done, show, close, finish } = useDialogs<{ name: "edit" | "compare" }>();
   return (
@@ -434,7 +433,7 @@ function StartComparing({
 
 /** Ticking off, entry by entry, what is on the statement. */
 export function Comparison({ id }: { id: string }) {
-  const { may, can } = useCurrent();
+  const { may, can } = useBooks();
   const { open, done, show, close, finish } = useDialogs<{ name: "finish" | "discard" }>();
   const query = useQuery({
     queryKey: ["comparison", id],

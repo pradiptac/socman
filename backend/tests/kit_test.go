@@ -34,6 +34,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/api"
 	"github.com/pradiptac/socman/backend/internal/approval"
+	"github.com/pradiptac/socman/backend/internal/club"
 	"github.com/pradiptac/socman/backend/internal/finance"
 	"github.com/pradiptac/socman/backend/internal/identity"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
@@ -196,6 +197,7 @@ func newEnv(t *testing.T) *env {
 	maps.Copy(handlers, approval.Handlers())
 	maps.Copy(handlers, maintenance.Handlers())
 	maps.Copy(handlers, finance.Handlers())
+	maps.Copy(handlers, club.Handlers())
 	runner := outbox.NewRunner(db, nil, handlers, log)
 	return &env{t: t, owner: owner, db: db, server: srv, http: ts, mail: mb, runner: runner, log: buf}
 }
@@ -471,7 +473,59 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 		"{planId}": plan, "{contractId}": agreement, "{partId}": part,
 	}
 	maps.Copy(ids, books)
+	maps.Copy(ids, e.clubRecords(tenant, society, by))
 	return ids
+}
+
+// club makes a club with its own book, straight in the database.
+func (e *env) club(tenant, society uuid.UUID, name string, by person) (club, book uuid.UUID) {
+	e.t.Helper()
+	club = scalar[uuid.UUID](e, `INSERT INTO club.clubs (tenant_id, society_id, name, created_by) VALUES ($1, $2, $3, $4) RETURNING id`, tenant, society, name, by.ID)
+	entity := scalar[uuid.UUID](e, `INSERT INTO finance.legal_entities (tenant_id, society_id, name) VALUES ($1, $2, $3) RETURNING id`, tenant, society, name)
+	book = scalar[uuid.UUID](e, `INSERT INTO finance.books (tenant_id, society_id, club_id, legal_entity_id, name, currency, first_month, created_by)
+		VALUES ($1, $2, $3, $4, $5, 'INR', 1, $6) RETURNING id`, tenant, society, club, entity, name, by.ID)
+	return club, book
+}
+
+// clubRecords puts one row into every table about clubs. It returns the IDs by path parameter.
+func (e *env) clubRecords(tenant, society uuid.UUID, by person) map[string]uuid.UUID {
+	e.t.Helper()
+	club, book := e.club(tenant, society, "Lake Club", by)
+	bank := scalar[uuid.UUID](e, `INSERT INTO finance.accounts (tenant_id, society_id, book_id, code, name, type, purpose) VALUES ($1, $2, $3, '1001', 'Bank', 'asset', 'money') RETURNING id`, tenant, society, book)
+	money := scalar[uuid.UUID](e, `INSERT INTO finance.money_accounts (tenant_id, society_id, book_id, account_id, kind) VALUES ($1, $2, $3, $4, 'bank') RETURNING id`, tenant, society, book, bank)
+	add := func(table, columns, values string, args ...any) uuid.UUID {
+		e.t.Helper()
+		return scalar[uuid.UUID](e, `INSERT INTO club.`+table+` (tenant_id, society_id, club_id, `+columns+`) VALUES ($1, $2, $3, `+values+`) RETURNING id`,
+			append([]any{tenant, society, club}, args...)...)
+	}
+	plan := add("plans", "name, kind, period, price_minor, max_people", "'Family', 'family', 'year', 100, 4")
+	membership := add("memberships", "plan_id, number, status, created_by", "$4, 1, 'active', $5", plan, by.ID)
+	person := add("people", "membership_id, name, is_main", "$4, 'Someone', true", membership)
+	bill := add("bills", "book_id, number, kind, membership_id, bill_to, title, issued_on, due_on, total_minor, created_by",
+		"$4, 1, 'membership', $5, 'Someone', 'Family', '2026-01-01', '2026-01-08', 100, $6", book, membership, by.ID)
+	add("bill_lines", "bill_id, position, description, quantity, amount_minor", "$4, 1, 'Family', 1, 100", bill)
+	entry := add("bill_entries", "book_id, bill_id, kind, number, happened_on, amount_minor, method, money_account_id, created_by",
+		"$4, $5, 'payment', 1, '2026-01-05', 100, 'cash', $6, $7", book, bill, money, by.ID)
+	add("terms", "membership_id, plan_id, plan_name, starts_on, ends_on, bill_id, created_by", "$4, $5, 'Family', '2026-01-01', '2026-12-31', $6, $7", membership, plan, bill, by.ID)
+	add("membership_events", "membership_id, kind, by_user", "$4, 'approved', $5", membership, by.ID)
+	facility := add("facilities", "name, kind, slot_minutes, whole", "'Restaurant', 'restaurant', 60, true")
+	table := add("resources", "facility_id, name, capacity", "$4, 'Table 1', 4", facility)
+	e.exec(`INSERT INTO club.hours (tenant_id, society_id, club_id, facility_id, weekday, opens, closes) VALUES ($1, $2, $3, $4, 1, 600, 1200)`, tenant, society, club, facility)
+	closure := add("closures", "facility_id, starts_at, ends_at, reason, created_by", "$4, '2030-01-01', '2030-01-02', 'Painting', $5", facility, by.ID)
+	event := add("events", "kind, title, capacity, created_by", "'class', 'Yoga', 10, $4", by.ID)
+	session := add("sessions", "event_id, starts_at, ends_at, capacity, taken", "$4, '2030-01-05', '2030-01-06', 10, 1", event)
+	booking := add("bookings", "session_id, membership_id, person_id, places, status, price_minor, full_refund_hours, part_refund_hours, part_refund_percent, created_by",
+		"$4, $5, $6, 1, 'booked', 0, 24, 4, 50, $7", session, membership, person, by.ID)
+	add("booking_people", "booking_id, position, person_id, name", "$4, 1, $5, 'Someone'", booking, person)
+	add("booking_events", "booking_id, kind, by_user", "$4, 'booked', $5", booking, by.ID)
+	dish := add("menu_items", "facility_id, section, name, price_minor", "$4, 'Mains', 'Thali', 100", facility)
+	order := add("orders", "facility_id, resource_id, membership_id, created_by", "$4, $5, $6, $7", facility, table, membership, by.ID)
+	add("order_items", "order_id, menu_item_id, name, price_minor, quantity", "$4, $5, 'Thali', 100, 1", order, dish)
+	return map[string]uuid.UUID{
+		"{clubId}": club, "{clubPlanId}": plan, "{clubMembershipId}": membership, "{clubPersonId}": person, "{facilityId}": facility, "{facilityClosureId}": closure,
+		"{clubEventId}": event, "{clubSessionId}": session, "{bookingId}": booking, "{menuItemId}": dish, "{orderId}": order,
+		"{clubBillId}": bill, "{clubBillEntryId}": entry,
+	}
 }
 
 // books puts at least one row into every table about money. It returns the IDs by path parameter.

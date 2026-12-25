@@ -96,7 +96,18 @@ describe("navigation", () => {
     });
     // Whoever only reads reports is not offered what units owe.
     const secretary = person("society", ["finance.report.view"]);
-    expect(financeScreens({ ...secretary, roles: ["secretary"] })[0]?.href).toBe("/expenses");
+    expect(financeScreens((code) => secretary.permissions.includes(code))[0]?.href).toBe(
+      "/expenses",
+    );
+  });
+
+  it("offers the books of a club without those of the society", () => {
+    const books = navigation(person("society", ["club.club.view", "club.accounting.view"])).find(
+      (item) => item.label === "Accounts",
+    );
+    expect(books?.href).toBe("/expenses");
+    expect(financeScreens(() => true, true).map((item) => item.label)).not.toContain("Dues");
+    expect(labels(person("society", ["club.club.view"]))).toEqual(["Home", "Messages", "Clubs"]);
   });
 
   it("shows platform staff only platform screens", () => {

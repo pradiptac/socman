@@ -23,18 +23,17 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, errorMessage, type Book, type Expense } from "@/lib/api/client";
 import { chosen, day, money, optionalText, text } from "@/lib/forms";
 import { formatDay, formatMoney, today } from "@/lib/format";
-import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 import { usePages } from "@/lib/use-pages";
 
 import { AskToUndo } from "./ask-correction";
-import { useAccounts, useMoneyAccounts } from "./data";
+import { useAccounts, useBooks, useMoneyAccounts } from "./data";
 import { AccountsTabs, InBook } from "./frame";
 import { methods } from "./words";
 
 export function Expenses() {
-  const { may } = useCurrent();
+  const { may, place } = useBooks();
   const openNew = useOpenNew();
   const { open, show, close } = useDialogs<{ name: "add" }>();
   const [typed, setTyped] = useState("");
@@ -45,7 +44,7 @@ export function Expenses() {
         <>
           <PageHeader
             title="Expenses"
-            intro="What the society has paid. The last one recorded comes first."
+            intro={`What the ${place} has paid. The last one recorded comes first.`}
             action={
               may("finance.expense.record") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
@@ -234,16 +233,16 @@ function RecordExpense({
 }
 
 export function ExpenseDetails({ id }: { id: string }) {
-  const { can, may } = useCurrent();
   const { open, done, show, close, finish } = useDialogs<{ name: "undo" | "receipt" }>();
   const query = useQuery({
     queryKey: ["expense", id],
     queryFn: async () =>
       (await call(api.GET("/expenses/{expenseId}", { params: { path: { expenseId: id } } }))).data,
   });
+  const { can, may } = useBooks(query.data?.book_id);
   return (
     <>
-      <AccountsTabs />
+      <AccountsTabs bookId={query.data?.book_id} />
       <Loaded query={query}>
         {(expense) => (
           <>

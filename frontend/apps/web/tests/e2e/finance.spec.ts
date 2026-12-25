@@ -303,7 +303,7 @@ test("reports lead to what is behind them, and months close in order", async ({ 
   await tab(treasurer, "Reports");
   await expect(treasurer.getByRole("cell", { name: "Surplus" })).toBeVisible();
   await inspect(treasurer, "report-result");
-  await treasurer.getByLabel("Report").selectOption("What the society owns and owes");
+  await treasurer.getByLabel("Report").selectOption("What it owns and owes");
   await expect(treasurer.getByText("Owed and funds together")).toBeVisible();
   await expect(treasurer.getByText("The two sides differ.")).toHaveCount(0);
   await inspect(treasurer, "report-position");

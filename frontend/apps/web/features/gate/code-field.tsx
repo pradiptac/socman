@@ -87,6 +87,9 @@ export function CodeField({
       {children}
       {scanning && (
         <Scanner
+          accepts={(text) => !!readCode(text)}
+          otherwise="This QR code is not a pass. Ask for the one from the invitation."
+          byHand="enter the six digits"
           onClose={() => setScanning(false)}
           onRead={(text) => {
             setScanning(false);
@@ -100,12 +103,27 @@ export function CodeField({
 
 const longestSide = 720; // Enough for a code that fills a third of the picture, and quick to search.
 
-function Scanner({ onRead, onClose }: { onRead: (text: string) => void; onClose: () => void }) {
+/** Reads QR codes with the camera until one is of the right kind. */
+export function Scanner({
+  accepts,
+  otherwise,
+  byHand,
+  onRead,
+  onClose,
+}: {
+  accepts: (text: string) => boolean;
+  /** What to say about any other code. */
+  otherwise: string;
+  /** What to do where there is no camera. */
+  byHand: string;
+  onRead: (text: string) => void;
+  onClose: () => void;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const [problem, setProblem] = useState<string>();
-  const read = useRef(onRead);
+  const now = useRef({ accepts, otherwise, byHand, onRead });
   useEffect(() => {
-    read.current = onRead;
+    now.current = { accepts, otherwise, byHand, onRead };
   });
 
   useEffect(() => {
@@ -126,8 +144,8 @@ function Scanner({ onRead, onClose }: { onRead: (text: string) => void; onClose:
         brush.drawImage(picture, 0, 0, canvas.width, canvas.height);
         try {
           const text = decodeQR(brush.getImageData(0, 0, canvas.width, canvas.height));
-          if (readCode(text)) return read.current(text);
-          setProblem("This QR code is not a pass. Ask for the one from the invitation.");
+          if (now.current.accepts(text)) return now.current.onRead(text);
+          setProblem(now.current.otherwise);
         } catch {
           // No code in this picture.
         }
@@ -147,10 +165,10 @@ function Scanner({ onRead, onClose }: { onRead: (text: string) => void; onClose:
       .catch(() => {
         if (over) return;
         setProblem(
-          "The camera cannot be used. Allow it in the settings of the browser, or enter the six digits.",
+          `The camera cannot be used. Allow it in the settings of the browser, or ${now.current.byHand}.`,
         );
       });
-    if (!navigator.mediaDevices) read.current("");
+    if (!navigator.mediaDevices) now.current.onRead("");
     return () => {
       over = true;
       clearTimeout(timer);

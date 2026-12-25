@@ -39,7 +39,7 @@ func spread(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEve
 		people = []uuid.UUID{*a.UserID}
 	} else {
 		audience := dbgen.ListAudienceParams{
-			TenantID: *e.TenantID, SocietyID: &a.SocietyID, AccountWide: a.AccountWide, Permission: a.Permission, DepartmentID: a.DepartmentID,
+			TenantID: *e.TenantID, SocietyID: &a.SocietyID, AccountWide: a.AccountWide, Permission: a.Permission, DepartmentID: a.DepartmentID, ClubID: a.ClubID,
 		}
 		var err error
 		if people, err = q.ListAudience(ctx, audience); err == nil && a.DepartmentID != nil && len(people) == 0 {

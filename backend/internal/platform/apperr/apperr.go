@@ -30,6 +30,12 @@ func (e *Error) Is(target error) bool {
 	return errors.As(target, &t) && t.Code == e.Code
 }
 
+// Refused reports whether a rule said no, rather than something having failed.
+func Refused(err error) bool {
+	var e *Error
+	return errors.As(err, &e)
+}
+
 func New(status int, code, message string) *Error {
 	return &Error{Status: status, Code: code, Message: message}
 }

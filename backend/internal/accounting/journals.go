@@ -27,6 +27,8 @@ const (
 	FromSettlement = "settlement"
 	FromExpense    = "expense"
 	FromCorrection = "correction"
+	FromClubBill   = "club_bill"
+	FromClubEntry  = "club_entry"
 	manual         = "manual"
 )
 
@@ -249,7 +251,7 @@ func (s *Service) Journal(ctx context.Context, p *authorization.Principal, id uu
 			out.TotalMinor += l.DebitMinor
 			return JournalLine{Line{l.AccountID, l.DebitMinor, l.CreditMinor, l.Note, l.UnitID}, l.AccountCode, l.AccountName, l.UnitCode}
 		})
-		out.CanPost = j.Status == "draft" && p.Holds(authorization.JournalPost, At(b)) && mayPost(p, b, j, out.TotalMinor)
+		out.CanPost = j.Status == "draft" && May(p, b, authorization.JournalPost) && mayPost(p, b, j, out.TotalMinor)
 		pending, err := q.OpenCorrectionOf(ctx, &id)
 		if database.IsNoRows(err) {
 			return nil

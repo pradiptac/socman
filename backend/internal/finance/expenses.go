@@ -92,8 +92,8 @@ func spend(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b 
 	var v validate.Validator
 	v.Text("payee", in.Payee, 120)
 	v.Text("description", in.Description, 300)
-	in.Reference = moneyMoved(&v, in.Method, in.Reference, in.AmountMinor)
-	notInFuture(&v, "paid_on", in.PaidOn, today)
+	in.Reference = accounting.MoneyMoved(&v, in.Method, in.Reference, in.AmountMinor)
+	accounting.NotInFuture(&v, "paid_on", in.PaidOn, today)
 	if err := v.Err(); err != nil {
 		return uuid.Nil, err
 	}

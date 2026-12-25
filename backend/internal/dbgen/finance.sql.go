@@ -581,10 +581,10 @@ func (q *Queries) GetCharge(ctx context.Context, id uuid.UUID) (FinanceCharge, e
 }
 
 const getCorrection = `-- name: GetCorrection :one
-SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.number, c.kind, c.invoice_id, c.payment_id, c.expense_id, c.journal_id, c.amount_minor, c.money_account_id, c.method, c.reference, c.reason, c.status, c.requested_by, c.requested_at, c.decided_by, c.decided_at, u.display_name AS requested_by_name, a.name AS money_account_name,
+SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.number, c.kind, c.invoice_id, c.payment_id, c.expense_id, c.journal_id, c.amount_minor, c.money_account_id, c.method, c.reference, c.reason, c.status, c.requested_by, c.requested_at, c.decided_by, c.decided_at, book.club_id, u.display_name AS requested_by_name, a.name AS money_account_name,
     COALESCE(i.number, p.number, e.number, j.number)::integer AS subject_number, ut.code AS unit_code,
     entry.id AS entry_id, entry.number AS entry_number
-FROM finance.corrections c JOIN identity.users u ON u.id = c.requested_by
+FROM finance.corrections c JOIN identity.users u ON u.id = c.requested_by JOIN finance.books book ON book.id = c.book_id
 LEFT JOIN finance.journals entry ON entry.source_type = 'correction' AND entry.source_id = c.id
 LEFT JOIN finance.invoices i ON i.id = c.invoice_id
 LEFT JOIN finance.payments p ON p.id = c.payment_id
@@ -597,6 +597,7 @@ WHERE c.id = $1
 
 type GetCorrectionRow struct {
 	FinanceCorrection FinanceCorrection
+	ClubID            *uuid.UUID
 	RequestedByName   string
 	MoneyAccountName  *string
 	SubjectNumber     int32
@@ -629,6 +630,7 @@ func (q *Queries) GetCorrection(ctx context.Context, id uuid.UUID) (GetCorrectio
 		&i.FinanceCorrection.RequestedAt,
 		&i.FinanceCorrection.DecidedBy,
 		&i.FinanceCorrection.DecidedAt,
+		&i.ClubID,
 		&i.RequestedByName,
 		&i.MoneyAccountName,
 		&i.SubjectNumber,

@@ -15,7 +15,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 )
 
-// office is someone at work in Lakeview, as after signing in.
+// office is someone in Lakeview, as after signing in.
 func office(ctx context.Context, q *dbgen.Queries, email string) (*authorization.Principal, error) {
 	u, err := q.GetUserByEmail(ctx, email)
 	if err != nil {
@@ -28,7 +28,7 @@ func office(ctx context.Context, q *dbgen.Queries, email string) (*authorization
 	now := time.Now()
 	p := &authorization.Principal{UserID: u.ID, DisplayName: u.DisplayName, Context: authorization.ContextSociety, MFAEnrolled: true, MFAVerifiedAt: &now}
 	for _, c := range societies {
-		if c.SocietyID != nil {
+		if c.SocietyID != nil && c.SocietyName == "Lakeview Residency" {
 			p.TenantID, p.SocietyID = *c.TenantID, *c.SocietyID
 		}
 	}

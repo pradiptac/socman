@@ -35,6 +35,8 @@ const (
 	Maintenance = "maintenance"
 	// Bills are about what units owe and have paid.
 	Bills = "bills"
+	// Clubs are about memberships, bookings and events of clubs.
+	Clubs = "clubs"
 	// Requests are answers to what the person asked for.
 	Requests = "requests"
 )
@@ -66,6 +68,8 @@ type Announcement struct {
 	// DepartmentID narrows Permission to those who have it for one team. A team without such a person
 	// leaves it to the whole society.
 	DepartmentID *uuid.UUID `json:"department_id,omitempty"`
+	// ClubID narrows Permission to those who have it through a role in one club.
+	ClubID *uuid.UUID `json:"club_id,omitempty"`
 	// Except leaves out the person who did it.
 	Except uuid.UUID `json:"except"`
 }
@@ -197,6 +201,7 @@ type Preferences struct {
 	GateEmails        bool `json:"gate_emails"`
 	MaintenanceEmails bool `json:"maintenance_emails"`
 	BillEmails        bool `json:"bill_emails"`
+	ClubEmails        bool `json:"club_emails"`
 }
 
 func (s *Service) Preferences(ctx context.Context, p *authorization.Principal) (out Preferences, err error) {
@@ -210,9 +215,9 @@ func (s *Service) Preferences(ctx context.Context, p *authorization.Principal) (
 func preferences(ctx context.Context, q *dbgen.Queries, p *authorization.Principal) (Preferences, error) {
 	row, err := q.GetMessagePreferences(ctx, dbgen.GetMessagePreferencesParams{SocietyID: p.SocietyID, UserID: p.UserID})
 	if database.IsNoRows(err) {
-		return Preferences{true, true, true, true, true, true}, nil
+		return Preferences{true, true, true, true, true, true, true}, nil
 	}
-	return Preferences{row.NoticeEmails, row.MeetingEmails, row.ApprovalEmails, row.GateEmails, row.MaintenanceEmails, row.BillEmails}, err
+	return Preferences{row.NoticeEmails, row.MeetingEmails, row.ApprovalEmails, row.GateEmails, row.MaintenanceEmails, row.BillEmails, row.ClubEmails}, err
 }
 
 // PreferencesChange leaves alone what it does not mention.
@@ -223,6 +228,7 @@ type PreferencesChange struct {
 	GateEmails        *bool `json:"gate_emails"`
 	MaintenanceEmails *bool `json:"maintenance_emails"`
 	BillEmails        *bool `json:"bill_emails"`
+	ClubEmails        *bool `json:"club_emails"`
 }
 
 func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal, change PreferencesChange) error {
@@ -235,7 +241,7 @@ func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal
 		for to, from := range map[*bool]*bool{
 			&in.NoticeEmails: change.NoticeEmails, &in.MeetingEmails: change.MeetingEmails, &in.ApprovalEmails: change.ApprovalEmails,
 			&in.GateEmails: change.GateEmails, &in.MaintenanceEmails: change.MaintenanceEmails,
-			&in.BillEmails: change.BillEmails,
+			&in.BillEmails: change.BillEmails, &in.ClubEmails: change.ClubEmails,
 		} {
 			if from != nil {
 				*to = *from
@@ -247,7 +253,7 @@ func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal
 		if err := q.SetMessagePreferences(ctx, dbgen.SetMessagePreferencesParams{
 			TenantID: p.TenantID, SocietyID: p.SocietyID, UserID: p.UserID,
 			NoticeEmails: in.NoticeEmails, MeetingEmails: in.MeetingEmails, ApprovalEmails: in.ApprovalEmails,
-			GateEmails: in.GateEmails, MaintenanceEmails: in.MaintenanceEmails, BillEmails: in.BillEmails,
+			GateEmails: in.GateEmails, MaintenanceEmails: in.MaintenanceEmails, BillEmails: in.BillEmails, ClubEmails: in.ClubEmails,
 		}); err != nil {
 			return err
 		}
@@ -256,7 +262,7 @@ func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal
 			ResourceType: "user", ResourceID: &p.UserID, Outcome: audit.Success,
 			Metadata: map[string]any{
 				"notice_emails": in.NoticeEmails, "meeting_emails": in.MeetingEmails, "approval_emails": in.ApprovalEmails,
-				"gate_emails": in.GateEmails, "maintenance_emails": in.MaintenanceEmails, "bill_emails": in.BillEmails,
+				"gate_emails": in.GateEmails, "maintenance_emails": in.MaintenanceEmails, "bill_emails": in.BillEmails, "club_emails": in.ClubEmails,
 			},
 		})
 	})

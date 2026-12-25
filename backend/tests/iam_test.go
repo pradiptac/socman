@@ -3,6 +3,7 @@ package tests
 import (
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -38,53 +39,61 @@ func TestRBACMatrix(t *testing.T) {
 	roles, err := pgx.CollectRows(rows, pgx.RowToStructByPos[role])
 	must(t, err)
 
-	allowed, refused := 0, 0
-	for _, r := range roles {
-		p := e.person("p-" + r.Code)
-		switch r.Scope {
-		case "platform":
-			e.role(p, r.Code, "platform", nil, nil, nil)
-		case "tenant":
-			e.join(p, tenant, nil)
-			e.role(p, r.Code, "tenant", &tenant, nil, nil)
-		default:
-			e.join(p, tenant, &lake)
-			var scopeID *uuid.UUID
-			if r.Scope != "society" {
-				id := uuid.New()
-				scopeID = &id
-			}
-			e.role(p, r.Code, r.Scope, &tenant, &lake, scopeID)
+	var allowed, refused atomic.Int64
+	t.Run("roles", func(t *testing.T) {
+		for _, r := range roles {
+			t.Run(r.Code, func(t *testing.T) {
+				t.Parallel()
+				e := *e // Each role reports for itself.
+				e.t = t
+				p := e.person("p-" + r.Code)
+				switch r.Scope {
+				case "platform":
+					e.role(p, r.Code, "platform", nil, nil, nil)
+				case "tenant":
+					e.join(p, tenant, nil)
+					e.role(p, r.Code, "tenant", &tenant, nil, nil)
+				default:
+					e.join(p, tenant, &lake)
+					var scopeID *uuid.UUID
+					if r.Scope != "society" {
+						id := uuid.New()
+						scopeID = &id
+					}
+					e.role(p, r.Code, r.Scope, &tenant, &lake, scopeID)
+				}
+				c := e.signIn(p)
+				// Entering explicitly, because tenant-wide people have several workspaces.
+				switch r.Scope {
+				case "platform":
+					c.enter("platform", nil, nil).want(200)
+				case "tenant":
+					c.enter("tenant", &tenant, nil).want(200)
+				default:
+					c.enter("society", &tenant, &lake).want(200)
+				}
+				held := scalar[[]string](&e, `SELECT array_agg(p.code) FROM iam.role_permissions rp JOIN iam.roles r ON r.id = rp.role_id
+					JOIN iam.permissions p ON p.id = rp.permission_id WHERE r.code = $1`, r.Code)
+				for _, route := range e.server.Routes() {
+					if route.Access != httpx.Permitted {
+						continue
+					}
+					holds := slices.Contains(held, route.Permission) || slices.Contains(held, route.InClub)
+					// The ID names nothing, so an allowed request fails later: on the body, or with 404.
+					got := c.do(route.Method, fillPath(route.Path, uuid.NewString()), map[string]any{"nonsense": 1})
+					if holds == (got.status == 403) || got.status >= 500 {
+						t.Errorf("%s %s: got %d, holds %s: %v", route.Method, route.Path, got.status, route.Permission, holds)
+					}
+					if holds {
+						allowed.Add(1)
+					} else {
+						refused.Add(1)
+					}
+				}
+			})
 		}
-		c := e.signIn(p)
-		// Entering explicitly, because tenant-wide people have several workspaces.
-		switch r.Scope {
-		case "platform":
-			c.enter("platform", nil, nil).want(200)
-		case "tenant":
-			c.enter("tenant", &tenant, nil).want(200)
-		default:
-			c.enter("society", &tenant, &lake).want(200)
-		}
-		for _, route := range e.server.Routes() {
-			if route.Access != httpx.Permitted {
-				continue
-			}
-			holds := scalar[bool](e, `SELECT EXISTS (SELECT 1 FROM iam.role_permissions rp JOIN iam.roles r ON r.id = rp.role_id
-				JOIN iam.permissions p ON p.id = rp.permission_id WHERE r.code = $1 AND p.code = $2)`, r.Code, route.Permission)
-			// The ID names nothing, so an allowed request fails later: on the body, or with 404.
-			got := c.do(route.Method, fillPath(route.Path, uuid.NewString()), map[string]any{"nonsense": 1})
-			if holds == (got.status == 403) || got.status >= 500 {
-				t.Errorf("%s on %s %s: got %d, holds %s: %v", r.Code, route.Method, route.Path, got.status, route.Permission, holds)
-			}
-			if holds {
-				allowed++
-			} else {
-				refused++
-			}
-		}
-	}
-	t.Logf("%d roles: %d allowed and %d refused combinations", len(roles), allowed, refused)
+	})
+	t.Logf("%d roles: %d allowed and %d refused combinations", len(roles), allowed.Load(), refused.Load())
 }
 
 // TestSeededBoundaries pins the separations that the blueprint names in §6.4 and §16.2.
@@ -127,8 +136,10 @@ func TestPermissionConstantsExist(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
 	for _, r := range e.server.Routes() {
-		if r.Permission != "" && !scalar[bool](e, `SELECT EXISTS (SELECT 1 FROM iam.permissions WHERE code = $1)`, r.Permission) {
-			t.Errorf("%s %s needs the unknown permission %s", r.Method, r.Path, r.Permission)
+		for _, code := range []string{r.Permission, r.InClub} {
+			if code != "" && !scalar[bool](e, `SELECT EXISTS (SELECT 1 FROM iam.permissions WHERE code = $1)`, code) {
+				t.Errorf("%s %s needs the unknown permission %s", r.Method, r.Path, code)
+			}
 		}
 	}
 }
@@ -302,8 +313,8 @@ func TestRegistryEndpoints(t *testing.T) {
 	e := newEnv(t)
 	tenant := e.tenant("acme")
 	c := e.signIn(e.tenantPerson("tina", tenant, "tenant_auditor"))
-	if n := len(data[[]map[string]any](c.do("GET", "/iam/roles", nil).want(200))); n != 21 {
-		t.Errorf("got %d roles, want 21", n)
+	if n := len(data[[]map[string]any](c.do("GET", "/iam/roles", nil).want(200))); n != 23 {
+		t.Errorf("got %d roles, want 23", n)
 	}
 	if n := len(data[[]map[string]any](c.do("GET", "/iam/permissions", nil).want(200))); n < 60 {
 		t.Errorf("got only %d permissions", n)

@@ -47,14 +47,15 @@ func TestContractMatchesRoutes(t *testing.T) {
 			var op struct {
 				Access     string `yaml:"x-access"`
 				Permission string `yaml:"x-permission"`
+				InClub     string `yaml:"x-club-permission"`
 			}
 			must(t, node.Decode(&op))
-			documented[strings.ToUpper(method)+" "+path] = strings.TrimSpace(op.Access + " " + op.Permission)
+			documented[strings.ToUpper(method)+" "+path] = strings.TrimSpace(op.Access + " " + op.Permission + " " + op.InClub)
 		}
 	}
 	e := newEnv(t)
 	for _, r := range e.server.Routes() {
-		name, want := r.Method+" "+r.Path, strings.TrimSpace(r.Access.String()+" "+r.Permission)
+		name, want := r.Method+" "+r.Path, strings.TrimSpace(r.Access.String()+" "+r.Permission+" "+r.InClub)
 		if got, ok := documented[name]; !ok {
 			t.Errorf("%s is not documented", name)
 		} else if got != want {

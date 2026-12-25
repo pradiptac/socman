@@ -28,5 +28,7 @@ type Route struct {
 	Method, Path string
 	Access       Access
 	Permission   string
-	Handler      HandlerFunc
+	// InClub is a permission of a club that opens the route as well, for the books of that club.
+	InClub  string
+	Handler HandlerFunc
 }

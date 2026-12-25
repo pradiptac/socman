@@ -180,6 +180,45 @@ Every table names its book, and foreign keys keep a row from mixing two. The vie
 unit today, `finance.invoice_readers` and `finance.payment_readers` who may read a bill or payment as their own, and
 `finance.ledger` is every posted line with its date.
 
+## Phase 7 tables
+
+```mermaid
+erDiagram
+  SOCIETIES ||--o{ CLUBS : has
+  CLUBS |o--o{ BOOKS : keeps
+  CLUBS ||--o{ PLANS : offers
+  PLANS ||--o{ MEMBERSHIPS : "is taken as"
+  MEMBERSHIPS ||--o{ PEOPLE : covers
+  RESIDENTS |o--o{ PEOPLE : "is one of"
+  MEMBERSHIPS ||--o{ TERMS : "runs for"
+  MEMBERSHIPS ||--o{ MEMBERSHIP_EVENTS : "changed in"
+  CLUBS ||--o{ FACILITIES : has
+  FACILITIES ||--o{ RESOURCES : "is made of"
+  FACILITIES ||--o{ HOURS : "is open in"
+  FACILITIES ||--o{ CLOSURES : "is closed in"
+  CLUBS ||--o{ EVENTS : holds
+  RESOURCES |o--o{ SESSIONS : "is used in"
+  EVENTS |o--o{ SESSIONS : "takes place in"
+  SESSIONS ||--o{ BOOKINGS : "gives places to"
+  MEMBERSHIPS ||--o{ BOOKINGS : makes
+  BOOKINGS ||--o{ BOOKING_PEOPLE : "is for"
+  BOOKINGS ||--o{ BOOKING_EVENTS : "changed in"
+  FACILITIES ||--o{ MENU_ITEMS : serves
+  FACILITIES ||--o{ ORDERS : takes
+  ORDERS ||--o{ ORDER_ITEMS : lists
+  BOOKS ||--o{ BILLS : counts
+  MEMBERSHIPS |o--o{ BILLS : owes
+  TERMS |o--o| BILLS : "is charged in"
+  BOOKINGS |o--o| BILLS : "is charged in"
+  ORDERS |o--o| BILLS : "is charged in"
+  BILLS ||--o{ BILL_LINES : has
+  BILLS ||--o{ BILL_ENTRIES : "is paid in"
+  BILL_ENTRIES |o--o| BILL_ENTRIES : undoes
+```
+
+Every table names its club, and foreign keys keep a row from mixing two. A session is where places are taken: its checks and
+its exclusion constraint make overbooking impossible (ADR-0021). The view `club.standings` says how a membership stands today.
+
 ## Conventions
 
 - UUID keys, `timestamptz` in UTC, money as `bigint` minor units with a currency code.

@@ -20,6 +20,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/pradiptac/socman/backend/internal/approval"
+	"github.com/pradiptac/socman/backend/internal/club"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/finance"
 	"github.com/pradiptac/socman/backend/internal/identity"
@@ -94,6 +95,7 @@ func run() error {
 	maps.Copy(handlers, approval.Handlers())
 	maps.Copy(handlers, maintenance.Handlers())
 	maps.Copy(handlers, finance.Handlers())
+	maps.Copy(handlers, club.Handlers())
 	runner := outbox.NewRunner(db, client, handlers, log)
 
 	consumer := asynq.NewServer(redis, asynq.Config{Concurrency: 10, Logger: queueLog{log}, ShutdownTimeout: 20 * time.Second})

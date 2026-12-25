@@ -27,7 +27,8 @@ import { api, call, type Member, type Role } from "@/lib/api/client";
 import { contextLabel } from "@/lib/contexts";
 import { email, showErrors, text, useIdempotencyKey } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
-import { belongsToGate, isRoleOf, teamOf, useRoles } from "@/lib/roles";
+import { useClubs } from "@/features/clubs/data";
+import { belongsToClub, belongsToGate, isRoleOf, teamOf, useRoles } from "@/lib/roles";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
@@ -191,30 +192,38 @@ function useAssignableRoles(enabled = true) {
   };
 }
 
-/** Where the chosen roles count, for those that belong to one gate or one team. */
+/** Where the chosen roles count, for those that belong to one gate, one team or one club. */
 function usePlaces(roles: Role[]) {
   const atGate = roles.some(belongsToGate);
+  const inClub = roles.some(belongsToClub);
   const kinds = roles.map(teamOf);
   const inTeam = kinds.some((kind) => kind !== "none");
   const needsTeam = kinds.includes("needed");
   const gates = useGates(atGate);
   const teams = useTeams(inTeam);
+  const clubs = useClubs(inClub);
   return {
     atGate,
     inTeam,
+    inClub,
     needsTeam,
     gates: active(gates.data),
     teams: active(teams.data),
+    clubs: active(clubs.data),
     /** What is sent, and the field that still has to be filled in. */
-    read(values: { gate_id: string; department_id: string }) {
+    read(values: { gate_id: string; department_id: string; club_id: string }) {
       return {
         gate_id: atGate ? values.gate_id : null,
         department_id: (inTeam && values.department_id) || null,
+        club_id: inClub ? values.club_id : null,
         missing: (atGate && !values.gate_id
           ? { field: "gate_id", message: "Choose the gate." }
           : needsTeam && !values.department_id
             ? { field: "department_id", message: "Choose the team." }
-            : undefined) as { field: "gate_id" | "department_id"; message: string } | undefined,
+            : inClub && !values.club_id
+              ? { field: "club_id", message: "Choose the club." }
+              : undefined) as
+          { field: "gate_id" | "department_id" | "club_id"; message: string } | undefined,
       };
     },
   };
@@ -228,11 +237,13 @@ function PlaceFields({
   errors,
   gate,
   team,
+  club,
 }: {
   places: ReturnType<typeof usePlaces>;
-  errors: { gate_id?: { message?: string }; department_id?: { message?: string } };
+  errors: Partial<Record<"gate_id" | "department_id" | "club_id", { message?: string }>>;
   gate: UseFormRegisterReturn;
   team: UseFormRegisterReturn;
+  club: UseFormRegisterReturn;
 }) {
   const options = (rows: { id: string; name: string }[]) =>
     rows.map((row) => (
@@ -266,6 +277,16 @@ function PlaceFields({
           )}
         </Field>
       )}
+      {places.inClub && (
+        <Field label="Club" error={errors.club_id?.message}>
+          {(props) => (
+            <select {...props} {...club}>
+              <option value="">Choose a club</option>
+              {options(places.clubs)}
+            </select>
+          )}
+        </Field>
+      )}
     </>
   );
 }
@@ -276,6 +297,7 @@ const invitation = z.object({
   roles: z.array(z.string()),
   gate_id: z.string(),
   department_id: z.string(),
+  club_id: z.string(),
 });
 
 function Invite({
@@ -299,6 +321,7 @@ function Invite({
       roles: [] as string[],
       gate_id: "",
       department_id: "",
+      club_id: "",
     },
   });
   const { errors, isSubmitting } = formState;
@@ -317,7 +340,7 @@ function Invite({
       );
       onDone(body.display_name);
     } catch (error) {
-      showErrors(error, setError, ["display_name", "email", "gate_id", "department_id"]);
+      showErrors(error, setError, ["display_name", "email", "gate_id", "department_id", "club_id"]);
     }
   });
   return (
@@ -366,6 +389,7 @@ function Invite({
           errors={errors}
           gate={register("gate_id")}
           team={register("department_id")}
+          club={register("club_id")}
         />
         <DialogActions onCancel={onClose}>
           <Button type="submit" variant="primary" busy={isSubmitting}>
@@ -381,6 +405,7 @@ const roleForm = z.object({
   role: z.string().min(1, "Choose a role."),
   gate_id: z.string(),
   department_id: z.string(),
+  club_id: z.string(),
   until: z.string(),
 });
 
@@ -398,7 +423,7 @@ function GiveRole({
   const roles = useAssignableRoles();
   const { register, handleSubmit, setError, control, formState } = useForm({
     resolver: zodResolver(roleForm),
-    defaultValues: { role: "", gate_id: "", department_id: "", until: "" },
+    defaultValues: { role: "", gate_id: "", department_id: "", club_id: "", until: "" },
   });
   const { errors, isSubmitting } = formState;
   const picked = useWatch({ control, name: "role" });
@@ -420,7 +445,7 @@ function GiveRole({
       );
       onDone(roles.data?.find((r) => r.code === role)?.name ?? role);
     } catch (error) {
-      showErrors(error, setError, ["role", "gate_id", "department_id"]);
+      showErrors(error, setError, ["role", "gate_id", "department_id", "club_id"]);
     }
   });
   return (
@@ -447,6 +472,7 @@ function GiveRole({
               errors={errors}
               gate={register("gate_id")}
               team={register("department_id")}
+              club={register("club_id")}
             />
             <Field
               label="Last day (optional)"

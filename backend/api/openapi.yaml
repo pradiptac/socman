@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CommunityOS API
-  version: 0.6.0
+  version: 0.7.0
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
   description: |
     Every operation states who may call it:
@@ -9,7 +9,8 @@ info:
     - `x-access: public`: no session needed.
     - `x-access: half_signed_in`: a session that may still have to pass two-step verification.
     - `x-access: signed_in`: a complete session. The operation concerns the caller's own account.
-    - `x-access: permitted`: also needs `x-permission` in the active workspace.
+    - `x-access: permitted`: also needs `x-permission` in the active workspace. For the books of a club it
+      needs `x-club-permission` in that club instead.
 
     The server works out the tenant and society from the session. IDs in a path are checked against it,
     and a record outside it is reported as `404`.
@@ -31,6 +32,7 @@ tags:
   - {name: Maintenance, description: 'Requests, equipment, regular work and spare parts'}
   - {name: Accounts, description: 'Books, entries, bank accounts and reports'}
   - {name: Bills, description: 'Charges, bills, payments, expenses and corrections'}
+  - {name: Clubs, description: 'Clubs with their members, bookings, events, restaurant and bills'}
   - {name: Access, description: Members and roles}
   - {name: Audit, description: Audit trail}
 security:
@@ -5676,6 +5678,7 @@ paths:
       summary: Show the books with their years and months
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       responses:
         '200':
           description: Success
@@ -5700,6 +5703,7 @@ paths:
       description: Comes with a usual list of accounts that can be changed, and the months of the first year.
       x-access: permitted
       x-permission: finance.book.manage
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -5733,6 +5737,7 @@ paths:
       description: A late fee needs a note of who confirmed that the society may charge it.
       x-access: permitted
       x-permission: finance.book.manage
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -5755,6 +5760,7 @@ paths:
       summary: Add the next financial year
       x-access: permitted
       x-permission: finance.book.manage
+      x-club-permission: club.accounting.manage
       responses:
         '204': {description: Done}
         '401': {$ref: '#/components/responses/Unauthenticated'}
@@ -5771,6 +5777,7 @@ paths:
       description: Nothing can be posted in a closed month. Months close in order.
       x-access: permitted
       x-permission: finance.book.manage
+      x-club-permission: club.accounting.manage
       responses:
         '204': {description: Done}
         '401': {$ref: '#/components/responses/Unauthenticated'}
@@ -5787,6 +5794,7 @@ paths:
       description: The last closed month first.
       x-access: permitted
       x-permission: finance.book.manage
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -5809,6 +5817,7 @@ paths:
       summary: List the accounts with their balances
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       responses:
         '200':
           description: Success
@@ -5832,6 +5841,7 @@ paths:
       summary: Add an account
       x-access: permitted
       x-permission: finance.account.manage
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -5864,6 +5874,7 @@ paths:
       summary: Rename, close or reopen an account
       x-access: permitted
       x-permission: finance.account.manage
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -5886,6 +5897,7 @@ paths:
       summary: Show every posting to an account
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       parameters:
         - {name: from, in: query, required: true, schema: {type: string, format: date}, description: The first day}
         - {name: until, in: query, required: true, schema: {type: string, format: date}, description: The last day}
@@ -5914,6 +5926,7 @@ paths:
       summary: List bank accounts and cash
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       responses:
         '200':
           description: Success
@@ -5938,6 +5951,7 @@ paths:
       description: Only the last digits of an account number are kept.
       x-access: permitted
       x-permission: finance.account.manage
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -5970,6 +5984,7 @@ paths:
       summary: Change a bank account or cash box
       x-access: permitted
       x-permission: finance.account.manage
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -5993,6 +6008,7 @@ paths:
       description: Newest first.
       x-access: permitted
       x-permission: finance.journal.view
+      x-club-permission: club.accounting.view
       parameters:
         - {name: status, in: query, schema: {type: string, enum: [draft, posted]}}
         - {name: manual, in: query, schema: {type: boolean}, description: Only those that someone wrote by hand}
@@ -6023,6 +6039,7 @@ paths:
       description: It stays a draft until it is posted. Accounts that follow from bills and payments cannot be used.
       x-access: permitted
       x-permission: finance.journal.create
+      x-club-permission: club.accounting.manage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -6057,6 +6074,7 @@ paths:
       summary: Show an entry
       x-access: permitted
       x-permission: finance.journal.view
+      x-club-permission: club.accounting.view
       responses:
         '200':
           description: Success
@@ -6079,6 +6097,7 @@ paths:
       description: Only by whoever wrote it.
       x-access: permitted
       x-permission: finance.journal.create
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -6102,6 +6121,7 @@ paths:
       description: A posted entry never changes. Above the limit of the books, someone else than its author has to post it.
       x-access: permitted
       x-permission: finance.journal.post
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -6124,6 +6144,7 @@ paths:
       summary: Discard a draft
       x-access: permitted
       x-permission: finance.journal.create
+      x-club-permission: club.accounting.manage
       responses:
         '204': {description: Done}
         '401': {$ref: '#/components/responses/Unauthenticated'}
@@ -6139,6 +6160,7 @@ paths:
       summary: List comparisons with bank statements
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       responses:
         '200':
           description: Success
@@ -6162,6 +6184,7 @@ paths:
       summary: Start comparing with a bank statement
       x-access: permitted
       x-permission: finance.bank.reconcile
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -6194,6 +6217,7 @@ paths:
       summary: Show a comparison with a bank statement
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       responses:
         '200':
           description: Success
@@ -6218,6 +6242,7 @@ paths:
       summary: Say which postings are on the statement
       x-access: permitted
       x-permission: finance.bank.reconcile
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -6240,6 +6265,7 @@ paths:
       summary: Finish a comparison without a difference
       x-access: permitted
       x-permission: finance.bank.reconcile
+      x-club-permission: club.accounting.manage
       responses:
         '204': {description: Done}
         '401': {$ref: '#/components/responses/Unauthenticated'}
@@ -6255,6 +6281,7 @@ paths:
       summary: Discard a comparison
       x-access: permitted
       x-permission: finance.bank.reconcile
+      x-club-permission: club.accounting.manage
       responses:
         '204': {description: Done}
         '401': {$ref: '#/components/responses/Unauthenticated'}
@@ -6270,6 +6297,7 @@ paths:
       summary: Show the trial balance
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       parameters:
         - {name: from, in: query, schema: {type: string, format: date}, description: The first day. Everything before it counts when it is left out}
         - {name: until, in: query, required: true, schema: {type: string, format: date}, description: The last day}
@@ -6298,6 +6326,7 @@ paths:
       summary: Show income and expenses
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       parameters:
         - {name: from, in: query, schema: {type: string, format: date}, description: The first day. Everything before it counts when it is left out}
         - {name: until, in: query, required: true, schema: {type: string, format: date}, description: The last day}
@@ -6326,6 +6355,7 @@ paths:
       summary: Show what the society has and owes on a day
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       parameters:
         - {name: until, in: query, required: true, schema: {type: string, format: date}, description: The last day}
       responses:
@@ -6354,6 +6384,7 @@ paths:
       description: The download is recorded in the activity log.
       x-access: permitted
       x-permission: finance.report.export
+      x-club-permission: club.accounting.view
       parameters:
         - {name: from, in: query, required: true, schema: {type: string, format: date}, description: The first day}
         - {name: until, in: query, required: true, schema: {type: string, format: date}, description: The last day}
@@ -6946,6 +6977,7 @@ paths:
       description: Newest first.
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       parameters:
         - {name: search, in: query, schema: {type: string}, description: 'Part of the payee, description or number'}
         - $ref: '#/components/parameters/Cursor'
@@ -6974,6 +7006,7 @@ paths:
       summary: Record money that was paid
       x-access: permitted
       x-permission: finance.expense.record
+      x-club-permission: club.accounting.manage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -7008,6 +7041,7 @@ paths:
       summary: Show an expense
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       responses:
         '200':
           description: Success
@@ -7033,6 +7067,7 @@ paths:
       description: Only once.
       x-access: permitted
       x-permission: finance.expense.record
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -7058,6 +7093,7 @@ paths:
       description: The link works for one minute.
       x-access: permitted
       x-permission: finance.report.view
+      x-club-permission: club.accounting.view
       responses:
         '200':
           description: Success
@@ -7083,6 +7119,7 @@ paths:
       description: Newest first.
       x-access: permitted
       x-permission: finance.correction.view
+      x-club-permission: club.accounting.view
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -7111,6 +7148,7 @@ paths:
       description: Nothing happens until someone else has approved it.
       x-access: permitted
       x-permission: finance.correction.request
+      x-club-permission: club.accounting.manage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -7145,6 +7183,7 @@ paths:
       summary: Show a correction
       x-access: permitted
       x-permission: finance.correction.view
+      x-club-permission: club.accounting.view
       responses:
         '200':
           description: Success
@@ -7170,6 +7209,7 @@ paths:
       description: Posts the opposite of the first entry, or the refund. Not by whoever asked for it.
       x-access: permitted
       x-permission: finance.correction.approve
+      x-club-permission: club.accounting.manage
       responses:
         '204': {description: Done}
         '401': {$ref: '#/components/responses/Unauthenticated'}
@@ -7185,6 +7225,7 @@ paths:
       summary: Reject a correction
       x-access: permitted
       x-permission: finance.correction.approve
+      x-club-permission: club.accounting.manage
       requestBody:
         required: true
         content:
@@ -7207,12 +7248,1643 @@ paths:
       summary: Withdraw a correction
       x-access: permitted
       x-permission: finance.correction.request
+      x-club-permission: club.accounting.manage
       responses:
         '204': {description: Done}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/clubs:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubs
+      tags: [Clubs]
+      summary: List the clubs that the reader can see
+      x-access: permitted
+      x-permission: club.club.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addClub
+      tags: [Clubs]
+      summary: Add a club
+      x-access: permitted
+      x-permission: club.club.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewClub'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/club-check:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: checkClubCard
+      tags: [Clubs]
+      summary: Check the card of a member
+      description: '`CARD_UNKNOWN` for a card that is not valid or was replaced.'
+      x-access: permitted
+      x-permission: club.membership.check
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubCardCheck'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ClubCardResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /clubs/{clubId}:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getClub
+      tags: [Clubs]
+      summary: Show a club
+      x-access: permitted
+      x-permission: club.club.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Club'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateClub
+      tags: [Clubs]
+      summary: Change the details and rules of a club
+      description: Bookings keep the rules they were made with.
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubChange'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /clubs/{clubId}/plans:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubPlans
+      tags: [Clubs]
+      summary: List the plans of a club
+      x-access: permitted
+      x-permission: club.club.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubPlan'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addClubPlan
+      tags: [Clubs]
+      summary: Add a plan
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewClubPlan'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-plans/{clubPlanId}:
+    parameters:
+      - {name: clubPlanId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateClubPlan
+      tags: [Clubs]
+      summary: Change a plan
+      description: Counts for memberships that begin or are renewed from now on.
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubPlanChange'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /clubs/{clubId}/report:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getClubReport
+      tags: [Clubs]
+      summary: Show how a club was used
+      x-access: permitted
+      x-permission: club.membership.view
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date}, description: 'The first day. The first of this month, if it is left out'}
+        - {name: until, in: query, schema: {type: string, format: date}, description: 'The last day. Today, if it is left out'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ClubReport'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /clubs/{clubId}/tills:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubTills
+      tags: [Clubs]
+      summary: List where payments can go
+      x-access: permitted
+      x-permission: club.payment.record
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubTill'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /clubs/{clubId}/books:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubBooks
+      tags: [Accounts]
+      summary: Show the books of a club
+      description: An empty list until they are opened.
+      x-access: permitted
+      x-permission: club.accounting.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Book'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: openClubBook
+      tags: [Accounts]
+      summary: Open the books of a club
+      x-access: permitted
+      x-permission: club.accounting.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewClubBook'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /clubs/{clubId}/household:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubHousehold
+      tags: [Clubs]
+      summary: List the reader and whoever shares a unit with them
+      x-access: permitted
+      x-permission: club.membership.apply
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubNeighbour'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /clubs/{clubId}/applications:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: applyForClub
+      tags: [Clubs]
+      summary: Ask to become a member
+      x-access: permitted
+      x-permission: club.membership.apply
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubApplication'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /clubs/{clubId}/residents:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: searchClubResidents
+      tags: [Clubs]
+      summary: Search people who own or live in a unit
+      x-access: permitted
+      x-permission: club.membership.manage
+      parameters:
+        - {name: search, in: query, schema: {type: string}, description: 'Part of a name, or a unit. At least two letters'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubNeighbour'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /clubs/{clubId}/memberships:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubMemberships
+      tags: [Clubs]
+      summary: List memberships
+      x-access: permitted
+      x-permission: club.membership.view
+      parameters:
+        - {name: state, in: query, schema: {type: string, enum: [applied, current, not_started, expired, suspended, late, over]}}
+        - {name: search, in: query, schema: {type: string}, description: 'Part of a name or company, or a number'}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubMembershipListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addClubMembership
+      tags: [Clubs]
+      summary: Make someone a member
+      x-access: permitted
+      x-permission: club.membership.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewClubMembership'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-memberships/{clubMembershipId}:
+    parameters:
+      - {name: clubMembershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getClubMembership
+      tags: [Clubs]
+      summary: Show a membership
+      x-access: permitted
+      x-permission: club.membership.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ClubMembership'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /club-memberships/{clubMembershipId}/approve:
+    parameters:
+      - {name: clubMembershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveClubMembership
+      tags: [Clubs]
+      summary: Accept a request
+      x-access: permitted
+      x-permission: club.membership.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubApproval'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-memberships/{clubMembershipId}/decline:
+    parameters:
+      - {name: clubMembershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineClubMembership
+      tags: [Clubs]
+      summary: Decline a request
+      x-access: permitted
+      x-permission: club.membership.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-memberships/{clubMembershipId}/withdraw:
+    parameters:
+      - {name: clubMembershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawClubMembership
+      tags: [Clubs]
+      summary: Take a request back
+      x-access: permitted
+      x-permission: club.membership.apply
+      responses:
+        '204':
+          description: Done
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /club-memberships/{clubMembershipId}/renew:
+    parameters:
+      - {name: clubMembershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: renewClubMembership
+      tags: [Clubs]
+      summary: Add the next term
+      description: For the main member and the office.
+      x-access: permitted
+      x-permission: club.membership.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubRenewal'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-memberships/{clubMembershipId}/people:
+    parameters:
+      - {name: clubMembershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setClubPeople
+      tags: [Clubs]
+      summary: Change who shares a membership
+      description: For the main member and the office.
+      x-access: permitted
+      x-permission: club.membership.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubPeopleChange'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-memberships/{clubMembershipId}/suspend:
+    parameters:
+      - {name: clubMembershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: suspendClubMembership
+      tags: [Clubs]
+      summary: Suspend a membership
+      x-access: permitted
+      x-permission: club.membership.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-memberships/{clubMembershipId}/resume:
+    parameters:
+      - {name: clubMembershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: resumeClubMembership
+      tags: [Clubs]
+      summary: Let a suspended membership count again
+      x-access: permitted
+      x-permission: club.membership.manage
+      responses:
+        '204':
+          description: Done
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /club-memberships/{clubMembershipId}/end:
+    parameters:
+      - {name: clubMembershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endClubMembership
+      tags: [Clubs]
+      summary: End a membership
+      description: 'Cancels its bookings, with everything paid back.'
+      x-access: permitted
+      x-permission: club.membership.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-memberships/{clubMembershipId}/lenient:
+    parameters:
+      - {name: clubMembershipId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: beLenientWithClubMember
+      tags: [Clubs]
+      summary: Let a member book although a bill is late
+      x-access: permitted
+      x-permission: club.booking.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubLeniency'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-people/{clubPersonId}/card:
+    parameters:
+      - {name: clubPersonId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getClubCard
+      tags: [Clubs]
+      summary: Show the card of a member
+      x-access: permitted
+      x-permission: club.membership.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ClubCard'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: replaceClubCard
+      tags: [Clubs]
+      summary: Replace a card
+      description: The old one stops working.
+      x-access: permitted
+      x-permission: club.membership.view
+      responses:
+        '204':
+          description: Done
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /clubs/{clubId}/facilities:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubFacilities
+      tags: [Clubs]
+      summary: List facilities with their hours
+      x-access: permitted
+      x-permission: club.club.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubFacility'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addClubFacility
+      tags: [Clubs]
+      summary: Add a facility
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewClubFacility'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /facilities/{facilityId}:
+    parameters:
+      - {name: facilityId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: updateClubFacility
+      tags: [Clubs]
+      summary: Change a facility
+      description: What is booked stays as it is.
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubFacilityChange'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /facilities/{facilityId}/availability:
+    parameters:
+      - {name: facilityId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getClubAvailability
+      tags: [Clubs]
+      summary: Show the slots of a day
+      x-access: permitted
+      x-permission: club.club.view
+      parameters:
+        - {name: day, in: query, schema: {type: string, format: date}, description: 'Today, if it is left out'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ClubAvailability'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /facilities/{facilityId}/closures:
+    parameters:
+      - {name: facilityId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: closeClubFacility
+      tags: [Clubs]
+      summary: Close a facility for some time
+      description: '`BOOKED_TIMES` when something is booked and `cancel_bookings` is not true.'
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewClubClosure'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /facility-closures/{facilityClosureId}/remove:
+    parameters:
+      - {name: facilityClosureId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: reopenClubFacility
+      tags: [Clubs]
+      summary: Open a facility again
+      x-access: permitted
+      x-permission: club.settings.manage
+      responses:
+        '204':
+          description: Done
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /clubs/{clubId}/events:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubEvents
+      tags: [Clubs]
+      summary: List events and classes
+      x-access: permitted
+      x-permission: club.club.view
+      parameters:
+        - {name: past, in: query, schema: {type: boolean}, description: Those that are over or cancelled}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubEventItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addClubEvent
+      tags: [Clubs]
+      summary: Add an event or class
+      x-access: permitted
+      x-permission: club.settings.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewClubEvent'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-events/{clubEventId}:
+    parameters:
+      - {name: clubEventId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getClubEvent
+      tags: [Clubs]
+      summary: Show an event
+      x-access: permitted
+      x-permission: club.club.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ClubEvent'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateClubEvent
+      tags: [Clubs]
+      summary: Change what is said about an event
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubEventChange'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-events/{clubEventId}/sessions:
+    parameters:
+      - {name: clubEventId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addClubEventDates
+      tags: [Clubs]
+      summary: Add dates to an event
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewClubDates'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-events/{clubEventId}/cancel:
+    parameters:
+      - {name: clubEventId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelClubEvent
+      tags: [Clubs]
+      summary: Cancel an event
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-sessions/{clubSessionId}/cancel:
+    parameters:
+      - {name: clubSessionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelClubEventDate
+      tags: [Clubs]
+      summary: Cancel one date of an event
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /clubs/{clubId}/bookings:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubBookings
+      tags: [Clubs]
+      summary: List bookings
+      description: 'Earliest first, at most 500. Members get their own.'
+      x-access: permitted
+      x-permission: club.booking.view
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date}, description: 'The first day. Now, if it is left out'}
+        - {name: until, in: query, schema: {type: string, format: date}}
+        - {name: membership_id, in: query, schema: {type: string, format: uuid}}
+        - {name: session_id, in: query, schema: {type: string, format: uuid}, description: A date of an event}
+        - {name: mine, in: query, schema: {type: boolean}, description: Only those of the reader}
+        - {name: cancelled, in: query, schema: {type: boolean}, description: Cancelled ones too}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubBookingItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: bookClub
+      tags: [Clubs]
+      summary: Book a slot or an event
+      description: '`NO_PLACE` when it is full. Staff name the membership; members book for their own.'
+      x-access: permitted
+      x-permission: club.booking.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewClubBooking'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /bookings/{bookingId}:
+    parameters:
+      - {name: bookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getClubBooking
+      tags: [Clubs]
+      summary: Show a booking
+      x-access: permitted
+      x-permission: club.booking.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ClubBooking'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /bookings/{bookingId}/take-place:
+    parameters:
+      - {name: bookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: takeClubPlace
+      tags: [Clubs]
+      summary: Take a place that became free while waiting
+      x-access: permitted
+      x-permission: club.booking.create
+      responses:
+        '204':
+          description: Done
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /bookings/{bookingId}/cancel:
+    parameters:
+      - {name: bookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelClubBooking
+      tags: [Clubs]
+      summary: Cancel a booking
+      x-access: permitted
+      x-permission: club.booking.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubCancellation'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /bookings/{bookingId}/check-in:
+    parameters:
+      - {name: bookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: checkInClubBooking
+      tags: [Clubs]
+      summary: Record who came
+      x-access: permitted
+      x-permission: club.booking.checkin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubArrival'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /facilities/{facilityId}/menu:
+    parameters:
+      - {name: facilityId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getClubMenu
+      tags: [Clubs]
+      summary: Show the menu of a restaurant
+      x-access: permitted
+      x-permission: club.club.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubDish'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addClubDish
+      tags: [Clubs]
+      summary: Add something to the menu
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewClubDish'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /menu-items/{menuItemId}:
+    parameters:
+      - {name: menuItemId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateClubDish
+      tags: [Clubs]
+      summary: Change something on the menu
+      x-access: permitted
+      x-permission: club.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubDishChange'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /clubs/{clubId}/orders:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubOrders
+      tags: [Clubs]
+      summary: List orders of the restaurant
+      x-access: permitted
+      x-permission: club.order.manage
+      parameters:
+        - {name: open, in: query, schema: {type: boolean}, description: Only those that are not billed yet}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubOrderItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /facilities/{facilityId}/orders:
+    parameters:
+      - {name: facilityId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addClubOrder
+      tags: [Clubs]
+      summary: Take an order
+      x-access: permitted
+      x-permission: club.order.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewClubOrder'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /orders/{orderId}:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getClubOrder
+      tags: [Clubs]
+      summary: Show an order
+      x-access: permitted
+      x-permission: club.order.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ClubOrder'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: updateClubOrder
+      tags: [Clubs]
+      summary: Change an order
+      x-access: permitted
+      x-permission: club.order.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubOrderChange'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /orders/{orderId}/bill:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: billClubOrder
+      tags: [Clubs]
+      summary: Close an order and make its bill
+      x-access: permitted
+      x-permission: club.order.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubOrderVersion'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /orders/{orderId}/cancel:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelClubOrder
+      tags: [Clubs]
+      summary: Cancel an order
+      x-access: permitted
+      x-permission: club.order.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /clubs/{clubId}/bills:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubBills
+      tags: [Clubs]
+      summary: List bills of members
+      description: Newest first. Members get their own.
+      x-access: permitted
+      x-permission: club.bill.view
+      parameters:
+        - {name: state, in: query, schema: {type: string, enum: [open, late, owed_back]}}
+        - {name: search, in: query, schema: {type: string}, description: 'Part of a name, or a number'}
+        - {name: membership_id, in: query, schema: {type: string, format: uuid}}
+        - {name: mine, in: query, schema: {type: boolean}, description: Only those of the reader}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ClubBillListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /club-bills/{clubBillId}:
+    parameters:
+      - {name: clubBillId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getClubBill
+      tags: [Clubs]
+      summary: Show a bill
+      x-access: permitted
+      x-permission: club.bill.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ClubBill'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /club-bills/{clubBillId}/payments:
+    parameters:
+      - {name: clubBillId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: payClubBill
+      tags: [Clubs]
+      summary: Record a payment
+      x-access: permitted
+      x-permission: club.payment.record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubPayment'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-bills/{clubBillId}/refunds:
+    parameters:
+      - {name: clubBillId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: refundClubBill
+      tags: [Clubs]
+      summary: Record money that was paid back
+      x-access: permitted
+      x-permission: club.payment.record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubPayment'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-bills/{clubBillId}/credits:
+    parameters:
+      - {name: clubBillId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: creditClubBill
+      tags: [Clubs]
+      summary: Take something off a bill
+      x-access: permitted
+      x-permission: club.accounting.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClubCredit'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /club-bill-entries/{clubBillEntryId}/undo:
+    parameters:
+      - {name: clubBillEntryId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: undoClubPayment
+      tags: [Clubs]
+      summary: Undo a payment or refund
+      x-access: permitted
+      x-permission: club.accounting.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204':
+          description: Done
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
 components:
   securitySchemes:
     session: {type: apiKey, in: cookie, name: cos_access}
@@ -7959,7 +9631,7 @@ components:
       required: [id, topic, title, path, created_at, read_at]
       properties:
         id: {type: string, format: uuid}
-        topic: {type: string, enum: [notices, meetings, approvals, requests, gate, maintenance]}
+        topic: {type: string, enum: [notices, meetings, approvals, requests, gate, maintenance, bills, clubs]}
         title: {type: string}
         path: {type: string, description: Where the web app shows more}
         created_at: {type: string, format: date-time}
@@ -7979,7 +9651,7 @@ components:
     NotificationPreferences:
       type: object
       additionalProperties: false
-      required: [notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails]
+      required: [notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails, club_emails]
       properties:
         notice_emails: {type: boolean}
         meeting_emails: {type: boolean}
@@ -7987,6 +9659,7 @@ components:
         gate_emails: {type: boolean}
         maintenance_emails: {type: boolean}
         bill_emails: {type: boolean}
+        club_emails: {type: boolean}
     NotificationPreferencesChange:
       type: object
       additionalProperties: false
@@ -7997,6 +9670,7 @@ components:
         gate_emails: {type: boolean}
         maintenance_emails: {type: boolean}
         bill_emails: {type: boolean}
+        club_emails: {type: boolean}
     Approval:
       type: object
       additionalProperties: false
@@ -8396,10 +10070,11 @@ components:
         roles: {type: array, items: {type: string}}
         gate_id: {type: [string, 'null'], format: uuid, description: Needed for a role that belongs to one gate}
         department_id: {type: [string, 'null'], format: uuid, description: The team for which a maintenance role counts}
+        club_id: {type: [string, 'null'], format: uuid, description: Needed for a role in a club}
     RoleAssignment:
       type: object
       additionalProperties: false
-      required: [id, user_id, display_name, role, role_name, scope, gate_name, department_name, valid_from, valid_until]
+      required: [id, user_id, display_name, role, role_name, scope, gate_name, department_name, club_name, valid_from, valid_until]
       properties:
         id: {type: string, format: uuid}
         user_id: {type: string, format: uuid}
@@ -8409,6 +10084,7 @@ components:
         scope: {type: string}
         gate_name: {type: [string, 'null'], description: Set for a role that belongs to one gate}
         department_name: {type: [string, 'null'], description: Set for a role that belongs to one team}
+        club_name: {type: [string, 'null'], description: Set for a role in a club}
         valid_from: {type: string, format: date-time}
         valid_until: {type: [string, 'null'], format: date-time}
     NewRoleAssignment:
@@ -8420,6 +10096,7 @@ components:
         role: {type: string}
         gate_id: {type: [string, 'null'], format: uuid, description: Needed for a role that belongs to one gate}
         department_id: {type: [string, 'null'], format: uuid, description: The team for which a maintenance role counts}
+        club_id: {type: [string, 'null'], format: uuid, description: Needed for a role in a club}
         valid_until: {type: [string, 'null'], format: date-time}
     AuditEvent:
       type: object
@@ -9653,7 +11330,7 @@ components:
     Book:
       type: object
       additionalProperties: false
-      required: [id, name, currency, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, legal_entity, version, years]
+      required: [id, name, currency, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, legal_entity, of_society, version, years]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -9666,6 +11343,7 @@ components:
         late_fee_grace_days: {type: integer}
         late_fee_basis: {type: [string, 'null'], description: Who confirmed that the society may charge it}
         legal_entity: {$ref: '#/components/schemas/LegalEntity'}
+        of_society: {type: boolean, description: True for the book of a club that belongs to the society in law}
         version: {type: integer}
         years: {type: array, items: {$ref: '#/components/schemas/BookYear'}}
     NewBook:
@@ -9698,7 +11376,7 @@ components:
         code: {type: string}
         name: {type: string}
         type: {type: string, enum: [asset, liability, equity, income, expense]}
-        purpose: {type: [string, 'null'], enum: [dues, credit, opening, late_fee, money, null], description: What the application uses it for}
+        purpose: {type: [string, 'null'], enum: [dues, credit, opening, late_fee, money, membership, booking, event, restaurant, null], description: What the application uses it for}
         status: {type: string, enum: [active, closed]}
         balance_minor: {type: integer, format: int64, description: Above zero for more debits than credits}
         version: {type: integer}
@@ -9763,7 +11441,7 @@ components:
         posted_on: {type: string, format: date}
         narration: {type: string}
         status: {type: string, enum: [draft, posted, discarded]}
-        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction], description: What it came from}
+        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry], description: What it came from}
         total_minor: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
     NewEntryLine:
@@ -9804,7 +11482,7 @@ components:
         posted_on: {type: string, format: date}
         narration: {type: string}
         status: {type: string, enum: [draft, posted, discarded]}
-        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction], description: What it came from}
+        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry], description: What it came from}
         total_minor: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
         source_id: {type: [string, 'null'], format: uuid}
@@ -10358,7 +12036,7 @@ components:
     Correction:
       type: object
       additionalProperties: false
-      required: [id, number, kind, subject_number, unit_code, amount_minor, reason, status, requested_by, requested_at, currency, subject_id, money_account, method, reference, entry_id, entry_number, decisions]
+      required: [id, number, kind, subject_number, unit_code, amount_minor, reason, status, requested_by, requested_at, book_id, currency, subject_id, money_account, method, reference, entry_id, entry_number, decisions]
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
@@ -10370,6 +12048,7 @@ components:
         status: {type: string, enum: [pending, approved, rejected, withdrawn]}
         requested_by: {type: string}
         requested_at: {type: string, format: date-time}
+        book_id: {type: string, format: uuid}
         currency: {type: string}
         subject_id: {type: string, format: uuid}
         money_account: {type: [string, 'null']}
@@ -10390,3 +12069,843 @@ components:
         money_account_id: {type: [string, 'null'], format: uuid}
         method: {type: [string, 'null'], enum: [transfer, upi, cheque, cash, other, null]}
         reference: {type: [string, 'null']}
+    MyClubMembership:
+      type: object
+      additionalProperties: false
+      required: [id, person_id, is_main, name, number, plan_name, state, last_day, blocked, open_minor]
+      properties:
+        id: {type: string, format: uuid}
+        person_id: {type: string, format: uuid}
+        is_main: {type: boolean, description: Who acts for the others}
+        name: {type: string}
+        number: {type: [integer, 'null']}
+        plan_name: {type: string}
+        state: {type: string, enum: [applied, current, not_started, expired, suspended, ended, declined, withdrawn], description: Whether it counts today}
+        last_day: {type: [string, 'null'], format: date}
+        blocked: {type: boolean, description: Cannot book because a bill is late}
+        open_minor: {type: integer, format: int64}
+    ClubListItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, status, membership, can, currency]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        status: {type: string, enum: [active, closed]}
+        membership: {anyOf: [{$ref: '#/components/schemas/MyClubMembership'}, {type: 'null'}]}
+        can: {type: array, items: {type: string}, description: 'What the reader may do for everyone in this club. Decides what to show, not what is allowed'}
+        currency: {type: string}
+    Club:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, status, membership, can, contact, accepts_outsiders, due_days, block_after_days, full_refund_hours, part_refund_hours, part_refund_percent, waitlist_until_hours, currency, version]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        status: {type: string, enum: [active, closed]}
+        membership: {anyOf: [{$ref: '#/components/schemas/MyClubMembership'}, {type: 'null'}]}
+        can: {type: array, items: {type: string}, description: 'What the reader may do for everyone in this club. Decides what to show, not what is allowed'}
+        contact: {type: [string, 'null']}
+        accepts_outsiders: {type: boolean, description: Whether people who neither own nor live in a unit can join}
+        due_days: {type: integer}
+        block_after_days: {type: integer, description: So many days after a bill was due its member can no longer book}
+        full_refund_hours: {type: integer, description: Until then someone who cancels gets everything back}
+        part_refund_hours: {type: integer, description: Until then they get a part back}
+        part_refund_percent: {type: integer}
+        waitlist_until_hours: {type: integer, description: Until then a free place goes to whoever waits}
+        currency: {type: string}
+        version: {type: integer}
+    NewClub:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string}
+        description: {type: [string, 'null']}
+        contact: {type: [string, 'null']}
+        accepts_outsiders: {type: boolean}
+    ClubChange:
+      type: object
+      additionalProperties: false
+      required: [name, status, accepts_outsiders, due_days, block_after_days, full_refund_hours, part_refund_hours, part_refund_percent, waitlist_until_hours, version]
+      properties:
+        name: {type: string}
+        description: {type: [string, 'null']}
+        contact: {type: [string, 'null']}
+        status: {type: string, enum: [active, closed]}
+        accepts_outsiders: {type: boolean, description: Whether people who neither own nor live in a unit can join}
+        due_days: {type: integer}
+        block_after_days: {type: integer, description: So many days after a bill was due its member can no longer book}
+        full_refund_hours: {type: integer, description: Until then someone who cancels gets everything back}
+        part_refund_hours: {type: integer, description: Until then they get a part back}
+        part_refund_percent: {type: integer}
+        waitlist_until_hours: {type: integer, description: Until then a free place goes to whoever waits}
+        version: {type: integer}
+    ClubPlan:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, kind, period, price_minor, max_people, status, version]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        kind: {type: string, enum: [individual, family, corporate]}
+        period: {type: string, enum: [month, quarter, year]}
+        price_minor: {type: integer, format: int64}
+        max_people: {type: integer}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    NewClubPlan:
+      type: object
+      additionalProperties: false
+      required: [name, kind, period, price_minor]
+      properties:
+        name: {type: string}
+        description: {type: [string, 'null']}
+        kind: {type: string, enum: [individual, family, corporate]}
+        period: {type: string, enum: [month, quarter, year]}
+        price_minor: {type: integer, format: int64}
+        max_people: {type: integer}
+    ClubPlanChange:
+      type: object
+      additionalProperties: false
+      required: [name, price_minor, status, version]
+      properties:
+        name: {type: string}
+        description: {type: [string, 'null']}
+        price_minor: {type: integer, format: int64}
+        max_people: {type: integer}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    ClubNeighbour:
+      type: object
+      additionalProperties: false
+      required: [id, name, you, units]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        you: {type: boolean}
+        units: {type: string, description: 'Where they live, when the office searches'}
+    ClubMembershipListItem:
+      type: object
+      additionalProperties: false
+      required: [id, number, name, company, plan_name, plan_kind, people, state, last_day, blocked, open_minor]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: [integer, 'null']}
+        name: {type: string}
+        company: {type: [string, 'null']}
+        plan_name: {type: string}
+        plan_kind: {type: string, enum: [individual, family, corporate]}
+        people: {type: integer}
+        state: {type: string, enum: [applied, current, not_started, expired, suspended, ended, declined, withdrawn], description: Whether it counts today}
+        last_day: {type: [string, 'null'], format: date}
+        blocked: {type: boolean}
+        open_minor: {type: integer, format: int64}
+    ClubPerson:
+      type: object
+      additionalProperties: false
+      required: [id, resident_id, name, email, phone, is_main, you]
+      properties:
+        id: {type: string, format: uuid}
+        resident_id: {type: [string, 'null'], format: uuid}
+        name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        is_main: {type: boolean}
+        you: {type: boolean}
+    ClubTerm:
+      type: object
+      additionalProperties: false
+      required: [id, plan_name, starts_on, ends_on, bill_id, total_minor, open_minor]
+      properties:
+        id: {type: string, format: uuid}
+        plan_name: {type: string}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date}
+        bill_id: {type: [string, 'null'], format: uuid}
+        total_minor: {type: [integer, 'null'], format: int64}
+        open_minor: {type: [integer, 'null'], format: int64}
+    ClubHappening:
+      type: object
+      additionalProperties: false
+      required: [kind, reason, by, at, refund_percent]
+      properties:
+        kind: {type: string}
+        reason: {type: [string, 'null']}
+        by: {type: [string, 'null'], description: Null when the application did it}
+        at: {type: string, format: date-time}
+        refund_percent: {type: [integer, 'null']}
+    ClubMembership:
+      type: object
+      additionalProperties: false
+      required: [id, club_id, club_name, currency, number, name, company, note, plan_id, plan_name, plan_kind, max_people, state, blocked, open_minor, late_since, lenient_until, renewable, version, people, terms, history, mine, can]
+      properties:
+        id: {type: string, format: uuid}
+        club_id: {type: string, format: uuid}
+        club_name: {type: string}
+        currency: {type: string}
+        number: {type: [integer, 'null']}
+        name: {type: string}
+        company: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+        plan_id: {type: string, format: uuid}
+        plan_name: {type: string}
+        plan_kind: {type: string, enum: [individual, family, corporate]}
+        max_people: {type: integer}
+        state: {type: string, enum: [applied, current, not_started, expired, suspended, ended, declined, withdrawn], description: Whether it counts today}
+        blocked: {type: boolean}
+        open_minor: {type: integer, format: int64}
+        late_since: {type: [string, 'null'], format: date}
+        lenient_until: {type: [string, 'null'], format: date, description: Can book until then although a bill is late}
+        renewable: {type: boolean}
+        version: {type: integer}
+        people: {type: array, items: {$ref: '#/components/schemas/ClubPerson'}}
+        terms: {type: array, items: {$ref: '#/components/schemas/ClubTerm'}}
+        history: {type: array, items: {$ref: '#/components/schemas/ClubHappening'}}
+        mine: {type: boolean}
+        can: {type: array, items: {type: string}, description: 'What the reader may do for everyone in this club. Decides what to show, not what is allowed'}
+    NewClubPerson:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: [string, 'null'], format: uuid, description: Someone who is on the membership already}
+        resident_id: {type: [string, 'null'], format: uuid}
+        name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+    ClubApplication:
+      type: object
+      additionalProperties: false
+      required: [plan_id]
+      properties:
+        plan_id: {type: string, format: uuid}
+        resident_ids: {type: array, items: {type: string, format: uuid}, description: Others of the household}
+        company: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+    NewClubMembership:
+      type: object
+      additionalProperties: false
+      required: [plan_id, people]
+      properties:
+        plan_id: {type: string, format: uuid}
+        people: {type: array, items: {$ref: '#/components/schemas/NewClubPerson'}, description: The main member first}
+        company: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+        starts_on: {type: [string, 'null'], format: date}
+    ClubApproval:
+      type: object
+      additionalProperties: false
+      properties:
+        starts_on: {type: [string, 'null'], format: date, description: 'Today, if it is left out'}
+    ClubRenewal:
+      type: object
+      additionalProperties: false
+      properties:
+        plan_id: {type: [string, 'null'], format: uuid, description: To change the plan}
+    ClubPeopleChange:
+      type: object
+      additionalProperties: false
+      required: [people, version]
+      properties:
+        people: {type: array, items: {$ref: '#/components/schemas/NewClubPerson'}, description: Everyone but the main member. Whoever is missing is taken off}
+        version: {type: integer}
+    ClubLeniency:
+      type: object
+      additionalProperties: false
+      required: [until, reason]
+      properties:
+        until: {type: string, format: date}
+        reason: {type: string}
+    ClubCard:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code: {type: string, description: For the QR code}
+        name: {type: string}
+    ClubCardCheck:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: {type: string}
+    ClubCardResult:
+      type: object
+      additionalProperties: false
+      required: [club_id, club_name, membership_id, name, number, plan_name, state, last_day, blocked, bookings]
+      properties:
+        club_id: {type: string, format: uuid}
+        club_name: {type: string}
+        membership_id: {type: string, format: uuid}
+        name: {type: string}
+        number: {type: [integer, 'null']}
+        plan_name: {type: string}
+        state: {type: string, enum: [applied, current, not_started, expired, suspended, ended, declined, withdrawn], description: Whether it counts today}
+        last_day: {type: [string, 'null'], format: date}
+        blocked: {type: boolean}
+        bookings: {type: array, items: {$ref: '#/components/schemas/ClubBookingItem'}, description: The rest of today}
+    ClubBookingItem:
+      type: object
+      additionalProperties: false
+      required: [id, membership_id, session_id, what, starts_at, ends_at, name, member_number, people, arrived, status, open_minor]
+      properties:
+        id: {type: string, format: uuid}
+        membership_id: {type: string, format: uuid}
+        session_id: {type: string, format: uuid}
+        what: {type: string}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        name: {type: string}
+        member_number: {type: [integer, 'null']}
+        people: {type: integer}
+        arrived: {type: integer}
+        status: {type: string, enum: [waiting, booked, arrived, missed, cancelled]}
+        open_minor: {type: integer, format: int64}
+    ClubBookingPerson:
+      type: object
+      additionalProperties: false
+      required: [position, name, guest, arrived_at]
+      properties:
+        position: {type: integer}
+        name: {type: string}
+        guest: {type: boolean}
+        arrived_at: {type: [string, 'null'], format: date-time}
+    ClubCancelRules:
+      type: object
+      additionalProperties: false
+      required: [full_refund_hours, part_refund_hours, part_refund_percent]
+      properties:
+        full_refund_hours: {type: integer}
+        part_refund_hours: {type: integer}
+        part_refund_percent: {type: integer}
+    ClubBooking:
+      type: object
+      additionalProperties: false
+      required: [id, membership_id, session_id, what, starts_at, ends_at, name, member_number, people, arrived, status, open_minor, club_id, club_name, currency, event_id, place, price_minor, bill_id, attendees, refund_percent, cancellable, place_free, history, mine, can, rules]
+      properties:
+        id: {type: string, format: uuid}
+        membership_id: {type: string, format: uuid}
+        session_id: {type: string, format: uuid}
+        what: {type: string}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        name: {type: string}
+        member_number: {type: [integer, 'null']}
+        people: {type: integer}
+        arrived: {type: integer}
+        status: {type: string, enum: [waiting, booked, arrived, missed, cancelled]}
+        open_minor: {type: integer, format: int64}
+        club_id: {type: string, format: uuid}
+        club_name: {type: string}
+        currency: {type: string}
+        event_id: {type: [string, 'null'], format: uuid}
+        place: {type: [string, 'null']}
+        price_minor: {type: integer, format: int64}
+        bill_id: {type: [string, 'null'], format: uuid}
+        attendees: {type: array, items: {$ref: '#/components/schemas/ClubBookingPerson'}}
+        refund_percent: {type: integer, description: How much of the price would be taken off if the member cancelled now}
+        cancellable: {type: boolean}
+        place_free: {type: boolean, description: Someone who waits can take a place now}
+        history: {type: array, items: {$ref: '#/components/schemas/ClubHappening'}}
+        mine: {type: boolean}
+        can: {type: array, items: {type: string}, description: 'What the reader may do for everyone in this club. Decides what to show, not what is allowed'}
+        rules: {$ref: '#/components/schemas/ClubCancelRules'}
+    NewClubBooking:
+      type: object
+      additionalProperties: false
+      required: [person_ids]
+      properties:
+        session_id: {type: [string, 'null'], format: uuid, description: A date of an event or class}
+        facility_id: {type: [string, 'null'], format: uuid}
+        starts_at: {type: [string, 'null'], format: date-time, description: The start of a slot of the facility}
+        resource_id: {type: [string, 'null'], format: uuid, description: One court or table. Without it the smallest that fits is taken}
+        membership_id: {type: [string, 'null'], format: uuid, description: For staff who book for a member}
+        person_ids: {type: array, items: {type: string, format: uuid}, description: Members who come}
+        guests: {type: array, items: {type: string}, description: Names of guests}
+        wait: {type: boolean, description: Join the waiting list when there is no place}
+    ClubCancellation:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: {type: [string, 'null']}
+        refund_percent: {type: [integer, 'null'], description: 'Overrules the rules. Needs `club.booking.approve` and a reason'}
+    ClubArrival:
+      type: object
+      additionalProperties: false
+      properties:
+        positions: {type: array, items: {type: integer}, description: 'Who is here. Everyone, if it is empty'}
+    ClubResource:
+      type: object
+      additionalProperties: false
+      required: [name, capacity, status]
+      properties:
+        id: {type: [string, 'null'], format: uuid, description: Null for a new one}
+        name: {type: string}
+        capacity: {type: integer}
+        status: {type: string, enum: [active, closed]}
+    ClubHours:
+      type: object
+      additionalProperties: false
+      required: [weekday, opens, closes]
+      properties:
+        weekday: {type: integer, description: 0 is Sunday}
+        opens: {type: integer, description: Minutes after midnight}
+        closes: {type: integer}
+    ClubClosure:
+      type: object
+      additionalProperties: false
+      required: [id, starts_at, ends_at, reason]
+      properties:
+        id: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        reason: {type: string}
+    ClubFacility:
+      type: object
+      additionalProperties: false
+      required: [id, kind, name, description, slot_minutes, whole, price_minor, guest_fee_minor, max_guests, book_ahead_days, max_open, status, resources, hours, closures, version]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [sport, pool, gym, room, restaurant, other]}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        slot_minutes: {type: integer}
+        whole: {type: boolean, description: One booking takes the whole court or table}
+        price_minor: {type: integer, format: int64, description: 'For a booking where it takes the whole, otherwise for each member'}
+        guest_fee_minor: {type: integer, format: int64}
+        max_guests: {type: integer}
+        book_ahead_days: {type: integer}
+        max_open: {type: [integer, 'null'], description: How many bookings a membership can have open}
+        status: {type: string, enum: [active, closed]}
+        resources: {type: array, items: {$ref: '#/components/schemas/ClubResource'}}
+        hours: {type: array, items: {$ref: '#/components/schemas/ClubHours'}}
+        closures: {type: array, items: {$ref: '#/components/schemas/ClubClosure'}}
+        version: {type: integer}
+    NewClubFacility:
+      type: object
+      additionalProperties: false
+      required: [kind, name, slot_minutes, whole, price_minor, guest_fee_minor, max_guests, book_ahead_days, resources, hours]
+      properties:
+        kind: {type: string, enum: [sport, pool, gym, room, restaurant, other]}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        slot_minutes: {type: integer}
+        whole: {type: boolean, description: One booking takes the whole court or table}
+        price_minor: {type: integer, format: int64, description: 'For a booking where it takes the whole, otherwise for each member'}
+        guest_fee_minor: {type: integer, format: int64}
+        max_guests: {type: integer}
+        book_ahead_days: {type: integer}
+        max_open: {type: [integer, 'null'], description: How many bookings a membership can have open}
+        resources: {type: array, items: {$ref: '#/components/schemas/ClubResource'}}
+        hours: {type: array, items: {$ref: '#/components/schemas/ClubHours'}}
+    ClubFacilityChange:
+      type: object
+      additionalProperties: false
+      required: [name, slot_minutes, whole, price_minor, guest_fee_minor, max_guests, book_ahead_days, status, resources, hours, version]
+      properties:
+        name: {type: string}
+        description: {type: [string, 'null']}
+        slot_minutes: {type: integer}
+        whole: {type: boolean, description: One booking takes the whole court or table}
+        price_minor: {type: integer, format: int64, description: 'For a booking where it takes the whole, otherwise for each member'}
+        guest_fee_minor: {type: integer, format: int64}
+        max_guests: {type: integer}
+        book_ahead_days: {type: integer}
+        max_open: {type: [integer, 'null'], description: How many bookings a membership can have open}
+        status: {type: string, enum: [active, closed]}
+        resources: {type: array, items: {$ref: '#/components/schemas/ClubResource'}}
+        hours: {type: array, items: {$ref: '#/components/schemas/ClubHours'}}
+        version: {type: integer}
+    ClubSlot:
+      type: object
+      additionalProperties: false
+      required: [resource_id, resource_name, starts_at, ends_at, capacity, free, waiting, state, note]
+      properties:
+        resource_id: {type: string, format: uuid}
+        resource_name: {type: string}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        capacity: {type: integer}
+        free: {type: integer}
+        waiting: {type: integer}
+        state: {type: string, enum: [free, full, past, closed]}
+        note: {type: [string, 'null'], description: 'Why it is closed, or the event that takes place'}
+    ClubAvailability:
+      type: object
+      additionalProperties: false
+      required: [day, last_day, slots]
+      properties:
+        day: {type: string, format: date}
+        last_day: {type: string, format: date, description: How far ahead members can book}
+        slots: {type: array, items: {$ref: '#/components/schemas/ClubSlot'}}
+    NewClubClosure:
+      type: object
+      additionalProperties: false
+      required: [starts_at, ends_at, reason]
+      properties:
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        reason: {type: string}
+        cancel_bookings: {type: boolean, description: Has to be true when something is booked then}
+    ClubEventItem:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, description, led_by, place, resource_id, capacity, price_minor, guest_fee_minor, max_guests, status, next_at, next_free]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [event, class]}
+        title: {type: string}
+        description: {type: [string, 'null']}
+        led_by: {type: [string, 'null']}
+        place: {type: [string, 'null']}
+        resource_id: {type: [string, 'null'], format: uuid, description: 'A court or room, which is taken for these times'}
+        capacity: {type: integer}
+        price_minor: {type: integer, format: int64, description: 'For each member, each time'}
+        guest_fee_minor: {type: integer, format: int64}
+        max_guests: {type: integer}
+        status: {type: string, enum: [active, cancelled]}
+        next_at: {type: [string, 'null'], format: date-time}
+        next_free: {type: [integer, 'null']}
+    ClubEventDate:
+      type: object
+      additionalProperties: false
+      required: [id, starts_at, ends_at, capacity, free, waiting, arrived, status, reason]
+      properties:
+        id: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        capacity: {type: integer}
+        free: {type: integer}
+        waiting: {type: integer}
+        arrived: {type: integer}
+        status: {type: string, enum: [open, released, cancelled]}
+        reason: {type: [string, 'null']}
+    ClubEvent:
+      type: object
+      additionalProperties: false
+      required: [id, club_id, club_name, currency, kind, title, description, led_by, place, resource_id, capacity, price_minor, guest_fee_minor, max_guests, status, dates, version, can]
+      properties:
+        id: {type: string, format: uuid}
+        club_id: {type: string, format: uuid}
+        club_name: {type: string}
+        currency: {type: string}
+        kind: {type: string, enum: [event, class]}
+        title: {type: string}
+        description: {type: [string, 'null']}
+        led_by: {type: [string, 'null']}
+        place: {type: [string, 'null']}
+        resource_id: {type: [string, 'null'], format: uuid, description: 'A court or room, which is taken for these times'}
+        capacity: {type: integer}
+        price_minor: {type: integer, format: int64, description: 'For each member, each time'}
+        guest_fee_minor: {type: integer, format: int64}
+        max_guests: {type: integer}
+        status: {type: string, enum: [active, cancelled]}
+        dates: {type: array, items: {$ref: '#/components/schemas/ClubEventDate'}}
+        version: {type: integer}
+        can: {type: array, items: {type: string}, description: 'What the reader may do for everyone in this club. Decides what to show, not what is allowed'}
+    NewClubEvent:
+      type: object
+      additionalProperties: false
+      required: [kind, title, capacity, price_minor, guest_fee_minor, max_guests, starts_at, ends_at, weeks]
+      properties:
+        kind: {type: string, enum: [event, class]}
+        title: {type: string}
+        description: {type: [string, 'null']}
+        led_by: {type: [string, 'null']}
+        place: {type: [string, 'null']}
+        resource_id: {type: [string, 'null'], format: uuid, description: 'A court or room, which is taken for these times'}
+        capacity: {type: integer}
+        price_minor: {type: integer, format: int64, description: 'For each member, each time'}
+        guest_fee_minor: {type: integer, format: int64}
+        max_guests: {type: integer}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        weeks: {type: integer, description: The same time in so many weeks. 1 for a single date}
+    ClubEventChange:
+      type: object
+      additionalProperties: false
+      required: [title, version]
+      properties:
+        title: {type: string}
+        description: {type: [string, 'null']}
+        led_by: {type: [string, 'null']}
+        place: {type: [string, 'null']}
+        version: {type: integer}
+    NewClubDates:
+      type: object
+      additionalProperties: false
+      required: [starts_at, ends_at, weeks]
+      properties:
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        weeks: {type: integer, description: The same time in so many weeks. 1 for a single date}
+    ClubDish:
+      type: object
+      additionalProperties: false
+      required: [id, section, name, description, price_minor, status, version]
+      properties:
+        id: {type: string, format: uuid}
+        section: {type: string}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        price_minor: {type: integer, format: int64}
+        status: {type: string, enum: [active, sold_out]}
+        version: {type: integer}
+    NewClubDish:
+      type: object
+      additionalProperties: false
+      required: [section, name, price_minor]
+      properties:
+        section: {type: string}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        price_minor: {type: integer, format: int64}
+    ClubDishChange:
+      type: object
+      additionalProperties: false
+      required: [section, name, price_minor, status, version]
+      properties:
+        section: {type: string}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        price_minor: {type: integer, format: int64}
+        status: {type: string, enum: [active, sold_out, removed]}
+        version: {type: integer}
+    ClubOrderItem:
+      type: object
+      additionalProperties: false
+      required: [id, status, restaurant, table, customer, member_number, total_minor, open_minor, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        status: {type: string, enum: [open, billed, cancelled]}
+        restaurant: {type: string}
+        table: {type: [string, 'null']}
+        customer: {type: string}
+        member_number: {type: [integer, 'null']}
+        total_minor: {type: integer, format: int64}
+        open_minor: {type: integer, format: int64}
+        created_at: {type: string, format: date-time}
+    ClubOrderedDish:
+      type: object
+      additionalProperties: false
+      required: [menu_item_id, quantity, name, price_minor]
+      properties:
+        menu_item_id: {type: string, format: uuid}
+        quantity: {type: integer}
+        name: {type: string}
+        price_minor: {type: integer, format: int64}
+    ClubOrder:
+      type: object
+      additionalProperties: false
+      required: [id, status, restaurant, table, customer, member_number, total_minor, open_minor, created_at, club_id, facility_id, currency, resource_id, membership_id, customer_name, note, items, bill_id, bill_number, reason, taken_by, version]
+      properties:
+        id: {type: string, format: uuid}
+        status: {type: string, enum: [open, billed, cancelled]}
+        restaurant: {type: string}
+        table: {type: [string, 'null']}
+        customer: {type: string}
+        member_number: {type: [integer, 'null']}
+        total_minor: {type: integer, format: int64}
+        open_minor: {type: integer, format: int64}
+        created_at: {type: string, format: date-time}
+        club_id: {type: string, format: uuid}
+        facility_id: {type: string, format: uuid}
+        currency: {type: string}
+        resource_id: {type: [string, 'null'], format: uuid}
+        membership_id: {type: [string, 'null'], format: uuid}
+        customer_name: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+        items: {type: array, items: {$ref: '#/components/schemas/ClubOrderedDish'}}
+        bill_id: {type: [string, 'null'], format: uuid}
+        bill_number: {type: [integer, 'null']}
+        reason: {type: [string, 'null']}
+        taken_by: {type: string}
+        version: {type: integer}
+    ClubWanted:
+      type: object
+      additionalProperties: false
+      required: [menu_item_id, quantity]
+      properties:
+        menu_item_id: {type: string, format: uuid}
+        quantity: {type: integer}
+    NewClubOrder:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        resource_id: {type: [string, 'null'], format: uuid, description: The table. Null for something to take away}
+        membership_id: {type: [string, 'null'], format: uuid, description: The member who pays}
+        customer_name: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+        items: {type: array, items: {$ref: '#/components/schemas/ClubWanted'}}
+    ClubOrderChange:
+      type: object
+      additionalProperties: false
+      required: [items, version]
+      properties:
+        resource_id: {type: [string, 'null'], format: uuid, description: The table. Null for something to take away}
+        membership_id: {type: [string, 'null'], format: uuid, description: The member who pays}
+        customer_name: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+        items: {type: array, items: {$ref: '#/components/schemas/ClubWanted'}}
+        version: {type: integer}
+    ClubOrderVersion:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: {type: integer}
+    ClubBillListItem:
+      type: object
+      additionalProperties: false
+      required: [id, number, kind, membership_id, member_number, bill_to, title, issued_on, due_on, total_minor, open_minor, owed_back_minor]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        kind: {type: string, enum: [membership, booking, event, restaurant]}
+        membership_id: {type: [string, 'null'], format: uuid}
+        member_number: {type: [integer, 'null']}
+        bill_to: {type: string}
+        title: {type: string}
+        issued_on: {type: string, format: date}
+        due_on: {type: string, format: date}
+        total_minor: {type: integer, format: int64}
+        open_minor: {type: integer, format: int64}
+        owed_back_minor: {type: integer, format: int64, description: What the club has to pay back}
+    ClubBillLine:
+      type: object
+      additionalProperties: false
+      required: [description, quantity, amount_minor]
+      properties:
+        description: {type: string}
+        quantity: {type: integer}
+        amount_minor: {type: integer, format: int64}
+    ClubBillEntry:
+      type: object
+      additionalProperties: false
+      required: [id, kind, number, happened_on, amount_minor, method, reference, money_account, reason, recorded_by, undone, undoes_id]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [payment, credit, refund, undo]}
+        number: {type: [integer, 'null'], description: Of the receipt}
+        happened_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+        method: {type: [string, 'null']}
+        reference: {type: [string, 'null']}
+        money_account: {type: [string, 'null']}
+        reason: {type: [string, 'null']}
+        recorded_by: {type: string}
+        undone: {type: boolean}
+        undoes_id: {type: [string, 'null'], format: uuid, description: The entry that this one takes back}
+    ClubBill:
+      type: object
+      additionalProperties: false
+      required: [id, number, kind, membership_id, member_number, bill_to, title, issued_on, due_on, total_minor, open_minor, owed_back_minor, club_id, club_name, issuer, currency, payment_details, lines, entries, can]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        kind: {type: string, enum: [membership, booking, event, restaurant]}
+        membership_id: {type: [string, 'null'], format: uuid}
+        member_number: {type: [integer, 'null']}
+        bill_to: {type: string}
+        title: {type: string}
+        issued_on: {type: string, format: date}
+        due_on: {type: string, format: date}
+        total_minor: {type: integer, format: int64}
+        open_minor: {type: integer, format: int64}
+        owed_back_minor: {type: integer, format: int64, description: What the club has to pay back}
+        club_id: {type: string, format: uuid}
+        club_name: {type: string}
+        issuer: {$ref: '#/components/schemas/LegalEntity'}
+        currency: {type: string}
+        payment_details: {type: [string, 'null']}
+        lines: {type: array, items: {$ref: '#/components/schemas/ClubBillLine'}}
+        entries: {type: array, items: {$ref: '#/components/schemas/ClubBillEntry'}}
+        can: {type: array, items: {type: string}, description: 'What the reader may do for everyone in this club. Decides what to show, not what is allowed'}
+    ClubTill:
+      type: object
+      additionalProperties: false
+      required: [id, name, kind]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        kind: {type: string, enum: [bank, cash, clearing]}
+    ClubPayment:
+      type: object
+      additionalProperties: false
+      required: [happened_on, amount_minor, method, money_account_id]
+      properties:
+        happened_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+        method: {type: string, enum: [transfer, upi, cheque, cash, other]}
+        reference: {type: [string, 'null']}
+        money_account_id: {type: string, format: uuid}
+    ClubCredit:
+      type: object
+      additionalProperties: false
+      required: [amount_minor, reason]
+      properties:
+        amount_minor: {type: integer, format: int64}
+        reason: {type: string}
+    ClubStateCount:
+      type: object
+      additionalProperties: false
+      required: [state, count]
+      properties:
+        state: {type: string, enum: [applied, current, not_started, expired, suspended, ended, declined, withdrawn], description: Whether it counts today}
+        count: {type: integer}
+    ClubFacilityUse:
+      type: object
+      additionalProperties: false
+      required: [id, name, bookings, cancelled, missed, taken, offered]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        bookings: {type: integer}
+        cancelled: {type: integer}
+        missed: {type: integer, description: Bookings that nobody came to}
+        taken: {type: integer}
+        offered: {type: integer, description: Places that could have been booked}
+    ClubEventUse:
+      type: object
+      additionalProperties: false
+      required: [id, title, kind, times, offered, taken, cancelled, arrived]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        kind: {type: string, enum: [event, class]}
+        times: {type: integer}
+        offered: {type: integer}
+        taken: {type: integer}
+        cancelled: {type: integer}
+        arrived: {type: integer}
+    ClubIncome:
+      type: object
+      additionalProperties: false
+      required: [kind, amount_minor]
+      properties:
+        kind: {type: string, enum: [membership, booking, event, restaurant]}
+        amount_minor: {type: integer, format: int64}
+    ClubReport:
+      type: object
+      additionalProperties: false
+      required: [from, until, currency, memberships, late, facilities, events, income]
+      properties:
+        from: {type: string, format: date}
+        until: {type: string, format: date}
+        currency: {type: string}
+        memberships: {type: array, items: {$ref: '#/components/schemas/ClubStateCount'}}
+        late: {type: integer}
+        facilities: {type: array, items: {$ref: '#/components/schemas/ClubFacilityUse'}}
+        events: {type: array, items: {$ref: '#/components/schemas/ClubEventUse'}}
+        income: {type: [array, 'null'], items: {$ref: '#/components/schemas/ClubIncome'}, description: Null for someone who may not see the accounts}
+    NewClubBook:
+      type: object
+      additionalProperties: false
+      required: [year_starts_on]
+      properties:
+        legal_entity: {anyOf: [{$ref: '#/components/schemas/LegalEntity'}, {type: 'null'}], description: Only for a club that is registered on its own}
+        year_starts_on: {type: string, format: date}

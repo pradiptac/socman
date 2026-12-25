@@ -26,7 +26,7 @@ import { AskToUndo } from "./ask-correction";
 import { AccountsTabs, InBook } from "./frame";
 import { useBills } from "./lists";
 import { Amounts, PrintButton, Sheet } from "./sheet";
-import { billName, billStatus, methods } from "./words";
+import { billName, billStatus, paidBy } from "./words";
 
 const states = [
   ["", "All bills"],
@@ -169,8 +169,7 @@ export function BillDetails({ id }: { id: string }) {
                           <Link href={`/payments/${payment.payment_id}`} className="link">
                             Receipt {payment.payment_number}
                           </Link>
-                          , {methods[payment.method].toLowerCase()} on{" "}
-                          {formatDay(payment.received_on)}
+                          , {paidBy(payment.method)} on {formatDay(payment.received_on)}
                         </>
                       ),
                       amount: money(-payment.amount_minor),

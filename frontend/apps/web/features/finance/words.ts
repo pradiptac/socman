@@ -20,6 +20,9 @@ export const methods: Record<Payment["method"], string> = {
   cash: "Cash",
   other: "Something else",
 };
+/** The same in the middle of a sentence. */
+export const paidBy = (method: Payment["method"]) =>
+  method === "upi" ? "UPI" : methods[method].toLowerCase();
 
 export const moneyKinds: Record<MoneyAccount["kind"], string> = {
   bank: "Bank account",
@@ -28,8 +31,8 @@ export const moneyKinds: Record<MoneyAccount["kind"], string> = {
 };
 
 export const accountTypes: Record<BookAccount["type"], string> = {
-  asset: "What the society owns or is owed",
-  liability: "What the society owes",
+  asset: "Owned, or still to come in",
+  liability: "Owed to others",
   equity: "Funds and reserves",
   income: "Income",
   expense: "Expense",
@@ -42,6 +45,8 @@ export const sources: Record<Entry["source"], string> = {
   settlement: "Paid ahead, used for a bill",
   expense: "Expense",
   correction: "Correction",
+  club_bill: "Bill of the club",
+  club_entry: "Payment or credit of the club",
 };
 
 export const runStatus: Record<BillingRun["status"], string> = {

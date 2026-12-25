@@ -239,12 +239,13 @@ func (q *Queries) IsGateOf(ctx context.Context, arg IsGateOfParams) (bool, error
 
 const listAssignments = `-- name: ListAssignments :many
 SELECT a.id, a.user_id, u.display_name, r.code AS role_code, r.name AS role_name, a.scope_type,
-    a.valid_from, a.valid_until, a.created_at, g.name AS gate_name, d.name AS department_name
+    a.valid_from, a.valid_until, a.created_at, g.name AS gate_name, d.name AS department_name, c.name AS club_name
 FROM iam.role_assignments a
 JOIN iam.roles r ON r.id = a.role_id
 JOIN identity.users u ON u.id = a.user_id
 LEFT JOIN security.gates g ON a.scope_type = 'gate' AND g.id = a.scope_id
 LEFT JOIN organization.departments d ON a.scope_type = 'department' AND d.id = a.scope_id
+LEFT JOIN club.clubs c ON a.scope_type = 'club' AND c.id = a.scope_id
 WHERE a.tenant_id = $1 AND a.society_id IS NOT DISTINCT FROM $2::uuid
     AND a.status <> 'revoked' AND (a.created_at, a.id) < ($3::timestamptz, $4::uuid)
 ORDER BY a.created_at DESC, a.id DESC
@@ -271,6 +272,7 @@ type ListAssignmentsRow struct {
 	CreatedAt      time.Time
 	GateName       *string
 	DepartmentName *string
+	ClubName       *string
 }
 
 func (q *Queries) ListAssignments(ctx context.Context, arg ListAssignmentsParams) ([]ListAssignmentsRow, error) {
@@ -300,6 +302,7 @@ func (q *Queries) ListAssignments(ctx context.Context, arg ListAssignmentsParams
 			&i.CreatedAt,
 			&i.GateName,
 			&i.DepartmentName,
+			&i.ClubName,
 		); err != nil {
 			return nil, err
 		}

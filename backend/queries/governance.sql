@@ -1,7 +1,7 @@
 -- name: OpenApproval :one
-INSERT INTO organization.approval_requests (tenant_id, society_id, subject_type, subject_id, summary, permission,
+INSERT INTO organization.approval_requests (tenant_id, society_id, club_id, subject_type, subject_id, summary, permission,
     self_decision_allowed, requested_by)
-VALUES (@tenant_id, @society_id, @subject_type, @subject_id, @summary, @permission, @self_decision_allowed, @requested_by)
+VALUES (@tenant_id, @society_id, sqlc.narg('club_id'), @subject_type, @subject_id, @summary, @permission, @self_decision_allowed, @requested_by)
 RETURNING id;
 
 -- name: LockOpenApproval :one
@@ -19,7 +19,8 @@ SELECT a.id, a.subject_type, a.subject_id, a.summary, a.requested_by, a.requeste
 FROM organization.approval_requests a
 LEFT JOIN identity.users u ON u.id = a.requested_by
 LEFT JOIN property.ownerships o ON a.subject_type = 'ownership' AND o.id = a.subject_id
-WHERE a.society_id = @society_id AND a.status = 'pending' AND a.permission = ANY(@permissions::text[])
+WHERE a.society_id = @society_id AND a.status = 'pending'
+    AND CASE WHEN a.club_id IS NULL THEN a.permission = ANY(@permissions::text[]) ELSE a.club_id = ANY(@clubs::uuid[]) END
     AND (a.requested_at, a.id) < (@before_at::timestamptz, @before_id::uuid)
 ORDER BY a.requested_at DESC, a.id DESC
 LIMIT @row_limit;

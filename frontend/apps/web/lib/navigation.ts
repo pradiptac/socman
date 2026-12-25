@@ -44,6 +44,7 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
       { href: "/gate", label: "Gate" },
       { href: "/messages", label: "Messages" },
       { href: "/incidents", label: "Incidents" },
+      can("club.membership.check") && { href: "/club-cards", label: "Club cards" },
     ];
   }
   return [
@@ -65,6 +66,11 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     can("security.override.review") && { href: "/gate-log", label: "Gate log" },
     can("security.blocklist.manage") && { href: "/blocklist", label: "Not let in" },
     can("security.shift.view") && { href: "/gates", label: "Gates" },
+    can("club.club.view") && {
+      href: "/clubs",
+      label: "Clubs",
+      also: ["/club-memberships", "/bookings", "/club-events", "/club-bills", "/orders"],
+    },
     decides(can) && { href: "/approvals", label: "Approvals" },
     can("society.notice.view") && { href: "/notices", label: "Notices" },
     can("property.unit.view") && {
@@ -104,7 +110,13 @@ export function maintenanceScreens(me: Me): NavItem[] {
 
 /** Like maintenance: one entry in the menu, and its screens beside each other. */
 function finance(me: Me): NavItem | false {
-  const [first, ...others] = financeScreens(me);
+  const can = (permission: string) => me.permissions.includes(permission);
+  // Someone may keep the books of a club only.
+  const [first, ...others] = can("finance.report.view")
+    ? financeScreens(can)
+    : can("club.accounting.view")
+      ? financeScreens(() => true, true)
+      : [];
   return (
     !!first && {
       href: first.href,
@@ -117,13 +129,13 @@ function finance(me: Me): NavItem | false {
 /** For those who see what every unit owes. An owner has the same permission for their own units only. */
 export const seesDues = (can: (permission: string) => boolean) => can("finance.correction.view");
 
-export function financeScreens(me: Me): NavItem[] {
-  const can = (permission: string) => me.permissions.includes(permission);
+/** `can` is about the books on the screen. Clubs have no dues of units. */
+export function financeScreens(can: (permission: string) => boolean, ofClub = false): NavItem[] {
   if (!can("finance.report.view")) return [];
   const screens: (NavItem | false)[] = [
-    seesDues(can) && { href: "/dues", label: "Dues", also: ["/bills"] },
-    can("finance.invoice.create") && { href: "/billing", label: "Monthly bills" },
-    seesDues(can) && { href: "/payments", label: "Payments" },
+    !ofClub && seesDues(can) && { href: "/dues", label: "Dues", also: ["/bills"] },
+    !ofClub && can("finance.invoice.create") && { href: "/billing", label: "Monthly bills" },
+    !ofClub && seesDues(can) && { href: "/payments", label: "Payments" },
     { href: "/expenses", label: "Expenses" },
     { href: "/bank", label: "Bank and cash", also: ["/comparisons"] },
     can("finance.journal.view") && { href: "/entries", label: "Entries" },
@@ -140,7 +152,8 @@ export const decides = (can: (permission: string) => boolean) =>
   can("society.resolution.approve") ||
   can("property.move_request.decide") ||
   can("finance.invoice.approve") ||
-  can("finance.correction.approve");
+  can("finance.correction.approve") ||
+  can("club.accounting.manage");
 
 /** For those who do maintenance work or give it to others. */
 export const maintains = (can: (permission: string) => boolean) =>

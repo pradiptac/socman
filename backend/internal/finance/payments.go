@@ -188,22 +188,6 @@ type NewPayment struct {
 	InvoiceID *uuid.UUID `json:"invoice_id"`
 }
 
-// moneyMoved checks what a payment, an expense and a refund have in common.
-func moneyMoved(v *validate.Validator, method string, reference *string, amount int64) *string {
-	reference = validate.Clean(reference)
-	v.OneOf("method", method, methods...)
-	v.Optional("reference", reference, 80)
-	v.Check(method != cheque || reference != nil, "reference", "Enter the number of the cheque.")
-	v.Check(amount > 0, "amount_minor", "Enter more than zero.")
-	v.Check(amount <= accounting.MaxAmount, "amount_minor", "This is too much.")
-	return reference
-}
-
-func notInFuture(v *validate.Validator, field string, day, today pgtype.Date) {
-	v.Date(field, day)
-	v.Check(!day.Time.After(today.Time), field, "Choose a day that is not in the future.")
-}
-
 // RecordPayment enters money that came in, and uses it for what the unit owes.
 func (s *Service) RecordPayment(ctx context.Context, p *authorization.Principal, bookID uuid.UUID, in NewPayment, key string) (id uuid.UUID, err error) {
 	err = accounting.ChangeBook(ctx, s.db, p, bookID, authorization.PaymentRecord, func(q *dbgen.Queries, b dbgen.FinanceBook) error {
@@ -222,8 +206,8 @@ func record(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b
 	var v validate.Validator
 	v.Text("payer", in.Payer, 120)
 	v.Optional("note", in.Note, 500)
-	in.Reference = moneyMoved(&v, in.Method, in.Reference, in.AmountMinor)
-	notInFuture(&v, "received_on", in.ReceivedOn, today)
+	in.Reference = accounting.MoneyMoved(&v, in.Method, in.Reference, in.AmountMinor)
+	accounting.NotInFuture(&v, "received_on", in.ReceivedOn, today)
 	if err := v.Err(); err != nil {
 		return uuid.Nil, err
 	}
@@ -289,28 +273,16 @@ func record(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b
 // Payment is also its receipt.
 type Payment struct {
 	PaymentListItem
-	BookID      uuid.UUID   `json:"book_id"`
-	Currency    string      `json:"currency"`
-	Issuer      Issuer      `json:"issuer"`
-	Allocations []Allocated `json:"allocations"`
+	BookID      uuid.UUID         `json:"book_id"`
+	Currency    string            `json:"currency"`
+	Issuer      accounting.Issuer `json:"issuer"`
+	Allocations []Allocated       `json:"allocations"`
 	// The rest is for the office.
 	MoneyAccount *string    `json:"money_account"`
 	Note         *string    `json:"note"`
 	RecordedBy   *string    `json:"recorded_by"`
 	EntryID      *uuid.UUID `json:"entry_id"`
 	CorrectionID *uuid.UUID `json:"correction_id"`
-}
-
-// Issuer is who a bill or receipt comes from.
-type Issuer struct {
-	Name               string  `json:"name"`
-	RegistrationNumber *string `json:"registration_number"`
-	TaxNumber          *string `json:"tax_number"`
-}
-
-func issuer(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook) (Issuer, error) {
-	e, err := q.GetLegalEntity(ctx, b.LegalEntityID)
-	return Issuer{e.Name, e.RegistrationNumber, e.TaxNumber}, err
 }
 
 // Allocated is what one payment pays of one bill.
@@ -343,7 +315,7 @@ func (s *Service) Payment(ctx context.Context, p *authorization.Principal, id uu
 			return err
 		}
 		out = Payment{PaymentListItem: paymentItem(r.FinancePayment, r.UnitCode), BookID: b.ID, Currency: b.Currency}
-		if out.Issuer, err = issuer(ctx, q, b); err != nil {
+		if out.Issuer, err = accounting.IssuerOf(ctx, q, b); err != nil {
 			return err
 		}
 		if out.Allocations, err = allocated(ctx, q, dbgen.ListAllocationsParams{PaymentID: &id}); err != nil {

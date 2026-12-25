@@ -107,8 +107,26 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 		if err != nil {
 			return err
 		}
-		worker := func(email, name, role string, gate, team *uuid.UUID) error {
-			_, err := members.AddMemberTx(ctx, q, staff, greenfield, lakeview, authorization.NewMember{Email: email, DisplayName: name, Roles: []string{role}, GateID: gate, DepartmentID: team})
+		admin, err := q.GetUserByEmail(ctx, "lakeview.admin@example.com")
+		if err != nil {
+			return err
+		}
+		clubs := map[string]uuid.UUID{}
+		for name, about := range map[string]string{lakeClub: "Tennis, swimming and a terrace restaurant by the lake.", artsClub: "Painting, music and a reading room. Everyone is welcome."} {
+			c, err := q.CreateClub(ctx, dbgen.CreateClubParams{
+				TenantID: greenfield, SocietyID: lakeview, Name: name, Description: &about, AcceptsOutsiders: name == artsClub, CreatedBy: admin.ID,
+			})
+			if err != nil {
+				return err
+			}
+			clubs[name] = c.ID
+		}
+		worker := func(email, name, role string, gate, team *uuid.UUID, club ...uuid.UUID) error {
+			in := authorization.NewMember{Email: email, DisplayName: name, Roles: []string{role}, GateID: gate, DepartmentID: team}
+			if len(club) > 0 {
+				in.ClubID = &club[0]
+			}
+			_, err := members.AddMemberTx(ctx, q, staff, greenfield, lakeview, in)
 			if err != nil {
 				return err
 			}
@@ -124,6 +142,11 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			worker("plumbing@example.com", "Bala Supervisor", "maintenance_supervisor", nil, ptr(ids["Plumbing"])),
 			worker("electrical@example.com", "Esha Supervisor", "maintenance_supervisor", nil, ptr(ids["Electrical"])),
 			worker("technician@example.com", "Tarun Technician", "technician", nil, ptr(ids["Plumbing"])),
+			worker("club.manager@example.com", "Kavya Manager", "club_manager", nil, nil, clubs[lakeClub]),
+			worker("club.desk@example.com", "Dev Desk", "club_receptionist", nil, nil, clubs[lakeClub]),
+			worker("club.waiter@example.com", "Wilma Waiter", "club_restaurant", nil, nil, clubs[lakeClub]),
+			worker("club.accountant@example.com", "Karan Accountant", "club_accountant", nil, nil, clubs[lakeClub]),
+			worker("arts.manager@example.com", "Amrita Manager", "club_manager", nil, nil, clubs[artsClub]),
 		); err != nil {
 			return err
 		}
@@ -143,5 +166,8 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 	if err != nil {
 		return err
 	}
-	return accounts(ctx, db)
+	if err := accounts(ctx, db); err != nil {
+		return err
+	}
+	return clubhouse(ctx, db)
 }

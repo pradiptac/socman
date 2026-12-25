@@ -292,10 +292,10 @@ VALUES (@tenant_id, @society_id, @book_id, @number, @kind, @invoice_id, @payment
 UPDATE finance.corrections SET status = @status, decided_by = @decided_by, decided_at = now() WHERE id = @id AND status = 'pending';
 
 -- name: GetCorrection :one
-SELECT sqlc.embed(c), u.display_name AS requested_by_name, a.name AS money_account_name,
+SELECT sqlc.embed(c), book.club_id, u.display_name AS requested_by_name, a.name AS money_account_name,
     COALESCE(i.number, p.number, e.number, j.number)::integer AS subject_number, ut.code AS unit_code,
     entry.id AS entry_id, entry.number AS entry_number
-FROM finance.corrections c JOIN identity.users u ON u.id = c.requested_by
+FROM finance.corrections c JOIN identity.users u ON u.id = c.requested_by JOIN finance.books book ON book.id = c.book_id
 LEFT JOIN finance.journals entry ON entry.source_type = 'correction' AND entry.source_id = c.id
 LEFT JOIN finance.invoices i ON i.id = c.invoice_id
 LEFT JOIN finance.payments p ON p.id = c.payment_id

@@ -360,7 +360,7 @@ func (q *Queries) EndCommitteeMembers(ctx context.Context, arg EndCommitteeMembe
 }
 
 const getApproval = `-- name: GetApproval :one
-SELECT id, tenant_id, society_id, subject_type, subject_id, summary, permission, self_decision_allowed, status, requested_by, requested_at, decided_by, decided_at, reason FROM organization.approval_requests WHERE id = $1
+SELECT id, tenant_id, society_id, subject_type, subject_id, summary, permission, self_decision_allowed, status, requested_by, requested_at, decided_by, decided_at, reason, club_id FROM organization.approval_requests WHERE id = $1
 `
 
 func (q *Queries) GetApproval(ctx context.Context, id uuid.UUID) (OrganizationApprovalRequest, error) {
@@ -381,6 +381,7 @@ func (q *Queries) GetApproval(ctx context.Context, id uuid.UUID) (OrganizationAp
 		&i.DecidedBy,
 		&i.DecidedAt,
 		&i.Reason,
+		&i.ClubID,
 	)
 	return i, err
 }
@@ -1058,15 +1059,17 @@ SELECT a.id, a.subject_type, a.subject_id, a.summary, a.requested_by, a.requeste
 FROM organization.approval_requests a
 LEFT JOIN identity.users u ON u.id = a.requested_by
 LEFT JOIN property.ownerships o ON a.subject_type = 'ownership' AND o.id = a.subject_id
-WHERE a.society_id = $1 AND a.status = 'pending' AND a.permission = ANY($2::text[])
-    AND (a.requested_at, a.id) < ($3::timestamptz, $4::uuid)
+WHERE a.society_id = $1 AND a.status = 'pending'
+    AND CASE WHEN a.club_id IS NULL THEN a.permission = ANY($2::text[]) ELSE a.club_id = ANY($3::uuid[]) END
+    AND (a.requested_at, a.id) < ($4::timestamptz, $5::uuid)
 ORDER BY a.requested_at DESC, a.id DESC
-LIMIT $5
+LIMIT $6
 `
 
 type ListOpenApprovalsParams struct {
 	SocietyID   uuid.UUID
 	Permissions []string
+	Clubs       []uuid.UUID
 	BeforeAt    time.Time
 	BeforeID    uuid.UUID
 	RowLimit    int32
@@ -1088,6 +1091,7 @@ func (q *Queries) ListOpenApprovals(ctx context.Context, arg ListOpenApprovalsPa
 	rows, err := q.db.Query(ctx, listOpenApprovals,
 		arg.SocietyID,
 		arg.Permissions,
+		arg.Clubs,
 		arg.BeforeAt,
 		arg.BeforeID,
 		arg.RowLimit,
@@ -1249,7 +1253,7 @@ func (q *Queries) LockMeeting(ctx context.Context, id uuid.UUID) (OrganizationMe
 }
 
 const lockOpenApproval = `-- name: LockOpenApproval :one
-SELECT id, tenant_id, society_id, subject_type, subject_id, summary, permission, self_decision_allowed, status, requested_by, requested_at, decided_by, decided_at, reason FROM organization.approval_requests
+SELECT id, tenant_id, society_id, subject_type, subject_id, summary, permission, self_decision_allowed, status, requested_by, requested_at, decided_by, decided_at, reason, club_id FROM organization.approval_requests
 WHERE subject_type = $1 AND subject_id = $2 AND status = 'pending'
 FOR UPDATE
 `
@@ -1277,6 +1281,7 @@ func (q *Queries) LockOpenApproval(ctx context.Context, arg LockOpenApprovalPara
 		&i.DecidedBy,
 		&i.DecidedAt,
 		&i.Reason,
+		&i.ClubID,
 	)
 	return i, err
 }
@@ -1323,15 +1328,16 @@ func (q *Queries) MoveResolution(ctx context.Context, arg MoveResolutionParams) 
 }
 
 const openApproval = `-- name: OpenApproval :one
-INSERT INTO organization.approval_requests (tenant_id, society_id, subject_type, subject_id, summary, permission,
+INSERT INTO organization.approval_requests (tenant_id, society_id, club_id, subject_type, subject_id, summary, permission,
     self_decision_allowed, requested_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id
 `
 
 type OpenApprovalParams struct {
 	TenantID            uuid.UUID
 	SocietyID           uuid.UUID
+	ClubID              *uuid.UUID
 	SubjectType         string
 	SubjectID           uuid.UUID
 	Summary             string
@@ -1344,6 +1350,7 @@ func (q *Queries) OpenApproval(ctx context.Context, arg OpenApprovalParams) (uui
 	row := q.db.QueryRow(ctx, openApproval,
 		arg.TenantID,
 		arg.SocietyID,
+		arg.ClubID,
 		arg.SubjectType,
 		arg.SubjectID,
 		arg.Summary,

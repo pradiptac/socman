@@ -7,12 +7,15 @@ UPDATE finance.legal_entities SET name = @name, registration_number = @registrat
 WHERE id = @id;
 
 -- name: CreateBook :one
-INSERT INTO finance.books (tenant_id, society_id, legal_entity_id, name, currency, first_month, created_by)
-VALUES (@tenant_id, @society_id, @legal_entity_id, @name, @currency, @first_month, @created_by) RETURNING *;
+INSERT INTO finance.books (tenant_id, society_id, club_id, legal_entity_id, name, currency, first_month, created_by)
+VALUES (@tenant_id, @society_id, sqlc.narg('club_id'), @legal_entity_id, @name, @currency, @first_month, @created_by) RETURNING *;
 
 -- name: ListBooks :many
-SELECT sqlc.embed(b), sqlc.embed(e) FROM finance.books b JOIN finance.legal_entities e ON e.id = b.legal_entity_id
-WHERE b.society_id = @society_id AND b.club_id IS NULL;
+-- The book of a society, or that of one of its clubs, whose money may belong to the society in law.
+SELECT sqlc.embed(b), sqlc.embed(e),
+    EXISTS (SELECT 1 FROM finance.books o WHERE o.legal_entity_id = e.id AND o.club_id IS NULL AND b.club_id IS NOT NULL) AS of_society
+FROM finance.books b JOIN finance.legal_entities e ON e.id = b.legal_entity_id
+WHERE b.society_id = @society_id AND b.club_id IS NOT DISTINCT FROM sqlc.narg('club_id')::uuid;
 
 -- name: GetBook :one
 SELECT * FROM finance.books WHERE id = @id;

@@ -59,7 +59,8 @@ func (s *Service) Corrections(ctx context.Context, p *authorization.Principal, b
 
 type Correction struct {
 	CorrectionListItem
-	Currency string `json:"currency"`
+	BookID   uuid.UUID `json:"book_id"`
+	Currency string    `json:"currency"`
 	// SubjectID is the bill, payment, expense or entry it is about.
 	SubjectID uuid.UUID `json:"subject_id"`
 	// How a refund is paid.
@@ -93,7 +94,7 @@ func (s *Service) Correction(ctx context.Context, p *authorization.Principal, id
 		}
 		out = Correction{
 			CorrectionListItem: CorrectionListItem{c.ID, c.Number, c.Kind, r.SubjectNumber, r.UnitCode, c.AmountMinor, c.Reason, c.Status, r.RequestedByName, c.RequestedAt},
-			Currency:           b.Currency, SubjectID: subjectOf(c), MoneyAccount: r.MoneyAccountName, Method: c.Method, Reference: c.Reference, EntryID: r.EntryID, EntryNumber: r.EntryNumber,
+			BookID:             b.ID, Currency: b.Currency, SubjectID: subjectOf(c), MoneyAccount: r.MoneyAccountName, Method: c.Method, Reference: c.Reference, EntryID: r.EntryID, EntryNumber: r.EntryNumber,
 		}
 		out.Decisions, err = approval.History(ctx, q, p, approval.Correction, id)
 		return err
@@ -124,7 +125,7 @@ func (in *NewCorrection) check() error {
 		if in.Method != nil {
 			method = *in.Method
 		}
-		in.Reference = moneyMoved(&v, method, in.Reference, in.AmountMinor)
+		in.Reference = accounting.MoneyMoved(&v, method, in.Reference, in.AmountMinor)
 	} else {
 		in.AmountMinor, in.MoneyAccountID, in.Method, in.Reference = 0, nil, nil, nil
 	}
@@ -243,10 +244,13 @@ func nameOf(c dbgen.GetCorrectionRow) string {
 }
 
 func deciding(c dbgen.GetCorrectionRow) approval.Subject {
-	f := c.FinanceCorrection
+	f, permission := c.FinanceCorrection, authorization.CorrectionApprove
+	if c.ClubID != nil {
+		permission = accounting.InClub(permission)
+	}
 	return approval.Subject{
-		Kind: approval.Correction, ID: f.ID, TenantID: f.TenantID, SocietyID: f.SocietyID, Summary: nameOf(c),
-		Permission: authorization.CorrectionApprove, Path: "/corrections/" + f.ID.String(),
+		Kind: approval.Correction, ID: f.ID, TenantID: f.TenantID, SocietyID: f.SocietyID, ClubID: c.ClubID, Summary: nameOf(c),
+		Permission: permission, Path: "/corrections/" + f.ID.String(),
 	}
 }
 

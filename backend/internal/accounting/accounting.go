@@ -4,6 +4,7 @@ package accounting
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -37,12 +38,15 @@ func (s *Service) Routes() []httpx.Route {
 	journal := endpoint.Record{Param: "journalId", What: "entry"}
 	comparison := endpoint.Record{Param: "reconciliationId", What: "comparison"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
-		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
+		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, InClub: InClub(permission), Handler: h}
 	}
+	club := endpoint.Record{Param: "clubId", What: "club"}
 	view, manage, setUp := authorization.ReportView, authorization.BookManage, authorization.AccountManage
 	return []httpx.Route{
 		route("GET", "/societies/{societyId}/books", view, endpoint.Get(society, s.Books)),
 		route("POST", "/societies/{societyId}/books", manage, endpoint.Create(society, s.OpenBook)),
+		route("GET", "/clubs/{clubId}/books", authorization.ClubAccountingView, endpoint.Get(club, s.ClubBooks)),
+		route("POST", "/clubs/{clubId}/books", authorization.ClubAccountingManage, endpoint.Create(club, s.OpenClubBook)),
 		route("PATCH", "/books/{bookId}", manage, endpoint.Act(book, s.UpdateBook)),
 		route("POST", "/books/{bookId}/years", manage, endpoint.Do(book, s.AddYear)),
 		route("POST", "/periods/{periodId}/close", manage, endpoint.Do(period, s.ClosePeriod)),
@@ -87,6 +91,31 @@ func At(b dbgen.FinanceBook) authorization.Resource {
 	return r
 }
 
+// inClub says what somebody needs in a club to do in its book what the key allows in that of the society.
+// What is not here, such as bills for units, does not exist in the book of a club.
+var inClub = map[string]string{
+	authorization.ReportView:        authorization.ClubAccountingView,
+	authorization.ReportExport:      authorization.ClubAccountingView,
+	authorization.JournalView:       authorization.ClubAccountingView,
+	authorization.CorrectionView:    authorization.ClubAccountingView,
+	authorization.JournalCreate:     authorization.ClubAccountingManage,
+	authorization.JournalPost:       authorization.ClubAccountingManage,
+	authorization.ExpenseRecord:     authorization.ClubAccountingManage,
+	authorization.BookManage:        authorization.ClubAccountingManage,
+	authorization.AccountManage:     authorization.ClubAccountingManage,
+	authorization.BankReconcile:     authorization.ClubAccountingManage,
+	authorization.CorrectionRequest: authorization.ClubAccountingManage,
+	authorization.CorrectionApprove: authorization.ClubAccountingManage,
+}
+
+// InClub is the permission of a club that stands for one of the society, or "".
+func InClub(permission string) string { return inClub[permission] }
+
+// May reports whether the principal can use the permission in a book.
+func May(p *authorization.Principal, b dbgen.FinanceBook, permission string) bool {
+	return allow(nil, p, b, permission, "") == nil
+}
+
 // Load reads the book that a record belongs to and checks that the principal may use the permission there.
 // What names the record for someone who may not know that it exists.
 func Load(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission, what string) (dbgen.FinanceBook, error) {
@@ -107,7 +136,14 @@ func allow(err error, p *authorization.Principal, b dbgen.FinanceBook, permissio
 	if err != nil {
 		return err
 	}
-	if err = p.Require(permission, At(b)); err != nil && b.ClubID != nil {
+	if b.ClubID == nil {
+		// Someone who got here by working for a club learns nothing about the book of the society.
+		if err = p.Require(permission, At(b)); errors.Is(err, apperr.Forbidden("")) && p.RequireSomewhere(permission) != nil {
+			return apperr.NotFound(what)
+		}
+		return err
+	}
+	if err = p.Require(InClub(permission), At(b)); errors.Is(err, apperr.Forbidden("")) && !p.Holds(authorization.ClubAccountingView, At(b)) {
 		return apperr.NotFound(what)
 	}
 	return err

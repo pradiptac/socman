@@ -11,13 +11,12 @@ import { Badge, Button, Empty, Loaded, LoadMore, Notice, PageHeader, Panel } fro
 import { api, call, type Book, type Entry } from "@/lib/api/client";
 import { chosen, day, minorUnits, optionalMoney, optionalText, text } from "@/lib/forms";
 import { formatDateTime, formatDay, formatMoney, today, typedMoney } from "@/lib/format";
-import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 import { usePages } from "@/lib/use-pages";
 
 import { AskToUndo } from "./ask-correction";
-import { useAccounts } from "./data";
+import { useAccounts, useBooks } from "./data";
 import { InBook } from "./frame";
 import { sources } from "./words";
 
@@ -29,7 +28,7 @@ const views = {
 type View = keyof typeof views;
 
 export function Entries() {
-  const { may } = useCurrent();
+  const { may } = useBooks();
   const openNew = useOpenNew();
   const { open, show, close } = useDialogs<{ name: "add" }>();
   const [view, setView] = useState<View>("posted");
@@ -307,7 +306,7 @@ const places: Partial<Record<Entry["source"], [path: string, words: string]>> = 
 };
 
 export function EntryDetails({ id }: { id: string }) {
-  const { may } = useCurrent();
+  const { may } = useBooks();
   const { open, done, show, close, finish } = useDialogs<{
     name: "edit" | "post" | "discard" | "undo";
     entry: Entry;

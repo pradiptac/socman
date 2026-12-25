@@ -1,14 +1,15 @@
 # CommunityOS
 
-Runs housing societies: people, units, owners, committees, notices, gates, visitors, maintenance and accounts, and an app for
-residents today; clubs in the phases to come. One installation serves many management companies and societies, kept strictly apart.
+Runs housing societies: people, units, owners, committees, notices, gates, visitors, maintenance, accounts and clubs, and an
+app for residents. One installation serves many management companies and societies, kept strictly apart.
 
-**Status:** Phases 1 to 6 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
+**Status:** Phases 1 to 7 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
 owners and occupants with their history, committees, meetings, resolutions, notices, and management companies; for
 residents an installable app with messages, neighbours, vehicles and requests to the office; at the gates shifts,
 visitor passes with QR codes, household help, parcels, incidents and work without a connection; for maintenance requests
 with photos and deadlines, teams, equipment, regular work, contracts and spare parts; for the accounts double-entry books, monthly
-bills, payments, expenses, corrections, comparison with the bank and reports.
+bills, payments, expenses, corrections, comparison with the bank and reports; and clubs with memberships, member
+cards, bookings, waiting lists, events, classes, a restaurant and books of their own.
 
 - Plan: [master blueprint](docs/master-development-blueprint.md), and
   [what the review changed in it](docs/architecture/blueprint-review.md)
@@ -46,13 +47,16 @@ Every seeded person has the password `communityos-dev`:
 | `technician@example.com` | Who does the work of the plumbing team |
 | `accountant@example.com` | Who prepares bills and records payments and expenses |
 | `treasurer@example.com`, `palm.treasurer@example.com` | Who approves them, and a society whose books are not open yet |
+| `club.manager@example.com`, `arts.manager@example.com` | Who runs the sports club, and who runs the arts circle of the same society |
+| `club.desk@example.com`, `club.waiter@example.com` | The reception and the restaurant of the sports club |
+| `club.accountant@example.com` | Who keeps the books of the sports club, and no others |
 | `sunrise.admin@example.com` | A society of another customer |
 | `bright.admin@example.com` | A management company that Sunrise could hire |
 
 Before real money is recorded, an accountant has to confirm the points in
 [ADR-0003](docs/decisions/ADR-0003-accounting-boundary.md).
 
-Administrators, treasurers and accountants must set up two-step verification before their role works. Any authenticator app will do.
+Administrators, treasurers, accountants and club managers must set up two-step verification before their role works. Any authenticator app will do.
 
 To run everything in containers instead: `docker compose --profile app up --build`, then
 `docker compose --profile app run --rm migrate migrate seed`.

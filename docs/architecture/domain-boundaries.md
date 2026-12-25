@@ -37,4 +37,6 @@ Each module owns its tables. Another module reads them through the owner's Go se
 6. `finance` may read units, and `property.unit_owners`, the view of who owns a unit today. It gets an approval and stores a
    receipt through the services of `approval` and `document`. `accounting` and `finance` share one schema: `accounting`
    owns books, accounts, months, entries and bank comparisons, `finance` the rest.
-7. Whoever changes something says so with `notification.Announce`. Only `notification` decides who is told and how.
+7. `club` may read residents, units and `property.current_links`, the view of who is linked to a unit today. Its bills are its
+   own, and it posts them through `accounting`, which names the club that a book belongs to.
+8. Whoever changes something says so with `notification.Announce`. Only `notification` decides who is told and how.

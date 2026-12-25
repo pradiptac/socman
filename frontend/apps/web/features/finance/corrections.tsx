@@ -19,10 +19,10 @@ import {
 } from "@/components/ui";
 import { api, call, type Correction, type Decision } from "@/lib/api/client";
 import { formatDateTime, formatMoney } from "@/lib/format";
-import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
 
+import { useBooks } from "./data";
 import { AccountsTabs, InBook } from "./frame";
 import { correctionStatus, correctionTitle, methods } from "./words";
 
@@ -119,7 +119,6 @@ const results: Record<Correction["kind"], string> = {
 };
 
 export function CorrectionDetails({ id }: { id: string }) {
-  const { can, may } = useCurrent();
   const { open, done, show, close, finish } = useDialogs<{
     name: "approve" | "reject" | "withdraw";
   }>();
@@ -128,9 +127,10 @@ export function CorrectionDetails({ id }: { id: string }) {
     queryKey: ["correction", id],
     queryFn: async () => (await call(api.GET("/corrections/{correctionId}", { params }))).data,
   });
+  const { can, may } = useBooks(query.data?.book_id);
   return (
     <>
-      <AccountsTabs />
+      <AccountsTabs bookId={query.data?.book_id} />
       <Loaded query={query}>
         {(correction) => {
           const pending = correction.status === "pending";

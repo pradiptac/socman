@@ -17,7 +17,7 @@ Each row was reproduced against PostgreSQL 16, not found by reading alone.
 |---|---|---|
 | S1 | `citext` is used but the extension is never created; `identity.users` and 17 dependent statements fail | Drop `citext`; keep the `lower(email)` unique index |
 | S2 | `visitor_events` references `visitor_passes(tenant_id, society_id, id)`, which has no unique constraint | Add it (**done, Phase 4**) |
-| S3 | `bookings` references `facility_slots` on five columns with no unique constraint | Add it (Phase 7) |
+| S3 | `bookings` references `facility_slots` on five columns with no unique constraint | Done in Phase 7: composite foreign keys, and no `facility_slots` (ADR-0021) |
 | S4 | `payment_allocations` references `payments` and `invoices` on three columns with no unique constraints | Done in Phase 6: composite foreign keys |
 
 ### It loads after those fixes but accepts data the blueprint forbids
@@ -55,10 +55,10 @@ And one that it wrongly rejects:
 |---|---|---|
 | C1 | §4.4 puts `workers/` and `integrations/` at the root; Go's `internal/` rule stops them importing the backend | Worker is `backend/cmd/worker`; adapters live beside their module in `backend/internal` |
 | C2 | §5.3 lists both `finance.journals` and `finance.journal_entries` | Treated as one: `finance.journals` + `journal_lines` |
-| C3 | Departments appear in `organization`, `hr` and `club` | `organization.departments` is the only one, with an optional club reference |
+| C3 | Departments appear in `organization`, `hr` and `club` | `organization.departments` is the only one. A club reference comes with its staff in Phase 8 |
 | C4 | §5.3 puts `approval_requests` in `finance`, but procurement, HR and resolutions need it | A generic approval component, built in Phase 2 with resolutions |
 | C5 | §6.3 uses "Own", "Limited", "Gate-minimum" and similar, which its legend does not define | Mapped to `any` / `own` / `assigned` access; see `rbac-matrix.md` |
-| C6 | `role_assignments.club_id` duplicates `scope_type='club'` + `scope_id` | Keep only the scope columns |
+| C6 | `role_assignments.club_id` duplicates `scope_type='club'` + `scope_id` | Only the scope columns are kept (**done, Phase 1**, used by clubs since Phase 7) |
 | C7 | §10.1 has a `register/` page; §9.2 has no registration endpoint | Invitation-only onboarding (see Q5) |
 | C8 | §9.2 has no endpoints for members, role assignments, shifts, committees, meetings, vehicles or support access | Added to OpenAPI in the phase that needs them |
 | C9 | §19.1 names `feature/phase-*` branches; this cloud session may only push to its own branch | One commit series per phase; split into your branch model when merging |
@@ -87,8 +87,8 @@ accountant still has to confirm Q4 before Phase 6.
 | Q5 | Can residents sign themselves up? | §10.1 implies yes, §9.2 implies no | Invitation only. Adding a request-to-join flow later is easy | Phase 3 |
 
 Lower-stakes choices to settle in their own phase: what happens when a host does not answer the gate
-(settled, section 7), rounding and payment allocation order (settled, section 9), refund tiers (Phase 7), retention periods
-(Phase 9), and payment, SMS and WhatsApp providers (Phases 6 and 9).
+(settled, section 7), rounding and payment allocation order (settled, section 9), refund tiers (settled, section 10), retention
+periods (Phase 9), and payment, SMS and WhatsApp providers (Phases 6 and 9).
 
 ## 5. What Phase 2 built differently
 
@@ -169,6 +169,27 @@ enters rates that its accountant has confirmed. ADR-0003 lists what an accountan
 | Budgets (§7.7) | Not built | §17.7 does not list them. They belong with purchasing in Phase 8 |
 | Importing bank statements | Entries are ticked by hand | Every bank has its own format. Add the first one when a society names its bank |
 | PDF files of bills | The browser prints bills, receipts and reports, or saves them as PDF | No second layout to keep equal |
+
+## 10. What Phase 7 built differently
+
+The owner approved on 2026-12-25: residents and owners can join, and each club decides whether to accept others; plans run by
+month, quarter or year and are billed in the club's own book; whoever does not pay is reminded, and cannot make new bookings 15
+days after the due date unless staff make an exception with a reason; cancelling returns everything up to 24 hours before, half
+up to 4 hours before and then nothing, and everything when the club cancels, which each club can change; the first who waits
+gets a free place until 2 hours before the start, and after that whoever books first; guests are allowed up to a number and for
+a price that each club sets, and the member answers for them; and the restaurant has a menu, table bookings, orders and bills.
+
+| Blueprint | Built | Why |
+|---|---|---|
+| `facility_slots` made in advance | `club.sessions`, made with the first booking | Opening hours can change without correcting months of slots (ADR-0021) |
+| `classes`, `events` and `restaurant_reservations` | `events` with a kind, and tables that are booked like courts | All of them take places in a session, so one rule prevents overbooking |
+| `waitlists` | A booking that waits | It becomes a booking without copying anything |
+| `check_ins` | The arrival of each person on a booking | It belongs to who was booked |
+| `expired` as a status | Worked out from the days that were billed | No job has to run at midnight |
+| `invoices` of the finance schema | `club.bills` | Dues are owed by a unit, and these by a member (ADR-0020) |
+| "Refund" as one step | Taken off the bill at once, paid back when staff record it | Without an online provider nobody can send money by itself |
+| "Club staff and vendor operations" | Staff have roles; the rest comes in Phase 8 | It needs employees and vendors |
+| Stock and kitchen screens | Not built | Left out by the owner until Phase 8 |
 
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

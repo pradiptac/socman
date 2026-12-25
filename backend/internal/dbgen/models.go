@@ -41,6 +41,353 @@ type AuditSecurityEvent struct {
 	OccurredAt time.Time
 }
 
+type ClubBill struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	ClubID        uuid.UUID
+	BookID        uuid.UUID
+	Number        int32
+	Kind          string
+	MembershipID  *uuid.UUID
+	BillTo        string
+	Title         string
+	IssuedOn      pgtype.Date
+	DueOn         pgtype.Date
+	TotalMinor    int64
+	CreditedMinor int64
+	PaidMinor     int64
+	RefundedMinor int64
+	OpenMinor     int64
+	OwedBackMinor int64
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+}
+
+type ClubBillEntry struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	ClubID         uuid.UUID
+	BookID         uuid.UUID
+	BillID         uuid.UUID
+	Kind           string
+	Number         *int32
+	HappenedOn     pgtype.Date
+	AmountMinor    int64
+	Method         *string
+	Reference      *string
+	MoneyAccountID *uuid.UUID
+	Reason         *string
+	UndoesID       *uuid.UUID
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+}
+
+type ClubBillLine struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	ClubID      uuid.UUID
+	BillID      uuid.UUID
+	Position    int16
+	Description string
+	Quantity    int32
+	AmountMinor int64
+}
+
+type ClubBooking struct {
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	SocietyID         uuid.UUID
+	ClubID            uuid.UUID
+	SessionID         uuid.UUID
+	MembershipID      uuid.UUID
+	PersonID          uuid.UUID
+	Places            int16
+	Status            string
+	PriceMinor        int64
+	BillID            *uuid.UUID
+	FullRefundHours   int16
+	PartRefundHours   int16
+	PartRefundPercent int16
+	MovedUpAt         *time.Time
+	CancelledAt       *time.Time
+	CreatedBy         uuid.UUID
+	CreatedAt         time.Time
+}
+
+type ClubBookingEvent struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	ClubID        uuid.UUID
+	BookingID     uuid.UUID
+	Kind          string
+	Reason        *string
+	RefundPercent *int16
+	ByUser        *uuid.UUID
+	CreatedAt     time.Time
+}
+
+type ClubBookingPerson struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	ClubID    uuid.UUID
+	BookingID uuid.UUID
+	Position  int16
+	PersonID  *uuid.UUID
+	Name      string
+	ArrivedAt *time.Time
+	ArrivedBy *uuid.UUID
+}
+
+type ClubClosure struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ClubID     uuid.UUID
+	FacilityID uuid.UUID
+	StartsAt   time.Time
+	EndsAt     time.Time
+	Reason     string
+	RemovedAt  *time.Time
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+}
+
+type ClubClub struct {
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	SocietyID          uuid.UUID
+	Name               string
+	Description        *string
+	Contact            *string
+	Status             string
+	AcceptsOutsiders   bool
+	DueDays            int16
+	BlockAfterDays     int16
+	FullRefundHours    int16
+	PartRefundHours    int16
+	PartRefundPercent  int16
+	WaitlistUntilHours int16
+	LastMember         int32
+	Version            int32
+	CreatedBy          uuid.UUID
+	CreatedAt          time.Time
+}
+
+type ClubEvent struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	ClubID        uuid.UUID
+	Kind          string
+	Title         string
+	Description   *string
+	LedBy         *string
+	Place         *string
+	ResourceID    *uuid.UUID
+	Capacity      int16
+	PriceMinor    int64
+	GuestFeeMinor int64
+	MaxGuests     int16
+	Status        string
+	Version       int32
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+}
+
+type ClubFacility struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	ClubID        uuid.UUID
+	Name          string
+	Kind          string
+	Description   *string
+	SlotMinutes   int16
+	Whole         bool
+	PriceMinor    int64
+	GuestFeeMinor int64
+	MaxGuests     int16
+	BookAheadDays int16
+	MaxOpen       *int16
+	Status        string
+	Version       int32
+	CreatedAt     time.Time
+}
+
+type ClubHour struct {
+	FacilityID uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ClubID     uuid.UUID
+	Weekday    int16
+	Opens      int16
+	Closes     int16
+}
+
+type ClubMembership struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ClubID       uuid.UUID
+	PlanID       uuid.UUID
+	Number       *int32
+	Company      *string
+	Note         *string
+	Status       string
+	LenientUntil pgtype.Date
+	Version      int32
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+}
+
+type ClubMembershipEvent struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ClubID       uuid.UUID
+	MembershipID uuid.UUID
+	Kind         string
+	Reason       *string
+	ByUser       uuid.UUID
+	CreatedAt    time.Time
+}
+
+type ClubMenuItem struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	ClubID      uuid.UUID
+	FacilityID  uuid.UUID
+	Section     string
+	Name        string
+	Description *string
+	PriceMinor  int64
+	Status      string
+	Version     int32
+	CreatedAt   time.Time
+}
+
+type ClubOrder struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ClubID       uuid.UUID
+	FacilityID   uuid.UUID
+	ResourceID   *uuid.UUID
+	MembershipID *uuid.UUID
+	Customer     *string
+	Note         *string
+	Status       string
+	BillID       *uuid.UUID
+	Reason       *string
+	Version      int32
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+}
+
+type ClubOrderItem struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ClubID     uuid.UUID
+	OrderID    uuid.UUID
+	MenuItemID uuid.UUID
+	Name       string
+	PriceMinor int64
+	Quantity   int16
+}
+
+type ClubPerson struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ClubID       uuid.UUID
+	MembershipID uuid.UUID
+	ResidentID   *uuid.UUID
+	Name         string
+	Email        *string
+	Phone        *string
+	IsMain       bool
+	CardVersion  int32
+	RemovedAt    *time.Time
+	CreatedAt    time.Time
+}
+
+type ClubPlan struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	ClubID      uuid.UUID
+	Name        string
+	Description *string
+	Kind        string
+	Period      string
+	PriceMinor  int64
+	MaxPeople   int16
+	Status      string
+	Version     int32
+	CreatedAt   time.Time
+}
+
+type ClubResource struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ClubID     uuid.UUID
+	FacilityID uuid.UUID
+	Name       string
+	Capacity   int16
+	Status     string
+	CreatedAt  time.Time
+}
+
+type ClubSession struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ClubID     uuid.UUID
+	ResourceID *uuid.UUID
+	EventID    *uuid.UUID
+	StartsAt   time.Time
+	EndsAt     time.Time
+	Capacity   int16
+	Taken      int16
+	Status     string
+	Reason     *string
+	CreatedAt  time.Time
+}
+
+type ClubStanding struct {
+	MembershipID uuid.UUID
+	ClubID       uuid.UUID
+	State        string
+	FirstDay     pgtype.Date
+	LastDay      pgtype.Date
+	OpenMinor    int64
+	LateSince    pgtype.Date
+	Blocked      bool
+}
+
+type ClubTerm struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ClubID       uuid.UUID
+	MembershipID uuid.UUID
+	PlanID       uuid.UUID
+	PlanName     string
+	StartsOn     pgtype.Date
+	EndsOn       pgtype.Date
+	BillID       *uuid.UUID
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+}
+
 type CommunicationsDelivery struct {
 	ID             uuid.UUID
 	TenantID       uuid.UUID
@@ -64,6 +411,7 @@ type CommunicationsMessagePreference struct {
 	GateEmails        bool
 	MaintenanceEmails bool
 	BillEmails        bool
+	ClubEmails        bool
 }
 
 type CommunicationsNotification struct {
@@ -956,6 +1304,7 @@ type OrganizationApprovalRequest struct {
 	DecidedBy           *uuid.UUID
 	DecidedAt           *time.Time
 	Reason              *string
+	ClubID              *uuid.UUID
 }
 
 type OrganizationCommittee struct {

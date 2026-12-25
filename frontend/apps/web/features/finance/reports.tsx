@@ -8,16 +8,15 @@ import { useId } from "react";
 import { Badge, Empty, Loaded, Notice, PageHeader, Panel } from "@/components/ui";
 import { api, call, type AccountGroup, type Book } from "@/lib/api/client";
 import { formatDay, formatMoney, today } from "@/lib/format";
-import { useCurrent } from "@/lib/session";
 
-import { yearOf } from "./data";
+import { useBooks, yearOf } from "./data";
 import { InBook } from "./frame";
 import { PrintButton } from "./sheet";
 import { usualSide } from "./words";
 
 const kinds = {
   result: "Income and expenses",
-  position: "What the society owns and owes",
+  position: "What it owns and owes",
   balances: "Balances of all accounts",
 } as const;
 type Kind = keyof typeof kinds;
@@ -81,7 +80,7 @@ export function Reports() {
 }
 
 function ReportScreen({ book }: { book: Book }) {
-  const { can } = useCurrent();
+  const { can } = useBooks();
   const days = useDays(book);
   const { from, until, set } = days;
   const kind = days.kind in kinds ? days.kind : "result";
@@ -126,7 +125,10 @@ function ReportScreen({ book }: { book: Book }) {
       </div>
       <h2 className="mb-1 text-2xl">{kinds[kind]}</h2>
       <p className="mb-4 text-muted">
-        {book.legal_entity.name}. {span}, amounts in {book.currency}.
+        {book.of_society
+          ? `${book.name}, part of ${book.legal_entity.name}`
+          : book.legal_entity.name}
+        . {span}, amounts in {book.currency}.
       </p>
       {kind === "result" && <Result book={book} from={from} until={until} />}
       {kind === "position" && <Position book={book} until={until} />}
@@ -275,7 +277,7 @@ function Position({ book, until }: { book: Book; until: string }) {
               link={link}
             />
             <Group
-              title="Funds of the society"
+              title="Funds"
               total="Total funds"
               group={report.equity}
               extra={[
@@ -392,7 +394,7 @@ export function AccountLedger({ id }: { id: string }) {
 }
 
 function LedgerScreen({ book, id }: { book: Book; id: string }) {
-  const { can } = useCurrent();
+  const { can } = useBooks();
   const days = useDays(book);
   const { from, until } = days;
   const query = useQuery({

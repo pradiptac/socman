@@ -320,13 +320,14 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (F
 }
 
 const createBook = `-- name: CreateBook :one
-INSERT INTO finance.books (tenant_id, society_id, legal_entity_id, name, currency, first_month, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at
+INSERT INTO finance.books (tenant_id, society_id, club_id, legal_entity_id, name, currency, first_month, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at
 `
 
 type CreateBookParams struct {
 	TenantID      uuid.UUID
 	SocietyID     uuid.UUID
+	ClubID        *uuid.UUID
 	LegalEntityID uuid.UUID
 	Name          string
 	Currency      string
@@ -338,6 +339,7 @@ func (q *Queries) CreateBook(ctx context.Context, arg CreateBookParams) (Finance
 	row := q.db.QueryRow(ctx, createBook,
 		arg.TenantID,
 		arg.SocietyID,
+		arg.ClubID,
 		arg.LegalEntityID,
 		arg.Name,
 		arg.Currency,
@@ -935,17 +937,26 @@ func (q *Queries) ListAccounts(ctx context.Context, bookID uuid.UUID) ([]ListAcc
 }
 
 const listBooks = `-- name: ListBooks :many
-SELECT b.id, b.tenant_id, b.society_id, b.legal_entity_id, b.club_id, b.name, b.currency, b.first_month, b.payment_details, b.due_days, b.own_entry_limit_minor, b.late_fee_kind, b.late_fee_value, b.late_fee_grace_days, b.late_fee_basis, b.version, b.created_by, b.created_at, e.id, e.tenant_id, e.society_id, e.name, e.registration_number, e.tax_number, e.created_at FROM finance.books b JOIN finance.legal_entities e ON e.id = b.legal_entity_id
-WHERE b.society_id = $1 AND b.club_id IS NULL
+SELECT b.id, b.tenant_id, b.society_id, b.legal_entity_id, b.club_id, b.name, b.currency, b.first_month, b.payment_details, b.due_days, b.own_entry_limit_minor, b.late_fee_kind, b.late_fee_value, b.late_fee_grace_days, b.late_fee_basis, b.version, b.created_by, b.created_at, e.id, e.tenant_id, e.society_id, e.name, e.registration_number, e.tax_number, e.created_at,
+    EXISTS (SELECT 1 FROM finance.books o WHERE o.legal_entity_id = e.id AND o.club_id IS NULL AND b.club_id IS NOT NULL) AS of_society
+FROM finance.books b JOIN finance.legal_entities e ON e.id = b.legal_entity_id
+WHERE b.society_id = $1 AND b.club_id IS NOT DISTINCT FROM $2::uuid
 `
+
+type ListBooksParams struct {
+	SocietyID uuid.UUID
+	ClubID    *uuid.UUID
+}
 
 type ListBooksRow struct {
 	FinanceBook        FinanceBook
 	FinanceLegalEntity FinanceLegalEntity
+	OfSociety          bool
 }
 
-func (q *Queries) ListBooks(ctx context.Context, societyID uuid.UUID) ([]ListBooksRow, error) {
-	rows, err := q.db.Query(ctx, listBooks, societyID)
+// The book of a society, or that of one of its clubs, whose money may belong to the society in law.
+func (q *Queries) ListBooks(ctx context.Context, arg ListBooksParams) ([]ListBooksRow, error) {
+	rows, err := q.db.Query(ctx, listBooks, arg.SocietyID, arg.ClubID)
 	if err != nil {
 		return nil, err
 	}
@@ -979,6 +990,7 @@ func (q *Queries) ListBooks(ctx context.Context, societyID uuid.UUID) ([]ListBoo
 			&i.FinanceLegalEntity.RegistrationNumber,
 			&i.FinanceLegalEntity.TaxNumber,
 			&i.FinanceLegalEntity.CreatedAt,
+			&i.OfSociety,
 		); err != nil {
 			return nil, err
 		}

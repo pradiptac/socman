@@ -4745,6 +4745,1026 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/societies/{societyId}/clubs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List the clubs that the reader can see */
+    get: operations["listClubs"];
+    put?: never;
+    /** Add a club */
+    post: operations["addClub"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/club-check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check the card of a member
+     * @description `CARD_UNKNOWN` for a card that is not valid or was replaced.
+     */
+    post: operations["checkClubCard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/clubs/{clubId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a club */
+    get: operations["getClub"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change the details and rules of a club
+     * @description Bookings keep the rules they were made with.
+     */
+    patch: operations["updateClub"];
+    trace?: never;
+  };
+  "/clubs/{clubId}/plans": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /** List the plans of a club */
+    get: operations["listClubPlans"];
+    put?: never;
+    /** Add a plan */
+    post: operations["addClubPlan"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-plans/{clubPlanId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubPlanId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a plan
+     * @description Counts for memberships that begin or are renewed from now on.
+     */
+    patch: operations["updateClubPlan"];
+    trace?: never;
+  };
+  "/clubs/{clubId}/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /** Show how a club was used */
+    get: operations["getClubReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/clubs/{clubId}/tills": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /** List where payments can go */
+    get: operations["listClubTills"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/clubs/{clubId}/books": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show the books of a club
+     * @description An empty list until they are opened.
+     */
+    get: operations["listClubBooks"];
+    put?: never;
+    /** Open the books of a club */
+    post: operations["openClubBook"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/clubs/{clubId}/household": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /** List the reader and whoever shares a unit with them */
+    get: operations["listClubHousehold"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/clubs/{clubId}/applications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask to become a member */
+    post: operations["applyForClub"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/clubs/{clubId}/residents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /** Search people who own or live in a unit */
+    get: operations["searchClubResidents"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/clubs/{clubId}/memberships": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /** List memberships */
+    get: operations["listClubMemberships"];
+    put?: never;
+    /** Make someone a member */
+    post: operations["addClubMembership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-memberships/{clubMembershipId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a membership */
+    get: operations["getClubMembership"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-memberships/{clubMembershipId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Accept a request */
+    post: operations["approveClubMembership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-memberships/{clubMembershipId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decline a request */
+    post: operations["declineClubMembership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-memberships/{clubMembershipId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a request back */
+    post: operations["withdrawClubMembership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-memberships/{clubMembershipId}/renew": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add the next term
+     * @description For the main member and the office.
+     */
+    post: operations["renewClubMembership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-memberships/{clubMembershipId}/people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change who shares a membership
+     * @description For the main member and the office.
+     */
+    put: operations["setClubPeople"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-memberships/{clubMembershipId}/suspend": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Suspend a membership */
+    post: operations["suspendClubMembership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-memberships/{clubMembershipId}/resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Let a suspended membership count again */
+    post: operations["resumeClubMembership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-memberships/{clubMembershipId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * End a membership
+     * @description Cancels its bookings, with everything paid back.
+     */
+    post: operations["endClubMembership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-memberships/{clubMembershipId}/lenient": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Let a member book although a bill is late */
+    post: operations["beLenientWithClubMember"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-people/{clubPersonId}/card": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubPersonId: string;
+      };
+      cookie?: never;
+    };
+    /** Show the card of a member */
+    get: operations["getClubCard"];
+    put?: never;
+    /**
+     * Replace a card
+     * @description The old one stops working.
+     */
+    post: operations["replaceClubCard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/clubs/{clubId}/facilities": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /** List facilities with their hours */
+    get: operations["listClubFacilities"];
+    put?: never;
+    /** Add a facility */
+    post: operations["addClubFacility"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/facilities/{facilityId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        facilityId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change a facility
+     * @description What is booked stays as it is.
+     */
+    put: operations["updateClubFacility"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/facilities/{facilityId}/availability": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        facilityId: string;
+      };
+      cookie?: never;
+    };
+    /** Show the slots of a day */
+    get: operations["getClubAvailability"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/facilities/{facilityId}/closures": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        facilityId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Close a facility for some time
+     * @description `BOOKED_TIMES` when something is booked and `cancel_bookings` is not true.
+     */
+    post: operations["closeClubFacility"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/facility-closures/{facilityClosureId}/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        facilityClosureId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Open a facility again */
+    post: operations["reopenClubFacility"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/clubs/{clubId}/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /** List events and classes */
+    get: operations["listClubEvents"];
+    put?: never;
+    /** Add an event or class */
+    post: operations["addClubEvent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-events/{clubEventId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubEventId: string;
+      };
+      cookie?: never;
+    };
+    /** Show an event */
+    get: operations["getClubEvent"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change what is said about an event */
+    patch: operations["updateClubEvent"];
+    trace?: never;
+  };
+  "/club-events/{clubEventId}/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubEventId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add dates to an event */
+    post: operations["addClubEventDates"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-events/{clubEventId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubEventId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel an event */
+    post: operations["cancelClubEvent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-sessions/{clubSessionId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubSessionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel one date of an event */
+    post: operations["cancelClubEventDate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/clubs/{clubId}/bookings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List bookings
+     * @description Earliest first, at most 500. Members get their own.
+     */
+    get: operations["listClubBookings"];
+    put?: never;
+    /**
+     * Book a slot or an event
+     * @description `NO_PLACE` when it is full. Staff name the membership; members book for their own.
+     */
+    post: operations["bookClub"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bookings/{bookingId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookingId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a booking */
+    get: operations["getClubBooking"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bookings/{bookingId}/take-place": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a place that became free while waiting */
+    post: operations["takeClubPlace"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bookings/{bookingId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel a booking */
+    post: operations["cancelClubBooking"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bookings/{bookingId}/check-in": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record who came */
+    post: operations["checkInClubBooking"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/facilities/{facilityId}/menu": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        facilityId: string;
+      };
+      cookie?: never;
+    };
+    /** Show the menu of a restaurant */
+    get: operations["getClubMenu"];
+    put?: never;
+    /** Add something to the menu */
+    post: operations["addClubDish"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/menu-items/{menuItemId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        menuItemId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change something on the menu */
+    patch: operations["updateClubDish"];
+    trace?: never;
+  };
+  "/clubs/{clubId}/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /** List orders of the restaurant */
+    get: operations["listClubOrders"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/facilities/{facilityId}/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        facilityId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take an order */
+    post: operations["addClubOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{orderId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    /** Show an order */
+    get: operations["getClubOrder"];
+    /** Change an order */
+    put: operations["updateClubOrder"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{orderId}/bill": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Close an order and make its bill */
+    post: operations["billClubOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{orderId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel an order */
+    post: operations["cancelClubOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/clubs/{clubId}/bills": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List bills of members
+     * @description Newest first. Members get their own.
+     */
+    get: operations["listClubBills"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-bills/{clubBillId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubBillId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a bill */
+    get: operations["getClubBill"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-bills/{clubBillId}/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubBillId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record a payment */
+    post: operations["payClubBill"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-bills/{clubBillId}/refunds": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubBillId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record money that was paid back */
+    post: operations["refundClubBill"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-bills/{clubBillId}/credits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubBillId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take something off a bill */
+    post: operations["creditClubBill"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/club-bill-entries/{clubBillEntryId}/undo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubBillEntryId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Undo a payment or refund */
+    post: operations["undoClubPayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5433,7 +6453,15 @@ export interface components {
       /** Format: uuid */
       id: string;
       /** @enum {string} */
-      topic: "notices" | "meetings" | "approvals" | "requests" | "gate" | "maintenance";
+      topic:
+        | "notices"
+        | "meetings"
+        | "approvals"
+        | "requests"
+        | "gate"
+        | "maintenance"
+        | "bills"
+        | "clubs";
       title: string;
       /** @description Where the web app shows more */
       path: string;
@@ -5456,6 +6484,7 @@ export interface components {
       gate_emails: boolean;
       maintenance_emails: boolean;
       bill_emails: boolean;
+      club_emails: boolean;
     };
     NotificationPreferencesChange: {
       notice_emails?: boolean;
@@ -5464,6 +6493,7 @@ export interface components {
       gate_emails?: boolean;
       maintenance_emails?: boolean;
       bill_emails?: boolean;
+      club_emails?: boolean;
     };
     Approval: {
       /** Format: uuid */
@@ -5867,6 +6897,11 @@ export interface components {
        * @description The team for which a maintenance role counts
        */
       department_id?: string | null;
+      /**
+       * Format: uuid
+       * @description Needed for a role in a club
+       */
+      club_id?: string | null;
     };
     RoleAssignment: {
       /** Format: uuid */
@@ -5881,6 +6916,8 @@ export interface components {
       gate_name: string | null;
       /** @description Set for a role that belongs to one team */
       department_name: string | null;
+      /** @description Set for a role in a club */
+      club_name: string | null;
       /** Format: date-time */
       valid_from: string;
       /** Format: date-time */
@@ -5900,6 +6937,11 @@ export interface components {
        * @description The team for which a maintenance role counts
        */
       department_id?: string | null;
+      /**
+       * Format: uuid
+       * @description Needed for a role in a club
+       */
+      club_id?: string | null;
       /** Format: date-time */
       valid_until?: string | null;
     };
@@ -7298,6 +8340,8 @@ export interface components {
       /** @description Who confirmed that the society may charge it */
       late_fee_basis: string | null;
       legal_entity: components["schemas"]["LegalEntity"];
+      /** @description True for the book of a club that belongs to the society in law */
+      of_society: boolean;
       version: number;
       years: components["schemas"]["BookYear"][];
     };
@@ -7342,7 +8386,17 @@ export interface components {
        * @description What the application uses it for
        * @enum {string|null}
        */
-      purpose: "dues" | "credit" | "opening" | "late_fee" | "money" | null;
+      purpose:
+        | "dues"
+        | "credit"
+        | "opening"
+        | "late_fee"
+        | "money"
+        | "membership"
+        | "booking"
+        | "event"
+        | "restaurant"
+        | null;
       /** @enum {string} */
       status: "active" | "closed";
       /**
@@ -7423,7 +8477,15 @@ export interface components {
        * @description What it came from
        * @enum {string}
        */
-      source: "manual" | "invoice" | "payment" | "settlement" | "expense" | "correction";
+      source:
+        | "manual"
+        | "invoice"
+        | "payment"
+        | "settlement"
+        | "expense"
+        | "correction"
+        | "club_bill"
+        | "club_entry";
       /** Format: int64 */
       total_minor: number;
       /** Format: date-time */
@@ -7468,7 +8530,15 @@ export interface components {
        * @description What it came from
        * @enum {string}
        */
-      source: "manual" | "invoice" | "payment" | "settlement" | "expense" | "correction";
+      source:
+        | "manual"
+        | "invoice"
+        | "payment"
+        | "settlement"
+        | "expense"
+        | "correction"
+        | "club_bill"
+        | "club_entry";
       /** Format: int64 */
       total_minor: number;
       /** Format: date-time */
@@ -8213,6 +9283,8 @@ export interface components {
       requested_by: string;
       /** Format: date-time */
       requested_at: string;
+      /** Format: uuid */
+      book_id: string;
       currency: string;
       /** Format: uuid */
       subject_id: string;
@@ -8244,6 +9316,1022 @@ export interface components {
       /** @enum {string|null} */
       method?: "transfer" | "upi" | "cheque" | "cash" | "other" | null;
       reference?: string | null;
+    };
+    MyClubMembership: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      person_id: string;
+      /** @description Who acts for the others */
+      is_main: boolean;
+      name: string;
+      number: number | null;
+      plan_name: string;
+      /**
+       * @description Whether it counts today
+       * @enum {string}
+       */
+      state:
+        | "applied"
+        | "current"
+        | "not_started"
+        | "expired"
+        | "suspended"
+        | "ended"
+        | "declined"
+        | "withdrawn";
+      /** Format: date */
+      last_day: string | null;
+      /** @description Cannot book because a bill is late */
+      blocked: boolean;
+      /** Format: int64 */
+      open_minor: number;
+    };
+    ClubListItem: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      description: string | null;
+      /** @enum {string} */
+      status: "active" | "closed";
+      membership: components["schemas"]["MyClubMembership"] | null;
+      /** @description What the reader may do for everyone in this club. Decides what to show, not what is allowed */
+      can: string[];
+      currency: string;
+    };
+    Club: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      description: string | null;
+      /** @enum {string} */
+      status: "active" | "closed";
+      membership: components["schemas"]["MyClubMembership"] | null;
+      /** @description What the reader may do for everyone in this club. Decides what to show, not what is allowed */
+      can: string[];
+      contact: string | null;
+      /** @description Whether people who neither own nor live in a unit can join */
+      accepts_outsiders: boolean;
+      due_days: number;
+      /** @description So many days after a bill was due its member can no longer book */
+      block_after_days: number;
+      /** @description Until then someone who cancels gets everything back */
+      full_refund_hours: number;
+      /** @description Until then they get a part back */
+      part_refund_hours: number;
+      part_refund_percent: number;
+      /** @description Until then a free place goes to whoever waits */
+      waitlist_until_hours: number;
+      currency: string;
+      version: number;
+    };
+    NewClub: {
+      name: string;
+      description?: string | null;
+      contact?: string | null;
+      accepts_outsiders?: boolean;
+    };
+    ClubChange: {
+      name: string;
+      description?: string | null;
+      contact?: string | null;
+      /** @enum {string} */
+      status: "active" | "closed";
+      /** @description Whether people who neither own nor live in a unit can join */
+      accepts_outsiders: boolean;
+      due_days: number;
+      /** @description So many days after a bill was due its member can no longer book */
+      block_after_days: number;
+      /** @description Until then someone who cancels gets everything back */
+      full_refund_hours: number;
+      /** @description Until then they get a part back */
+      part_refund_hours: number;
+      part_refund_percent: number;
+      /** @description Until then a free place goes to whoever waits */
+      waitlist_until_hours: number;
+      version: number;
+    };
+    ClubPlan: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      description: string | null;
+      /** @enum {string} */
+      kind: "individual" | "family" | "corporate";
+      /** @enum {string} */
+      period: "month" | "quarter" | "year";
+      /** Format: int64 */
+      price_minor: number;
+      max_people: number;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    NewClubPlan: {
+      name: string;
+      description?: string | null;
+      /** @enum {string} */
+      kind: "individual" | "family" | "corporate";
+      /** @enum {string} */
+      period: "month" | "quarter" | "year";
+      /** Format: int64 */
+      price_minor: number;
+      max_people?: number;
+    };
+    ClubPlanChange: {
+      name: string;
+      description?: string | null;
+      /** Format: int64 */
+      price_minor: number;
+      max_people?: number;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    ClubNeighbour: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      you: boolean;
+      /** @description Where they live, when the office searches */
+      units: string;
+    };
+    ClubMembershipListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number | null;
+      name: string;
+      company: string | null;
+      plan_name: string;
+      /** @enum {string} */
+      plan_kind: "individual" | "family" | "corporate";
+      people: number;
+      /**
+       * @description Whether it counts today
+       * @enum {string}
+       */
+      state:
+        | "applied"
+        | "current"
+        | "not_started"
+        | "expired"
+        | "suspended"
+        | "ended"
+        | "declined"
+        | "withdrawn";
+      /** Format: date */
+      last_day: string | null;
+      blocked: boolean;
+      /** Format: int64 */
+      open_minor: number;
+    };
+    ClubPerson: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      resident_id: string | null;
+      name: string;
+      email: string | null;
+      phone: string | null;
+      is_main: boolean;
+      you: boolean;
+    };
+    ClubTerm: {
+      /** Format: uuid */
+      id: string;
+      plan_name: string;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      /** Format: uuid */
+      bill_id: string | null;
+      /** Format: int64 */
+      total_minor: number | null;
+      /** Format: int64 */
+      open_minor: number | null;
+    };
+    ClubHappening: {
+      kind: string;
+      reason: string | null;
+      /** @description Null when the application did it */
+      by: string | null;
+      /** Format: date-time */
+      at: string;
+      refund_percent: number | null;
+    };
+    ClubMembership: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      club_id: string;
+      club_name: string;
+      currency: string;
+      number: number | null;
+      name: string;
+      company: string | null;
+      note: string | null;
+      /** Format: uuid */
+      plan_id: string;
+      plan_name: string;
+      /** @enum {string} */
+      plan_kind: "individual" | "family" | "corporate";
+      max_people: number;
+      /**
+       * @description Whether it counts today
+       * @enum {string}
+       */
+      state:
+        | "applied"
+        | "current"
+        | "not_started"
+        | "expired"
+        | "suspended"
+        | "ended"
+        | "declined"
+        | "withdrawn";
+      blocked: boolean;
+      /** Format: int64 */
+      open_minor: number;
+      /** Format: date */
+      late_since: string | null;
+      /**
+       * Format: date
+       * @description Can book until then although a bill is late
+       */
+      lenient_until: string | null;
+      renewable: boolean;
+      version: number;
+      people: components["schemas"]["ClubPerson"][];
+      terms: components["schemas"]["ClubTerm"][];
+      history: components["schemas"]["ClubHappening"][];
+      mine: boolean;
+      /** @description What the reader may do for everyone in this club. Decides what to show, not what is allowed */
+      can: string[];
+    };
+    NewClubPerson: {
+      /**
+       * Format: uuid
+       * @description Someone who is on the membership already
+       */
+      id?: string | null;
+      /** Format: uuid */
+      resident_id?: string | null;
+      name?: string;
+      email?: string | null;
+      phone?: string | null;
+    };
+    ClubApplication: {
+      /** Format: uuid */
+      plan_id: string;
+      /** @description Others of the household */
+      resident_ids?: string[];
+      company?: string | null;
+      note?: string | null;
+    };
+    NewClubMembership: {
+      /** Format: uuid */
+      plan_id: string;
+      /** @description The main member first */
+      people: components["schemas"]["NewClubPerson"][];
+      company?: string | null;
+      note?: string | null;
+      /** Format: date */
+      starts_on?: string | null;
+    };
+    ClubApproval: {
+      /**
+       * Format: date
+       * @description Today, if it is left out
+       */
+      starts_on?: string | null;
+    };
+    ClubRenewal: {
+      /**
+       * Format: uuid
+       * @description To change the plan
+       */
+      plan_id?: string | null;
+    };
+    ClubPeopleChange: {
+      /** @description Everyone but the main member. Whoever is missing is taken off */
+      people: components["schemas"]["NewClubPerson"][];
+      version: number;
+    };
+    ClubLeniency: {
+      /** Format: date */
+      until: string;
+      reason: string;
+    };
+    ClubCard: {
+      /** @description For the QR code */
+      code: string;
+      name: string;
+    };
+    ClubCardCheck: {
+      code: string;
+    };
+    ClubCardResult: {
+      /** Format: uuid */
+      club_id: string;
+      club_name: string;
+      /** Format: uuid */
+      membership_id: string;
+      name: string;
+      number: number | null;
+      plan_name: string;
+      /**
+       * @description Whether it counts today
+       * @enum {string}
+       */
+      state:
+        | "applied"
+        | "current"
+        | "not_started"
+        | "expired"
+        | "suspended"
+        | "ended"
+        | "declined"
+        | "withdrawn";
+      /** Format: date */
+      last_day: string | null;
+      blocked: boolean;
+      /** @description The rest of today */
+      bookings: components["schemas"]["ClubBookingItem"][];
+    };
+    ClubBookingItem: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      membership_id: string;
+      /** Format: uuid */
+      session_id: string;
+      what: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      name: string;
+      member_number: number | null;
+      people: number;
+      arrived: number;
+      /** @enum {string} */
+      status: "waiting" | "booked" | "arrived" | "missed" | "cancelled";
+      /** Format: int64 */
+      open_minor: number;
+    };
+    ClubBookingPerson: {
+      position: number;
+      name: string;
+      guest: boolean;
+      /** Format: date-time */
+      arrived_at: string | null;
+    };
+    ClubCancelRules: {
+      full_refund_hours: number;
+      part_refund_hours: number;
+      part_refund_percent: number;
+    };
+    ClubBooking: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      membership_id: string;
+      /** Format: uuid */
+      session_id: string;
+      what: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      name: string;
+      member_number: number | null;
+      people: number;
+      arrived: number;
+      /** @enum {string} */
+      status: "waiting" | "booked" | "arrived" | "missed" | "cancelled";
+      /** Format: int64 */
+      open_minor: number;
+      /** Format: uuid */
+      club_id: string;
+      club_name: string;
+      currency: string;
+      /** Format: uuid */
+      event_id: string | null;
+      place: string | null;
+      /** Format: int64 */
+      price_minor: number;
+      /** Format: uuid */
+      bill_id: string | null;
+      attendees: components["schemas"]["ClubBookingPerson"][];
+      /** @description How much of the price would be taken off if the member cancelled now */
+      refund_percent: number;
+      cancellable: boolean;
+      /** @description Someone who waits can take a place now */
+      place_free: boolean;
+      history: components["schemas"]["ClubHappening"][];
+      mine: boolean;
+      /** @description What the reader may do for everyone in this club. Decides what to show, not what is allowed */
+      can: string[];
+      rules: components["schemas"]["ClubCancelRules"];
+    };
+    NewClubBooking: {
+      /**
+       * Format: uuid
+       * @description A date of an event or class
+       */
+      session_id?: string | null;
+      /** Format: uuid */
+      facility_id?: string | null;
+      /**
+       * Format: date-time
+       * @description The start of a slot of the facility
+       */
+      starts_at?: string | null;
+      /**
+       * Format: uuid
+       * @description One court or table. Without it the smallest that fits is taken
+       */
+      resource_id?: string | null;
+      /**
+       * Format: uuid
+       * @description For staff who book for a member
+       */
+      membership_id?: string | null;
+      /** @description Members who come */
+      person_ids: string[];
+      /** @description Names of guests */
+      guests?: string[];
+      /** @description Join the waiting list when there is no place */
+      wait?: boolean;
+    };
+    ClubCancellation: {
+      reason?: string | null;
+      /** @description Overrules the rules. Needs `club.booking.approve` and a reason */
+      refund_percent?: number | null;
+    };
+    ClubArrival: {
+      /** @description Who is here. Everyone, if it is empty */
+      positions?: number[];
+    };
+    ClubResource: {
+      /**
+       * Format: uuid
+       * @description Null for a new one
+       */
+      id?: string | null;
+      name: string;
+      capacity: number;
+      /** @enum {string} */
+      status: "active" | "closed";
+    };
+    ClubHours: {
+      /** @description 0 is Sunday */
+      weekday: number;
+      /** @description Minutes after midnight */
+      opens: number;
+      closes: number;
+    };
+    ClubClosure: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      reason: string;
+    };
+    ClubFacility: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "sport" | "pool" | "gym" | "room" | "restaurant" | "other";
+      name: string;
+      description: string | null;
+      slot_minutes: number;
+      /** @description One booking takes the whole court or table */
+      whole: boolean;
+      /**
+       * Format: int64
+       * @description For a booking where it takes the whole, otherwise for each member
+       */
+      price_minor: number;
+      /** Format: int64 */
+      guest_fee_minor: number;
+      max_guests: number;
+      book_ahead_days: number;
+      /** @description How many bookings a membership can have open */
+      max_open: number | null;
+      /** @enum {string} */
+      status: "active" | "closed";
+      resources: components["schemas"]["ClubResource"][];
+      hours: components["schemas"]["ClubHours"][];
+      closures: components["schemas"]["ClubClosure"][];
+      version: number;
+    };
+    NewClubFacility: {
+      /** @enum {string} */
+      kind: "sport" | "pool" | "gym" | "room" | "restaurant" | "other";
+      name: string;
+      description?: string | null;
+      slot_minutes: number;
+      /** @description One booking takes the whole court or table */
+      whole: boolean;
+      /**
+       * Format: int64
+       * @description For a booking where it takes the whole, otherwise for each member
+       */
+      price_minor: number;
+      /** Format: int64 */
+      guest_fee_minor: number;
+      max_guests: number;
+      book_ahead_days: number;
+      /** @description How many bookings a membership can have open */
+      max_open?: number | null;
+      resources: components["schemas"]["ClubResource"][];
+      hours: components["schemas"]["ClubHours"][];
+    };
+    ClubFacilityChange: {
+      name: string;
+      description?: string | null;
+      slot_minutes: number;
+      /** @description One booking takes the whole court or table */
+      whole: boolean;
+      /**
+       * Format: int64
+       * @description For a booking where it takes the whole, otherwise for each member
+       */
+      price_minor: number;
+      /** Format: int64 */
+      guest_fee_minor: number;
+      max_guests: number;
+      book_ahead_days: number;
+      /** @description How many bookings a membership can have open */
+      max_open?: number | null;
+      /** @enum {string} */
+      status: "active" | "closed";
+      resources: components["schemas"]["ClubResource"][];
+      hours: components["schemas"]["ClubHours"][];
+      version: number;
+    };
+    ClubSlot: {
+      /** Format: uuid */
+      resource_id: string;
+      resource_name: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      capacity: number;
+      free: number;
+      waiting: number;
+      /** @enum {string} */
+      state: "free" | "full" | "past" | "closed";
+      /** @description Why it is closed, or the event that takes place */
+      note: string | null;
+    };
+    ClubAvailability: {
+      /** Format: date */
+      day: string;
+      /**
+       * Format: date
+       * @description How far ahead members can book
+       */
+      last_day: string;
+      slots: components["schemas"]["ClubSlot"][];
+    };
+    NewClubClosure: {
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      reason: string;
+      /** @description Has to be true when something is booked then */
+      cancel_bookings?: boolean;
+    };
+    ClubEventItem: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "event" | "class";
+      title: string;
+      description: string | null;
+      led_by: string | null;
+      place: string | null;
+      /**
+       * Format: uuid
+       * @description A court or room, which is taken for these times
+       */
+      resource_id: string | null;
+      capacity: number;
+      /**
+       * Format: int64
+       * @description For each member, each time
+       */
+      price_minor: number;
+      /** Format: int64 */
+      guest_fee_minor: number;
+      max_guests: number;
+      /** @enum {string} */
+      status: "active" | "cancelled";
+      /** Format: date-time */
+      next_at: string | null;
+      next_free: number | null;
+    };
+    ClubEventDate: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      capacity: number;
+      free: number;
+      waiting: number;
+      arrived: number;
+      /** @enum {string} */
+      status: "open" | "released" | "cancelled";
+      reason: string | null;
+    };
+    ClubEvent: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      club_id: string;
+      club_name: string;
+      currency: string;
+      /** @enum {string} */
+      kind: "event" | "class";
+      title: string;
+      description: string | null;
+      led_by: string | null;
+      place: string | null;
+      /**
+       * Format: uuid
+       * @description A court or room, which is taken for these times
+       */
+      resource_id: string | null;
+      capacity: number;
+      /**
+       * Format: int64
+       * @description For each member, each time
+       */
+      price_minor: number;
+      /** Format: int64 */
+      guest_fee_minor: number;
+      max_guests: number;
+      /** @enum {string} */
+      status: "active" | "cancelled";
+      dates: components["schemas"]["ClubEventDate"][];
+      version: number;
+      /** @description What the reader may do for everyone in this club. Decides what to show, not what is allowed */
+      can: string[];
+    };
+    NewClubEvent: {
+      /** @enum {string} */
+      kind: "event" | "class";
+      title: string;
+      description?: string | null;
+      led_by?: string | null;
+      place?: string | null;
+      /**
+       * Format: uuid
+       * @description A court or room, which is taken for these times
+       */
+      resource_id?: string | null;
+      capacity: number;
+      /**
+       * Format: int64
+       * @description For each member, each time
+       */
+      price_minor: number;
+      /** Format: int64 */
+      guest_fee_minor: number;
+      max_guests: number;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      /** @description The same time in so many weeks. 1 for a single date */
+      weeks: number;
+    };
+    ClubEventChange: {
+      title: string;
+      description?: string | null;
+      led_by?: string | null;
+      place?: string | null;
+      version: number;
+    };
+    NewClubDates: {
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      /** @description The same time in so many weeks. 1 for a single date */
+      weeks: number;
+    };
+    ClubDish: {
+      /** Format: uuid */
+      id: string;
+      section: string;
+      name: string;
+      description: string | null;
+      /** Format: int64 */
+      price_minor: number;
+      /** @enum {string} */
+      status: "active" | "sold_out";
+      version: number;
+    };
+    NewClubDish: {
+      section: string;
+      name: string;
+      description?: string | null;
+      /** Format: int64 */
+      price_minor: number;
+    };
+    ClubDishChange: {
+      section: string;
+      name: string;
+      description?: string | null;
+      /** Format: int64 */
+      price_minor: number;
+      /** @enum {string} */
+      status: "active" | "sold_out" | "removed";
+      version: number;
+    };
+    ClubOrderItem: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      status: "open" | "billed" | "cancelled";
+      restaurant: string;
+      table: string | null;
+      customer: string;
+      member_number: number | null;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      open_minor: number;
+      /** Format: date-time */
+      created_at: string;
+    };
+    ClubOrderedDish: {
+      /** Format: uuid */
+      menu_item_id: string;
+      quantity: number;
+      name: string;
+      /** Format: int64 */
+      price_minor: number;
+    };
+    ClubOrder: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      status: "open" | "billed" | "cancelled";
+      restaurant: string;
+      table: string | null;
+      customer: string;
+      member_number: number | null;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      open_minor: number;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: uuid */
+      club_id: string;
+      /** Format: uuid */
+      facility_id: string;
+      currency: string;
+      /** Format: uuid */
+      resource_id: string | null;
+      /** Format: uuid */
+      membership_id: string | null;
+      customer_name: string | null;
+      note: string | null;
+      items: components["schemas"]["ClubOrderedDish"][];
+      /** Format: uuid */
+      bill_id: string | null;
+      bill_number: number | null;
+      reason: string | null;
+      taken_by: string;
+      version: number;
+    };
+    ClubWanted: {
+      /** Format: uuid */
+      menu_item_id: string;
+      quantity: number;
+    };
+    NewClubOrder: {
+      /**
+       * Format: uuid
+       * @description The table. Null for something to take away
+       */
+      resource_id?: string | null;
+      /**
+       * Format: uuid
+       * @description The member who pays
+       */
+      membership_id?: string | null;
+      customer_name?: string | null;
+      note?: string | null;
+      items: components["schemas"]["ClubWanted"][];
+    };
+    ClubOrderChange: {
+      /**
+       * Format: uuid
+       * @description The table. Null for something to take away
+       */
+      resource_id?: string | null;
+      /**
+       * Format: uuid
+       * @description The member who pays
+       */
+      membership_id?: string | null;
+      customer_name?: string | null;
+      note?: string | null;
+      items: components["schemas"]["ClubWanted"][];
+      version: number;
+    };
+    ClubOrderVersion: {
+      version: number;
+    };
+    ClubBillListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** @enum {string} */
+      kind: "membership" | "booking" | "event" | "restaurant";
+      /** Format: uuid */
+      membership_id: string | null;
+      member_number: number | null;
+      bill_to: string;
+      title: string;
+      /** Format: date */
+      issued_on: string;
+      /** Format: date */
+      due_on: string;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      open_minor: number;
+      /**
+       * Format: int64
+       * @description What the club has to pay back
+       */
+      owed_back_minor: number;
+    };
+    ClubBillLine: {
+      description: string;
+      quantity: number;
+      /** Format: int64 */
+      amount_minor: number;
+    };
+    ClubBillEntry: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "payment" | "credit" | "refund" | "undo";
+      /** @description Of the receipt */
+      number: number | null;
+      /** Format: date */
+      happened_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      method: string | null;
+      reference: string | null;
+      money_account: string | null;
+      reason: string | null;
+      recorded_by: string;
+      undone: boolean;
+      /**
+       * Format: uuid
+       * @description The entry that this one takes back
+       */
+      undoes_id: string | null;
+    };
+    ClubBill: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** @enum {string} */
+      kind: "membership" | "booking" | "event" | "restaurant";
+      /** Format: uuid */
+      membership_id: string | null;
+      member_number: number | null;
+      bill_to: string;
+      title: string;
+      /** Format: date */
+      issued_on: string;
+      /** Format: date */
+      due_on: string;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      open_minor: number;
+      /**
+       * Format: int64
+       * @description What the club has to pay back
+       */
+      owed_back_minor: number;
+      /** Format: uuid */
+      club_id: string;
+      club_name: string;
+      issuer: components["schemas"]["LegalEntity"];
+      currency: string;
+      payment_details: string | null;
+      lines: components["schemas"]["ClubBillLine"][];
+      entries: components["schemas"]["ClubBillEntry"][];
+      /** @description What the reader may do for everyone in this club. Decides what to show, not what is allowed */
+      can: string[];
+    };
+    ClubTill: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      kind: "bank" | "cash" | "clearing";
+    };
+    ClubPayment: {
+      /** Format: date */
+      happened_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      reference?: string | null;
+      /** Format: uuid */
+      money_account_id: string;
+    };
+    ClubCredit: {
+      /** Format: int64 */
+      amount_minor: number;
+      reason: string;
+    };
+    ClubStateCount: {
+      /**
+       * @description Whether it counts today
+       * @enum {string}
+       */
+      state:
+        | "applied"
+        | "current"
+        | "not_started"
+        | "expired"
+        | "suspended"
+        | "ended"
+        | "declined"
+        | "withdrawn";
+      count: number;
+    };
+    ClubFacilityUse: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      bookings: number;
+      cancelled: number;
+      /** @description Bookings that nobody came to */
+      missed: number;
+      taken: number;
+      /** @description Places that could have been booked */
+      offered: number;
+    };
+    ClubEventUse: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** @enum {string} */
+      kind: "event" | "class";
+      times: number;
+      offered: number;
+      taken: number;
+      cancelled: number;
+      arrived: number;
+    };
+    ClubIncome: {
+      /** @enum {string} */
+      kind: "membership" | "booking" | "event" | "restaurant";
+      /** Format: int64 */
+      amount_minor: number;
+    };
+    ClubReport: {
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      until: string;
+      currency: string;
+      memberships: components["schemas"]["ClubStateCount"][];
+      late: number;
+      facilities: components["schemas"]["ClubFacilityUse"][];
+      events: components["schemas"]["ClubEventUse"][];
+      /** @description Null for someone who may not see the accounts */
+      income: components["schemas"]["ClubIncome"][] | null;
+    };
+    NewClubBook: {
+      /** @description Only for a club that is registered on its own */
+      legal_entity?: components["schemas"]["LegalEntity"] | null;
+      /** Format: date */
+      year_starts_on: string;
     };
   };
   responses: {
@@ -17111,6 +19199,1977 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
+    };
+  };
+  listClubs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addClub: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewClub"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  checkClubCard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubCardCheck"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubCardResult"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getClub: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Club"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateClub: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listClubPlans: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubPlan"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addClubPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewClubPlan"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateClubPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubPlanId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubPlanChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getClubReport: {
+    parameters: {
+      query?: {
+        /** @description The first day. The first of this month, if it is left out */
+        from?: string;
+        /** @description The last day. Today, if it is left out */
+        until?: string;
+      };
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubReport"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listClubTills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubTill"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listClubBooks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Book"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  openClubBook: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewClubBook"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listClubHousehold: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubNeighbour"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  applyForClub: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubApplication"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  searchClubResidents: {
+    parameters: {
+      query?: {
+        /** @description Part of a name, or a unit. At least two letters */
+        search?: string;
+      };
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubNeighbour"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listClubMemberships: {
+    parameters: {
+      query?: {
+        state?: "applied" | "current" | "not_started" | "expired" | "suspended" | "late" | "over";
+        /** @description Part of a name or company, or a number */
+        search?: string;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubMembershipListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addClubMembership: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewClubMembership"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getClubMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubMembership"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  approveClubMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubApproval"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  declineClubMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawClubMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  renewClubMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubRenewal"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  setClubPeople: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubPeopleChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  suspendClubMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  resumeClubMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  endClubMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  beLenientWithClubMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubMembershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubLeniency"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getClubCard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubPersonId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubCard"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  replaceClubCard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubPersonId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listClubFacilities: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubFacility"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addClubFacility: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewClubFacility"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateClubFacility: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        facilityId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubFacilityChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getClubAvailability: {
+    parameters: {
+      query?: {
+        /** @description Today, if it is left out */
+        day?: string;
+      };
+      header?: never;
+      path: {
+        facilityId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubAvailability"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  closeClubFacility: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        facilityId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewClubClosure"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  reopenClubFacility: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        facilityClosureId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listClubEvents: {
+    parameters: {
+      query?: {
+        /** @description Those that are over or cancelled */
+        past?: boolean;
+      };
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubEventItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addClubEvent: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewClubEvent"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getClubEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubEventId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubEvent"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateClubEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubEventId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubEventChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addClubEventDates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubEventId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewClubDates"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelClubEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubEventId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelClubEventDate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubSessionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listClubBookings: {
+    parameters: {
+      query?: {
+        /** @description The first day. Now, if it is left out */
+        from?: string;
+        until?: string;
+        membership_id?: string;
+        /** @description A date of an event */
+        session_id?: string;
+        /** @description Only those of the reader */
+        mine?: boolean;
+        /** @description Cancelled ones too */
+        cancelled?: boolean;
+      };
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubBookingItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  bookClub: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewClubBooking"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getClubBooking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubBooking"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  takeClubPlace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  cancelClubBooking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubCancellation"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  checkInClubBooking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubArrival"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getClubMenu: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        facilityId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubDish"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addClubDish: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        facilityId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewClubDish"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateClubDish: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        menuItemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubDishChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listClubOrders: {
+    parameters: {
+      query?: {
+        /** @description Only those that are not billed yet */
+        open?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubOrderItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addClubOrder: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        facilityId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewClubOrder"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getClubOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubOrder"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateClubOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubOrderChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  billClubOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubOrderVersion"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelClubOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listClubBills: {
+    parameters: {
+      query?: {
+        state?: "open" | "late" | "owed_back";
+        /** @description Part of a name, or a number */
+        search?: string;
+        membership_id?: string;
+        /** @description Only those of the reader */
+        mine?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubBillListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getClubBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubBillId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClubBill"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  payClubBill: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        clubBillId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubPayment"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  refundClubBill: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        clubBillId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubPayment"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  creditClubBill: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        clubBillId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClubCredit"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  undoClubPayment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubBillEntryId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
     };
   };
 }

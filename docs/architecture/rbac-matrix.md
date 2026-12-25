@@ -31,8 +31,9 @@ A wider scope covers a narrower one, with two exceptions:
 
 - **Platform scope covers only `platform.*` permissions.** Platform staff cannot read customer data.
 - **Tenant and society scopes stop at a club's edge**, unless the permission is marked
-  `inherits_to_club`. This keeps a society treasurer out of club books. Only oversight permissions are
-  marked: `club.membership.view` and `club.booking.view`.
+  `inherits_to_club`. This keeps a society treasurer out of club books. Oversight is marked: seeing clubs, their
+  memberships and bookings. So is what guards and residents need in every club: checking a card, asking to join, booking, and
+  reading one's own bills.
 
 ## Decisions taken on the §6.3 matrix (please confirm)
 
@@ -153,8 +154,35 @@ team or for the whole society, which is chosen when the role is given.
   refunds the database refuses it too. A society needs two of accountant, treasurer and president to work.
 - **"Own" bills are those of units someone owns today** (ADR-0019). Tenants see none.
 - **A society admin has no access to the accounts.** They can give someone the role of treasurer, but not to themselves.
-- None of these permissions reaches a club. Its books come with roles of the club in Phase 7.
+- None of these permissions reaches a club. Its books need a role of the club.
+
+## Added in Phase 7
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `club.club.view` | See a club, its plans, facilities and events | Everyone who works in it, resident, society admin, treasurer |
+| `club.club.create` | Add clubs | Society admin |
+| `club.settings.manage` | Rules, plans, facilities, events, menus | Club manager |
+| `club.membership.apply` | Ask to join, and look after one's own membership | Resident (own) |
+| `club.membership.view` | Memberships | Resident (own), everyone who works in the club, society admin, treasurer |
+| `club.membership.manage` | Decide, renew, suspend and end memberships, and make exceptions | Club manager |
+| `club.membership.check` | Read the card of a member | Gate guard, club manager, receptionist, restaurant staff |
+| `club.booking.view`, `club.booking.create` | Bookings | Resident (own), club manager, receptionist, restaurant staff. Only to see: accountant of the club, society admin, treasurer |
+| `club.booking.checkin` | Record who came | Club manager, receptionist, restaurant staff |
+| `club.booking.approve` | Cancel with another refund than the rules say | Club manager |
+| `club.order.manage` | Orders in the restaurant | Club manager, receptionist, restaurant staff |
+| `club.bill.view` | Bills of a club | Resident (own), everyone who works in the club |
+| `club.payment.record` | Take payments, and pay back what the club owes | Everyone who works in the club |
+| `club.accounting.view`, `club.accounting.manage` | The book of the club, taking something off a bill, undoing a payment | Club manager, club accountant |
+
+- **Roles of a club are given for one club:** `club_manager`, `club_accountant`, `club_receptionist`, `club_restaurant`. They
+  reach nothing of the society, and nothing of another club.
+- **"Own" is every membership someone is on.** Only the main member can change who is on it or renew it.
+- Restaurant staff can find members, because an order or a table can be for one.
+- A society admin sees who is a member and what is booked, but no bills and no accounts of a club.
+- Corrections and refunds in the book of a club follow ADR-0018: someone else has to approve. A club needs a manager and an
+  accountant for that.
 
 ## MFA
 
-Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant.
+Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant, club manager.

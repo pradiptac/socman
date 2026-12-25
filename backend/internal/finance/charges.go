@@ -71,6 +71,9 @@ func (s *Service) Taxes(ctx context.Context, p *authorization.Principal, bookID 
 
 func (s *Service) AddTax(ctx context.Context, p *authorization.Principal, bookID uuid.UUID, in NewTax) (id uuid.UUID, err error) {
 	err = accounting.ChangeBook(ctx, s.db, p, bookID, authorization.AccountManage, func(q *dbgen.Queries, b dbgen.FinanceBook) error {
+		if b.ClubID != nil { // A club sends no bills to units.
+			return apperr.NotFound("book")
+		}
 		if err := in.check(ctx, q, b.ID); err != nil {
 			return err
 		}
@@ -280,6 +283,9 @@ func (in *NewCharge) summary() map[string]any {
 
 func (s *Service) AddCharge(ctx context.Context, p *authorization.Principal, bookID uuid.UUID, in NewCharge, key string) (id uuid.UUID, err error) {
 	err = accounting.ChangeBook(ctx, s.db, p, bookID, authorization.AccountManage, func(q *dbgen.Queries, b dbgen.FinanceBook) error {
+		if b.ClubID != nil { // A club sends no bills to units.
+			return apperr.NotFound("book")
+		}
 		id, err = accounting.Once(ctx, q, p, "finance.charge.create", key, in, func() (uuid.UUID, error) {
 			if err := in.check(ctx, q, b.ID); err != nil {
 				return uuid.Nil, err

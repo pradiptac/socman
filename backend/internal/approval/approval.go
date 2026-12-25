@@ -48,6 +48,8 @@ var deciding = []string{
 type Subject struct {
 	Kind                    string
 	ID, TenantID, SocietyID uuid.UUID
+	// ClubID is set for something that people of a club decide, with ClubAccountingManage there.
+	ClubID *uuid.UUID
 	// Summary names it in the list of waiting requests. It must not hold a resident's name.
 	Summary string
 	// Permission is what the person who decides needs.
@@ -61,7 +63,7 @@ type Subject struct {
 // Open asks for a decision and tells those who can take it. Only one request about a subject can be open.
 func Open(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s Subject) error {
 	id, err := q.OpenApproval(ctx, dbgen.OpenApprovalParams{
-		TenantID: s.TenantID, SocietyID: s.SocietyID, SubjectType: s.Kind, SubjectID: s.ID,
+		TenantID: s.TenantID, SocietyID: s.SocietyID, ClubID: s.ClubID, SubjectType: s.Kind, SubjectID: s.ID,
 		Summary: s.Summary, Permission: s.Permission, SelfDecisionAllowed: s.SelfDecision, RequestedBy: p.UserID,
 	})
 	if err != nil {
@@ -77,7 +79,7 @@ func Open(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s S
 	}
 	return notification.Announce(ctx, q, s.TenantID, notification.Announcement{
 		SocietyID: s.SocietyID, Topic: notification.Approvals, Title: "Waiting for your decision: " + s.Summary, Path: s.Path,
-		SubjectType: notification.SubjectApproval, SubjectID: id, Permission: s.Permission, AccountWide: true, Except: p.UserID,
+		SubjectType: notification.SubjectApproval, SubjectID: id, Permission: s.Permission, AccountWide: true, ClubID: s.ClubID, Except: p.UserID,
 	})
 }
 
@@ -111,10 +113,13 @@ func remind(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEve
 	}
 	out := notification.Announcement{
 		SocietyID: a.SocietyID, Topic: notification.Approvals, Path: w.Path, SubjectType: notification.SubjectApproval, SubjectID: a.ID,
-		Title: "Still waiting for your decision: " + a.Summary, Permission: a.Permission, AccountWide: true,
+		Title: "Still waiting for your decision: " + a.Summary, Permission: a.Permission, AccountWide: true, ClubID: a.ClubID,
 	}
 	if w.Days >= EscalateAfter {
 		out.Title = fmt.Sprintf("Nobody has decided this for %d days: %s", w.Days, a.Summary)
+	}
+	// The administrators of the society have no say in the accounts of a club.
+	if w.Days >= EscalateAfter && a.ClubID == nil {
 		out.Permission, out.AccountWide = authorization.ApprovalOversee, false
 	} else if !a.SelfDecisionAllowed {
 		out.Except = a.RequestedBy
@@ -208,12 +213,13 @@ func (s *Service) Waiting(ctx context.Context, p *authorization.Principal, c htt
 			mine = append(mine, permission)
 		}
 	}
-	if len(mine) == 0 {
+	clubs := p.Clubs(authorization.ClubAccountingManage)
+	if len(mine) == 0 && len(clubs) == 0 {
 		return page, nil
 	}
 	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
 		rows, err := q.ListOpenApprovals(ctx, dbgen.ListOpenApprovalsParams{
-			SocietyID: p.SocietyID, Permissions: mine, BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
+			SocietyID: p.SocietyID, Permissions: mine, Clubs: clubs, BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
 		})
 		page = httpx.NewPage(rows, c,
 			func(r dbgen.ListOpenApprovalsRow) (time.Time, uuid.UUID) { return r.RequestedAt, r.ID },

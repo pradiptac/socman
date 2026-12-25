@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phases 1 to 6. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 to 7. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -57,6 +57,11 @@ Scope: Phases 1 to 6. Extend it in each phase. "Tested" names where the control 
 | More money is used or paid back than there is | Checks on the sums that a trigger keeps, tried at the same moment | `tests/finance_test.go` |
 | An owner reads the bills of a neighbour, or of the owner before | Access follows the unit owned today and the day it was bought; anything else does not exist for them | `tests/finance_test.go` |
 | The books of a club and a society mix | Foreign keys that include the book, and permissions that do not reach a club | `tests/finance_test.go` |
+| Two people get the last place, or an event and a booking the same court | A check on the places taken, an exclusion constraint on time, and locks in one order; tried at the same moment | `tests/club_test.go` |
+| Staff of a society read the bills of a club, or one club those of another | Permissions stop at the edge of a club unless marked; foreign keys include the club | `tests/club_test.go`, `club.spec.ts` |
+| A card is copied, forged, or used after the membership ended | The code is signed and names a version; a new card ends the old one; the answer comes from the membership as it is now, with the name to compare | `club` unit tests, `tests/club_test.go` |
+| A member reads the bookings, bills or guests of another | Only people of the same membership and staff of the club; others see that a time is taken, not by whom | `tests/club_test.go` |
+| The desk hides money of a club | It can only take payments and pay back what is owed; taking something off a bill or undoing a payment needs the manager or accountant, and is audited with its amount | `tests/club_test.go` |
 | A text in an export runs as a formula | Neutralised in the file | `accounting` unit tests |
 | Full bank account numbers leak | Only the last 2 to 4 digits are stored. How to pay is text the society writes for its bills | `tests/finance_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
@@ -74,6 +79,9 @@ Scope: Phases 1 to 6. Extend it in each phase. "Tested" names where the control 
 - The treasurer alone can open the last closed month again. The reason stays in the audit trail.
 - A treasurer and an accountant who act together can record what they like. The internal auditor and the comparison with
   the bank are there to notice.
+- A club manager can lower a bill and record that money was paid back, alone. The accountant of the club, the reason and the
+  audit trail are there to notice.
+- The names of guests stay with a booking until retention periods are decided (Phase 9).
 - Uploads are not scanned for viruses until Phase 9. Only staff who verify ownership can open proofs, and only those who
   see the equipment or the expenses can open their documents. Photos are written again and need no scan.
 - A society admin can record an owner and verify them alone. Societies with two administrators may want to forbid

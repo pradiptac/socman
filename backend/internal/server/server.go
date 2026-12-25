@@ -19,6 +19,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/approval"
 	"github.com/pradiptac/socman/backend/internal/audit"
 	"github.com/pradiptac/socman/backend/internal/authorization"
+	"github.com/pradiptac/socman/backend/internal/club"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/document"
 	"github.com/pradiptac/socman/backend/internal/finance"
@@ -74,7 +75,7 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 		routes: slices.Concat(people.Routes(), members.Routes(), tenants.Routes(), approval.NewService(db).Routes(),
 			resident.NewService(db, members).Routes(), property.NewService(db, files).Routes(), organization.NewService(db).Routes(), notification.NewService(db).Routes(),
 			security.NewService(db, box, signer).Routes(), maintenance.NewService(db, files).Routes(),
-			accounting.NewService(db).Routes(), finance.NewService(db, files).Routes()),
+			accounting.NewService(db).Routes(), finance.NewService(db, files).Routes(), club.NewService(db, box).Routes()),
 		duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
 			Name: "http_request_duration_seconds",
 			Help: "Time to answer API requests.", Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 1.5, 2.5, 5, 10},
@@ -158,7 +159,13 @@ func (s *Server) admit(ctx context.Context, route httpx.Route, r *http.Request) 
 		return p, apperr.MFARequired(route.Permission)
 	}
 	if route.Access == httpx.Permitted {
-		return p, p.RequireSomewhere(route.Permission)
+		err := p.RequireSomewhere(route.Permission)
+		if err != nil && route.InClub != "" {
+			if inClub := p.RequireSomewhere(route.InClub); !errors.Is(inClub, apperr.Forbidden("")) {
+				return p, inClub
+			}
+		}
+		return p, err
 	}
 	return p, nil
 }

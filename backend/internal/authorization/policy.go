@@ -79,6 +79,23 @@ const (
 	CorrectionRequest = "finance.correction.request"
 	CorrectionApprove = "finance.correction.approve"
 
+	ClubView             = "club.club.view"
+	ClubCreate           = "club.club.create"
+	ClubManage           = "club.settings.manage"
+	ClubMembershipView   = "club.membership.view"
+	ClubMembershipApply  = "club.membership.apply"
+	ClubMembershipManage = "club.membership.manage"
+	ClubMembershipCheck  = "club.membership.check"
+	BookingView          = "club.booking.view"
+	BookingCreate        = "club.booking.create"
+	BookingApprove       = "club.booking.approve"
+	BookingCheckin       = "club.booking.checkin"
+	ClubBillView         = "club.bill.view"
+	ClubPaymentRecord    = "club.payment.record"
+	ClubOrderManage      = "club.order.manage"
+	ClubAccountingView   = "club.accounting.view"
+	ClubAccountingManage = "club.accounting.manage"
+
 	SelfView               = "resident.self.view"
 	SelfManage             = "resident.self.manage"
 	DirectoryView          = "resident.directory.view"
@@ -220,9 +237,21 @@ func (p *Principal) Holds(permission string, r Resource) bool { return p.Require
 // Departments lists the teams for whose records the principal holds a permission. Someone who holds it
 // for the whole society needs no such list.
 func (p *Principal) Departments(permission string) []uuid.UUID {
+	return p.places(ScopeDepartment, permission)
+}
+
+// Clubs lists the clubs in which the principal has a role with a permission.
+func (p *Principal) Clubs(permission string) []uuid.UUID { return p.places(ScopeClub, permission) }
+
+// HoldsAtAGate reports whether the principal works at a gate with a permission.
+func (p *Principal) HoldsAtAGate(permission string) bool {
+	return len(p.places(ScopeGate, permission)) > 0
+}
+
+func (p *Principal) places(scope, permission string) []uuid.UUID {
 	out := []uuid.UUID{}
 	for _, g := range p.Grants {
-		if g.Permission == permission && g.Scope == ScopeDepartment && g.Access == AccessAny && p.RequireSomewhere(permission) == nil {
+		if g.Permission == permission && g.Scope == scope && g.Access == AccessAny && p.RequireSomewhere(permission) == nil {
 			out = append(out, g.ScopeID)
 		}
 	}

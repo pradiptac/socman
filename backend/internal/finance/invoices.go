@@ -61,7 +61,7 @@ func (s *Service) getDues(rec endpoint.Record) httpx.HandlerFunc {
 				return err
 			}
 			out.Currency = society.Currency
-			books, err := q.ListBooks(ctx, id)
+			books, err := q.ListBooks(ctx, dbgen.ListBooksParams{SocietyID: id})
 			if err != nil || len(books) == 0 {
 				return err
 			}
@@ -160,12 +160,12 @@ func (s *Service) getInvoices(rec endpoint.Record) httpx.HandlerFunc {
 
 type Invoice struct {
 	InvoiceListItem
-	BookID         uuid.UUID     `json:"book_id"`
-	Currency       string        `json:"currency"`
-	Issuer         Issuer        `json:"issuer"`
-	PaymentDetails *string       `json:"payment_details"`
-	Lines          []InvoiceLine `json:"lines"`
-	Payments       []Allocated   `json:"payments"`
+	BookID         uuid.UUID         `json:"book_id"`
+	Currency       string            `json:"currency"`
+	Issuer         accounting.Issuer `json:"issuer"`
+	PaymentDetails *string           `json:"payment_details"`
+	Lines          []InvoiceLine     `json:"lines"`
+	Payments       []Allocated       `json:"payments"`
 	// The rest is for the office.
 	RunID        *uuid.UUID `json:"run_id"`
 	EntryID      *uuid.UUID `json:"entry_id"`
@@ -193,7 +193,7 @@ func (s *Service) Invoice(ctx context.Context, p *authorization.Principal, id uu
 			return err
 		}
 		out = Invoice{InvoiceListItem: invoiceItem(r.FinanceInvoice, r.UnitCode, r.RunTitle, today), BookID: b.ID, Currency: b.Currency, PaymentDetails: b.PaymentDetails}
-		if out.Issuer, err = issuer(ctx, q, b); err != nil {
+		if out.Issuer, err = accounting.IssuerOf(ctx, q, b); err != nil {
 			return err
 		}
 		lines, err := q.ListInvoiceLines(ctx, id)

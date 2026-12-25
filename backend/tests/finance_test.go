@@ -838,14 +838,12 @@ func TestComparingWithTheBank(t *testing.T) {
 	h.accountant.do("POST", next+"/discard", nil).want(204)
 }
 
-// TestClubBooksAreApart puts a club's book next to the society's, as Phase 7 will. Money that a payment
+// TestClubBooksAreApart puts a club's book next to the society's. Money that a payment
 // service holds goes through a clearing account of its own.
 func TestClubBooksAreApart(t *testing.T) {
 	t.Parallel()
 	h := newTill(t)
-	entity := scalar[uuid.UUID](h.env, `INSERT INTO finance.legal_entities (tenant_id, society_id, name) VALUES ($1, $2, 'Lake Club') RETURNING id`, h.tenant, h.society)
-	club := scalar[uuid.UUID](h.env, `INSERT INTO finance.books (tenant_id, society_id, club_id, legal_entity_id, name, currency, first_month, created_by)
-		VALUES ($1, $2, gen_random_uuid(), $3, 'Lake Club', 'INR', 1, $4) RETURNING id`, h.tenant, h.society, entity, h.accountantPerson.ID)
+	_, club := h.club(h.tenant, h.society, "Lake Club", h.accountantPerson)
 	add := func(table, columns, values string, args ...any) uuid.UUID {
 		t.Helper()
 		return scalar[uuid.UUID](h.env, `INSERT INTO finance.`+table+` (tenant_id, society_id, book_id, `+columns+`) VALUES ($1, $2, $3, `+values+`) RETURNING id`, append([]any{h.tenant, h.society, club}, args...)...)

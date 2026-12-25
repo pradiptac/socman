@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 
 import { Done } from "@/components/forms";
 import { Empty, Loaded, PageHeader, Panel, Section } from "@/components/ui";
+import { useClubs } from "@/features/clubs/data";
+import { clubDesk } from "@/features/clubs/frame";
 import { useApprovals } from "@/features/governance/approvals";
 import { useMeetings } from "@/features/governance/meetings";
 import { NoticeList, useNotices } from "@/features/governance/notices";
@@ -57,6 +59,7 @@ export function Home() {
         {can("maintenance.ticket.create") && onlyResident(me) && <ToConfirm />}
         {me.roles.includes("resident") && can("finance.invoice.view") && <ToPay />}
         {maintains(can) && <MaintenanceWork />}
+        {can("club.club.view") && <InClubs />}
         {can("security.override.review") && <ToReview />}
         {decides(can) && <Waiting />}
         {can("property.unit.view") && onlyResident(me) && <MyUnits />}
@@ -146,6 +149,47 @@ function ToPay() {
       for your unit
       {overdue_minor > 0 && `, of which ${formatMoney(overdue_minor, currency)} is late`}
     </p>
+  );
+}
+
+/** What the reader owes to a club, and the way to the club where they work. */
+function InClubs() {
+  const clubs = useClubs();
+  const rows = clubs.data ?? [];
+  const works = rows.filter((club) => club.can.length > 0);
+  return (
+    <>
+      {rows.map(
+        ({ id, name, currency, membership: m }) =>
+          !!m?.open_minor && (
+            <p
+              key={id}
+              className={`rounded-md border-l-4 px-4 py-3 ${m.blocked ? "border-marigold bg-marigold-soft" : "border-accent bg-white"}`}
+            >
+              <Link href={`/club-memberships/${m.id}`} className="link">
+                {formatMoney(m.open_minor, currency)} to pay
+              </Link>{" "}
+              to {name}
+              {m.blocked && ", and no new bookings until then"}
+            </p>
+          ),
+      )}
+      {works.length > 0 && (
+        <Section title="Where you work">
+          <Panel>
+            <ul className="divide-y divide-line">
+              {works.map((club) => (
+                <li key={club.id} className="px-4 py-3">
+                  <Link href={clubDesk(club)} className="link text-lg">
+                    {club.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </Section>
+      )}
+    </>
   );
 }
 

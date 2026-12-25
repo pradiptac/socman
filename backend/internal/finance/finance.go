@@ -42,6 +42,12 @@ func (s *Service) Routes() []httpx.Route {
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
 	}
+	// Expenses and corrections are in the books of clubs too.
+	shared := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
+		r := route(method, path, permission, h)
+		r.InClub = accounting.InClub(permission)
+		return r
+	}
 	view, create, approve := authorization.InvoiceView, authorization.InvoiceCreate, authorization.InvoiceApprove
 	read, setUp := authorization.ReportView, authorization.AccountManage
 	return []httpx.Route{
@@ -71,25 +77,20 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/books/{bookId}/payments", authorization.PaymentRecord, endpoint.CreateOnce(book, s.RecordPayment)),
 		route("GET", "/payments/{paymentId}", view, endpoint.Get(payment, s.Payment)),
 
-		route("GET", "/books/{bookId}/expenses", read, s.getExpenses(book)),
-		route("POST", "/books/{bookId}/expenses", authorization.ExpenseRecord, endpoint.CreateOnce(book, s.RecordExpense)),
-		route("GET", "/expenses/{expenseId}", read, endpoint.Get(expense, s.Expense)),
-		route("PUT", "/expenses/{expenseId}/receipt", authorization.ExpenseRecord, s.putReceipt(expense)),
-		route("GET", "/expenses/{expenseId}/receipt", read, endpoint.Get(expense, s.Receipt)),
+		shared("GET", "/books/{bookId}/expenses", read, s.getExpenses(book)),
+		shared("POST", "/books/{bookId}/expenses", authorization.ExpenseRecord, endpoint.CreateOnce(book, s.RecordExpense)),
+		shared("GET", "/expenses/{expenseId}", read, endpoint.Get(expense, s.Expense)),
+		shared("PUT", "/expenses/{expenseId}/receipt", authorization.ExpenseRecord, s.putReceipt(expense)),
+		shared("GET", "/expenses/{expenseId}/receipt", read, endpoint.Get(expense, s.Receipt)),
 
-		route("GET", "/books/{bookId}/corrections", authorization.CorrectionView, endpoint.Page(book, s.Corrections)),
-		route("POST", "/books/{bookId}/corrections", authorization.CorrectionRequest, endpoint.CreateOnce(book, s.RequestCorrection)),
-		route("GET", "/corrections/{correctionId}", authorization.CorrectionView, endpoint.Get(correction, s.Correction)),
-		route("POST", "/corrections/{correctionId}/approve", authorization.CorrectionApprove, endpoint.Do(correction, s.ApproveCorrection)),
-		route("POST", "/corrections/{correctionId}/reject", authorization.CorrectionApprove, endpoint.Act(correction, s.RejectCorrection)),
-		route("POST", "/corrections/{correctionId}/withdraw", authorization.CorrectionRequest, endpoint.Do(correction, s.WithdrawCorrection)),
+		shared("GET", "/books/{bookId}/corrections", authorization.CorrectionView, endpoint.Page(book, s.Corrections)),
+		shared("POST", "/books/{bookId}/corrections", authorization.CorrectionRequest, endpoint.CreateOnce(book, s.RequestCorrection)),
+		shared("GET", "/corrections/{correctionId}", authorization.CorrectionView, endpoint.Get(correction, s.Correction)),
+		shared("POST", "/corrections/{correctionId}/approve", authorization.CorrectionApprove, endpoint.Do(correction, s.ApproveCorrection)),
+		shared("POST", "/corrections/{correctionId}/reject", authorization.CorrectionApprove, endpoint.Act(correction, s.RejectCorrection)),
+		shared("POST", "/corrections/{correctionId}/withdraw", authorization.CorrectionRequest, endpoint.Do(correction, s.WithdrawCorrection)),
 	}
 }
-
-// Ways in which money moves.
-var methods = []string{"transfer", "upi", "cheque", "cash", "other"}
-
-const cheque = "cheque"
 
 // mayRead checks a bill or payment, which belongs to a unit and is read by its owners too.
 func mayRead(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, bookID uuid.UUID, readers []uuid.UUID, what string) (dbgen.FinanceBook, error) {

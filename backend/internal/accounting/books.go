@@ -31,8 +31,10 @@ type Book struct {
 	Currency string    `json:"currency"`
 	Rules
 	LegalEntity LegalEntity `json:"legal_entity"`
-	Version     int32       `json:"version"`
-	Years       []Year      `json:"years"`
+	// OfSociety is true for the book of a club that belongs to the society in law.
+	OfSociety bool   `json:"of_society"`
+	Version   int32  `json:"version"`
+	Years     []Year `json:"years"`
 }
 
 // LegalEntity is who the money belongs to in law.
@@ -109,23 +111,46 @@ func (s *Service) Books(ctx context.Context, p *authorization.Principal, society
 		if err := p.Require(authorization.ReportView, tenancy.At(society)); err != nil {
 			return err
 		}
-		rows, err := q.ListBooks(ctx, societyID)
-		out = make([]Book, len(rows))
-		for i, r := range rows {
-			b, e := r.FinanceBook, r.FinanceLegalEntity
-			out[i] = Book{
-				ID: b.ID, Name: b.Name, Currency: b.Currency, Version: b.Version,
-				LegalEntity: LegalEntity{e.Name, e.RegistrationNumber, e.TaxNumber},
-				Rules: Rules{
-					b.PaymentDetails, b.DueDays, b.OwnEntryLimitMinor, b.LateFeeKind, b.LateFeeValue, b.LateFeeGraceDays, b.LateFeeBasis,
-				},
-			}
-			if out[i].Years, err = years(ctx, q, b.ID); err != nil {
-				return err
-			}
-		}
+		out, err = books(ctx, q, societyID, nil)
 		return err
 	})
+	return out, err
+}
+
+// ClubBooks lists the book of a club, or nothing before it is opened.
+func (s *Service) ClubBooks(ctx context.Context, p *authorization.Principal, clubID uuid.UUID) (out []Book, err error) {
+	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		c, err := loadClub(ctx, q, p, clubID, authorization.ReportView)
+		if err != nil {
+			return err
+		}
+		out, err = books(ctx, q, c.SocietyID, &c.ID)
+		return err
+	})
+	return out, err
+}
+
+func loadClub(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.ClubClub, error) {
+	c, err := q.GetClub(ctx, id)
+	return c, allow(err, p, dbgen.FinanceBook{TenantID: c.TenantID, SocietyID: c.SocietyID, ClubID: &id}, permission, "club")
+}
+
+func books(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID, clubID *uuid.UUID) ([]Book, error) {
+	rows, err := q.ListBooks(ctx, dbgen.ListBooksParams{SocietyID: societyID, ClubID: clubID})
+	out := make([]Book, len(rows))
+	for i, r := range rows {
+		b, e := r.FinanceBook, r.FinanceLegalEntity
+		out[i] = Book{
+			ID: b.ID, Name: b.Name, Currency: b.Currency, Version: b.Version, OfSociety: r.OfSociety,
+			LegalEntity: LegalEntity{e.Name, e.RegistrationNumber, e.TaxNumber},
+			Rules: Rules{
+				b.PaymentDetails, b.DueDays, b.OwnEntryLimitMinor, b.LateFeeKind, b.LateFeeValue, b.LateFeeGraceDays, b.LateFeeBasis,
+			},
+		}
+		if out[i].Years, err = years(ctx, q, b.ID); err != nil {
+			return nil, err
+		}
+	}
 	return out, err
 }
 
@@ -153,17 +178,49 @@ type NewBook struct {
 	YearStartsOn pgtype.Date `json:"year_starts_on"`
 }
 
-// Uses that the application itself has for an account.
+// Uses that the application itself has for an account. In a club each kind of bill has its own.
 const (
-	Dues    = "dues"
-	Credit  = "credit"
-	Opening = "opening"
-	LateFee = "late_fee"
-	Money   = "money"
+	Dues       = "dues"
+	Credit     = "credit"
+	Opening    = "opening"
+	LateFee    = "late_fee"
+	Money      = "money"
+	Membership = "membership"
+	Booking    = "booking"
+	Event      = "event"
+	Restaurant = "restaurant"
 )
 
+type starting struct{ code, name, kind, purpose string }
+
+// clubChart is what the book of a club starts with.
+var clubChart = []starting{
+	{"1100", "Owed by members", "asset", Dues},
+	{"1200", "Deposits paid", "asset", ""},
+	{"2100", "Owed to members", "liability", Credit},
+	{"2200", "Bills to pay", "liability", ""},
+	{"2300", "Deposits held", "liability", ""},
+	{"2400", "Taxes to pay", "liability", ""},
+	{"3100", "Opening balances", "equity", Opening},
+	{"3200", "Reserve fund", "equity", ""},
+	{"4100", "Memberships", "income", Membership},
+	{"4200", "Bookings", "income", Booking},
+	{"4300", "Events and classes", "income", Event},
+	{"4400", "Restaurant", "income", Restaurant},
+	{"4500", "Interest from the bank", "income", ""},
+	{"4900", "Other income", "income", ""},
+	{"5100", "Staff and coaches", "expense", ""},
+	{"5200", "Cleaning", "expense", ""},
+	{"5300", "Repairs and maintenance", "expense", ""},
+	{"5400", "Electricity and water", "expense", ""},
+	{"5500", "Office and administration", "expense", ""},
+	{"5600", "Bank charges", "expense", ""},
+	{"5700", "Food and drink", "expense", ""},
+	{"5900", "Other expenses", "expense", ""},
+}
+
 // chart is what a new book starts with. The society can rename accounts and add more.
-var chart = []struct{ code, name, kind, purpose string }{
+var chart = []starting{
 	{"1100", "Dues from units", "asset", Dues},
 	{"1200", "Deposits paid", "asset", ""},
 	{"2100", "Paid ahead by units", "liability", Credit},
@@ -195,55 +252,111 @@ func (s *Service) OpenBook(ctx context.Context, p *authorization.Principal, soci
 		if err := p.Require(authorization.BookManage, tenancy.At(society)); err != nil {
 			return err
 		}
-		today, err := Today(ctx, q, societyID)
+		var v validate.Validator
+		in.LegalEntity.check(&v)
+		if err := checkStart(ctx, q, &v, societyID, in.YearStartsOn); err != nil {
+			return err
+		}
+		id, err = openBook(ctx, q, p, dbgen.CreateBookParams{TenantID: p.TenantID, SocietyID: societyID, Name: society.Name, Currency: society.Currency}, &in.LegalEntity, in.YearStartsOn.Time)
+		return err
+	})
+	return id, err
+}
+
+type NewClubBook struct {
+	// LegalEntity is only given for a club that is registered on its own. Otherwise its money belongs to
+	// the society, although it is counted apart.
+	LegalEntity  *LegalEntity `json:"legal_entity"`
+	YearStartsOn pgtype.Date  `json:"year_starts_on"`
+}
+
+// OpenClubBook starts the books of a club, which nobody of the society can read.
+func (s *Service) OpenClubBook(ctx context.Context, p *authorization.Principal, clubID uuid.UUID, in NewClubBook) (id uuid.UUID, err error) {
+	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		c, err := loadClub(ctx, q, p, clubID, authorization.BookManage)
+		if err != nil {
+			return err
+		}
+		society, err := q.GetSociety(ctx, c.SocietyID)
 		if err != nil {
 			return err
 		}
 		var v validate.Validator
-		in.LegalEntity.check(&v)
-		v.Date("year_starts_on", in.YearStartsOn)
-		start := in.YearStartsOn.Time
-		v.Check(start.Day() == 1, "year_starts_on", "Choose the first day of a month.")
-		v.Check(start.AddDate(2, 0, 0).After(today.Time) && !start.After(today.Time.AddDate(1, 0, 0)), "year_starts_on", "Choose this financial year, the one before or the next.")
-		if err := v.Err(); err != nil {
+		if in.LegalEntity != nil {
+			in.LegalEntity.check(&v)
+		}
+		if err := checkStart(ctx, q, &v, c.SocietyID, in.YearStartsOn); err != nil {
 			return err
 		}
-		entity, err := q.CreateLegalEntity(ctx, dbgen.CreateLegalEntityParams{
-			TenantID: p.TenantID, SocietyID: societyID, Name: in.LegalEntity.Name,
-			RegistrationNumber: in.LegalEntity.RegistrationNumber, TaxNumber: in.LegalEntity.TaxNumber,
-		})
-		if err != nil {
-			return err
-		}
-		b, err := q.CreateBook(ctx, dbgen.CreateBookParams{
-			TenantID: p.TenantID, SocietyID: societyID, LegalEntityID: entity, Name: society.Name, Currency: society.Currency,
-			FirstMonth: int16(start.Month()), CreatedBy: p.UserID, //nolint:gosec // At most 12.
-		})
-		if database.Violated(err) == "books_one_per_society" {
-			return apperr.Conflict("BOOKS_OPEN", "The books of this society are already open.")
-		}
-		if err != nil {
-			return err
-		}
-		id = b.ID
-		for _, a := range chart {
-			row := dbgen.CreateAccountParams{TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Code: a.code, Name: a.name, Type: a.kind}
-			if a.purpose != "" {
-				row.Purpose = &a.purpose
-			}
-			if _, err := q.CreateAccount(ctx, row); err != nil {
+		row := dbgen.CreateBookParams{TenantID: c.TenantID, SocietyID: c.SocietyID, ClubID: &c.ID, Name: c.Name, Currency: society.Currency}
+		if in.LegalEntity == nil {
+			main, err := q.ListBooks(ctx, dbgen.ListBooksParams{SocietyID: c.SocietyID})
+			if err != nil {
 				return err
 			}
+			if len(main) == 0 {
+				return apperr.Conflict("NO_BOOKS", "The society has not opened its books yet, so the club cannot belong to it there. Ask its treasurer to open them, or enter the club as registered on its own.")
+			}
+			row.LegalEntityID = main[0].FinanceBook.LegalEntityID
 		}
-		if _, err := addMoneyAccount(ctx, q, b, NewMoneyAccount{Name: "Cash in hand", Kind: "cash"}); err != nil {
-			return err
-		}
-		if err := addYear(ctx, q, b, start); err != nil {
-			return err
-		}
-		return Record(ctx, q, p, b, "finance.book.open", "book", b.ID, b.Name, map[string]any{"year_starts_on": in.YearStartsOn, "currency": b.Currency})
+		id, err = openBook(ctx, q, p, row, in.LegalEntity, in.YearStartsOn.Time)
+		return err
 	})
 	return id, err
+}
+
+func checkStart(ctx context.Context, q *dbgen.Queries, v *validate.Validator, societyID uuid.UUID, day pgtype.Date) error {
+	today, err := Today(ctx, q, societyID)
+	if err != nil {
+		return err
+	}
+	v.Date("year_starts_on", day)
+	v.Check(day.Time.Day() == 1, "year_starts_on", "Choose the first day of a month.")
+	v.Check(day.Time.AddDate(2, 0, 0).After(today.Time) && !day.Time.After(today.Time.AddDate(1, 0, 0)), "year_starts_on", "Choose this financial year, the one before or the next.")
+	return v.Err()
+}
+
+// openBook makes a book with its accounts, a cash box and one financial year. Without an entity the row
+// names one that is there.
+func openBook(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, row dbgen.CreateBookParams, entity *LegalEntity, start time.Time) (id uuid.UUID, err error) {
+	if entity != nil {
+		if row.LegalEntityID, err = q.CreateLegalEntity(ctx, dbgen.CreateLegalEntityParams{
+			TenantID: row.TenantID, SocietyID: row.SocietyID, Name: entity.Name, RegistrationNumber: entity.RegistrationNumber, TaxNumber: entity.TaxNumber,
+		}); err != nil {
+			return id, err
+		}
+	}
+	row.FirstMonth, row.CreatedBy = int16(start.Month()), p.UserID //nolint:gosec // At most 12.
+	b, err := q.CreateBook(ctx, row)
+	switch database.Violated(err) {
+	case "books_one_per_society":
+		return id, apperr.Conflict("BOOKS_OPEN", "The books of this society are already open.")
+	case "books_one_per_club":
+		return id, apperr.Conflict("BOOKS_OPEN", "The books of this club are already open.")
+	}
+	if err != nil {
+		return id, err
+	}
+	accounts := chart
+	if b.ClubID != nil {
+		accounts = clubChart
+	}
+	for _, a := range accounts {
+		account := dbgen.CreateAccountParams{TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Code: a.code, Name: a.name, Type: a.kind}
+		if a.purpose != "" {
+			account.Purpose = &a.purpose
+		}
+		if _, err := q.CreateAccount(ctx, account); err != nil {
+			return id, err
+		}
+	}
+	if _, err := addMoneyAccount(ctx, q, b, NewMoneyAccount{Name: "Cash in hand", Kind: "cash"}); err != nil {
+		return id, err
+	}
+	if err := addYear(ctx, q, b, start); err != nil {
+		return id, err
+	}
+	return b.ID, Record(ctx, q, p, b, "finance.book.open", "book", b.ID, b.Name, map[string]any{"year_starts_on": Day(start), "currency": b.Currency})
 }
 
 func addYear(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, start time.Time) error {
@@ -294,6 +407,15 @@ func (s *Service) UpdateBook(ctx context.Context, p *authorization.Principal, id
 		var v validate.Validator
 		in.LegalEntity.check(&v)
 		in.check(&v)
+		v.Check(b.ClubID == nil || in.LateFeeKind == NoLateFee, "late_fee_kind", "A club cannot charge late fees here yet.")
+		now, err := books(ctx, q, b.SocietyID, b.ClubID)
+		if err != nil {
+			return err
+		}
+		// People of a club do not change who the society is.
+		e, was := in.LegalEntity, now[0].LegalEntity
+		v.Check(!now[0].OfSociety || e.Name == was.Name && deref(e.RegistrationNumber) == deref(was.RegistrationNumber) && deref(e.TaxNumber) == deref(was.TaxNumber),
+			"legal_entity.name", "The club belongs to the society, which changes this in its own books.")
 		if err := v.Err(); err != nil {
 			return err
 		}
@@ -400,4 +522,17 @@ func moved(n int64, err error, message string) error {
 		return apperr.Conflict("INVALID_TRANSITION", message)
 	}
 	return err
+}
+
+// Issuer is who a bill or receipt comes from.
+type Issuer struct {
+	Name               string  `json:"name"`
+	RegistrationNumber *string `json:"registration_number"`
+	TaxNumber          *string `json:"tax_number"`
+}
+
+// IssuerOf finds it for what is written in a book.
+func IssuerOf(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook) (Issuer, error) {
+	e, err := q.GetLegalEntity(ctx, b.LegalEntityID)
+	return Issuer{e.Name, e.RegistrationNumber, e.TaxNumber}, err
 }
