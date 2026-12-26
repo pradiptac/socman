@@ -8,11 +8,14 @@ Done on 2026-12-26 by the makers of the software. **An independent company has t
 |---|---|---|
 | Who may do what | Each role on each endpoint, in CI | Agrees with the [list of roles](../architecture/rbac-matrix.md) |
 | Customers apart | Each endpoint with IDs of another customer; every table refuses rows of others | Nothing found |
-| Nonsense | Six kinds of broken or extreme input to each of over 500 endpoints | One fault: a NUL character in a text was answered with an internal error. Corrected |
+| Nonsense | Six kinds of broken or extreme input to each of over 500 endpoints | One fault: a NUL character in a text was answered with an internal error. Corrected. Six addresses are left out, below |
 | Code | Two reviewers read the code, one for sign-in, rights and customers, one for money, gates, files and the web app | No critical or high fault. 5 medium, 12 low: below |
 | Known faults in packages and images | `govulncheck`, `pnpm audit`, Trivy | 2 high in Go packages, updated. Several high in tools beside Node.js that the program never uses, removed from the image. 1 high in the base system of the web image (`busybox`), updated |
 | Secrets in the source | `gitleaks` over all history | Nothing found |
 | Static analysis | `golangci-lint` with `gosec`, ESLint, TypeScript | Nothing open |
+
+Left out of the nonsense: approving and submitting a resolution, approving and discarding a billing run, undoing a payment to a vendor, and reading a contract. The records of that test are incomplete in ways the
+application does not produce, such as a payment without its entry in the books, so these six answer with an error there. We read the code of each. Their normal use has tests of its own.
 
 ## What was found
 
