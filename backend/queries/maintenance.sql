@@ -299,14 +299,16 @@ SELECT a.tenant_id, a.society_id, @contract_id, a.id FROM maintenance.assets a
 WHERE a.society_id = @society_id AND a.id = ANY(@asset_ids::uuid[]);
 
 -- name: ListSpareParts :many
-SELECT * FROM maintenance.spare_parts WHERE society_id = @society_id ORDER BY status, lower(name);
+-- The store of a club is separate from that of the society.
+SELECT * FROM maintenance.spare_parts WHERE society_id = @society_id AND club_id IS NOT DISTINCT FROM sqlc.narg('club_id')::uuid
+ORDER BY status, lower(name);
 
 -- name: LockSparePart :one
 SELECT * FROM maintenance.spare_parts WHERE id = @id FOR UPDATE;
 
 -- name: CreateSparePart :one
-INSERT INTO maintenance.spare_parts (tenant_id, society_id, name, unit, place, minimum)
-VALUES (@tenant_id, @society_id, @name, @unit, @place, @minimum) RETURNING id;
+INSERT INTO maintenance.spare_parts (tenant_id, society_id, club_id, name, unit, place, minimum)
+VALUES (@tenant_id, @society_id, @club_id, @name, @unit, @place, @minimum) RETURNING id;
 
 -- name: UpdateSparePart :execrows
 UPDATE maintenance.spare_parts SET name = @name, unit = @unit, place = @place, minimum = @minimum, status = @status, version = version + 1
@@ -317,13 +319,14 @@ WHERE id = @id AND version = @version;
 UPDATE maintenance.spare_parts SET on_hand = on_hand + round(@quantity::float8::numeric, 3) WHERE id = @id RETURNING on_hand;
 
 -- name: AddStockMovement :one
-INSERT INTO maintenance.stock_movements (tenant_id, society_id, part_id, kind, quantity, ticket_id, note, created_by)
-VALUES (@tenant_id, @society_id, @part_id, @kind, @quantity, @ticket_id, @note, @created_by) RETURNING id;
+INSERT INTO maintenance.stock_movements (tenant_id, society_id, part_id, kind, quantity, ticket_id, goods_receipt_id, note, created_by)
+VALUES (@tenant_id, @society_id, @part_id, @kind, @quantity, @ticket_id, @goods_receipt_id, @note, @created_by) RETURNING id;
 
 -- name: ListStockMovements :many
-SELECT m.*, u.display_name, t.number AS ticket_number FROM maintenance.stock_movements m
+SELECT m.*, u.display_name, t.number AS ticket_number, r.order_id FROM maintenance.stock_movements m
 LEFT JOIN identity.users u ON u.id = m.created_by
 LEFT JOIN maintenance.tickets t ON t.id = m.ticket_id
+LEFT JOIN procurement.goods_receipts r ON r.id = m.goods_receipt_id
 WHERE m.part_id = @part_id AND (m.created_at, m.id) < (@before_at::timestamptz, @before_id::uuid)
 ORDER BY m.created_at DESC, m.id DESC
 LIMIT @row_limit;

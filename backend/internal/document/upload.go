@@ -23,6 +23,8 @@ const MaxSize = 10 << 20
 
 const maxName = 200
 
+var errNoFile = apperr.NotFound("file")
+
 // What a file contains decides its type, not its name or what the sender claims.
 var extensions = map[string]string{"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png"}
 

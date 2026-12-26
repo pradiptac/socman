@@ -219,6 +219,47 @@ erDiagram
 Every table names its club, and foreign keys keep a row from mixing two. A session is where places are taken: its checks and
 its exclusion constraint make overbooking impossible (ADR-0021). The view `club.standings` says how a membership stands today.
 
+## Phase 8 tables
+
+```mermaid
+erDiagram
+  BOOKS ||--o{ VENDORS : "buys from"
+  BOOKS ||--o| SETTINGS : "limits purchases with"
+  BOOKS ||--o{ BUDGETS : "may spend"
+  VENDORS ||--o{ VENDOR_CONTACTS : "is spoken for by"
+  VENDORS ||--o{ VENDOR_DOCUMENTS : shows
+  VENDORS ||--o{ VENDOR_BANK_DETAILS : "is paid to"
+  VENDORS ||--o{ CONTRACTS : signs
+  CONTRACTS |o--o{ CONTRACTS : renews
+  BOOKS ||--o{ PURCHASE_REQUISITIONS : gets
+  PURCHASE_REQUISITIONS ||--o{ REQUISITION_ITEMS : lists
+  PURCHASE_REQUISITIONS ||--o{ QUOTATION_REQUESTS : "asks prices with"
+  QUOTATION_REQUESTS ||--o{ QUOTATION_INVITATIONS : "is sent as"
+  QUOTATION_INVITATIONS ||--o| QUOTATIONS : "is answered by"
+  QUOTATIONS ||--o{ QUOTATION_ITEMS : prices
+  PURCHASE_REQUISITIONS ||--o{ PURCHASE_ORDERS : becomes
+  PURCHASE_ORDERS ||--o{ PURCHASE_ORDER_ITEMS : lists
+  PURCHASE_ORDERS ||--o{ GOODS_RECEIPTS : "arrives in"
+  GOODS_RECEIPTS ||--o{ GOODS_RECEIPT_ITEMS : counts
+  PURCHASE_ORDERS |o--o{ VENDOR_INVOICES : "is charged in"
+  CONTRACTS |o--o{ VENDOR_INVOICES : "is charged in"
+  VENDOR_INVOICES ||--o{ VENDOR_PAYMENTS : "is paid in"
+  EMPLOYEES |o--o{ EMPLOYEES : supervises
+  EMPLOYEES ||--o{ PAY_RATES : earns
+  EMPLOYEES ||--o{ EMPLOYEE_DOCUMENTS : has
+  EMPLOYEES ||--o{ SHIFTS : works
+  EMPLOYEES ||--o{ ATTENDANCE_EVENTS : "comes and goes in"
+  ATTENDANCE_EVENTS ||--o| ATTENDANCE_CANCELLATIONS : "is taken out by"
+  LEAVE_TYPES ||--o{ LEAVE_REQUESTS : "is taken as"
+  EMPLOYEES ||--o{ LEAVE_REQUESTS : asks
+  PAYROLL_RUNS ||--o{ PAYROLL_RECORDS : lists
+  EMPLOYEES ||--o{ PAYROLL_RECORDS : "is paid in"
+```
+
+Everything about purchases names its book, so that a club and its society never mix. `procurement.current_contacts` and `hr.current_staff` say who
+works for a vendor or here today, and access follows from them. `procurement.commitments` is what was ordered and not billed yet, and
+`hr.attendance_days` the hours of each day.
+
 ## Conventions
 
 - UUID keys, `timestamptz` in UTC, money as `bigint` minor units with a currency code.

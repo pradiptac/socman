@@ -3,6 +3,7 @@ package finance
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -52,7 +53,7 @@ func (in *NewTax) check(ctx context.Context, q *dbgen.Queries, bookID uuid.UUID)
 // agree with the bills and payments.
 func postable(ctx context.Context, q *dbgen.Queries, bookID, id uuid.UUID, field string, types ...string) error {
 	a, err := accounting.Usable(ctx, q, bookID, id, field, types...)
-	if err == nil && a.Purpose != nil && (*a.Purpose == accounting.Dues || *a.Purpose == accounting.Credit || *a.Purpose == accounting.Money) {
+	if err == nil && a.Purpose != nil && slices.Contains([]string{accounting.Dues, accounting.Credit, accounting.Money, accounting.Vendors}, *a.Purpose) {
 		err = accounting.Field(field, "Choose an account from the list.")
 	}
 	return err

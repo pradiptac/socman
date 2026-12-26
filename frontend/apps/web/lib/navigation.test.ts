@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import type { ContextKind, Me } from "@/lib/api/client";
 
-import { financeScreens, navigation, requiredStep } from "./navigation";
+import {
+  financeScreens,
+  navigation,
+  onlyGuard,
+  onlyResident,
+  purchasingScreens,
+  requiredStep,
+  staffScreens,
+} from "./navigation";
 
 function person(kind: ContextKind, permissions: string[] = [], mfa: Partial<Me["mfa"]> = {}): Me {
   return {
@@ -108,6 +116,45 @@ describe("navigation", () => {
     expect(books?.href).toBe("/expenses");
     expect(financeScreens(() => true, true).map((item) => item.label)).not.toContain("Dues");
     expect(labels(person("society", ["club.club.view"]))).toEqual(["Home", "Messages", "Clubs"]);
+  });
+
+  it("shows vendors and staff their own work, beside whatever else they do", () => {
+    const sells = person("society", ["procurement.portal.view", "society.notice.view"]);
+    expect(labels({ ...sells, roles: ["vendor"] })).toEqual(["Orders and bills", "Messages"]);
+    const works = person("society", ["hr.self.view", "hr.employee.view"]);
+    expect(labels({ ...works, roles: ["employee"] })).toEqual(["My work", "Messages"]);
+
+    const guard = {
+      ...person("society", ["hr.self.view", "visitor.entry.record"]),
+      roles: ["gate_guard", "employee"],
+    };
+    expect(onlyGuard(guard)).toBe(true);
+    expect(labels(guard)).toEqual(["Gate", "My work", "Messages", "Incidents"]);
+    expect(onlyGuard({ ...works, roles: ["employee"] })).toBe(false);
+
+    const neighbour = { ...works, roles: ["resident", "employee"] };
+    expect(onlyResident(neighbour)).toBe(true);
+    expect(labels(neighbour)).toEqual(["Home", "Messages", "My work"]);
+  });
+
+  it("offers only what belongs to a place in purchasing and staff", () => {
+    const asks = (permission: string) => permission === "requisition.view";
+    expect(purchasingScreens(asks).map((item) => item.label)).toEqual(["Requests", "Settings"]);
+    // A supervisor has no permission for everyone, but looks after some people.
+    expect(staffScreens(() => false, true).map((item) => item.label)).toEqual([
+      "People",
+      "Roster",
+      "Attendance",
+      "Leave",
+    ]);
+    const pays = person("society", ["hr.self.view", "hr.employee.view", "hr.payroll.view"]);
+    expect(navigation(pays).find((item) => item.label === "Staff")?.href).toBe("/staff/payroll");
+  });
+
+  it("keeps the stock of a club with the club", () => {
+    const cook = person("society", ["club.club.view", "maintenance.part.view"]);
+    expect(labels({ ...cook, roles: ["club_restaurant"] })).not.toContain("Maintenance");
+    expect(labels({ ...cook, roles: ["purchasing_manager"] })).toContain("Maintenance");
   });
 
   it("shows platform staff only platform screens", () => {

@@ -16,23 +16,50 @@ import { useParts } from "./parts-data";
 import { MaintenanceTabs } from "./tabs";
 import { count, movementKinds } from "./words";
 
-type Open = { name: "add" } | { name: "edit" | "receive" | "count" | "history"; part: SparePart };
+type Moving = "receive" | "take" | "count";
+type Open = { name: "add" } | { name: "edit" | "history" | Moving; part: SparePart };
 
 export function Parts() {
   const { may } = useCurrent();
-  const { open, done, show, close, finish } = useDialogs<Open>();
-  const parts = useParts();
-  const manages = may("maintenance.part.manage");
   return (
     <>
       <MaintenanceTabs />
-      <PageHeader
+      <Store
         title="Spare parts"
         intro="What is in the store. Parts that are taken for a job are recorded on the page of that job."
+        noun="part"
+        manages={may("maintenance.part.manage")}
+      />
+    </>
+  );
+}
+
+/** The store of the society, or that of a club. */
+export function Store({
+  title,
+  intro,
+  noun,
+  clubId,
+  manages,
+}: {
+  title: string;
+  intro: string;
+  /** What one thing in it is called. */
+  noun: "part" | "thing";
+  clubId?: string;
+  manages: boolean;
+}) {
+  const { open, done, show, close, finish } = useDialogs<Open>();
+  const parts = useParts(clubId);
+  return (
+    <>
+      <PageHeader
+        title={title}
+        intro={intro}
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
-              Add a part
+              Add a {noun}
             </Button>
           )
         }
@@ -42,12 +69,12 @@ export function Parts() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>There are no parts in the list yet.</Empty>
+              <Empty>There is nothing in the list yet.</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Part</th>
+                    <th scope="col">{clubId ? "What" : "Part"}</th>
                     <th scope="col">In the store</th>
                     <th scope="col">Place</th>
                     <th scope="col">
@@ -57,10 +84,7 @@ export function Parts() {
                 </thead>
                 <tbody>
                   {rows.map((part) => {
-                    const button = (
-                      name: "receive" | "count" | "edit" | "history",
-                      words: string,
-                    ) => (
+                    const button = (name: Moving | "edit" | "history", words: string) => (
                       <Button variant="quiet" onClick={() => show({ name, part })}>
                         {words}
                         <span className="sr-only"> {part.name}</span>
@@ -83,6 +107,7 @@ export function Parts() {
                             {manages && part.status === "active" && (
                               <>
                                 {button("receive", "Add stock")}
+                                {clubId && button("take", "Take out")}
                                 {button("count", "Correct")}
                               </>
                             )}
@@ -102,11 +127,13 @@ export function Parts() {
       {(open?.name === "add" || open?.name === "edit") && (
         <PartForm
           part={open.name === "edit" ? open.part : undefined}
+          noun={noun}
+          clubId={clubId}
           onClose={close}
           onDone={finish}
         />
       )}
-      {(open?.name === "receive" || open?.name === "count") && (
+      {(open?.name === "receive" || open?.name === "take" || open?.name === "count") && (
         <Move part={open.part} kind={open.name} onClose={close} onDone={finish} />
       )}
       {open?.name === "history" && <Movements part={open.part} onClose={close} />}
@@ -130,11 +157,17 @@ const partForm = z.object({
 
 type Saved = { onClose: () => void; onDone: (message: string) => Promise<unknown> };
 
-function PartForm({ part, onClose, onDone }: Saved & { part?: SparePart }) {
+function PartForm({
+  part,
+  noun,
+  clubId,
+  onClose,
+  onDone,
+}: Saved & { part?: SparePart; noun: string; clubId?: string }) {
   const { societyId } = useCurrent();
   return (
     <FormDialog
-      title={part ? `Edit ${part.name}` : "Add a part"}
+      title={part ? `Edit ${part.name}` : `Add a ${noun}`}
       schema={partForm}
       defaults={{
         name: part?.name ?? "",
@@ -143,7 +176,7 @@ function PartForm({ part, onClose, onDone }: Saved & { part?: SparePart }) {
         minimum: String(part?.minimum ?? 0),
         status: part?.status ?? "active",
       }}
-      save={part ? "Save changes" : "Add part"}
+      save={part ? "Save changes" : `Add ${noun}`}
       onClose={onClose}
       onSave={async ({ status, ...body }) => {
         if (part) {
@@ -156,10 +189,12 @@ function PartForm({ part, onClose, onDone }: Saved & { part?: SparePart }) {
           return onDone("The changes were saved.");
         }
         await call(
-          api.POST("/societies/{societyId}/spare-parts", {
-            params: { path: { societyId } },
-            body,
-          }),
+          clubId
+            ? api.POST("/clubs/{clubId}/spare-parts", { params: { path: { clubId } }, body })
+            : api.POST("/societies/{societyId}/spare-parts", {
+                params: { path: { societyId } },
+                body,
+              }),
         );
         return onDone(`${body.name} was added. Use “Add stock” for what is in the store.`);
       }}
@@ -200,27 +235,46 @@ function PartForm({ part, onClose, onDone }: Saved & { part?: SparePart }) {
   );
 }
 
+const moving = {
+  receive: {
+    title: (name: string) => `Add stock of ${name}`,
+    amount: "Received",
+    hint: "Such as the number of the delivery.",
+    save: "Add stock",
+    sent: "received",
+  },
+  take: {
+    title: (name: string) => `Take out ${name}`,
+    amount: "Used",
+    hint: "Such as what it was for.",
+    save: "Take out",
+    sent: "taken",
+  },
+  count: {
+    title: (name: string) => `How much ${name} is there really?`,
+    amount: "Counted",
+    hint: undefined,
+    save: "Correct",
+    sent: "counted",
+  },
+} as const;
+
 const moveForm = z.object({ quantity, note: optionalText(1000) });
 
-function Move({
-  part,
-  kind,
-  onClose,
-  onDone,
-}: Saved & { part: SparePart; kind: "receive" | "count" }) {
-  const counting = kind === "count";
+function Move({ part, kind, onClose, onDone }: Saved & { part: SparePart; kind: Moving }) {
+  const words = moving[kind];
   return (
     <FormDialog
-      title={counting ? `How much ${part.name} is there really?` : `Add stock of ${part.name}`}
+      title={words.title(part.name)}
       schema={moveForm}
       defaults={{ quantity: "", note: "" }}
-      save={counting ? "Correct" : "Add stock"}
+      save={words.save}
       onClose={onClose}
       onSave={async (values, key) => {
         await call(
           api.POST("/spare-parts/{partId}/movements", {
             params: { path: { partId: part.id }, header: { "Idempotency-Key": key } },
-            body: { ...values, kind: counting ? "counted" : "received" },
+            body: { ...values, kind: words.sent },
           }),
         );
         await onDone(`The stock of ${part.name} was updated.`);
@@ -233,13 +287,13 @@ function Move({
             form={form}
             name="quantity"
             inputMode="decimal"
-            label={counting ? `Counted, in ${part.unit}` : `Received, in ${part.unit}`}
+            label={`${words.amount}, in ${part.unit}`}
           />
           <Input
             form={form}
             name="note"
-            label={counting ? "Why it was wrong" : "Note (optional)"}
-            hint={counting ? undefined : "Such as the number of the delivery."}
+            label={kind === "count" ? "Why it was wrong" : "Note (optional)"}
+            hint={words.hint}
           />
         </>
       )}

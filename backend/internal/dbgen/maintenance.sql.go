@@ -160,19 +160,20 @@ func (q *Queries) AddSLAEvent(ctx context.Context, arg AddSLAEventParams) (int64
 }
 
 const addStockMovement = `-- name: AddStockMovement :one
-INSERT INTO maintenance.stock_movements (tenant_id, society_id, part_id, kind, quantity, ticket_id, note, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
+INSERT INTO maintenance.stock_movements (tenant_id, society_id, part_id, kind, quantity, ticket_id, goods_receipt_id, note, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id
 `
 
 type AddStockMovementParams struct {
-	TenantID  uuid.UUID
-	SocietyID uuid.UUID
-	PartID    uuid.UUID
-	Kind      string
-	Quantity  float64
-	TicketID  *uuid.UUID
-	Note      *string
-	CreatedBy uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	PartID         uuid.UUID
+	Kind           string
+	Quantity       float64
+	TicketID       *uuid.UUID
+	GoodsReceiptID *uuid.UUID
+	Note           *string
+	CreatedBy      uuid.UUID
 }
 
 func (q *Queries) AddStockMovement(ctx context.Context, arg AddStockMovementParams) (uuid.UUID, error) {
@@ -183,6 +184,7 @@ func (q *Queries) AddStockMovement(ctx context.Context, arg AddStockMovementPara
 		arg.Kind,
 		arg.Quantity,
 		arg.TicketID,
+		arg.GoodsReceiptID,
 		arg.Note,
 		arg.CreatedBy,
 	)
@@ -488,13 +490,14 @@ func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (uuid.UU
 }
 
 const createSparePart = `-- name: CreateSparePart :one
-INSERT INTO maintenance.spare_parts (tenant_id, society_id, name, unit, place, minimum)
-VALUES ($1, $2, $3, $4, $5, $6) RETURNING id
+INSERT INTO maintenance.spare_parts (tenant_id, society_id, club_id, name, unit, place, minimum)
+VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
 `
 
 type CreateSparePartParams struct {
 	TenantID  uuid.UUID
 	SocietyID uuid.UUID
+	ClubID    *uuid.UUID
 	Name      string
 	Unit      string
 	Place     *string
@@ -505,6 +508,7 @@ func (q *Queries) CreateSparePart(ctx context.Context, arg CreateSparePartParams
 	row := q.db.QueryRow(ctx, createSparePart,
 		arg.TenantID,
 		arg.SocietyID,
+		arg.ClubID,
 		arg.Name,
 		arg.Unit,
 		arg.Place,
@@ -1313,11 +1317,18 @@ func (q *Queries) ListSLAPolicies(ctx context.Context, societyID uuid.UUID) ([]M
 }
 
 const listSpareParts = `-- name: ListSpareParts :many
-SELECT id, tenant_id, society_id, name, unit, place, minimum, on_hand, status, version, created_at FROM maintenance.spare_parts WHERE society_id = $1 ORDER BY status, lower(name)
+SELECT id, tenant_id, society_id, name, unit, place, minimum, on_hand, status, version, created_at, club_id FROM maintenance.spare_parts WHERE society_id = $1 AND club_id IS NOT DISTINCT FROM $2::uuid
+ORDER BY status, lower(name)
 `
 
-func (q *Queries) ListSpareParts(ctx context.Context, societyID uuid.UUID) ([]MaintenanceSparePart, error) {
-	rows, err := q.db.Query(ctx, listSpareParts, societyID)
+type ListSparePartsParams struct {
+	SocietyID uuid.UUID
+	ClubID    *uuid.UUID
+}
+
+// The store of a club is separate from that of the society.
+func (q *Queries) ListSpareParts(ctx context.Context, arg ListSparePartsParams) ([]MaintenanceSparePart, error) {
+	rows, err := q.db.Query(ctx, listSpareParts, arg.SocietyID, arg.ClubID)
 	if err != nil {
 		return nil, err
 	}
@@ -1337,6 +1348,7 @@ func (q *Queries) ListSpareParts(ctx context.Context, societyID uuid.UUID) ([]Ma
 			&i.Status,
 			&i.Version,
 			&i.CreatedAt,
+			&i.ClubID,
 		); err != nil {
 			return nil, err
 		}
@@ -1349,9 +1361,10 @@ func (q *Queries) ListSpareParts(ctx context.Context, societyID uuid.UUID) ([]Ma
 }
 
 const listStockMovements = `-- name: ListStockMovements :many
-SELECT m.id, m.tenant_id, m.society_id, m.part_id, m.kind, m.quantity, m.ticket_id, m.note, m.created_by, m.created_at, u.display_name, t.number AS ticket_number FROM maintenance.stock_movements m
+SELECT m.id, m.tenant_id, m.society_id, m.part_id, m.kind, m.quantity, m.ticket_id, m.note, m.created_by, m.created_at, m.goods_receipt_id, u.display_name, t.number AS ticket_number, r.order_id FROM maintenance.stock_movements m
 LEFT JOIN identity.users u ON u.id = m.created_by
 LEFT JOIN maintenance.tickets t ON t.id = m.ticket_id
+LEFT JOIN procurement.goods_receipts r ON r.id = m.goods_receipt_id
 WHERE m.part_id = $1 AND (m.created_at, m.id) < ($2::timestamptz, $3::uuid)
 ORDER BY m.created_at DESC, m.id DESC
 LIMIT $4
@@ -1365,18 +1378,20 @@ type ListStockMovementsParams struct {
 }
 
 type ListStockMovementsRow struct {
-	ID           uuid.UUID
-	TenantID     uuid.UUID
-	SocietyID    uuid.UUID
-	PartID       uuid.UUID
-	Kind         string
-	Quantity     float64
-	TicketID     *uuid.UUID
-	Note         *string
-	CreatedBy    uuid.UUID
-	CreatedAt    time.Time
-	DisplayName  *string
-	TicketNumber *int32
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	PartID         uuid.UUID
+	Kind           string
+	Quantity       float64
+	TicketID       *uuid.UUID
+	Note           *string
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	GoodsReceiptID *uuid.UUID
+	DisplayName    *string
+	TicketNumber   *int32
+	OrderID        *uuid.UUID
 }
 
 func (q *Queries) ListStockMovements(ctx context.Context, arg ListStockMovementsParams) ([]ListStockMovementsRow, error) {
@@ -1404,8 +1419,10 @@ func (q *Queries) ListStockMovements(ctx context.Context, arg ListStockMovements
 			&i.Note,
 			&i.CreatedBy,
 			&i.CreatedAt,
+			&i.GoodsReceiptID,
 			&i.DisplayName,
 			&i.TicketNumber,
+			&i.OrderID,
 		); err != nil {
 			return nil, err
 		}
@@ -1974,7 +1991,7 @@ func (q *Queries) LockPlan(ctx context.Context, id uuid.UUID) (MaintenancePlan, 
 }
 
 const lockSparePart = `-- name: LockSparePart :one
-SELECT id, tenant_id, society_id, name, unit, place, minimum, on_hand, status, version, created_at FROM maintenance.spare_parts WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, name, unit, place, minimum, on_hand, status, version, created_at, club_id FROM maintenance.spare_parts WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockSparePart(ctx context.Context, id uuid.UUID) (MaintenanceSparePart, error) {
@@ -1992,6 +2009,7 @@ func (q *Queries) LockSparePart(ctx context.Context, id uuid.UUID) (MaintenanceS
 		&i.Status,
 		&i.Version,
 		&i.CreatedAt,
+		&i.ClubID,
 	)
 	return i, err
 }

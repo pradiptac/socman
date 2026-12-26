@@ -23,6 +23,7 @@ export function clubScreens(club: Pick<Club, "id" | "can" | "membership">): NavI
     { href: `${at}/events`, label: "Events and classes", also: ["/club-events"] },
     can("club.membership.view") && { href: `${at}/members`, label: "Members" },
     can("club.order.manage") && { href: `${at}/orders`, label: "Restaurant", also: ["/orders"] },
+    can("maintenance.part.view") && { href: `${at}/stock`, label: "Stock" },
     can("club.bill.view") && { href: `${at}/bills`, label: "Bills", also: ["/club-bills"] },
     can("club.membership.view") && { href: `${at}/report`, label: "Report" },
     can("club.settings.manage") && { href: `${at}/settings`, label: "Settings" },

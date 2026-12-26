@@ -25,6 +25,7 @@ const inClub: Record<string, string> = {
   "finance.bank.reconcile": manages,
   "finance.correction.request": manages,
   "finance.correction.approve": manages,
+  "finance.budget.manage": manages,
 };
 
 /** Bills for units exist only in the books of the society. */
@@ -44,6 +45,15 @@ export function chooseBooks(societyId: string, owner: string) {
   window.dispatchEvent(new Event(changed));
 }
 
+/** The ID of the club that was chosen last, or "society". Null before anybody chose. */
+export function useChosenBooks(societyId: string) {
+  return useSyncExternalStore(
+    follow,
+    () => sessionStorage.getItem(chosenKey(societyId)),
+    () => null,
+  );
+}
+
 /**
  * Whose books are on the screen, and what the person may do in them. A record names its own book; otherwise
  * it is the one that was chosen last, or the first.
@@ -54,11 +64,7 @@ export function useBooks(bookId?: string) {
   const inClubs = can(views);
   const ofSociety = can("finance.report.view");
   const clubs = useClubs(inClubs);
-  const chosen = useSyncExternalStore(
-    follow,
-    () => sessionStorage.getItem(chosenKey(societyId)),
-    () => null,
-  );
+  const chosen = useChosenBooks(societyId);
   const mine = clubs.data?.filter((club) => club.can.includes(views)) ?? [];
   const owners: (ClubListItem | null)[] = [...(ofSociety || !inClubs ? [null] : []), ...mine];
   const books = useQueries({

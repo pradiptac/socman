@@ -39,7 +39,7 @@ func TestMigrationsReverse(t *testing.T) {
 	defer pool.Close()
 	var left int
 	must(t, pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_namespace WHERE nspname IN ('platform', 'identity', 'iam', 'integrations', 'audit',
-		'resident', 'property', 'documents', 'organization', 'communications', 'security', 'maintenance', 'finance', 'club')`).Scan(&left))
+		'resident', 'property', 'documents', 'organization', 'communications', 'security', 'maintenance', 'finance', 'club', 'procurement', 'hr')`).Scan(&left))
 	if left != 0 {
 		t.Errorf("%d schemas were left behind", left)
 	}
@@ -62,6 +62,9 @@ func TestDatabaseRules(t *testing.T) {
 	file := scalar[uuid.UUID](e, `INSERT INTO documents.files (tenant_id, society_id, storage_key, file_name, content_type, size_bytes, sha256, uploaded_by)
 		VALUES ($1, $2, 'x', 'x.pdf', 'application/pdf', 1, sha256(''), $3) RETURNING id`, a, mine, p.ID)
 	money := e.books(a, mine, unit, file, p)
+	part := scalar[uuid.UUID](e, `INSERT INTO maintenance.spare_parts (tenant_id, society_id, name, unit) VALUES ($1, $2, 'Washer', 'pieces') RETURNING id`, a, mine)
+	e.purchasingRecords(a, mine, money, part, file, p)
+	e.staffRecords(a, mine, file, p)
 	e.exec(`UPDATE finance.journals SET narration = 'Final', status = 'posted', number = 1, posted_by = created_by, posted_at = now()`)
 	e.exec(`INSERT INTO finance.periods (tenant_id, society_id, book_id, fiscal_year_id, starts_on, ends_on, status, closed_by, closed_at)
 		SELECT tenant_id, society_id, book_id, id, '2026-02-01', '2026-02-28', 'closed', $1, now() FROM finance.fiscal_years`, p.ID)
@@ -112,6 +115,20 @@ func TestDatabaseRules(t *testing.T) {
 		{"change of the lines of a bill", `UPDATE finance.invoice_lines SET amount_minor = 900`, nil},
 		{"removal of a sent bill", `DELETE FROM finance.invoices`, nil},
 		{"approval of one's own correction", `UPDATE finance.corrections SET status = 'approved', decided_by = requested_by, decided_at = now()`, nil},
+		{"payment to a vendor above the bill", `INSERT INTO procurement.vendor_payments (tenant_id, society_id, book_id, invoice_id, paid_on, amount_minor, method, money_account_id, created_by)
+			SELECT tenant_id, society_id, book_id, id, '2026-01-07', 1, 'cash', $1, created_by FROM procurement.vendor_invoices`, []any{money["{moneyAccountId}"]}},
+		{"change of a payment to a vendor", `UPDATE procurement.vendor_payments SET amount_minor = 1`, nil},
+		{"change of the price of an order", `UPDATE procurement.purchase_orders SET total_minor = 5`, nil},
+		{"change of the account a vendor is paid to", `UPDATE procurement.vendor_bank_details SET ending = '9999'`, nil},
+		{"more received than ordered", `UPDATE procurement.purchase_order_items SET received = quantity + 1`, nil},
+		{"change of a contract", `UPDATE procurement.contracts SET value_minor = 5`, nil},
+		{"removal of a bill of a vendor", `DELETE FROM procurement.vendor_invoices`, nil},
+		{"change of an attendance entry", `UPDATE hr.attendance_events SET happened_at = now()`, nil},
+		{"change of what somebody earned", `UPDATE hr.pay_rates SET monthly_minor = 5`, nil},
+		{"two shifts at the same time", `INSERT INTO hr.shifts (tenant_id, society_id, employee_id, starts_at, ends_at, created_by)
+			SELECT tenant_id, society_id, employee_id, starts_at + interval '1 hour', ends_at, created_by FROM hr.shifts`, nil},
+		{"leave twice on a day", `INSERT INTO hr.leave_requests (tenant_id, society_id, employee_id, leave_type_id, first_day, last_day, days, created_by)
+			SELECT tenant_id, society_id, employee_id, leave_type_id, last_day, last_day, 1, created_by FROM hr.leave_requests`, nil},
 		{"platform role inside a tenant", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type, tenant_id) SELECT $1, id, 'platform', $2 FROM iam.roles LIMIT 1`, []any{p.ID, a}},
 		{"tenant role without a tenant", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type) SELECT $1, id, 'tenant' FROM iam.roles LIMIT 1`, []any{p.ID}},
 		{"self-granted role", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type, granted_by) SELECT $1, id, 'platform', $1 FROM iam.roles LIMIT 1`, []any{p.ID}},
@@ -153,6 +170,10 @@ func TestAPILoginHasOnlyWhatItNeeds(t *testing.T) {
 		`DELETE FROM finance.payments`,
 		`DELETE FROM finance.allocations`,
 		`UPDATE finance.fiscal_years SET name = 'x'`,
+		`DELETE FROM procurement.vendors`,
+		`UPDATE procurement.vendor_payments SET amount_minor = 1`,
+		`UPDATE hr.attendance_events SET kind = 'out'`,
+		`DELETE FROM hr.employees`,
 		`DELETE FROM platform.tenants`,
 		`ALTER TABLE platform.tenants DISABLE ROW LEVEL SECURITY`,
 		`CREATE TABLE platform.x (id int)`,

@@ -5765,6 +5765,2315 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/clubs/{clubId}/spare-parts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    /** List what is in the store of a club */
+    get: operations["listClubParts"];
+    put?: never;
+    /** Add something to the store of a club */
+    post: operations["addClubPart"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/purchasing": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show where the caller can buy
+     * @description The society and its clubs, each with its limits and what the caller may do there.
+     */
+    get: operations["listPurchasingPlaces"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/purchasing-options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show what forms about buying offer
+     * @description Vendors and resolutions only for callers who see vendors.
+     */
+    get: operations["getPurchasingOptions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/purchasing-rules": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set the limits for approvals and quotations
+     * @description What was asked for approval before keeps the limits of that time.
+     */
+    put: operations["setPurchasingRules"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/vendors": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** List vendors */
+    get: operations["listVendors"];
+    put?: never;
+    /**
+     * Add a vendor
+     * @description Nothing can be ordered from them until someone else has approved them.
+     */
+    post: operations["addVendor"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/vendor-balances": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** Show what vendors billed, were paid and are owed */
+    get: operations["listVendorBalances"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendors/{vendorId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a vendor */
+    get: operations["getVendor"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a vendor */
+    patch: operations["updateVendor"];
+    trace?: never;
+  };
+  "/vendors/{vendorId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a vendor
+     * @description Not by whoever added them.
+     */
+    post: operations["approveVendor"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendors/{vendorId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decline a vendor */
+    post: operations["declineVendor"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendors/{vendorId}/block": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stop buying from a vendor
+     * @description Their logins no longer show anything.
+     */
+    post: operations["blockVendor"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendors/{vendorId}/unblock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Buy from a vendor again */
+    post: operations["unblockVendor"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendors/{vendorId}/contacts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add somebody who works for a vendor */
+    post: operations["addVendorContact"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-contacts/{contactId}/invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contactId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Give a contact a login
+     * @description It shows this vendor and nothing else. Can be repeated until they have set a password.
+     */
+    post: operations["inviteVendorContact"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-contacts/{contactId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contactId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a contact
+     * @description Their login stops showing the vendor at once.
+     */
+    delete: operations["removeVendorContact"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendors/{vendorId}/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Note a paper of a vendor
+     * @description Its file follows. A reminder comes 30 days before it expires.
+     */
+    post: operations["addVendorDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-documents/{documentId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    /** Open a paper */
+    get: operations["openVendorDocument"];
+    put?: never;
+    /**
+     * Add the file of a paper
+     * @description Only once.
+     */
+    post: operations["attachVendorDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-documents/{documentId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a paper */
+    delete: operations["removeVendorDocument"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendors/{vendorId}/bank-details": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enter where a vendor is paid
+     * @description Counts once someone else has approved it. Nothing is paid until then, and nobody can read the number back.
+     */
+    post: operations["addVendorBankDetails"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-bank-details/{bankDetailsId}/proof": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankDetailsId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Open the proof
+     * @description The activity log shows who did.
+     */
+    get: operations["openBankProof"];
+    put?: never;
+    /**
+     * Add the proof, such as a cancelled cheque
+     * @description Only once.
+     */
+    post: operations["attachBankProof"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-bank-details/{bankDetailsId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankDetailsId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve where a vendor is paid
+     * @description The approver types the account number from the proof, and both have to be the same.
+     */
+    post: operations["approveVendorBankDetails"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-bank-details/{bankDetailsId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankDetailsId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decline new bank details */
+    post: operations["declineVendorBankDetails"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-bank-details/{bankDetailsId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankDetailsId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take back new bank details */
+    post: operations["withdrawVendorBankDetails"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/vendor-contracts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** List contracts, the first to end first */
+    get: operations["listVendorContracts"];
+    put?: never;
+    /**
+     * Prepare a contract for approval
+     * @description Needs as many approvals as an order of the same value.
+     */
+    post: operations["addVendorContract"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-contracts/{contractId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a contract */
+    get: operations["getVendorContract"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-contracts/{contractId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take the next step of the approval
+     * @description Needs `procurement.purchase_order.approve` for the first step and `procurement.purchase_order.confirm` for the second, by different people.
+     */
+    post: operations["approveVendorContract"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-contracts/{contractId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decline a contract
+     * @description Needs what the waiting step needs.
+     */
+    post: operations["declineVendorContract"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-contracts/{contractId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a contract back */
+    post: operations["withdrawVendorContract"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-contracts/{contractId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End a contract before its time */
+    post: operations["endVendorContract"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-contracts/{contractId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    /** Open the signed contract */
+    get: operations["openVendorContract"];
+    put?: never;
+    /**
+     * Add the signed contract
+     * @description Only once.
+     */
+    post: operations["attachVendorContract"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/purchase-requisitions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List what people asked to buy
+     * @description Some roles see only their own.
+     */
+    get: operations["listRequisitions"];
+    put?: never;
+    /** Ask to buy something */
+    post: operations["addRequisition"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-requisitions/{requisitionId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a request with its quotations */
+    get: operations["getRequisition"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-requisitions/{requisitionId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take a request on
+     * @description Allows no spending yet. That is decided when the price is known. Not for one's own request.
+     */
+    post: operations["acceptRequisition"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-requisitions/{requisitionId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decline a request */
+    post: operations["declineRequisition"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-requisitions/{requisitionId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take back one's own request */
+    post: operations["withdrawRequisition"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-requisitions/{requisitionId}/quotation-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask vendors for quotations
+     * @description Nobody here sees a price until the time is over.
+     */
+    post: operations["askForQuotations"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/quotation-requests/{quotationRequestId}/invitations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationRequestId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask more vendors */
+    post: operations["inviteMoreVendors"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/quotation-requests/{quotationRequestId}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationRequestId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Open the quotations before the time is over
+     * @description No more can be sent after that.
+     */
+    post: operations["closeQuotations"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/quotation-requests/{quotationRequestId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationRequestId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel a request for quotations */
+    post: operations["cancelQuotations"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/quotation-requests/{quotationRequestId}/quotations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationRequestId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enter a quotation that came on paper or by email
+     * @description Cannot replace one that the vendor sent here.
+     */
+    post: operations["enterQuotation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/quotations/{quotationId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Open the paper of a quotation
+     * @description Once the time for quotations is over.
+     */
+    get: operations["openQuotation"];
+    put?: never;
+    /**
+     * Add the paper of a quotation
+     * @description While quotations are open.
+     */
+    post: operations["attachQuotation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-requisitions/{requisitionId}/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Prepare an order for approval
+     * @description If there are quotations, the price is that of the quotation. An amount above the first limit needs two approvals, and above the second a resolution as well.
+     */
+    post: operations["addPurchaseOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/purchase-orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List orders
+     * @description Some roles see only those for their own requests.
+     */
+    get: operations["listPurchaseOrders"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-orders/{orderId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    /** Show an order */
+    get: operations["getPurchaseOrder"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-orders/{orderId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take the next step of the approval
+     * @description Needs `procurement.purchase_order.approve` for the first step and `procurement.purchase_order.confirm` for the second. Whoever asked for the thing, prepared the order or took the first step cannot.
+     */
+    post: operations["approvePurchaseOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-orders/{orderId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decline an order
+     * @description Needs what the waiting step needs.
+     */
+    post: operations["declinePurchaseOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-orders/{orderId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take an order back before it is approved */
+    post: operations["withdrawPurchaseOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-orders/{orderId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel what has not arrived */
+    post: operations["cancelPurchaseOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-orders/{orderId}/receipts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record what was delivered
+     * @description Things from the store go into it at once.
+     */
+    post: operations["receiveGoods"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/purchase-orders/{orderId}/rating": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Rate how an order went */
+    post: operations["ratePurchaseOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/vendor-bills": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** List bills of vendors */
+    get: operations["listVendorBills"];
+    put?: never;
+    /**
+     * Enter a bill of a vendor
+     * @description Without an order or contract it needs as many approvals as an order of the same amount.
+     */
+    post: operations["addVendorBill"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-bills/{billId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a bill of a vendor */
+    get: operations["getVendorBill"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-bills/{billId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    /** Open the bill itself */
+    get: operations["openVendorBill"];
+    put?: never;
+    /**
+     * Add the bill itself
+     * @description Only once, before it is decided.
+     */
+    post: operations["attachVendorBill"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-bills/{billId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take the next step of the approval
+     * @description After the last step the bill is in the books. Needs `procurement.bill.approve`, or `procurement.purchase_order.confirm` for a second step.
+     */
+    post: operations["approveVendorBill"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-bills/{billId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decline a bill
+     * @description Needs what the waiting step needs.
+     */
+    post: operations["declineVendorBill"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-bills/{billId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a bill back before it is approved */
+    post: operations["withdrawVendorBill"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-bills/{billId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take an approved bill out of the books
+     * @description With a second entry, by someone else than whoever entered the bill.
+     */
+    post: operations["cancelVendorBill"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-bills/{billId}/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record a payment to a vendor
+     * @description A transfer needs approved bank details. Nothing is paid while new ones wait for approval.
+     */
+    post: operations["payVendorBill"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-payments/{paymentId}/undo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take back a payment
+     * @description By someone else than whoever entered it.
+     */
+    post: operations["undoVendorPayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the vendors that the caller works for */
+    get: operations["listPortalVendors"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/vendors/{vendorId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    /** Show everything about one of them */
+    get: operations["getPortalVendor"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/vendors/{vendorId}/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Note a paper */
+    post: operations["sendVendorDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/documents/{documentId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    /** Open a paper */
+    get: operations["openOwnDocument"];
+    put?: never;
+    /** Add the file of a paper */
+    post: operations["sendVendorDocumentFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/vendors/{vendorId}/bank-details": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Say where to pay
+     * @description Counts once it was checked.
+     */
+    post: operations["sendVendorBankDetails"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/bank-details/{bankDetailsId}/proof": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankDetailsId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add the proof, such as a cancelled cheque */
+    post: operations["sendBankProof"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/quotation-requests/{invitationId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invitationId: string;
+      };
+      cookie?: never;
+    };
+    /** Show what a quotation is asked for */
+    get: operations["getPortalInvitation"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/quotation-requests/{invitationId}/quotation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invitationId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Send a quotation or change it
+     * @description Until the time is over, nobody else sees the prices.
+     */
+    put: operations["sendQuotation"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/quotation-requests/{invitationId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invitationId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Say that no quotation will come */
+    post: operations["declineToQuote"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/quotations/{quotationId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a file to one's quotation */
+    post: operations["sendQuotationFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/orders/{orderId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    /** Show an order */
+    get: operations["getPortalOrder"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/orders/{orderId}/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Say that the order will be delivered */
+    post: operations["confirmPortalOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/contracts/{contractId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    /** Open a signed contract */
+    get: operations["openOwnContract"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/vendors/{vendorId}/bills": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send a bill for an order or contract */
+    post: operations["sendVendorBill"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/vendor-portal/bills/{billId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    /** Open a bill that one sent */
+    get: operations["openOwnBill"];
+    put?: never;
+    /** Add the bill itself */
+    post: operations["sendVendorBillFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/budget": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Compare the budget with what was spent
+     * @description For the current financial year if none is named.
+     */
+    get: operations["getBudget"];
+    /**
+     * Change the budget of some accounts
+     * @description A budget stops nobody. Purchases that go over it show a warning.
+     */
+    put: operations["setBudget"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/workplaces": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show whose staff the caller has to do with
+     * @description The society and its clubs, each with what the caller may do there.
+     */
+    get: operations["listWorkplaces"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/staff-summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** Count the staff without names */
+    get: operations["getStaffSummary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/employees": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List staff
+     * @description Supervisors see only the people they lead.
+     */
+    get: operations["listEmployees"];
+    put?: never;
+    /** Add an employee */
+    post: operations["addEmployee"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/employees/{employeeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    /** Show an employee */
+    get: operations["getEmployee"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change an employee */
+    patch: operations["updateEmployee"];
+    trace?: never;
+  };
+  "/employees/{employeeId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set the last day of an employee
+     * @description The day after it, their roles, sessions, shifts and leave end. Offices such as treasurer end only if the caller manages members.
+     */
+    post: operations["endEmployment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/employees/{employeeId}/invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Give an employee a login
+     * @description It shows them their own work.
+     */
+    post: operations["inviteEmployee"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/employees/{employeeId}/pay-rates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    /** Show what an employee earns */
+    get: operations["listPayRates"];
+    put?: never;
+    /**
+     * Set what an employee earns from a day on
+     * @description Not one's own.
+     */
+    post: operations["addPayRate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/employees/{employeeId}/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Note a paper of an employee
+     * @description Its file follows.
+     */
+    post: operations["addEmployeeDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/employee-documents/{documentId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Open a paper
+     * @description The activity log shows who did.
+     */
+    get: operations["openEmployeeDocument"];
+    put?: never;
+    /**
+     * Add the file of a paper
+     * @description Only once.
+     */
+    post: operations["attachEmployeeDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/employee-documents/{documentId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a paper */
+    delete: operations["removeEmployeeDocument"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/staff-shifts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show who works when
+     * @description A week from today if no days are named, at most 62 days.
+     */
+    get: operations["listStaffShifts"];
+    put?: never;
+    /**
+     * Plan the same hours for several people and days
+     * @description Either all are planned or none.
+     */
+    post: operations["addStaffShifts"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/staff-shifts/{shiftId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shiftId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel a shift */
+    post: operations["cancelStaffShift"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/staff-attendance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show who is here on a day
+     * @description Today if no day is named.
+     */
+    get: operations["getStaffDay"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/employees/{employeeId}/attendance-events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show when an employee came and went
+     * @description The last 30 days if none are named, at most 62.
+     */
+    get: operations["getAttendance"];
+    put?: never;
+    /**
+     * Enter a time for somebody who did not check in
+     * @description Not one's own. The entry shows who made it.
+     */
+    post: operations["enterAttendance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attendance-events/{eventId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        eventId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cross out a wrong time
+     * @description It stays visible, with the reason.
+     */
+    post: operations["cancelAttendance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/leave-types": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List kinds of leave */
+    get: operations["listLeaveTypes"];
+    put?: never;
+    /** Add a kind of leave */
+    post: operations["addLeaveType"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/leave-types/{leaveTypeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leaveTypeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a kind of leave */
+    patch: operations["updateLeaveType"];
+    trace?: never;
+  };
+  "/societies/{societyId}/leave-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List requests for leave
+     * @description Supervisors see only those of the people they lead.
+     */
+    get: operations["listLeaveRequests"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/employees/{employeeId}/leave": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    /** Show what leave an employee has and took */
+    get: operations["getLeave"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/employees/{employeeId}/leave-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask for leave for an employee
+     * @description For people without a login. Someone still approves it.
+     */
+    post: operations["enterLeave"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/leave-requests/{leaveRequestId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leaveRequestId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve leave
+     * @description Not one's own.
+     */
+    post: operations["approveLeave"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/leave-requests/{leaveRequestId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leaveRequestId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decline leave */
+    post: operations["declineLeave"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/leave-requests/{leaveRequestId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leaveRequestId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel leave that was approved */
+    post: operations["cancelLeave"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/leave-requests/{leaveRequestId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leaveRequestId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take back one's own request */
+    post: operations["withdrawLeave"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/payroll-runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the monthly pay
+     * @description Needs `hr.payroll.view` or `hr.payroll.approve`.
+     */
+    get: operations["listPayrollRuns"];
+    put?: never;
+    /**
+     * Start the pay for a month
+     * @description Writes a line for everyone who worked, with their days. Applies no tax or legal rule.
+     */
+    post: operations["addPayrollRun"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payroll-runs/{payrollRunId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show the pay for a month
+     * @description Needs `hr.payroll.view`, or `hr.payroll.approve` for the totals alone.
+     */
+    get: operations["getPayrollRun"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payroll-runs/{payrollRunId}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask someone else to approve the month */
+    post: operations["submitPayroll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payroll-runs/{payrollRunId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take the month back */
+    post: operations["withdrawPayroll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payroll-runs/{payrollRunId}/discard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Give up a month that was not approved
+     * @description It can be started again.
+     */
+    post: operations["discardPayroll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payroll-runs/{payrollRunId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve the month
+     * @description Not by whoever prepared it.
+     */
+    post: operations["approvePayroll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payroll-runs/{payrollRunId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send the month back */
+    post: operations["declinePayroll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payroll-runs/{payrollRunId}/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Download an approved month as a table
+     * @description The activity log shows who did.
+     */
+    get: operations["exportPayroll"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payroll-records/{payrollRecordId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRecordId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Enter what is added to somebody's pay or taken off
+     * @description Each with its reason. Not one's own.
+     */
+    put: operations["setPay"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/my-work": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Show one's own work
+     * @description Shifts, attendance, leave and pay, for each place where the caller works.
+     */
+    get: operations["getMyWork"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/my-work/{employeeId}/attendance-events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check in or out
+     * @description The server sets the time.
+     */
+    post: operations["checkInOrOut"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/my-work/{employeeId}/leave-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask for leave */
+    post: operations["askForLeave"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6485,6 +8794,8 @@ export interface components {
       maintenance_emails: boolean;
       bill_emails: boolean;
       club_emails: boolean;
+      purchasing_emails: boolean;
+      staff_emails: boolean;
     };
     NotificationPreferencesChange: {
       notice_emails?: boolean;
@@ -6494,12 +8805,25 @@ export interface components {
       maintenance_emails?: boolean;
       bill_emails?: boolean;
       club_emails?: boolean;
+      purchasing_emails?: boolean;
+      staff_emails?: boolean;
     };
     Approval: {
       /** Format: uuid */
       id: string;
       /** @enum {string} */
-      kind: "ownership" | "resolution" | "move_request" | "billing_run" | "correction";
+      kind:
+        | "ownership"
+        | "resolution"
+        | "move_request"
+        | "billing_run"
+        | "correction"
+        | "vendor"
+        | "vendor_bank"
+        | "contract"
+        | "purchase_order"
+        | "vendor_bill"
+        | "payroll";
       /** Format: uuid */
       subject_id: string;
       /**
@@ -6507,6 +8831,11 @@ export interface components {
        * @description For an ownership
        */
       unit_id: string | null;
+      /**
+       * Format: uuid
+       * @description For the bank details of a vendor
+       */
+      vendor_id: string | null;
       summary: string;
       requested_by: string;
       /** Format: date-time */
@@ -7679,6 +10008,11 @@ export interface components {
     Department: {
       /** Format: uuid */
       id: string;
+      /**
+       * Format: uuid
+       * @description The club that the department belongs to
+       */
+      club_id: string | null;
       name: string;
       /** @enum {string} */
       status: "active" | "closed";
@@ -7687,6 +10021,8 @@ export interface components {
     };
     NewDepartment: {
       name: string;
+      /** Format: uuid */
+      club_id?: string | null;
     };
     DepartmentChange: {
       name: string;
@@ -8265,12 +10601,17 @@ export interface components {
       /** Format: uuid */
       id: string;
       /** @enum {string} */
-      kind: "received" | "used" | "returned" | "corrected";
+      kind: "received" | "used" | "returned" | "corrected" | "taken";
       /** @description Below zero for what left the store */
       quantity: number;
       /** Format: uuid */
       ticket_id: string | null;
       ticket_number: number | null;
+      /**
+       * Format: uuid
+       * @description The order that it was delivered for
+       */
+      order_id: string | null;
       note: string | null;
       created_by: string | null;
       /** Format: date-time */
@@ -8278,10 +10619,10 @@ export interface components {
     };
     NewStockMovement: {
       /**
-       * @description Counted is for how much there really is
+       * @description Counted is for how much there really is, taken for what was used without a request
        * @enum {string}
        */
-      kind: "received" | "counted";
+      kind: "received" | "counted" | "taken";
       quantity: number;
       /** @description Needed after counting */
       note?: string | null;
@@ -8390,6 +10731,7 @@ export interface components {
         | "dues"
         | "credit"
         | "opening"
+        | "vendors"
         | "late_fee"
         | "money"
         | "membership"
@@ -10333,6 +12675,1322 @@ export interface components {
       /** Format: date */
       year_starts_on: string;
     };
+    AttendanceEvent: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "in" | "out";
+      /** Format: date-time */
+      happened_at: string;
+      /**
+       * @description "self", "supervisor" or "device"
+       * @enum {string}
+       */
+      source: "self" | "supervisor" | "device";
+      note: string | null;
+      /** Format: date-time */
+      created_at: string;
+      recorded_by: string | null;
+      cancelled_reason: string | null;
+      cancelled_by: string | null;
+    };
+    BankDetailsCheck: {
+      account_number: string;
+    };
+    BankTarget: {
+      holder: string;
+      bank_name: string;
+      bank_code: string;
+      ending: string;
+    };
+    Budget: {
+      /** Format: uuid */
+      year_id: string;
+      year: string;
+      lines: components["schemas"]["BudgetLine"][];
+    };
+    BudgetAmount: {
+      /** Format: uuid */
+      account_id: string;
+      /**
+       * Format: int64
+       * @description Null to take the budget of the account away
+       */
+      amount_minor?: number | null;
+    };
+    BudgetChange: {
+      /** Format: uuid */
+      year_id: string;
+      lines: components["schemas"]["BudgetAmount"][];
+    };
+    BudgetLine: {
+      /** Format: uuid */
+      account_id: string;
+      code: string;
+      name: string;
+      /**
+       * Format: int64
+       * @description Null for an account without a budget
+       */
+      budget_minor: number | null;
+      /** Format: int64 */
+      spent_minor: number;
+      /** Format: int64 */
+      promised_minor: number;
+    };
+    CheckIn: {
+      /** @enum {string} */
+      kind: "in" | "out";
+    };
+    Employee: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      name: string;
+      email: string | null;
+      phone: string | null;
+      job_title: string;
+      /** @enum {string} */
+      kind: "full_time" | "part_time" | "contract";
+      /** Format: uuid */
+      department_id: string | null;
+      /**
+       * Format: uuid
+       * @description The employee who approves their leave
+       */
+      supervisor_id: string | null;
+      /** @description The weekdays on which they do not work. 0 is Sunday */
+      days_off: number[];
+      /** Format: date */
+      joined_on: string;
+      /** Format: uuid */
+      club_id: string | null;
+      club_name: string | null;
+      currency: string;
+      department_name: string | null;
+      supervisor_name: string | null;
+      /** Format: date */
+      left_on: string | null;
+      left_reason: string | null;
+      /**
+       * @description "none", "invited" or "active"
+       * @enum {string}
+       */
+      login: "none" | "invited" | "active";
+      is_you: boolean;
+      /** @description Null for readers who may not see them */
+      documents: components["schemas"]["EmployeeDocument"][] | null;
+      /** @description Lists what the reader may do with this record */
+      can: string[];
+      version: number;
+    };
+    EmployeeAttendance: {
+      days: components["schemas"]["WorkDay"][];
+      events: components["schemas"]["AttendanceEvent"][];
+    };
+    EmployeeChange: {
+      name: string;
+      email?: string | null;
+      phone?: string | null;
+      job_title: string;
+      /** @enum {string} */
+      kind: "full_time" | "part_time" | "contract";
+      /** Format: uuid */
+      department_id?: string | null;
+      /**
+       * Format: uuid
+       * @description The employee who approves their leave
+       */
+      supervisor_id?: string | null;
+      /** @description The weekdays on which they do not work. 0 is Sunday */
+      days_off: number[];
+      /** Format: date */
+      joined_on: string;
+      version: number;
+    };
+    EmployeeDocument: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "contract" | "identity" | "police_check" | "licence" | "certificate" | "other";
+      title: string;
+      /** Format: date */
+      expires_on: string | null;
+      file_name: string | null;
+    };
+    EmployeeListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      name: string;
+      job_title: string;
+      /** @enum {string} */
+      kind: "full_time" | "part_time" | "contract";
+      /** Format: date */
+      joined_on: string;
+      /** Format: date */
+      left_on: string | null;
+      phone: string | null;
+      department_name: string | null;
+      supervisor_name: string | null;
+      has_login: boolean;
+    };
+    Employment: {
+      /** Format: uuid */
+      employee_id: string;
+      /** @description Null for work at the society itself */
+      club_name: string | null;
+      currency: string;
+      job_title: string;
+      supervisor_name: string | null;
+      /** Format: date */
+      joined_on: string;
+      /** Format: date */
+      left_on: string | null;
+      days_off: number[];
+      /**
+       * Format: date-time
+       * @description Null for somebody who is not checked in
+       */
+      here_since: string | null;
+      shifts: components["schemas"]["StaffShift"][];
+      days: components["schemas"]["WorkDay"][];
+      leave: components["schemas"]["Leave"];
+      payslips: components["schemas"]["Payslip"][];
+    };
+    EmploymentEnd: {
+      /**
+       * Format: date
+       * @description The last day. Null takes back a leaving that has not come yet
+       */
+      left_on?: string | null;
+      reason?: string | null;
+    };
+    EnteredQuotation: {
+      /** Format: uuid */
+      vendor_id: string;
+      items: components["schemas"]["QuotedPrice"][];
+      /**
+       * Format: int64
+       * @description For delivery, taxes and whatever else the prices do not include
+       */
+      other_minor: number;
+      delivery_days?: number | null;
+      /** Format: date */
+      valid_until?: string | null;
+      terms?: string | null;
+    };
+    GoodsReceipt: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date */
+      received_on: string;
+      note: string | null;
+      received_by: string | null;
+      items: components["schemas"]["ReceivedItem"][];
+    };
+    InvitedVendor: {
+      /** Format: uuid */
+      vendor_id: string;
+      vendor_name: string;
+      has_login: boolean;
+      declined: boolean;
+      quoted: boolean;
+      /**
+       * Format: uuid
+       * @description There for a quotation that somebody here entered, so that its paper can be added
+       */
+      quotation_id: string | null;
+      /** @description Null until all of them are opened */
+      quotation: components["schemas"]["Quotation"] | null;
+    };
+    Leave: {
+      year: number;
+      balances: components["schemas"]["LeaveBalance"][];
+      requests: components["schemas"]["LeaveRequest"][];
+    };
+    LeaveBalance: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      days_per_year: number | null;
+      paid: boolean;
+      taken: number;
+      waiting: number;
+    };
+    LeaveRequest: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      employee_id: string;
+      employee_name: string;
+      type_name: string;
+      paid: boolean;
+      /** Format: date */
+      first_day: string;
+      /** Format: date */
+      last_day: string;
+      half_day: boolean;
+      days: number;
+      note: string | null;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "declined" | "withdrawn" | "cancelled";
+      decision_note: string | null;
+      decided_by: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** @description Keeps the reader from deciding about their own leave */
+      is_you: boolean;
+    };
+    LeaveType: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description For each calendar year. Null is as many as they need */
+      days_per_year: number | null;
+      /** @description Only sorts the days for the monthly pay. Nothing is taken off on its own */
+      paid: boolean;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    LeaveTypeChange: {
+      name: string;
+      /** @description For each calendar year. Null is as many as they need */
+      days_per_year?: number | null;
+      /** @description Only sorts the days for the monthly pay. Nothing is taken off on its own */
+      paid: boolean;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    MoreVendors: {
+      vendor_ids: string[];
+    };
+    NewAttendanceEvent: {
+      /** @enum {string} */
+      kind: "in" | "out";
+      /** Format: date-time */
+      happened_at: string;
+      note: string;
+    };
+    NewEmployee: {
+      /** Format: uuid */
+      club_id?: string | null;
+      name: string;
+      email?: string | null;
+      phone?: string | null;
+      job_title: string;
+      /** @enum {string} */
+      kind: "full_time" | "part_time" | "contract";
+      /** Format: uuid */
+      department_id?: string | null;
+      /**
+       * Format: uuid
+       * @description The employee who approves their leave
+       */
+      supervisor_id?: string | null;
+      /** @description The weekdays on which they do not work. 0 is Sunday */
+      days_off: number[];
+      /** Format: date */
+      joined_on: string;
+      /**
+       * Format: int64
+       * @description What they earn in a month. Only those who set pay can give it
+       */
+      monthly_minor?: number | null;
+    };
+    NewEmployeeDocument: {
+      /** @enum {string} */
+      kind: "contract" | "identity" | "police_check" | "licence" | "certificate" | "other";
+      title: string;
+      /** Format: date */
+      expires_on?: string | null;
+    };
+    NewGoodsReceipt: {
+      /** Format: date */
+      received_on: string;
+      note?: string | null;
+      items: components["schemas"]["ReceivedItem"][];
+    };
+    NewLeaveRequest: {
+      /** Format: uuid */
+      leave_type_id: string;
+      /** Format: date */
+      first_day: string;
+      /** Format: date */
+      last_day: string;
+      half_day?: boolean;
+      note?: string | null;
+    };
+    NewLeaveType: {
+      /** Format: uuid */
+      club_id?: string | null;
+      name: string;
+      /** @description For each calendar year. Null is as many as they need */
+      days_per_year?: number | null;
+      /** @description Only sorts the days for the monthly pay. Nothing is taken off on its own */
+      paid: boolean;
+    };
+    NewPayRate: {
+      /** Format: date */
+      from_on: string;
+      /** Format: int64 */
+      monthly_minor: number;
+    };
+    NewPayrollRun: {
+      /** Format: uuid */
+      club_id?: string | null;
+      /**
+       * Format: date
+       * @description Any day in it
+       */
+      month: string;
+    };
+    NewPurchaseOrder: {
+      /** Format: uuid */
+      vendor_id: string;
+      /** Format: uuid */
+      account_id: string;
+      /** Format: date */
+      deliver_by: string;
+      terms?: string | null;
+      /** @description And OtherMinor are the prices when nobody was asked for a quotation. Otherwise those of the quotation count */
+      items?: components["schemas"]["QuotedPrice"][];
+      /** Format: int64 */
+      other_minor?: number;
+      /** @description Says why there are fewer than needed, and ChoiceReason why it is not the cheapest */
+      few_quotations_reason?: string | null;
+      choice_reason?: string | null;
+      /** Format: uuid */
+      resolution_id?: string | null;
+    };
+    NewQuotation: {
+      items: components["schemas"]["QuotedPrice"][];
+      /**
+       * Format: int64
+       * @description For delivery, taxes and whatever else the prices do not include
+       */
+      other_minor: number;
+      delivery_days?: number | null;
+      /** Format: date */
+      valid_until?: string | null;
+      terms?: string | null;
+    };
+    NewQuotationRequest: {
+      note?: string | null;
+      /** Format: date-time */
+      closes_at: string;
+      vendor_ids: string[];
+    };
+    NewRequisition: {
+      title: string;
+      reason: string;
+      /** Format: date */
+      needed_by?: string | null;
+      /** Format: uuid */
+      account_id?: string | null;
+      /** Format: uuid */
+      ticket_id?: string | null;
+      items: components["schemas"]["NewRequisitionItem"][];
+    };
+    NewRequisitionItem: {
+      description: string;
+      unit: string;
+      quantity: number;
+      /**
+       * Format: int64
+       * @description What the whole line may cost
+       */
+      estimate_minor: number;
+      /** Format: uuid */
+      part_id?: string | null;
+    };
+    NewStaffShifts: {
+      /** Format: uuid */
+      club_id?: string | null;
+      employee_ids: string[];
+      days: string[];
+      /** @description And Ends are times such as 22:00. A shift that ends before it starts goes into the next day */
+      starts: string;
+      ends: string;
+      place?: string | null;
+    };
+    NewVendor: {
+      name: string;
+      supplies: string;
+      tax_number?: string | null;
+      address?: string | null;
+      email?: string | null;
+      phone?: string | null;
+      note?: string | null;
+    };
+    NewVendorBankDetails: {
+      holder: string;
+      bank_name: string;
+      bank_code: string;
+      account_number: string;
+    };
+    NewVendorBill: {
+      /** Format: uuid */
+      vendor_id?: string;
+      /** Format: uuid */
+      order_id?: string | null;
+      /** Format: uuid */
+      contract_id?: string | null;
+      /** @description The number that the vendor gave it */
+      vendor_number: string;
+      description: string;
+      /** Format: date */
+      billed_on: string;
+      /** Format: date */
+      due_on: string;
+      /**
+       * Format: uuid
+       * @description Only for a bill without an order or contract, which bring their own
+       */
+      account_id?: string | null;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: uuid */
+      resolution_id?: string | null;
+    };
+    NewVendorContact: {
+      name: string;
+      email?: string | null;
+      phone?: string | null;
+    };
+    NewVendorContract: {
+      /** Format: uuid */
+      vendor_id: string;
+      title: string;
+      terms?: string | null;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      /**
+       * Format: int64
+       * @description What it may cost in all. Bills under the contract cannot go above it
+       */
+      value_minor: number;
+      /** Format: uuid */
+      account_id: string;
+      reminder_days: number;
+      /** Format: uuid */
+      renews_id?: string | null;
+      /** Format: uuid */
+      resolution_id?: string | null;
+    };
+    NewVendorDocument: {
+      /** @enum {string} */
+      kind: "registration" | "tax" | "licence" | "insurance" | "other";
+      title: string;
+      /** Format: date */
+      expires_on?: string | null;
+    };
+    NewVendorPayment: {
+      /** Format: date */
+      paid_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      reference?: string | null;
+      /** Format: uuid */
+      money_account_id: string;
+    };
+    OrderRating: {
+      rating: number;
+      note?: string | null;
+    };
+    PayRate: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date */
+      from_on: string;
+      /** Format: int64 */
+      monthly_minor: number;
+      /** Format: date-time */
+      created_at: string;
+      created_by: string | null;
+    };
+    PayrollRecord: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      employee_id: string;
+      number: number;
+      name: string;
+      job_title: string;
+      days_expected: number;
+      days_present: number;
+      paid_leave: number;
+      unpaid_leave: number;
+      /** Format: int64 */
+      monthly_minor: number;
+      /** Format: int64 */
+      added_minor: number;
+      added_note: string | null;
+      /** Format: int64 */
+      deducted_minor: number;
+      deducted_note: string | null;
+      /** Format: int64 */
+      pay_minor: number;
+    };
+    PayrollRecordChange: {
+      /** Format: int64 */
+      added_minor: number;
+      added_note?: string | null;
+      /** Format: int64 */
+      deducted_minor: number;
+      deducted_note?: string | null;
+    };
+    PayrollRun: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      club_id: string | null;
+      club_name: string | null;
+      currency: string;
+      /** Format: date */
+      month: string;
+      /** @enum {string} */
+      status: "draft" | "waiting" | "approved";
+      created_by: string | null;
+      approved_by: string | null;
+      /** Format: date-time */
+      approved_at: string | null;
+      people: number;
+      /** Format: int64 */
+      monthly_minor: number;
+      /** Format: int64 */
+      added_minor: number;
+      /** Format: int64 */
+      deducted_minor: number;
+      /** Format: int64 */
+      pay_minor: number;
+      records: components["schemas"]["PayrollRecord"][] | null;
+      decisions: components["schemas"]["Decision"][];
+      can_decide: boolean;
+      /** @description Lists what the reader may do. Records is null for whoever only approves the total */
+      can: string[];
+    };
+    PayrollRunListItem: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date */
+      month: string;
+      /** @enum {string} */
+      status: "draft" | "waiting" | "approved";
+      /** Format: date-time */
+      approved_at: string | null;
+      people: number;
+      /** Format: int64 */
+      total_minor: number;
+    };
+    Payslip: {
+      /** Format: date */
+      month: string;
+      job_title: string;
+      days_expected: number;
+      days_present: number;
+      paid_leave: number;
+      unpaid_leave: number;
+      /** Format: int64 */
+      monthly_minor: number;
+      /** Format: int64 */
+      added_minor: number;
+      added_note: string | null;
+      /** Format: int64 */
+      deducted_minor: number;
+      deducted_note: string | null;
+      /** Format: int64 */
+      pay_minor: number;
+    };
+    PlannedShifts: {
+      shifts: number;
+    };
+    PortalInvitation: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      title: string;
+      /** Format: date-time */
+      closes_at: string;
+      /** @description Means that a quotation can still be sent or changed */
+      open: boolean;
+      declined: boolean;
+      /** Format: int64 */
+      total_minor: number | null;
+      /** Format: date-time */
+      quoted_at: string | null;
+      won: boolean;
+    };
+    PortalInvitationDetails: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      vendor_id: string;
+      buyer: string;
+      currency: string;
+      number: number;
+      title: string;
+      note: string | null;
+      /** Format: date */
+      needed_by: string | null;
+      /** Format: date-time */
+      closes_at: string;
+      open: boolean;
+      declined: boolean;
+      items: components["schemas"]["PortalItem"][];
+      quotation: components["schemas"]["Quotation"] | null;
+    };
+    PortalItem: {
+      /** Format: uuid */
+      id: string;
+      description: string;
+      unit: string;
+      quantity: number;
+    };
+    PortalOrder: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      vendor_id: string;
+      buyer: string;
+      currency: string;
+      number: number;
+      title: string;
+      items: components["schemas"]["PurchaseOrderItem"][];
+      /** Format: int64 */
+      other_minor: number;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: date */
+      deliver_by: string;
+      terms: string | null;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "received" | "declined" | "withdrawn" | "cancelled";
+      /** Format: date-time */
+      approved_at: string | null;
+      /** Format: date-time */
+      confirmed_at: string | null;
+    };
+    PortalVendor: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      status: "new" | "approved" | "declined" | "blocked";
+      /** @description The society or club that buys from them */
+      buyer: string;
+      currency: string;
+    };
+    PortalVendorDetails: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      status: "new" | "approved" | "declined" | "blocked";
+      /** @description The society or club that buys from them */
+      buyer: string;
+      currency: string;
+      contacts: components["schemas"]["VendorContact"][];
+      documents: components["schemas"]["VendorDocument"][];
+      bank_details: components["schemas"]["VendorBankDetails"][];
+      quotations: components["schemas"]["PortalInvitation"][];
+      orders: components["schemas"]["PurchaseOrderListItem"][];
+      contracts: components["schemas"]["VendorContractListItem"][];
+      bills: components["schemas"]["VendorBillListItem"][];
+    };
+    PricedItem: {
+      /** Format: uuid */
+      requisition_item_id: string;
+      /** Format: int64 */
+      unit_price_minor: number;
+      /** Format: int64 */
+      amount_minor: number;
+    };
+    PurchaseApproval: {
+      needed: number;
+      decisions: components["schemas"]["Decision"][];
+      /** @description Tells the reader that the next step is theirs */
+      can_decide: boolean;
+    };
+    PurchaseBudget: {
+      year: string;
+      /**
+       * Format: int64
+       * @description Null when nobody set a budget for the account
+       */
+      budget_minor: number | null;
+      /** Format: int64 */
+      spent_minor: number;
+      /** Format: int64 */
+      promised_minor: number;
+      /**
+       * Format: int64
+       * @description By how much this purchase goes over the budget
+       */
+      over_minor: number;
+    };
+    PurchaseOrder: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      number: number;
+      title: string;
+      /** Format: uuid */
+      requisition_id: string;
+      requisition_number: number;
+      /** Format: uuid */
+      vendor_id: string;
+      vendor_name: string;
+      /** Format: uuid */
+      account_id: string;
+      account_name: string;
+      items: components["schemas"]["PurchaseOrderItem"][];
+      /** Format: int64 */
+      other_minor: number;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      billed_minor: number;
+      /** Format: date */
+      deliver_by: string;
+      terms: string | null;
+      few_quotations_reason: string | null;
+      choice_reason: string | null;
+      resolution: string | null;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "received" | "declined" | "withdrawn" | "cancelled";
+      reason: string | null;
+      created_by: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      approved_at: string | null;
+      /** Format: date-time */
+      confirmed_at: string | null;
+      /** Format: date-time */
+      received_at: string | null;
+      rating: number | null;
+      rating_note: string | null;
+      receipts: components["schemas"]["GoodsReceipt"][];
+      budget: components["schemas"]["PurchaseBudget"] | null;
+      approval: components["schemas"]["PurchaseApproval"];
+      can: string[];
+    };
+    PurchaseOrderItem: {
+      /** Format: uuid */
+      id: string;
+      description: string;
+      unit: string;
+      quantity: number;
+      /** Format: int64 */
+      unit_price_minor: number;
+      /** Format: int64 */
+      amount_minor: number;
+      received: number;
+      /** Format: uuid */
+      part_id: string | null;
+    };
+    PurchaseOrderListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      title: string;
+      vendor_name: string;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: date */
+      deliver_by: string;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "received" | "declined" | "withdrawn" | "cancelled";
+      /** Format: date-time */
+      created_at: string;
+    };
+    PurchasingChoice: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+    };
+    PurchasingOptions: {
+      accounts: components["schemas"]["PurchasingChoice"][];
+      parts: components["schemas"]["PurchasingPart"][];
+      vendors: components["schemas"]["PurchasingChoice"][];
+      resolutions: components["schemas"]["PurchasingChoice"][];
+    };
+    PurchasingPart: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      unit: string;
+      on_hand: number;
+    };
+    PurchasingPlace: {
+      /** Format: uuid */
+      book_id: string;
+      /** Format: uuid */
+      club_id: string | null;
+      name: string;
+      currency: string;
+      rules: components["schemas"]["PurchasingRules"];
+      /** @description Lists what the reader may do there */
+      can: string[];
+    };
+    PurchasingRules: {
+      /**
+       * Format: int64
+       * @description Up to OneApprovalMinor one person approves, up to TwoApprovalsMinor two do, and above that it takes a resolution as well
+       */
+      one_approval_minor: number;
+      /** Format: int64 */
+      two_approvals_minor: number;
+      /** Format: int64 */
+      quotations_above_minor: number;
+      quotations_needed: number;
+      version: number;
+    };
+    Quotation: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int64 */
+      other_minor: number;
+      /** Format: int64 */
+      total_minor: number;
+      delivery_days: number | null;
+      /** Format: date */
+      valid_until: string | null;
+      terms: string | null;
+      by_vendor: boolean;
+      has_file: boolean;
+      items: components["schemas"]["PricedItem"][];
+      /** Format: date-time */
+      updated_at: string;
+    };
+    QuotationComparison: {
+      /** Format: uuid */
+      id: string;
+      note: string | null;
+      /** Format: date-time */
+      closes_at: string;
+      /** @description Means that no more quotations are taken and everyone who compares them sees the prices */
+      opened: boolean;
+      vendors: components["schemas"]["InvitedVendor"][];
+    };
+    QuotedPrice: {
+      /** Format: uuid */
+      requisition_item_id: string;
+      /** Format: int64 */
+      unit_price_minor: number;
+    };
+    ReceivedItem: {
+      /** Format: uuid */
+      order_item_id: string;
+      quantity: number;
+    };
+    Requisition: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      number: number;
+      title: string;
+      reason: string;
+      /** Format: date */
+      needed_by: string | null;
+      /** Format: uuid */
+      account_id: string | null;
+      account_name: string | null;
+      /** Format: uuid */
+      ticket_id: string | null;
+      ticket_number: number | null;
+      /** Format: int64 */
+      estimate_minor: number;
+      /** @enum {string} */
+      status: "requested" | "accepted" | "declined" | "withdrawn";
+      created_by: string | null;
+      created_by_you: boolean;
+      /** Format: date-time */
+      created_at: string;
+      decided_by: string | null;
+      /** Format: date-time */
+      decided_at: string | null;
+      decision_note: string | null;
+      items: components["schemas"]["RequisitionItem"][];
+      quotations: components["schemas"]["QuotationComparison"] | null;
+      /** Format: uuid */
+      order_id: string | null;
+      budget: components["schemas"]["PurchaseBudget"] | null;
+      rules: components["schemas"]["PurchasingRules"];
+      can: string[];
+    };
+    RequisitionItem: {
+      /** Format: uuid */
+      id: string;
+      description: string;
+      unit: string;
+      quantity: number;
+      /**
+       * Format: int64
+       * @description What the whole line may cost
+       */
+      estimate_minor: number;
+      /** Format: uuid */
+      part_id: string | null;
+    };
+    RequisitionListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      title: string;
+      /** Format: date */
+      needed_by: string | null;
+      /** Format: int64 */
+      estimate_minor: number;
+      /** @enum {string} */
+      status: "requested" | "accepted" | "declined" | "withdrawn";
+      /** Format: date-time */
+      created_at: string;
+      created_by: string | null;
+      /** Format: uuid */
+      order_id: string | null;
+      /** @enum {string|null} */
+      order_status:
+        "waiting" | "approved" | "received" | "declined" | "withdrawn" | "cancelled" | null;
+      /**
+       * @description "open" or "closed" once vendors were asked
+       * @enum {string|null}
+       */
+      quotations: "open" | "closed" | null;
+    };
+    StaffDay: {
+      /** Format: uuid */
+      employee_id: string;
+      name: string;
+      job_title: string;
+      /** Format: date-time */
+      first_in: string | null;
+      /** Format: date-time */
+      last_out: string | null;
+      minutes: number;
+      /** @description Means that they are still here, or forgot to check out */
+      unfinished: boolean;
+      on_leave: boolean;
+      day_off: boolean;
+      shifts: components["schemas"]["StaffShift"][];
+    };
+    StaffShift: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      employee_id: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      place: string | null;
+      employee_name: string;
+      job_title: string;
+    };
+    StaffSummary: {
+      people: number;
+      present: number;
+      on_leave: number;
+      leave_waiting: number;
+    };
+    Vendor: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      name: string;
+      supplies: string;
+      tax_number: string | null;
+      address: string | null;
+      email: string | null;
+      phone: string | null;
+      note: string | null;
+      /** @enum {string} */
+      status: "new" | "approved" | "declined" | "blocked";
+      reason: string | null;
+      created_by: string | null;
+      version: number;
+      contacts: components["schemas"]["VendorContact"][];
+      documents: components["schemas"]["VendorDocument"][];
+      bank_details: components["schemas"]["VendorBankDetails"][];
+      performance: components["schemas"]["VendorPerformance"];
+      decisions: components["schemas"]["Decision"][];
+      can_decide: boolean;
+      can: string[];
+    };
+    VendorBalance: {
+      /** Format: uuid */
+      vendor_id: string;
+      name: string;
+      /** Format: int64 */
+      billed_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      /** Format: int64 */
+      owed_minor: number;
+    };
+    VendorBankDetails: {
+      /** Format: uuid */
+      id: string;
+      holder: string;
+      bank_name: string;
+      bank_code: string;
+      ending: string;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "declined" | "withdrawn" | "replaced";
+      has_proof: boolean;
+      /** Format: date-time */
+      created_at: string;
+      created_by: string | null;
+      can_decide: boolean;
+    };
+    VendorBill: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      /** Format: uuid */
+      vendor_id: string;
+      vendor_name: string;
+      vendor_number: string;
+      description: string;
+      /** Format: uuid */
+      order_id: string | null;
+      order_number: number | null;
+      /** Format: uuid */
+      contract_id: string | null;
+      contract_number: number | null;
+      /** Format: date */
+      billed_on: string;
+      /** Format: date */
+      due_on: string;
+      account_name: string;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      file_name: string | null;
+      by_vendor: boolean;
+      resolution: string | null;
+      /**
+       * Format: int64
+       * @description By how much the bills go above what has arrived. Approving it then needs a reason
+       */
+      mismatch_minor: number;
+      mismatch_reason: string | null;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "declined" | "withdrawn" | "cancelled";
+      reason: string | null;
+      created_by: string | null;
+      created_by_you: boolean;
+      payments: components["schemas"]["VendorPayment"][];
+      bank_details: components["schemas"]["BankTarget"] | null;
+      /** @description Means that new bank details wait for approval, so nothing is paid */
+      bank_waiting: boolean;
+      /** Format: uuid */
+      entry_id: string | null;
+      budget: components["schemas"]["PurchaseBudget"] | null;
+      approval: components["schemas"]["PurchaseApproval"];
+      can: string[];
+    };
+    VendorBillApproval: {
+      mismatch_reason?: string | null;
+    };
+    VendorBillListItem: {
+      /** Format: uuid */
+      id: string;
+      vendor_number: string;
+      description: string;
+      vendor_name: string;
+      /** Format: date */
+      billed_on: string;
+      /** Format: date */
+      due_on: string;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "declined" | "withdrawn" | "cancelled";
+      /** Format: date-time */
+      created_at: string;
+    };
+    VendorChange: {
+      name: string;
+      supplies: string;
+      tax_number?: string | null;
+      address?: string | null;
+      email?: string | null;
+      phone?: string | null;
+      note?: string | null;
+      version: number;
+    };
+    VendorContact: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      email: string | null;
+      phone: string | null;
+      /**
+       * @description "none", "invited" or "active"
+       * @enum {string}
+       */
+      login: "none" | "invited" | "active";
+    };
+    VendorContract: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      number: number;
+      title: string;
+      terms: string | null;
+      /** Format: uuid */
+      vendor_id: string;
+      vendor_name: string;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      /** Format: int64 */
+      value_minor: number;
+      /** Format: int64 */
+      billed_minor: number;
+      /** Format: uuid */
+      account_id: string;
+      account_name: string;
+      reminder_days: number;
+      /** Format: uuid */
+      renews_id: string | null;
+      renews_number: number | null;
+      /** Format: uuid */
+      renewed_by_id: string | null;
+      resolution: string | null;
+      file_name: string | null;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "declined" | "withdrawn" | "ended";
+      /** Format: date */
+      ended_on: string | null;
+      reason: string | null;
+      created_by: string | null;
+      budget: components["schemas"]["PurchaseBudget"] | null;
+      approval: components["schemas"]["PurchaseApproval"];
+      can: string[];
+    };
+    VendorContractEnd: {
+      /** Format: date */
+      ended_on?: string | null;
+      reason: string;
+    };
+    VendorContractListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      title: string;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      /** Format: int64 */
+      value_minor: number;
+      /** @enum {string} */
+      status: "waiting" | "approved" | "declined" | "withdrawn" | "ended";
+      /** Format: date */
+      ended_on: string | null;
+      vendor_name: string;
+      /** Format: uuid */
+      vendor_id: string;
+      renewed: boolean;
+      /** Format: int64 */
+      billed_minor: number;
+    };
+    VendorDocument: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "registration" | "tax" | "licence" | "insurance" | "other";
+      title: string;
+      /** Format: date */
+      expires_on: string | null;
+      file_name: string | null;
+    };
+    VendorListItem: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      supplies: string;
+      /** @enum {string} */
+      status: "new" | "approved" | "declined" | "blocked";
+      /** Format: int64 */
+      owed_minor: number;
+    };
+    VendorPayment: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "payment" | "undo";
+      /** Format: date */
+      paid_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      reference: string | null;
+      reason: string | null;
+      money_account: string;
+      /** @description The end of the account number that a transfer went to */
+      bank_ending: string | null;
+      recorded_by: string | null;
+      undone: boolean;
+      /** @description Keeps the reader from undoing their own entry */
+      by_you: boolean;
+    };
+    VendorPerformance: {
+      orders_received: number;
+      on_time: number;
+      ratings: number;
+      /** @description From 1 to 5, or null without a rating */
+      average_rating: number | null;
+      asked: number;
+      quoted: number;
+    };
+    WorkDay: {
+      /** Format: date */
+      day: string;
+      /** Format: date-time */
+      first_in: string;
+      /** Format: date-time */
+      last_out: string | null;
+      minutes: number;
+      unfinished: boolean;
+    };
+    Workplace: {
+      /**
+       * Format: uuid
+       * @description Null for the society itself
+       */
+      club_id: string | null;
+      name: string;
+      currency: string;
+      /** @description True when the reader is the supervisor of somebody there */
+      leads: boolean;
+      /** @description Lists what the reader may do for all staff there */
+      can: string[];
+    };
   };
   responses: {
     /** @description The request could not be read */
@@ -10353,7 +14011,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description `FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `SELF_ASSIGNMENT`, `SELF_APPROVAL` or `CROSS_ORIGIN` */
+    /** @description `FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `SELF_ASSIGNMENT`, `SELF_APPROVAL`, `OWN_RECORD` or `CROSS_ORIGIN` */
     Forbidden: {
       headers: {
         [name: string]: unknown;
@@ -21163,6 +24821,4029 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listClubParts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SparePart"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addClubPart: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clubId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewSparePart"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listPurchasingPlaces: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PurchasingPlace"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getPurchasingOptions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PurchasingOptions"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setPurchasingRules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PurchasingRules"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listVendors: {
+    parameters: {
+      query?: {
+        status?: string;
+        search?: string;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VendorListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addVendor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVendor"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listVendorBalances: {
+    parameters: {
+      query: {
+        from: string;
+        until: string;
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VendorBalance"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getVendor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Vendor"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateVendor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VendorChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  approveVendor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  declineVendor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  blockVendor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  unblockVendor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  addVendorContact: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVendorContact"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  inviteVendorContact: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contactId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  removeVendorContact: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contactId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  addVendorDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVendorDocument"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openVendorDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  attachVendorDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeVendorDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  addVendorBankDetails: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVendorBankDetails"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openBankProof: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankDetailsId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  attachBankProof: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankDetailsId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  approveVendorBankDetails: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankDetailsId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BankDetailsCheck"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  declineVendorBankDetails: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankDetailsId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawVendorBankDetails: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankDetailsId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listVendorContracts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VendorContractListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addVendorContract: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVendorContract"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getVendorContract: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VendorContract"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  approveVendorContract: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  declineVendorContract: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawVendorContract: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  endVendorContract: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VendorContractEnd"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openVendorContract: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  attachVendorContract: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listRequisitions: {
+    parameters: {
+      query?: {
+        open?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RequisitionListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addRequisition: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewRequisition"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getRequisition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Requisition"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  acceptRequisition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  declineRequisition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawRequisition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  askForQuotations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewQuotationRequest"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  inviteMoreVendors: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MoreVendors"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  closeQuotations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  cancelQuotations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  enterQuotation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EnteredQuotation"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openQuotation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  attachQuotation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addPurchaseOrder: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        requisitionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPurchaseOrder"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listPurchaseOrders: {
+    parameters: {
+      query?: {
+        open?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PurchaseOrderListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getPurchaseOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PurchaseOrder"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  approvePurchaseOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  declinePurchaseOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawPurchaseOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  cancelPurchaseOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  receiveGoods: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewGoodsReceipt"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  ratePurchaseOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrderRating"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listVendorBills: {
+    parameters: {
+      query?: {
+        open?: boolean;
+        vendor_id?: string;
+        order_id?: string;
+        contract_id?: string;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VendorBillListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addVendorBill: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVendorBill"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getVendorBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VendorBill"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  openVendorBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  attachVendorBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  approveVendorBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VendorBillApproval"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  declineVendorBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawVendorBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  cancelVendorBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  payVendorBill: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVendorPayment"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  undoVendorPayment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listPortalVendors: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PortalVendor"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  getPortalVendor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PortalVendorDetails"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  sendVendorDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVendorDocument"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openOwnDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  sendVendorDocumentFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  sendVendorBankDetails: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVendorBankDetails"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  sendBankProof: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankDetailsId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPortalInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invitationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PortalInvitationDetails"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  sendQuotation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invitationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewQuotation"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  declineToQuote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invitationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  sendQuotationFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quotationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPortalOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PortalOrder"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  confirmPortalOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  openOwnContract: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  sendVendorBill: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        vendorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewVendorBill"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openOwnBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  sendVendorBillFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        billId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getBudget: {
+    parameters: {
+      query?: {
+        year_id?: string;
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Budget"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setBudget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BudgetChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listWorkplaces: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Workplace"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getStaffSummary: {
+    parameters: {
+      query?: {
+        /** @description Leave out for the society itself */
+        club_id?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["StaffSummary"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listEmployees: {
+    parameters: {
+      query?: {
+        /** @description Leave out for the society itself */
+        club_id?: string;
+        former?: boolean;
+        search?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["EmployeeListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addEmployee: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewEmployee"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getEmployee: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Employee"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateEmployee: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmployeeChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  endEmployment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmploymentEnd"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  inviteEmployee: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listPayRates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PayRate"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addPayRate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPayRate"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addEmployeeDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewEmployeeDocument"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openEmployeeDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  attachEmployeeDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeEmployeeDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listStaffShifts: {
+    parameters: {
+      query?: {
+        /** @description Leave out for the society itself */
+        club_id?: string;
+        from?: string;
+        until?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["StaffShift"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addStaffShifts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewStaffShifts"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlannedShifts"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelStaffShift: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shiftId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  getStaffDay: {
+    parameters: {
+      query?: {
+        /** @description Leave out for the society itself */
+        club_id?: string;
+        day?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["StaffDay"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getAttendance: {
+    parameters: {
+      query?: {
+        from?: string;
+        until?: string;
+      };
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["EmployeeAttendance"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  enterAttendance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewAttendanceEvent"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelAttendance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        eventId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listLeaveTypes: {
+    parameters: {
+      query?: {
+        /** @description Leave out for the society itself */
+        club_id?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["LeaveType"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addLeaveType: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewLeaveType"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateLeaveType: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leaveTypeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LeaveTypeChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listLeaveRequests: {
+    parameters: {
+      query?: {
+        /** @description Leave out for the society itself */
+        club_id?: string;
+        waiting?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["LeaveRequest"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getLeave: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Leave"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  enterLeave: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewLeaveRequest"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  approveLeave: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leaveRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  declineLeave: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leaveRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelLeave: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leaveRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawLeave: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        leaveRequestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listPayrollRuns: {
+    parameters: {
+      query?: {
+        /** @description Leave out for the society itself */
+        club_id?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PayrollRunListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addPayrollRun: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPayrollRun"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPayrollRun: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PayrollRun"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  submitPayroll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  withdrawPayroll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  discardPayroll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  approvePayroll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  declinePayroll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  exportPayroll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": string;
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  setPay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRecordId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayrollRecordChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getMyWork: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Employment"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  checkInOrOut: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CheckIn"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  askForLeave: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        employeeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewLeaveRequest"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];

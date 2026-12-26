@@ -50,6 +50,7 @@ export const planUnits: Record<MaintenancePlan["unit"], string> = {
 export const movementKinds = {
   received: "Received",
   used: "Used",
+  taken: "Taken out",
   returned: "Went back into the store",
   corrected: "Corrected after counting",
 };

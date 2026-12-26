@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { z } from "zod";
 
-import { ActionDialog, Done, FormDialog, Input } from "@/components/forms";
+import { ActionDialog, Done, FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, PageHeader, Panel } from "@/components/ui";
+import { useClubs } from "@/features/clubs/data";
 import { api, call, type Department } from "@/lib/api/client";
 import { text } from "@/lib/forms";
 import { useCurrent } from "@/lib/session";
@@ -14,6 +15,7 @@ import { useDialogs } from "@/lib/use-dialogs";
 import { MaintenanceTabs } from "./tabs";
 
 const named = z.object({ name: text(60) });
+const newTeam = named.extend({ club_id: z.string().transform((value) => value || null) });
 
 export function useTeams(enabled = true) {
   const { societyId } = useCurrent();
@@ -36,6 +38,8 @@ export function Teams() {
   >();
   const teams = useTeams();
   const manages = may("society.department.manage");
+  const clubs = useClubs(can("club.club.view"));
+  const clubName = (id: string | null) => clubs.data?.find((club) => club.id === id)?.name;
   const change = (team: Department, next: Partial<Department>) =>
     call(
       api.PATCH("/departments/{departmentId}", {
@@ -71,7 +75,8 @@ export function Teams() {
                   <li key={team.id} className="space-y-2 px-4 py-4">
                     <div className="flex flex-wrap items-center justify-between gap-x-6">
                       <h2>
-                        {team.name} {team.status === "closed" && <Badge>Closed</Badge>}
+                        {team.name} {team.status === "closed" && <Badge>Closed</Badge>}{" "}
+                        {clubName(team.club_id) && <Badge>{clubName(team.club_id)}</Badge>}
                       </h2>
                       {manages && (
                         <div className="flex flex-wrap gap-x-4">
@@ -120,8 +125,8 @@ export function Teams() {
       {open?.name === "add" && (
         <FormDialog
           title="Add a team"
-          schema={named}
-          defaults={{ name: "" }}
+          schema={newTeam}
+          defaults={{ name: "", club_id: "" }}
           save="Add team"
           onClose={close}
           onSave={async (body) => {
@@ -136,7 +141,20 @@ export function Teams() {
             );
           }}
         >
-          {(form) => <Input form={form} name="name" label="Name" hint="Such as Plumbing." />}
+          {(form) => (
+            <>
+              <Input form={form} name="name" label="Name" hint="Such as Plumbing." />
+              {!!clubs.data?.length && (
+                <Select
+                  form={form}
+                  name="club_id"
+                  label="Works for"
+                  empty="The whole society"
+                  options={clubs.data.map((club) => [club.id, club.name])}
+                />
+              )}
+            </>
+          )}
         </FormDialog>
       )}
       {open?.name === "rename" && (

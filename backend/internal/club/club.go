@@ -259,6 +259,7 @@ var clubPermissions = []string{
 	authorization.BookingView, authorization.BookingCreate, authorization.BookingApprove, authorization.BookingCheckin,
 	authorization.ClubBillView, authorization.ClubPaymentRecord, authorization.ClubOrderManage,
 	authorization.ClubAccountingView, authorization.ClubAccountingManage,
+	authorization.PartView, authorization.PartManage,
 }
 
 func can(p *authorization.Principal, c dbgen.ClubClub) []string {

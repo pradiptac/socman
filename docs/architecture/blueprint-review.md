@@ -55,7 +55,7 @@ And one that it wrongly rejects:
 |---|---|---|
 | C1 | §4.4 puts `workers/` and `integrations/` at the root; Go's `internal/` rule stops them importing the backend | Worker is `backend/cmd/worker`; adapters live beside their module in `backend/internal` |
 | C2 | §5.3 lists both `finance.journals` and `finance.journal_entries` | Treated as one: `finance.journals` + `journal_lines` |
-| C3 | Departments appear in `organization`, `hr` and `club` | `organization.departments` is the only one. A club reference comes with its staff in Phase 8 |
+| C3 | Departments appear in `organization`, `hr` and `club` | `organization.departments` is the only one. Since Phase 8 a department can belong to a club |
 | C4 | §5.3 puts `approval_requests` in `finance`, but procurement, HR and resolutions need it | A generic approval component, built in Phase 2 with resolutions |
 | C5 | §6.3 uses "Own", "Limited", "Gate-minimum" and similar, which its legend does not define | Mapped to `any` / `own` / `assigned` access; see `rbac-matrix.md` |
 | C6 | `role_assignments.club_id` duplicates `scope_type='club'` + `scope_id` | Only the scope columns are kept (**done, Phase 1**, used by clubs since Phase 7) |
@@ -190,6 +190,28 @@ a price that each club sets, and the member answers for them; and the restaurant
 | "Refund" as one step | Taken off the bill at once, paid back when staff record it | Without an online provider nobody can send money by itself |
 | "Club staff and vendor operations" | Staff have roles; the rest comes in Phase 8 | It needs employees and vendors |
 | Stock and kitchen screens | Not built | Left out by the owner until Phase 8 |
+
+## 11. What Phase 8 built differently
+
+The owner approved on 2026-12-26: up to ₹10,000 the treasurer approves, up to ₹1,00,000 the treasurer and the president, and above that both
+with a resolution of the committee; above ₹25,000 three prices are needed, or a reason; each society can change these; vendors get a login by
+invitation and see only what is theirs; someone else approves where a vendor is paid before the next payment; staff check in on their phone
+or a supervisor enters it; each society sets its kinds of leave and the supervisor approves; pay is a monthly record and a file for the
+accountant, without any legal calculation; clubs buy through the same system with their own approvers and book; the stock of a restaurant
+is what came in and what was used; and a budget is one amount for each expense account and year, which only warns.
+
+| Blueprint | Built | Why |
+|---|---|---|
+| Approval of requisitions | Approval of orders, contracts and bills without either | The price is approved, not the guess (ADR-0022) |
+| `approval_steps` | One request after the other, each naming who may not decide | The inbox and the history of Phase 2 stay as they are |
+| `vendor_performance` | Worked out from orders, deliveries, ratings and answers | It is always right and nobody has to fill it in |
+| `contract_renewals` | A new contract that names the one before | It is approved like any other |
+| `designations` | The work of a person as text | Nothing depends on it. What people may do comes from roles |
+| `attendance_summaries` | A view | Corrections count at once |
+| Salary components and statutory deductions | Added and taken off, each with an explanation | The rules need a specialist first (ADR-0024) |
+| Pay posted to the accounts | A file for the accountant | How to post it depends on the same rules |
+| Attendance machines, QR and GPS | Phone and supervisor | Machines come in Phase 10. The place is not recorded |
+| Kitchen screen | Not built | Left out by the owner until a club asks |
 
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

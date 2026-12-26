@@ -23,6 +23,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/club"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/finance"
+	"github.com/pradiptac/socman/backend/internal/hr"
 	"github.com/pradiptac/socman/backend/internal/identity"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
 	"github.com/pradiptac/socman/backend/internal/notification"
@@ -32,6 +33,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/mail"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
+	"github.com/pradiptac/socman/backend/internal/procurement"
 	"github.com/pradiptac/socman/backend/internal/server"
 )
 
@@ -96,6 +98,8 @@ func run() error {
 	maps.Copy(handlers, maintenance.Handlers())
 	maps.Copy(handlers, finance.Handlers())
 	maps.Copy(handlers, club.Handlers())
+	maps.Copy(handlers, procurement.Handlers())
+	maps.Copy(handlers, hr.Handlers())
 	runner := outbox.NewRunner(db, client, handlers, log)
 
 	consumer := asynq.NewServer(redis, asynq.Config{Concurrency: 10, Logger: queueLog{log}, ShutdownTimeout: 20 * time.Second})

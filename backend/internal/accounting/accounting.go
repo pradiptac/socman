@@ -74,6 +74,8 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/reconciliations/{reconciliationId}/finish", authorization.BankReconcile, endpoint.Do(comparison, s.FinishReconciliation)),
 		route("POST", "/reconciliations/{reconciliationId}/discard", authorization.BankReconcile, endpoint.Do(comparison, s.DiscardReconciliation)),
 
+		route("GET", "/books/{bookId}/budget", view, s.getBudget(book)),
+		route("PUT", "/books/{bookId}/budget", authorization.BudgetManage, endpoint.Act(book, s.SetBudget)),
 		route("GET", "/books/{bookId}/trial-balance", view, overTime(book, s.TrialBalance)),
 		route("GET", "/books/{bookId}/profit-and-loss", view, overTime(book, s.ProfitAndLoss)),
 		route("GET", "/books/{bookId}/balance-sheet", view, overTime(book, s.BalanceSheet)),
@@ -106,6 +108,7 @@ var inClub = map[string]string{
 	authorization.BankReconcile:     authorization.ClubAccountingManage,
 	authorization.CorrectionRequest: authorization.ClubAccountingManage,
 	authorization.CorrectionApprove: authorization.ClubAccountingManage,
+	authorization.BudgetManage:      authorization.ClubAccountingManage,
 }
 
 // InClub is the permission of a club that stands for one of the society, or "".

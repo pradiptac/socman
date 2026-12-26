@@ -18,10 +18,12 @@ const departmentActive = "active"
 
 // Department is a team. Its members are the people who have a role there.
 type Department struct {
-	ID      uuid.UUID          `json:"id"`
-	Name    string             `json:"name"`
-	Status  string             `json:"status"`
-	Version int32              `json:"version"`
+	ID      uuid.UUID `json:"id"`
+	Name    string    `json:"name"`
+	Status  string    `json:"status"`
+	Version int32     `json:"version"`
+	// ClubID is set for a team of a club.
+	ClubID  *uuid.UUID         `json:"club_id"`
 	Members []DepartmentMember `json:"members"`
 }
 
@@ -43,7 +45,7 @@ func (s *Service) Departments(ctx context.Context, p *authorization.Principal, s
 			members[m.DepartmentID] = append(members[m.DepartmentID], DepartmentMember{m.UserID, m.DisplayName, m.RoleName})
 		}
 		out = httpx.Convert(rows, func(d dbgen.OrganizationDepartment) Department {
-			return Department{d.ID, d.Name, d.Status, d.Version, append([]DepartmentMember{}, members[d.ID]...)}
+			return Department{d.ID, d.Name, d.Status, d.Version, d.ClubID, append([]DepartmentMember{}, members[d.ID]...)}
 		})
 		return err
 	})
@@ -51,7 +53,8 @@ func (s *Service) Departments(ctx context.Context, p *authorization.Principal, s
 }
 
 type NewDepartment struct {
-	Name string `json:"name"`
+	Name   string     `json:"name"`
+	ClubID *uuid.UUID `json:"club_id"`
 }
 
 func errDepartmentName() error {
@@ -66,7 +69,14 @@ func (s *Service) AddDepartment(ctx context.Context, p *authorization.Principal,
 		if err := v.Err(); err != nil {
 			return err
 		}
-		id, err = q.CreateDepartment(ctx, dbgen.CreateDepartmentParams{TenantID: at.TenantID, SocietyID: societyID, Name: in.Name})
+		if in.ClubID != nil {
+			if c, err := q.GetClub(ctx, *in.ClubID); database.IsNoRows(err) || err == nil && c.SocietyID != societyID {
+				return apperr.Invalid(apperr.Detail{Field: "club_id", Message: "Choose a club from the list."})
+			} else if err != nil {
+				return err
+			}
+		}
+		id, err = q.CreateDepartment(ctx, dbgen.CreateDepartmentParams{TenantID: at.TenantID, SocietyID: societyID, ClubID: in.ClubID, Name: in.Name})
 		if database.Violated(err) == "departments_one_per_name" {
 			return errDepartmentName()
 		}

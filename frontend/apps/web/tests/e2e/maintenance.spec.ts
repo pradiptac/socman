@@ -136,7 +136,7 @@ test("a request goes from a resident to the team and back until it is solved", a
   await technician.getByRole("button", { name: "Record parts" }).click();
   await technician
     .getByLabel("Part", { exact: true })
-    .selectOption({ label: "Tap washer, 34 pieces in the store" });
+    .selectOption({ label: "Tap washer, 84 pieces in the store" });
   await technician.getByLabel("How many pieces").fill("2");
   await technician.getByRole("dialog").getByRole("button", { name: "Record parts" }).click();
   await expect(technician.getByText("2 pieces")).toBeVisible();

@@ -23,6 +23,12 @@ const kinds: Record<Approval["kind"], string> = {
   move_request: "Approve the change of a household or turn it down",
   billing_run: "Check the bills and send them out, or send them back",
   correction: "Approve the correction or refund, or turn it down",
+  vendor: "Check the vendor, and approve them or not",
+  vendor_bank: "Compare the bank details with the proof, and approve them or not",
+  contract: "Approve the contract or not",
+  purchase_order: "Approve the order or not",
+  vendor_bill: "Compare the bill with its file, and approve it or not",
+  payroll: "Approve the pay for the month, or send it back",
 };
 
 const places: Record<Approval["kind"], (approval: Approval) => string> = {
@@ -31,6 +37,12 @@ const places: Record<Approval["kind"], (approval: Approval) => string> = {
   move_request: (approval) => `/requests/${approval.subject_id}`,
   billing_run: (approval) => `/billing/${approval.subject_id}`,
   correction: (approval) => `/corrections/${approval.subject_id}`,
+  vendor: (approval) => `/purchasing/vendors/${approval.subject_id}`,
+  vendor_bank: (approval) => `/purchasing/vendors/${approval.vendor_id}`,
+  contract: (approval) => `/purchasing/contracts/${approval.subject_id}`,
+  purchase_order: (approval) => `/purchasing/orders/${approval.subject_id}`,
+  vendor_bill: (approval) => `/purchasing/bills/${approval.subject_id}`,
+  payroll: (approval) => `/staff/payroll/${approval.subject_id}`,
 };
 
 export function Approvals() {
@@ -63,7 +75,9 @@ export function Approvals() {
                           {approval.can_decide ? (
                             kinds[approval.kind]
                           ) : (
-                            <Badge>You asked for this, so someone else decides</Badge>
+                            <Badge>
+                              You asked for this or approved it before, so someone else decides
+                            </Badge>
                           )}
                         </p>
                       </td>

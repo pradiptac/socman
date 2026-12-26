@@ -32,6 +32,7 @@ func NewService(db *database.DB, files document.Store) *Service {
 
 func (s *Service) Routes() []httpx.Route {
 	society := endpoint.Record{Param: "societyId", What: "society"}
+	club := endpoint.Record{Param: "clubId", What: "club"}
 	category := endpoint.Record{Param: "categoryId", What: "kind of request"}
 	request := endpoint.Record{Param: "ticketId", What: "request"}
 	task := endpoint.Record{Param: "taskId", What: "step"}
@@ -92,6 +93,8 @@ func (s *Service) Routes() []httpx.Route {
 
 		route("GET", "/societies/{societyId}/spare-parts", authorization.PartView, endpoint.Get(society, s.Parts)),
 		route("POST", "/societies/{societyId}/spare-parts", authorization.PartManage, endpoint.Create(society, s.AddPart)),
+		route("GET", "/clubs/{clubId}/spare-parts", authorization.PartView, endpoint.Get(club, s.ClubParts)),
+		route("POST", "/clubs/{clubId}/spare-parts", authorization.PartManage, endpoint.Create(club, s.AddClubPart)),
 		route("PATCH", "/spare-parts/{partId}", authorization.PartManage, endpoint.Act(part, s.UpdatePart)),
 		route("GET", "/spare-parts/{partId}/movements", authorization.PartView, endpoint.Page(part, s.Movements)),
 		route("POST", "/spare-parts/{partId}/movements", authorization.PartManage, endpoint.CreateOnce(part, s.MovePart)),

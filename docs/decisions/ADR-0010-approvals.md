@@ -13,5 +13,5 @@ decides, who decided, when and why. Today it serves ownership and resolutions; p
   Ownership does (ADR-0008).
 - **One open request per subject.** After a refusal a new one is opened, and the old one stays as history.
 
-Several approvers in sequence and limits by amount come with procurement in Phase 8, when there are real rules
-to model.
+Several approvers in sequence and limits by amount came with purchasing in Phase 8 (ADR-0022). Each step is a request of its own, and a
+request names people who may not decide it.

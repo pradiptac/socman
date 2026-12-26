@@ -23,6 +23,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/document"
 	"github.com/pradiptac/socman/backend/internal/finance"
+	"github.com/pradiptac/socman/backend/internal/hr"
 	"github.com/pradiptac/socman/backend/internal/identity"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
 	"github.com/pradiptac/socman/backend/internal/notification"
@@ -32,6 +33,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
+	"github.com/pradiptac/socman/backend/internal/procurement"
 	"github.com/pradiptac/socman/backend/internal/property"
 	"github.com/pradiptac/socman/backend/internal/resident"
 	"github.com/pradiptac/socman/backend/internal/security"
@@ -75,7 +77,8 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 		routes: slices.Concat(people.Routes(), members.Routes(), tenants.Routes(), approval.NewService(db).Routes(),
 			resident.NewService(db, members).Routes(), property.NewService(db, files).Routes(), organization.NewService(db).Routes(), notification.NewService(db).Routes(),
 			security.NewService(db, box, signer).Routes(), maintenance.NewService(db, files).Routes(),
-			accounting.NewService(db).Routes(), finance.NewService(db, files).Routes(), club.NewService(db, box).Routes()),
+			accounting.NewService(db).Routes(), finance.NewService(db, files).Routes(), club.NewService(db, box).Routes(),
+			procurement.NewService(db, files, box, members).Routes(), hr.NewService(db, files, members).Routes()),
 		duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
 			Name: "http_request_duration_seconds",
 			Help: "Time to answer API requests.", Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 1.5, 2.5, 5, 10},

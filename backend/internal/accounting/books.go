@@ -189,6 +189,7 @@ const (
 	Booking    = "booking"
 	Event      = "event"
 	Restaurant = "restaurant"
+	Vendors    = "vendors"
 )
 
 type starting struct{ code, name, kind, purpose string }
@@ -199,6 +200,7 @@ var clubChart = []starting{
 	{"1200", "Deposits paid", "asset", ""},
 	{"2100", "Owed to members", "liability", Credit},
 	{"2200", "Bills to pay", "liability", ""},
+	{"2250", "Owed to vendors", "liability", Vendors},
 	{"2300", "Deposits held", "liability", ""},
 	{"2400", "Taxes to pay", "liability", ""},
 	{"3100", "Opening balances", "equity", Opening},
@@ -225,6 +227,7 @@ var chart = []starting{
 	{"1200", "Deposits paid", "asset", ""},
 	{"2100", "Paid ahead by units", "liability", Credit},
 	{"2200", "Bills to pay", "liability", ""},
+	{"2250", "Owed to vendors", "liability", Vendors},
 	{"2300", "Deposits held", "liability", ""},
 	{"2400", "Taxes to pay", "liability", ""},
 	{"3100", "Opening balances", "equity", Opening},
@@ -535,4 +538,15 @@ type Issuer struct {
 func IssuerOf(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook) (Issuer, error) {
 	e, err := q.GetLegalEntity(ctx, b.LegalEntityID)
 	return Issuer{e.Name, e.RegistrationNumber, e.TaxNumber}, err
+}
+
+// CheckReason is Check for a reason that not every step has.
+func CheckReason(reason *string) error {
+	if reason == nil {
+		return nil
+	}
+	in := Reason{*reason}
+	err := in.Check()
+	*reason = in.Reason
+	return err
 }

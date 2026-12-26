@@ -36,6 +36,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/approval"
 	"github.com/pradiptac/socman/backend/internal/club"
 	"github.com/pradiptac/socman/backend/internal/finance"
+	"github.com/pradiptac/socman/backend/internal/hr"
 	"github.com/pradiptac/socman/backend/internal/identity"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
 	"github.com/pradiptac/socman/backend/internal/notification"
@@ -44,6 +45,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/mail"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
+	"github.com/pradiptac/socman/backend/internal/procurement"
 	"github.com/pradiptac/socman/backend/internal/schema"
 	"github.com/pradiptac/socman/backend/internal/server"
 )
@@ -198,6 +200,8 @@ func newEnv(t *testing.T) *env {
 	maps.Copy(handlers, maintenance.Handlers())
 	maps.Copy(handlers, finance.Handlers())
 	maps.Copy(handlers, club.Handlers())
+	maps.Copy(handlers, procurement.Handlers())
+	maps.Copy(handlers, hr.Handlers())
 	runner := outbox.NewRunner(db, nil, handlers, log)
 	return &env{t: t, owner: owner, db: db, server: srv, http: ts, mail: mb, runner: runner, log: buf}
 }
@@ -474,6 +478,8 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	}
 	maps.Copy(ids, books)
 	maps.Copy(ids, e.clubRecords(tenant, society, by))
+	maps.Copy(ids, e.purchasingRecords(tenant, society, books, part, file, by))
+	maps.Copy(ids, e.staffRecords(tenant, society, file, by))
 	return ids
 }
 
@@ -568,6 +574,70 @@ func (e *env) books(tenant, society, unit, file uuid.UUID, by person) map[string
 	return map[string]uuid.UUID{
 		"{bookId}": book, "{periodId}": month, "{accountId}": income, "{moneyAccountId}": money, "{journalId}": entry, "{reconciliationId}": comparison,
 		"{taxId}": tax, "{chargeId}": charge, "{billingRunId}": run, "{invoiceId}": invoice, "{paymentId}": payment, "{expenseId}": expense, "{correctionId}": correction,
+	}
+}
+
+// purchasingRecords puts one row into every table about buying. A name that other paths use for something
+// else comes with the start of its path.
+func (e *env) purchasingRecords(tenant, society uuid.UUID, books map[string]uuid.UUID, part, file uuid.UUID, by person) map[string]uuid.UUID {
+	e.t.Helper()
+	book, account := books["{bookId}"], books["{accountId}"]
+	add := func(table, columns, values string, args ...any) uuid.UUID {
+		e.t.Helper()
+		return scalar[uuid.UUID](e, `INSERT INTO procurement.`+table+` (tenant_id, society_id, book_id, `+columns+`) VALUES ($1, $2, $3, `+values+`) RETURNING id`,
+			append([]any{tenant, society, book}, args...)...)
+	}
+	e.exec(`INSERT INTO procurement.settings (tenant_id, society_id, book_id) VALUES ($1, $2, $3)`, tenant, society, book)
+	e.exec(`INSERT INTO finance.budgets (tenant_id, society_id, book_id, fiscal_year_id, account_id, amount_minor, updated_by)
+		SELECT $1, $2, $3, id, $4, 100, $5 FROM finance.fiscal_years WHERE book_id = $3`, tenant, society, book, account, by.ID)
+	vendor := add("vendors", "name, supplies, status, created_by", "'Pumps Ltd', 'Pumps', 'approved', $4", by.ID)
+	contact := add("vendor_contacts", "vendor_id, name, email", "$4, 'Vik', 'vik@pumps.test'", vendor)
+	paper := add("vendor_documents", "vendor_id, kind, title, file_id, added_by", "$4, 'licence', 'Licence', $5, $6", vendor, file, by.ID)
+	details := add("vendor_bank_details", "vendor_id, holder, bank_name, bank_code, account_sealed, ending, proof_file_id, created_by", "$4, 'Pumps Ltd', 'City Bank', 'CITY1', '', '1234', $5, $6", vendor, file, by.ID)
+	contract := add("contracts", "vendor_id, number, title, starts_on, ends_on, value_minor, account_id, approvals_needed, file_id, created_by",
+		"$4, 1, 'Pumps', '2020-01-01', '2030-01-01', 100, $5, 1, $6, $7", vendor, account, file, by.ID)
+	request := add("purchase_requisitions", "number, title, reason, estimate_minor, created_by", "1, 'Seals', 'They leak.', 100, $4", by.ID)
+	item := add("requisition_items", "requisition_id, position, description, unit, quantity, estimate_minor, part_id", "$4, 1, 'Seal', 'pieces', 1, 100, $5", request, part)
+	asked := add("quotation_requests", "requisition_id, closes_at, created_by", "$4, now() + interval '1 day', $5", request, by.ID)
+	invited := add("quotation_invitations", "request_id, vendor_id", "$4, $5", asked, vendor)
+	quotation := add("quotations", "request_id, vendor_id, total_minor, by_vendor, file_id, created_by", "$4, $5, 100, true, $6, $7", asked, vendor, file, by.ID)
+	e.exec(`INSERT INTO procurement.quotation_items (tenant_id, society_id, book_id, quotation_id, requisition_item_id, unit_price_minor, amount_minor) VALUES ($1, $2, $3, $4, $5, 100, 100)`, tenant, society, book, quotation, item)
+	order := add("purchase_orders", "number, requisition_id, vendor_id, account_id, total_minor, deliver_by, approvals_needed, status, approved_at, created_by",
+		"1, $4, $5, $6, 100, '2030-01-01', 1, 'approved', now(), $7", request, vendor, account, by.ID)
+	line := add("purchase_order_items", "order_id, position, description, unit, quantity, unit_price_minor, amount_minor", "$4, 1, 'Seal', 'pieces', 1, 100, 100", order)
+	receipt := add("goods_receipts", "order_id, received_on, received_by", "$4, '2026-01-05', $5", order, by.ID)
+	e.exec(`INSERT INTO procurement.goods_receipt_items (tenant_id, society_id, book_id, order_id, receipt_id, order_item_id, quantity) VALUES ($1, $2, $3, $4, $5, $6, 1)`, tenant, society, book, order, receipt, line)
+	bill := add("vendor_invoices", "vendor_id, order_id, vendor_number, description, billed_on, due_on, account_id, total_minor, approvals_needed, file_id, by_vendor, status, created_by",
+		"$4, $5, 'A1', 'Seals', '2026-01-05', '2026-01-10', $6, 100, 1, $7, true, 'approved', $8", vendor, order, account, file, by.ID)
+	payment := add("vendor_payments", "invoice_id, paid_on, amount_minor, method, money_account_id, created_by", "$4, '2026-01-06', 100, 'cash', $5, $6", bill, books["{moneyAccountId}"], by.ID)
+	return map[string]uuid.UUID{
+		"{vendorId}": vendor, "{contactId}": contact, "/vendor-documents/{documentId}": paper, "/vendor-portal/documents/{documentId}": paper, "{bankDetailsId}": details,
+		"/vendor-contracts/{contractId}": contract, "/vendor-portal/contracts/{contractId}": contract, "{requisitionId}": request, "{quotationRequestId}": asked, "{invitationId}": invited,
+		"{quotationId}": quotation, "/purchase-orders/{orderId}": order, "/vendor-portal/orders/{orderId}": order, "{billId}": bill, "/vendor-payments/{paymentId}": payment,
+	}
+}
+
+// staffRecords puts one row into every table about staff.
+func (e *env) staffRecords(tenant, society, file uuid.UUID, by person) map[string]uuid.UUID {
+	e.t.Helper()
+	add := func(table, columns, values string, args ...any) uuid.UUID {
+		e.t.Helper()
+		return scalar[uuid.UUID](e, `INSERT INTO hr.`+table+` (tenant_id, society_id, `+columns+`) VALUES ($1, $2, `+values+`) RETURNING id`, append([]any{tenant, society}, args...)...)
+	}
+	employee := add("employees", "number, name, job_title, kind, joined_on, created_by", "1, 'Gopal', 'Gardener', 'full_time', '2020-01-01', $3", by.ID)
+	add("pay_rates", "employee_id, from_on, monthly_minor, created_by", "$3, '2020-01-01', 100, $4", employee, by.ID)
+	paper := add("employee_documents", "employee_id, kind, title, file_id, added_by", "$3, 'contract', 'Contract', $4, $5", employee, file, by.ID)
+	shift := add("shifts", "employee_id, starts_at, ends_at, created_by", "$3, '2030-01-01 08:00Z', '2030-01-01 16:00Z', $4", employee, by.ID)
+	event := add("attendance_events", "employee_id, kind, happened_at, source, note, recorded_by", "$3, 'in', '2026-01-05 08:00Z', 'supervisor', 'No phone', $4", employee, by.ID)
+	wrong := add("attendance_events", "employee_id, kind, happened_at, source, note, recorded_by", "$3, 'out', '2026-01-05 16:00Z', 'supervisor', 'No phone', $4", employee, by.ID)
+	e.exec(`INSERT INTO hr.attendance_cancellations (tenant_id, society_id, event_id, reason, cancelled_by) VALUES ($1, $2, $3, 'Wrong', $4)`, tenant, society, wrong, by.ID)
+	kind := add("leave_types", "name, paid", "'Casual', true")
+	leave := add("leave_requests", "employee_id, leave_type_id, first_day, last_day, days, created_by", "$3, $4, '2030-02-01', '2030-02-02', 2, $5", employee, kind, by.ID)
+	run := add("payroll_runs", "month, created_by", "'2026-01-01', $3", by.ID)
+	record := add("payroll_records", "run_id, employee_id, job_title, days_expected, days_present, paid_leave, unpaid_leave, monthly_minor", "$3, $4, 'Gardener', 26, 26, 0, 0, 100", run, employee)
+	return map[string]uuid.UUID{
+		"{employeeId}": employee, "/employee-documents/{documentId}": paper, "/staff-shifts/{shiftId}": shift, "/attendance-events/{eventId}": event,
+		"{leaveTypeId}": kind, "{leaveRequestId}": leave, "{payrollRunId}": run, "{payrollRecordId}": record,
 	}
 }
 

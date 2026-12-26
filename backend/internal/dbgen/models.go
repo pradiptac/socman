@@ -412,6 +412,8 @@ type CommunicationsMessagePreference struct {
 	MaintenanceEmails bool
 	BillEmails        bool
 	ClubEmails        bool
+	PurchasingEmails  bool
+	StaffEmails       bool
 }
 
 type CommunicationsNotification struct {
@@ -505,6 +507,18 @@ type FinanceBook struct {
 	Version            int32
 	CreatedBy          uuid.UUID
 	CreatedAt          time.Time
+}
+
+type FinanceBudget struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	BookID       uuid.UUID
+	FiscalYearID uuid.UUID
+	AccountID    uuid.UUID
+	AmountMinor  int64
+	UpdatedBy    uuid.UUID
+	UpdatedAt    time.Time
 }
 
 type FinanceCharge struct {
@@ -790,6 +804,173 @@ type FinanceTax struct {
 	Status          string
 	Version         int32
 	CreatedAt       time.Time
+}
+
+type HrAttendanceCancellation struct {
+	EventID     uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Reason      string
+	CancelledBy uuid.UUID
+	CreatedAt   time.Time
+}
+
+type HrAttendanceDay struct {
+	EmployeeID uuid.UUID
+	SocietyID  uuid.UUID
+	Day        pgtype.Date
+	FirstIn    *time.Time
+	LastOut    *time.Time
+	Minutes    int32
+	Unfinished bool
+}
+
+type HrAttendanceEvent struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	EmployeeID uuid.UUID
+	Kind       string
+	HappenedAt time.Time
+	Source     string
+	Note       *string
+	RecordedBy *uuid.UUID
+	DeviceID   *uuid.UUID
+	CreatedAt  time.Time
+}
+
+type HrCurrentStaff struct {
+	UserID     *uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ClubID     *uuid.UUID
+	EmployeeID uuid.UUID
+}
+
+type HrEmployee struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ClubID       *uuid.UUID
+	Number       int32
+	Name         string
+	Email        *string
+	Phone        *string
+	JobTitle     string
+	Kind         string
+	DepartmentID *uuid.UUID
+	SupervisorID *uuid.UUID
+	DaysOff      []int16
+	JoinedOn     pgtype.Date
+	LeftOn       pgtype.Date
+	LeftReason   *string
+	UserID       *uuid.UUID
+	Version      int32
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+}
+
+type HrEmployeeDocument struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	EmployeeID uuid.UUID
+	Kind       string
+	Title      string
+	ExpiresOn  pgtype.Date
+	FileID     *uuid.UUID
+	AddedBy    uuid.UUID
+	CreatedAt  time.Time
+	RemovedAt  *time.Time
+}
+
+type HrLeaveRequest struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	EmployeeID   uuid.UUID
+	LeaveTypeID  uuid.UUID
+	FirstDay     pgtype.Date
+	LastDay      pgtype.Date
+	HalfDay      bool
+	Days         float64
+	Note         *string
+	Status       string
+	DecidedBy    *uuid.UUID
+	DecidedAt    *time.Time
+	DecisionNote *string
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+}
+
+type HrLeaveType struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	ClubID      *uuid.UUID
+	Name        string
+	DaysPerYear *float64
+	Paid        bool
+	Status      string
+	Version     int32
+	CreatedAt   time.Time
+}
+
+type HrPayRate struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	EmployeeID   uuid.UUID
+	FromOn       pgtype.Date
+	MonthlyMinor int64
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+}
+
+type HrPayrollRecord struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	RunID         uuid.UUID
+	EmployeeID    uuid.UUID
+	JobTitle      string
+	DaysExpected  int16
+	DaysPresent   int16
+	PaidLeave     float64
+	UnpaidLeave   float64
+	MonthlyMinor  int64
+	AddedMinor    int64
+	AddedNote     *string
+	DeductedMinor int64
+	DeductedNote  *string
+	PayMinor      int64
+}
+
+type HrPayrollRun struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ClubID     *uuid.UUID
+	Month      pgtype.Date
+	Status     string
+	Version    int32
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+	ApprovedBy *uuid.UUID
+	ApprovedAt *time.Time
+}
+
+type HrShift struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	EmployeeID  uuid.UUID
+	StartsAt    time.Time
+	EndsAt      time.Time
+	Place       *string
+	CancelledAt *time.Time
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
 }
 
 type IamAuthorizationPolicy struct {
@@ -1144,19 +1325,21 @@ type MaintenanceSparePart struct {
 	Status    string
 	Version   int32
 	CreatedAt time.Time
+	ClubID    *uuid.UUID
 }
 
 type MaintenanceStockMovement struct {
-	ID        uuid.UUID
-	TenantID  uuid.UUID
-	SocietyID uuid.UUID
-	PartID    uuid.UUID
-	Kind      string
-	Quantity  float64
-	TicketID  *uuid.UUID
-	Note      *string
-	CreatedBy uuid.UUID
-	CreatedAt time.Time
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	PartID         uuid.UUID
+	Kind           string
+	Quantity       float64
+	TicketID       *uuid.UUID
+	Note           *string
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	GoodsReceiptID *uuid.UUID
 }
 
 type MaintenanceTicket struct {
@@ -1305,6 +1488,7 @@ type OrganizationApprovalRequest struct {
 	DecidedAt           *time.Time
 	Reason              *string
 	ClubID              *uuid.UUID
+	Barred              []uuid.UUID
 }
 
 type OrganizationCommittee struct {
@@ -1340,6 +1524,7 @@ type OrganizationDepartment struct {
 	Status    string
 	Version   int32
 	CreatedAt time.Time
+	ClubID    *uuid.UUID
 }
 
 type OrganizationMeeting struct {
@@ -1472,6 +1657,337 @@ type PlatformTenant struct {
 	Version         int32
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+}
+
+type ProcurementCommitment struct {
+	BookID     uuid.UUID
+	AccountID  uuid.UUID
+	OrderID    uuid.UUID
+	ApprovedAt *time.Time
+	OpenMinor  int64
+}
+
+type ProcurementContract struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	BookID          uuid.UUID
+	VendorID        uuid.UUID
+	Number          int32
+	Title           string
+	Terms           *string
+	StartsOn        pgtype.Date
+	EndsOn          pgtype.Date
+	ValueMinor      int64
+	AccountID       uuid.UUID
+	ReminderDays    int16
+	RenewsID        *uuid.UUID
+	FileID          *uuid.UUID
+	ResolutionID    *uuid.UUID
+	ApprovalsNeeded int16
+	Status          string
+	EndedOn         pgtype.Date
+	Reason          *string
+	Version         int32
+	CreatedBy       uuid.UUID
+	CreatedAt       time.Time
+}
+
+type ProcurementCurrentContact struct {
+	UserID    *uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	ClubID    *uuid.UUID
+	VendorID  uuid.UUID
+}
+
+type ProcurementGoodsReceipt struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	BookID     uuid.UUID
+	OrderID    uuid.UUID
+	ReceivedOn pgtype.Date
+	Note       *string
+	ReceivedBy uuid.UUID
+	CreatedAt  time.Time
+}
+
+type ProcurementGoodsReceiptItem struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	OrderID     uuid.UUID
+	ReceiptID   uuid.UUID
+	OrderItemID uuid.UUID
+	Quantity    float64
+}
+
+type ProcurementPurchaseOrder struct {
+	ID                  uuid.UUID
+	TenantID            uuid.UUID
+	SocietyID           uuid.UUID
+	BookID              uuid.UUID
+	Number              int32
+	RequisitionID       uuid.UUID
+	VendorID            uuid.UUID
+	QuotationID         *uuid.UUID
+	AccountID           uuid.UUID
+	OtherMinor          int64
+	TotalMinor          int64
+	DeliverBy           pgtype.Date
+	Terms               *string
+	FewQuotationsReason *string
+	ChoiceReason        *string
+	ResolutionID        *uuid.UUID
+	ApprovalsNeeded     int16
+	Status              string
+	Reason              *string
+	ApprovedAt          *time.Time
+	ConfirmedAt         *time.Time
+	ReceivedAt          *time.Time
+	Rating              *int16
+	RatingNote          *string
+	Version             int32
+	CreatedBy           uuid.UUID
+	CreatedAt           time.Time
+}
+
+type ProcurementPurchaseOrderItem struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	OrderID        uuid.UUID
+	Position       int16
+	Description    string
+	Unit           string
+	Quantity       float64
+	UnitPriceMinor int64
+	AmountMinor    int64
+	Received       float64
+	PartID         *uuid.UUID
+}
+
+type ProcurementPurchaseRequisition struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	BookID        uuid.UUID
+	Number        int32
+	Title         string
+	Reason        string
+	NeededBy      pgtype.Date
+	AccountID     *uuid.UUID
+	TicketID      *uuid.UUID
+	EstimateMinor int64
+	Status        string
+	DecidedBy     *uuid.UUID
+	DecidedAt     *time.Time
+	DecisionNote  *string
+	Version       int32
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+}
+
+type ProcurementQuotation struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	BookID       uuid.UUID
+	RequestID    uuid.UUID
+	VendorID     uuid.UUID
+	OtherMinor   int64
+	TotalMinor   int64
+	DeliveryDays *int16
+	ValidUntil   pgtype.Date
+	Terms        *string
+	ByVendor     bool
+	FileID       *uuid.UUID
+	Revision     int16
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type ProcurementQuotationInvitation struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	BookID     uuid.UUID
+	RequestID  uuid.UUID
+	VendorID   uuid.UUID
+	DeclinedAt *time.Time
+	CreatedAt  time.Time
+}
+
+type ProcurementQuotationItem struct {
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	SocietyID         uuid.UUID
+	BookID            uuid.UUID
+	QuotationID       uuid.UUID
+	RequisitionItemID uuid.UUID
+	UnitPriceMinor    int64
+	AmountMinor       int64
+}
+
+type ProcurementQuotationRequest struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	BookID        uuid.UUID
+	RequisitionID uuid.UUID
+	Note          *string
+	ClosesAt      time.Time
+	Status        string
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+}
+
+type ProcurementRequisitionItem struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	BookID        uuid.UUID
+	RequisitionID uuid.UUID
+	Position      int16
+	Description   string
+	Unit          string
+	Quantity      float64
+	EstimateMinor int64
+	PartID        *uuid.UUID
+}
+
+type ProcurementRule struct {
+	BookID               uuid.UUID
+	OneApprovalMinor     int64
+	TwoApprovalsMinor    int64
+	QuotationsAboveMinor int64
+	QuotationsNeeded     int16
+	Version              int32
+}
+
+type ProcurementSetting struct {
+	BookID               uuid.UUID
+	TenantID             uuid.UUID
+	SocietyID            uuid.UUID
+	OneApprovalMinor     int64
+	TwoApprovalsMinor    int64
+	QuotationsAboveMinor int64
+	QuotationsNeeded     int16
+	Version              int32
+}
+
+type ProcurementVendor struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookID    uuid.UUID
+	Name      string
+	Supplies  string
+	TaxNumber *string
+	Address   *string
+	Email     *string
+	Phone     *string
+	Note      *string
+	Status    string
+	Reason    *string
+	Version   int32
+	CreatedBy uuid.UUID
+	CreatedAt time.Time
+}
+
+type ProcurementVendorBankDetail struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	BookID        uuid.UUID
+	VendorID      uuid.UUID
+	Holder        string
+	BankName      string
+	BankCode      string
+	AccountSealed []byte
+	Ending        string
+	ProofFileID   *uuid.UUID
+	Status        string
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+}
+
+type ProcurementVendorContact struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookID    uuid.UUID
+	VendorID  uuid.UUID
+	Name      string
+	Email     *string
+	Phone     *string
+	UserID    *uuid.UUID
+	RemovedAt *time.Time
+	CreatedAt time.Time
+}
+
+type ProcurementVendorDocument struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookID    uuid.UUID
+	VendorID  uuid.UUID
+	Kind      string
+	Title     string
+	ExpiresOn pgtype.Date
+	FileID    *uuid.UUID
+	AddedBy   uuid.UUID
+	CreatedAt time.Time
+	RemovedAt *time.Time
+}
+
+type ProcurementVendorInvoice struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	BookID          uuid.UUID
+	VendorID        uuid.UUID
+	OrderID         *uuid.UUID
+	ContractID      *uuid.UUID
+	VendorNumber    string
+	Description     string
+	BilledOn        pgtype.Date
+	DueOn           pgtype.Date
+	AccountID       uuid.UUID
+	TotalMinor      int64
+	PaidMinor       int64
+	FileID          *uuid.UUID
+	ByVendor        bool
+	ResolutionID    *uuid.UUID
+	ApprovalsNeeded int16
+	MismatchReason  *string
+	Status          string
+	Reason          *string
+	CreatedBy       uuid.UUID
+	CreatedAt       time.Time
+}
+
+type ProcurementVendorPayment struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	InvoiceID      uuid.UUID
+	Kind           string
+	PaidOn         pgtype.Date
+	AmountMinor    int64
+	Method         string
+	Reference      *string
+	MoneyAccountID uuid.UUID
+	BankDetailsID  *uuid.UUID
+	UndoesID       *uuid.UUID
+	Reason         *string
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
 }
 
 type PropertyBuilding struct {

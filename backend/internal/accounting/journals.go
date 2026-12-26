@@ -29,7 +29,11 @@ const (
 	FromCorrection = "correction"
 	FromClubBill   = "club_bill"
 	FromClubEntry  = "club_entry"
-	manual         = "manual"
+	// What a society or club owes a vendor, that it no longer does, and that it paid.
+	FromVendorBill          = "vendor_bill"
+	FromVendorBillCancelled = "vendor_bill_cancelled"
+	FromVendorPayment       = "vendor_payment"
+	manual                  = "manual"
 )
 
 // Line is one side of an entry: a debit or a credit of one account.
@@ -296,7 +300,7 @@ func (in *NewJournal) check(ctx context.Context, q *dbgen.Queries, b dbgen.Finan
 		if err != nil {
 			return err
 		}
-		if purpose := deref(a.Purpose); purpose == Dues || purpose == Credit {
+		if purpose := deref(a.Purpose); purpose == Dues || purpose == Credit || purpose == Vendors {
 			return Field(name, "Only bills and payments change this account.")
 		}
 	}

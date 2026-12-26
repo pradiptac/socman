@@ -285,6 +285,24 @@ test("the restaurant serves, and the club keeps its own books", async ({ browser
   await inspect(wilma, "phone-club-pay");
   await wilma.getByRole("dialog").getByRole("button", { name: "Record payment" }).click();
   await expect(wilma.getByText("₹560.00 was paid.")).toBeVisible();
+  // The restaurant writes down what came in and what was used.
+  await go(wilma, "Stock");
+  await inspect(wilma, "phone-club-stock");
+  await wilma.getByRole("button", { name: "Add a thing" }).click();
+  const thing = wilma.getByRole("dialog");
+  await thing.getByLabel("Name").fill("Basmati rice");
+  await thing.getByLabel("Counted in").fill("kg");
+  await thing.getByRole("button", { name: "Add thing" }).click();
+  await wilma.getByRole("button", { name: "Add stock Basmati rice" }).click();
+  await thing.getByLabel("Received, in kg").fill("25");
+  await thing.getByRole("button", { name: "Add stock" }).click();
+  await expect(wilma.getByText("25 kg")).toBeVisible();
+  await wilma.getByRole("button", { name: "Take out Basmati rice" }).click();
+  await thing.getByLabel("Used, in kg").fill("4.5");
+  await thing.getByRole("button", { name: "Take out" }).click();
+  await expect(wilma.getByText("20.5 kg")).toBeVisible();
+  await inspect(wilma, "phone-club-stock-list");
+  await wilma.goBack();
   // She takes payments, and only the accountant undoes them.
   await expect(wilma.getByRole("button", { name: /^Undo/ })).toHaveCount(0);
   const bill = new URL(wilma.url()).pathname;

@@ -72,6 +72,20 @@ export function Emails() {
         : "About your membership, bookings, places from a waiting list, and bills.",
       can("club.club.view"),
     ],
+    [
+      "purchasing_emails",
+      "Purchasing",
+      can("procurement.portal.view")
+        ? "When they ask you for a price, order something or pay a bill."
+        : "When a request, an order or a contract needs something from you.",
+      can("procurement.portal.view") || can("procurement.requisition.view"),
+    ],
+    [
+      "staff_emails",
+      "Staff",
+      "About shifts, leave and pay.",
+      can("hr.self.view") || can("hr.roster.manage"),
+    ],
   ];
   return (
     <>

@@ -1,0 +1,197 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { z } from "zod";
+
+import { Done, FormDialog, Input } from "@/components/forms";
+import { Badge, Button, Field, Loaded, PageHeader, Panel } from "@/components/ui";
+import { api, call, type Book, type Budget } from "@/lib/api/client";
+import { optionalMoney } from "@/lib/forms";
+import { formatMoney, typedMoney } from "@/lib/format";
+import { useDialogs } from "@/lib/use-dialogs";
+
+import { useBooks, yearOf } from "./data";
+import { InBook, Sums } from "./frame";
+
+export function BudgetScreen() {
+  return <InBook title="Budget">{(book) => <YearBudget key={book.id} book={book} />}</InBook>;
+}
+
+/** What may be spent in a year, beside what was spent and what is ordered but not billed yet. */
+function YearBudget({ book }: { book: Book }) {
+  const { may } = useBooks();
+  const [yearId, setYear] = useState(() => yearOf(book)?.id);
+  const { open, done, show, close, finish } = useDialogs<{ name: "edit"; budget: Budget }>();
+  const query = useQuery({
+    queryKey: ["budget", book.id, yearId],
+    enabled: !!yearId,
+    queryFn: async () =>
+      (
+        await call(
+          api.GET("/books/{bookId}/budget", {
+            params: { path: { bookId: book.id }, query: { year_id: yearId } },
+          }),
+        )
+      ).data,
+  });
+  const money = (minor: number) => formatMoney(minor, book.currency, false);
+  return (
+    <>
+      <PageHeader
+        title="Budget"
+        intro="What may be spent in a year. A purchase that goes over it gets a warning, and is still possible."
+        action={
+          query.data &&
+          may("finance.budget.manage") && (
+            <Button variant="primary" onClick={() => show({ name: "edit", budget: query.data })}>
+              Change the budget
+            </Button>
+          )
+        }
+      />
+      <Done message={done} />
+      {book.years.length > 1 && (
+        <div className="mb-6 w-60">
+          <Field label="Year">
+            {(props) => (
+              <select value={yearId} onChange={(event) => setYear(event.target.value)} {...props}>
+                {book.years.map((year) => (
+                  <option key={year.id} value={year.id}>
+                    {year.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
+      )}
+      <Loaded query={query}>
+        {(budget) => {
+          const sum = (of: (line: Budget["lines"][number]) => number) =>
+            budget.lines.reduce((total, line) => total + of(line), 0);
+          return (
+            <>
+              <Sums
+                currency={book.currency}
+                items={[
+                  [`Budget for ${budget.year}`, sum((line) => line.budget_minor ?? 0)],
+                  ["Spent", sum((line) => line.spent_minor)],
+                  ["Ordered, not billed yet", sum((line) => line.promised_minor)],
+                ]}
+              />
+              <Panel>
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Account</th>
+                      <th scope="col" className="amount">
+                        Budget
+                      </th>
+                      <th scope="col" className="amount">
+                        Spent
+                      </th>
+                      <th scope="col" className="amount">
+                        Ordered
+                      </th>
+                      <th scope="col" className="amount">
+                        Left
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {budget.lines.map((line) => {
+                      const left =
+                        line.budget_minor === null
+                          ? null
+                          : line.budget_minor - line.spent_minor - line.promised_minor;
+                      return (
+                        <tr key={line.account_id}>
+                          <td>
+                            {line.code} {line.name}{" "}
+                            {left !== null && left < 0 && <Badge attention>Over budget</Badge>}
+                          </td>
+                          <td data-label="Budget" className="amount">
+                            {line.budget_minor === null ? "None" : money(line.budget_minor)}
+                          </td>
+                          <td data-label="Spent" className="amount">
+                            {money(line.spent_minor)}
+                          </td>
+                          <td data-label="Ordered" className="amount">
+                            {money(line.promised_minor)}
+                          </td>
+                          <td data-label="Left" className="amount font-semibold">
+                            {left === null ? "" : money(left)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </Panel>
+            </>
+          );
+        }}
+      </Loaded>
+      {open && <EditBudget book={book} budget={open.budget} onClose={close} onDone={finish} />}
+    </>
+  );
+}
+
+function EditBudget({
+  book,
+  budget,
+  onClose,
+  onDone,
+}: {
+  book: Book;
+  budget: Budget;
+  onClose: () => void;
+  onDone: (message: string) => unknown;
+}) {
+  return (
+    <FormDialog
+      title={`Budget for ${budget.year}`}
+      schema={z.object({
+        lines: z.array(
+          z.object({ account_id: z.string(), amount_minor: optionalMoney(book.currency) }),
+        ),
+      })}
+      defaults={{
+        lines: budget.lines.map((line) => ({
+          account_id: line.account_id,
+          amount_minor:
+            line.budget_minor === null ? "" : typedMoney(line.budget_minor, book.currency),
+        })),
+      }}
+      save="Save budget"
+      onClose={onClose}
+      onSave={async ({ lines }) => {
+        await call(
+          api.PUT("/books/{bookId}/budget", {
+            params: { path: { bookId: book.id } },
+            body: { year_id: budget.year_id, lines },
+          }),
+        );
+        await onDone(`The budget for ${budget.year} was saved.`);
+      }}
+    >
+      {(form) => (
+        <>
+          <p>
+            Amounts for the whole year in {book.currency}. Leave an account empty for no budget.
+          </p>
+          {budget.lines.map((line, i) => (
+            <Input
+              key={line.account_id}
+              form={form}
+              name={`lines.${i}.amount_minor`}
+              inputMode="decimal"
+              label={`${line.code} ${line.name}`}
+            />
+          ))}
+        </>
+      )}
+    </FormDialog>
+  );
+}

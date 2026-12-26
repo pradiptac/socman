@@ -393,7 +393,7 @@ func TestBookingRules(t *testing.T) {
 	h.asha.do("POST", bookings, slotOf(h.tennis, h.at(2, 10), h.ashaMe)).wantCode(409, "ALREADY_BOOKED")
 	h.asha.do("POST", bookings, slotOf(h.tennis, h.at(2, 12), h.ashaMe, object{"guests": []string{"A", "B", "C"}})).want(422)
 	h.asha.do("POST", bookings, slotOf(h.tennis, h.at(2, 12).Add(time.Minute), h.ashaMe)).want(422)
-	h.asha.do("POST", bookings, slotOf(h.tennis, h.at(2, 23), h.ashaMe)).want(422)
+	h.asha.do("POST", bookings, slotOf(h.tennis, h.at(2, 27), h.ashaMe)).want(422)
 	h.asha.do("POST", bookings, slotOf(h.tennis, h.at(-1, 12), h.ashaMe)).want(409)
 	h.asha.do("POST", bookings, slotOf(h.tennis, h.at(2, 12), h.raviMe)).want(422)
 	h.asha.do("POST", bookings, slotOf(h.pool, h.at(2, 12), h.ashaMe, object{"guests": []string{"Meera"}})).want(422)

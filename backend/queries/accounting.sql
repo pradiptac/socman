@@ -268,3 +268,24 @@ UPDATE finance.reconciliations SET status = 'discarded' WHERE id = @id AND statu
 
 -- name: GetLegalEntity :one
 SELECT * FROM finance.legal_entities WHERE id = @id;
+
+-- name: ListBudget :many
+-- Every expense account with what may be spent, what was, and what orders have promised already.
+SELECT a.id AS account_id, a.code, a.name, b.amount_minor AS budget_minor,
+    (SELECT COALESCE(sum(l.debit_minor - l.credit_minor), 0) FROM finance.ledger l
+        WHERE l.account_id = a.id AND l.posted_on BETWEEN y.starts_on AND y.ends_on)::bigint AS spent_minor,
+    CASE WHEN now()::date BETWEEN y.starts_on AND y.ends_on
+        THEN (SELECT COALESCE(sum(c.open_minor), 0) FROM procurement.commitments c WHERE c.account_id = a.id) ELSE 0 END::bigint AS promised_minor
+FROM finance.accounts a
+JOIN finance.fiscal_years y ON y.id = @fiscal_year_id AND y.book_id = a.book_id
+LEFT JOIN finance.budgets b ON b.account_id = a.id AND b.fiscal_year_id = y.id
+WHERE a.type = 'expense' AND (a.status = 'active' OR b.id IS NOT NULL)
+ORDER BY a.code;
+
+-- name: SetBudget :exec
+INSERT INTO finance.budgets (tenant_id, society_id, book_id, fiscal_year_id, account_id, amount_minor, updated_by)
+VALUES (@tenant_id, @society_id, @book_id, @fiscal_year_id, @account_id, @amount_minor, @updated_by)
+ON CONFLICT (fiscal_year_id, account_id) DO UPDATE SET amount_minor = EXCLUDED.amount_minor, updated_by = EXCLUDED.updated_by, updated_at = now();
+
+-- name: ClearBudget :exec
+DELETE FROM finance.budgets WHERE fiscal_year_id = @fiscal_year_id AND account_id = @account_id;

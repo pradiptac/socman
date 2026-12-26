@@ -91,11 +91,12 @@ WHERE user_id = @user_id AND subject_type = @subject_type AND subject_id = @subj
 SELECT * FROM communications.message_preferences WHERE society_id = @society_id AND user_id = @user_id;
 
 -- name: SetMessagePreferences :exec
-INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails, club_emails)
-VALUES (@tenant_id, @society_id, @user_id, @notice_emails, @meeting_emails, @approval_emails, @gate_emails, @maintenance_emails, @bill_emails, @club_emails)
+INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails, club_emails, purchasing_emails, staff_emails)
+VALUES (@tenant_id, @society_id, @user_id, @notice_emails, @meeting_emails, @approval_emails, @gate_emails, @maintenance_emails, @bill_emails, @club_emails, @purchasing_emails, @staff_emails)
 ON CONFLICT (society_id, user_id) DO UPDATE SET notice_emails = EXCLUDED.notice_emails,
     meeting_emails = EXCLUDED.meeting_emails, approval_emails = EXCLUDED.approval_emails, gate_emails = EXCLUDED.gate_emails,
-    maintenance_emails = EXCLUDED.maintenance_emails, bill_emails = EXCLUDED.bill_emails, club_emails = EXCLUDED.club_emails, updated_at = now();
+    maintenance_emails = EXCLUDED.maintenance_emails, bill_emails = EXCLUDED.bill_emails, club_emails = EXCLUDED.club_emails,
+    purchasing_emails = EXCLUDED.purchasing_emails, staff_emails = EXCLUDED.staff_emails, updated_at = now();
 
 -- name: CountEmailsAbout :one
 SELECT count(*) FILTER (WHERE d.status = 'sent') AS sent,

@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phases 1 to 7. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 to 8. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -62,8 +62,17 @@ Scope: Phases 1 to 7. Extend it in each phase. "Tested" names where the control 
 | A card is copied, forged, or used after the membership ended | The code is signed and names a version; a new card ends the old one; the answer comes from the membership as it is now, with the name to compare | `club` unit tests, `tests/club_test.go` |
 | A member reads the bookings, bills or guests of another | Only people of the same membership and staff of the club; others see that a time is taken, not by whom | `tests/club_test.go` |
 | The desk hides money of a club | It can only take payments and pay back what is owed; taking something off a bill or undoing a payment needs the manager or accountant, and is audited with its amount | `tests/club_test.go` |
+| Someone buys from a friend, or for themselves | Two steps above a limit, a resolution above the next; whoever asked, ordered or approved before is barred, in the service and in the database | `tests/purchasing_test.go` |
+| A large purchase is made to look cheap | What is approved is the exact price of the order, and a bill above what arrived needs a reason | `tests/purchasing_test.go` |
+| Staff tell a vendor what the others ask | Prices stay sealed until the time is over; those typed in from paper are marked | `tests/purchasing_test.go` |
+| A vendor reads the prices, orders or bills of another | Their own endpoints, checked against the contact's vendor; anything else does not exist for them | `tests/purchasing_test.go`, `purchasing.spec.ts` |
+| Payments are redirected with changed bank details | A proof, a second person who types the number again, and no payment until then | `tests/purchasing_test.go`, `purchasing.spec.ts` |
+| Someone who left keeps access | Access follows the last day; the day after, other roles and all sessions end | `tests/staff_test.go` |
+| Staff read what others earn, or their documents | Own record only; a supervisor sees neither pay nor documents, and the treasurer only sums | `tests/staff_test.go`, `purchasing.spec.ts` |
+| Hours are made up | Every entry says who made it, those of others need a reason, and entries are taken out but never changed | `tests/staff_test.go` |
+| Someone approves their own leave, pay or hours | Refused for one's own record, whatever the role | `tests/staff_test.go` |
 | A text in an export runs as a formula | Neutralised in the file | `accounting` unit tests |
-| Full bank account numbers leak | Only the last 2 to 4 digits are stored. How to pay is text the society writes for its bills | `tests/finance_test.go` |
+| Full bank account numbers leak | Of money accounts only the last 2 to 4 digits are stored. Those of vendors are encrypted, and only the last 4 are ever shown | `tests/finance_test.go`, `tests/purchasing_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
@@ -81,6 +90,11 @@ Scope: Phases 1 to 7. Extend it in each phase. "Tested" names where the control 
   the bank are there to notice.
 - A club manager can lower a bill and record that money was paid back, alone. The accountant of the club, the reason and the
   audit trail are there to notice.
+- An expense can still be recorded without an order. It needs its receipt, and above a limit someone else (ADR-0018).
+- Whoever types in a quotation from paper knows its price before the others arrive.
+- The proof of a bank account shows the full number to whoever may approve it. Each look is audited.
+- Someone can check in on their phone without being there. The place is not recorded; the supervisor sees who is here.
+- Records of staff who left are kept without an end until retention periods are decided (Phase 9).
 - The names of guests stay with a booking until retention periods are decided (Phase 9).
 - Uploads are not scanned for viruses until Phase 9. Only staff who verify ownership can open proofs, and only those who
   see the equipment or the expenses can open their documents. Photos are written again and need no scan.

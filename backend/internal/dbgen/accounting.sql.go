@@ -251,6 +251,20 @@ func (q *Queries) BalanceBefore(ctx context.Context, arg BalanceBeforeParams) (i
 	return column_1, err
 }
 
+const clearBudget = `-- name: ClearBudget :exec
+DELETE FROM finance.budgets WHERE fiscal_year_id = $1 AND account_id = $2
+`
+
+type ClearBudgetParams struct {
+	FiscalYearID uuid.UUID
+	AccountID    uuid.UUID
+}
+
+func (q *Queries) ClearBudget(ctx context.Context, arg ClearBudgetParams) error {
+	_, err := q.db.Exec(ctx, clearBudget, arg.FiscalYearID, arg.AccountID)
+	return err
+}
+
 const clearJournalLines = `-- name: ClearJournalLines :exec
 DELETE FROM finance.journal_lines WHERE journal_id = $1
 `
@@ -1002,6 +1016,56 @@ func (q *Queries) ListBooks(ctx context.Context, arg ListBooksParams) ([]ListBoo
 	return items, nil
 }
 
+const listBudget = `-- name: ListBudget :many
+SELECT a.id AS account_id, a.code, a.name, b.amount_minor AS budget_minor,
+    (SELECT COALESCE(sum(l.debit_minor - l.credit_minor), 0) FROM finance.ledger l
+        WHERE l.account_id = a.id AND l.posted_on BETWEEN y.starts_on AND y.ends_on)::bigint AS spent_minor,
+    CASE WHEN now()::date BETWEEN y.starts_on AND y.ends_on
+        THEN (SELECT COALESCE(sum(c.open_minor), 0) FROM procurement.commitments c WHERE c.account_id = a.id) ELSE 0 END::bigint AS promised_minor
+FROM finance.accounts a
+JOIN finance.fiscal_years y ON y.id = $1 AND y.book_id = a.book_id
+LEFT JOIN finance.budgets b ON b.account_id = a.id AND b.fiscal_year_id = y.id
+WHERE a.type = 'expense' AND (a.status = 'active' OR b.id IS NOT NULL)
+ORDER BY a.code
+`
+
+type ListBudgetRow struct {
+	AccountID     uuid.UUID
+	Code          string
+	Name          string
+	BudgetMinor   *int64
+	SpentMinor    int64
+	PromisedMinor int64
+}
+
+// Every expense account with what may be spent, what was, and what orders have promised already.
+func (q *Queries) ListBudget(ctx context.Context, fiscalYearID uuid.UUID) ([]ListBudgetRow, error) {
+	rows, err := q.db.Query(ctx, listBudget, fiscalYearID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBudgetRow{}
+	for rows.Next() {
+		var i ListBudgetRow
+		if err := rows.Scan(
+			&i.AccountID,
+			&i.Code,
+			&i.Name,
+			&i.BudgetMinor,
+			&i.SpentMinor,
+			&i.PromisedMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFiscalYears = `-- name: ListFiscalYears :many
 SELECT id, tenant_id, society_id, book_id, name, starts_on, ends_on, created_at FROM finance.fiscal_years WHERE book_id = $1 ORDER BY starts_on DESC
 `
@@ -1532,6 +1596,35 @@ func (q *Queries) ReopenPeriod(ctx context.Context, id uuid.UUID) (int64, error)
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setBudget = `-- name: SetBudget :exec
+INSERT INTO finance.budgets (tenant_id, society_id, book_id, fiscal_year_id, account_id, amount_minor, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (fiscal_year_id, account_id) DO UPDATE SET amount_minor = EXCLUDED.amount_minor, updated_by = EXCLUDED.updated_by, updated_at = now()
+`
+
+type SetBudgetParams struct {
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	BookID       uuid.UUID
+	FiscalYearID uuid.UUID
+	AccountID    uuid.UUID
+	AmountMinor  int64
+	UpdatedBy    uuid.UUID
+}
+
+func (q *Queries) SetBudget(ctx context.Context, arg SetBudgetParams) error {
+	_, err := q.db.Exec(ctx, setBudget,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.FiscalYearID,
+		arg.AccountID,
+		arg.AmountMinor,
+		arg.UpdatedBy,
+	)
+	return err
 }
 
 const setMoneyAccountName = `-- name: SetMoneyAccountName :exec

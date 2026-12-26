@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -28,6 +29,12 @@ const (
 	MoveRequest = "move_request"
 	BillingRun  = "billing_run"
 	Correction  = "correction"
+	Vendor      = "vendor"
+	VendorBank  = "vendor_bank"
+	Contract    = "contract"
+	Order       = "purchase_order"
+	VendorBill  = "vendor_bill"
+	Payroll     = "payroll"
 )
 
 // What becomes of a request.
@@ -41,14 +48,16 @@ const (
 // deciding lists every permission that decides some request.
 var deciding = []string{
 	authorization.OwnershipVerify, authorization.ResolutionApprove, authorization.MoveRequestDecide,
-	authorization.InvoiceApprove, authorization.CorrectionApprove,
+	authorization.InvoiceApprove, authorization.CorrectionApprove, authorization.ClubAccountingManage,
+	authorization.VendorApprove, authorization.OrderApprove, authorization.OrderConfirm, authorization.VendorBillApprove,
+	authorization.PayrollApprove,
 }
 
 // Subject is what a decision is about.
 type Subject struct {
 	Kind                    string
 	ID, TenantID, SocietyID uuid.UUID
-	// ClubID is set for something that people of a club decide, with ClubAccountingManage there.
+	// ClubID is set for something that people of a club decide, with the permission there.
 	ClubID *uuid.UUID
 	// Summary names it in the list of waiting requests. It must not hold a resident's name.
 	Summary string
@@ -58,13 +67,30 @@ type Subject struct {
 	SelfDecision bool
 	// Path is where the web client shows the subject.
 	Path string
+
+	// By is who asked, when that is not the person who opens the request: a later step of an approval is
+	// opened by whoever took the one before.
+	By uuid.UUID
+	// Barred are people who may not decide besides whoever asked, such as those who took an earlier step.
+	Barred []uuid.UUID
+	// Quiet keeps Close from telling whoever asked, because another step follows.
+	Quiet bool
+}
+
+// MayDecide reports whether a person had no part in what they would decide.
+func MayDecide(p *authorization.Principal, requestedBy uuid.UUID, selfDecision bool, barred []uuid.UUID) bool {
+	return (selfDecision || requestedBy != p.UserID) && !slices.Contains(barred, p.UserID)
 }
 
 // Open asks for a decision and tells those who can take it. Only one request about a subject can be open.
 func Open(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s Subject) error {
+	if s.By == uuid.Nil {
+		s.By = p.UserID
+	}
 	id, err := q.OpenApproval(ctx, dbgen.OpenApprovalParams{
 		TenantID: s.TenantID, SocietyID: s.SocietyID, ClubID: s.ClubID, SubjectType: s.Kind, SubjectID: s.ID,
-		Summary: s.Summary, Permission: s.Permission, SelfDecisionAllowed: s.SelfDecision, RequestedBy: p.UserID,
+		Summary: s.Summary, Permission: s.Permission, SelfDecisionAllowed: s.SelfDecision, RequestedBy: s.By,
+		Barred: append([]uuid.UUID{}, s.Barred...),
 	})
 	if err != nil {
 		return err
@@ -79,7 +105,7 @@ func Open(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s S
 	}
 	return notification.Announce(ctx, q, s.TenantID, notification.Announcement{
 		SocietyID: s.SocietyID, Topic: notification.Approvals, Title: "Waiting for your decision: " + s.Summary, Path: s.Path,
-		SubjectType: notification.SubjectApproval, SubjectID: id, Permission: s.Permission, AccountWide: true, ClubID: s.ClubID, Except: p.UserID,
+		SubjectType: notification.SubjectApproval, SubjectID: id, Permission: s.Permission, AccountWide: true, ClubID: s.ClubID, Except: s.By,
 	})
 }
 
@@ -118,7 +144,7 @@ func remind(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEve
 	if w.Days >= EscalateAfter {
 		out.Title = fmt.Sprintf("Nobody has decided this for %d days: %s", w.Days, a.Summary)
 	}
-	// The administrators of the society have no say in the accounts of a club.
+	// The administrators of the society have no say in what a club decides.
 	if w.Days >= EscalateAfter && a.ClubID == nil {
 		out.Permission, out.AccountWide = authorization.ApprovalOversee, false
 	} else if !a.SelfDecisionAllowed {
@@ -131,10 +157,7 @@ func remind(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEve
 // tells the person who asked, unless they know. The caller has checked the permission.
 func Close(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s Subject, outcome string, reason *string) (own bool, err error) {
 	kind, id := s.Kind, s.ID
-	a, err := q.LockOpenApproval(ctx, dbgen.LockOpenApprovalParams{SubjectType: kind, SubjectID: id})
-	if database.IsNoRows(err) {
-		return false, apperr.Conflict("NOT_WAITING", "This is not waiting for a decision.")
-	}
+	a, err := Current(ctx, q, kind, id)
 	if err != nil {
 		return false, err
 	}
@@ -142,7 +165,10 @@ func Close(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s 
 	if own && outcome != Withdrawn && !a.SelfDecisionAllowed {
 		return own, apperr.New(http.StatusForbidden, "SELF_APPROVAL", "Someone else has to decide this, because you asked for it.")
 	}
-	if err := q.CloseApproval(ctx, dbgen.CloseApprovalParams{Status: outcome, DecidedBy: &p.UserID, Reason: reason, ID: a.ID}); err != nil || own {
+	if outcome != Withdrawn && slices.Contains(a.Barred, p.UserID) {
+		return own, apperr.New(http.StatusForbidden, "SELF_APPROVAL", "Someone else has to decide this, because you already had a part in it.")
+	}
+	if err := q.CloseApproval(ctx, dbgen.CloseApprovalParams{Status: outcome, DecidedBy: &p.UserID, Reason: reason, ID: a.ID}); err != nil || own || s.Quiet {
 		return own, err
 	}
 	verdict := map[string]string{Approved: "Approved: ", Rejected: "Not approved: ", Withdrawn: "Withdrawn: "}[outcome]
@@ -150,6 +176,15 @@ func Close(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s 
 		SocietyID: a.SocietyID, Topic: notification.Requests, Title: verdict + a.Summary, Path: s.Path,
 		SubjectType: kind, SubjectID: id, UserID: &a.RequestedBy,
 	})
+}
+
+// Current is the open request about a subject, locked until the transaction ends.
+func Current(ctx context.Context, q *dbgen.Queries, kind string, id uuid.UUID) (dbgen.OrganizationApprovalRequest, error) {
+	a, err := q.LockOpenApproval(ctx, dbgen.LockOpenApprovalParams{SubjectType: kind, SubjectID: id})
+	if database.IsNoRows(err) {
+		err = apperr.Conflict("NOT_WAITING", "This is not waiting for a decision.")
+	}
+	return a, err
 }
 
 // Decision is one entry in the history of a subject.
@@ -181,6 +216,7 @@ type Waiting struct {
 	Kind        string     `json:"kind"`
 	SubjectID   uuid.UUID  `json:"subject_id"`
 	UnitID      *uuid.UUID `json:"unit_id"`
+	VendorID    *uuid.UUID `json:"vendor_id"`
 	Summary     string     `json:"summary"`
 	RequestedBy string     `json:"requested_by"`
 	RequestedAt time.Time  `json:"requested_at"`
@@ -207,26 +243,29 @@ func (s *Service) getWaiting(w http.ResponseWriter, r *http.Request) error {
 // Waiting lists the open requests in the active society that are the principal's to decide.
 func (s *Service) Waiting(ctx context.Context, p *authorization.Principal, c httpx.Cursor) (page httpx.PageOf[Waiting], err error) {
 	page.Items = []Waiting{}
-	var mine []string
+	// Requests of clubs are found by a club and the permission in it.
+	var mine, inClubs []string
 	for _, permission := range deciding {
 		if p.SocietyID != uuid.Nil && p.Holds(permission, p.Here()) {
 			mine = append(mine, permission)
 		}
+		for _, club := range p.Clubs(permission) {
+			inClubs = append(inClubs, club.String()+" "+permission)
+		}
 	}
-	clubs := p.Clubs(authorization.ClubAccountingManage)
-	if len(mine) == 0 && len(clubs) == 0 {
+	if len(mine) == 0 && len(inClubs) == 0 {
 		return page, nil
 	}
 	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
 		rows, err := q.ListOpenApprovals(ctx, dbgen.ListOpenApprovalsParams{
-			SocietyID: p.SocietyID, Permissions: mine, Clubs: clubs, BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
+			SocietyID: p.SocietyID, Permissions: mine, InClubs: inClubs, BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
 		})
 		page = httpx.NewPage(rows, c,
 			func(r dbgen.ListOpenApprovalsRow) (time.Time, uuid.UUID) { return r.RequestedAt, r.ID },
 			func(r dbgen.ListOpenApprovalsRow) Waiting {
 				return Waiting{
-					r.ID, r.SubjectType, r.SubjectID, r.UnitID, r.Summary, r.RequestedByName, r.RequestedAt,
-					r.SelfDecisionAllowed || r.RequestedBy != p.UserID,
+					r.ID, r.SubjectType, r.SubjectID, r.UnitID, r.VendorID, r.Summary, r.RequestedByName, r.RequestedAt,
+					MayDecide(p, r.RequestedBy, r.SelfDecisionAllowed, r.Barred),
 				}
 			})
 		return err

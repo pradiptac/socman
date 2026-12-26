@@ -183,6 +183,41 @@ team or for the whole society, which is chosen when the role is given.
 - Corrections and refunds in the book of a club follow ADR-0018: someone else has to approve. A club needs a manager and an
   accountant for that.
 
+## Added in Phase 8
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `procurement.requisition.create` | Ask for something | Society admin, secretary, maintenance manager, purchasing manager, all who work in a club except its accountant |
+| `procurement.requisition.view`, `procurement.purchase_order.view` | Requests and orders | Committee, office, accountants, auditor. Only their own: maintenance manager, reception and restaurant of a club |
+| `procurement.requisition.decide`, `procurement.purchase_order.manage` | Accept requests, ask for prices, make orders | Society admin, purchasing manager, club manager |
+| `procurement.purchase_order.approve` | The first approval | Treasurer, club accountant, club manager |
+| `procurement.purchase_order.confirm` | The second approval | President, club accountant, club manager |
+| `procurement.vendor.view`, `procurement.vendor.manage` | See vendors; add, change, block and invite them | See: committee, office, accountants, auditor. Change: society admin, purchasing manager, club manager |
+| `procurement.vendor.approve` | Approve vendors and where they are paid | Society admin, treasurer, president, club manager, club accountant |
+| `procurement.contract.view`, `procurement.contract.manage` | Contracts | Like vendors |
+| `procurement.receipt.record` | Write down what arrived | Society admin, purchasing manager, club manager. For what they asked for: maintenance manager, reception and restaurant of a club |
+| `procurement.bill.record` | Enter bills of vendors | Society admin, purchasing manager, accountants, club manager |
+| `procurement.bill.approve` | Approve bills | Treasurer, club manager, club accountant |
+| `procurement.bill.pay` | Record payments to vendors | Treasurer, accountants, club manager |
+| `procurement.settings.manage` | Change the limits | Society admin, club manager |
+| `procurement.portal.view`, `procurement.portal.use` | See and send what belongs to one's own company | Vendor (own) |
+| `finance.budget.manage` | Set the budget | Treasurer |
+| `hr.employee.view`, `hr.employee.manage` | Records of staff | Staff manager, society admin, club manager. Only to see, and without pay or documents: supervisors, for their people |
+| `hr.roster.manage` | Plan shifts | Staff manager, society admin, club manager |
+| `hr.attendance.record`, `hr.leave.approve` | Enter times, decide leave | Staff manager, society admin, club manager; supervisors, for their people |
+| `hr.payroll.view`, `hr.payroll.manage` | What staff earn, and the monthly pay | Staff manager, club manager. Only to see: accountants |
+| `hr.payroll.approve` | Approve the total of a month | Treasurer, club accountant, club manager |
+| `hr.summary.view` | How many work here and how many are here today | Committee, treasurer, society admin, staff manager, club manager |
+| `hr.self.view`, `hr.self.use` | One's own shifts, times, leave and pay | Employee (own) |
+
+- **New roles:** `purchasing_manager` and `hr_manager` are assigned. `vendor` and `employee` follow from a record and cannot be assigned.
+- Holding two steps does not mean taking two steps. Whoever asked, ordered or approved before is barred from the next one (ADR-0022).
+- **A society admin prepares purchases and cannot approve them.** They no longer hold `procurement.purchase_order.approve`, nor does the
+  president, who has the second step.
+- A society admin keeps the records of staff but does not see what anyone earns.
+- Nobody uses any of the `hr` permissions on their own record.
+
 ## MFA
 
-Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant, club manager.
+Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant, club manager,
+purchasing manager, staff manager.

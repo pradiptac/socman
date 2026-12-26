@@ -22,5 +22,15 @@ sql:
           - {column: maintenance.spare_parts.minimum, go_type: float64}
           - {column: maintenance.spare_parts.on_hand, go_type: float64}
           - {column: maintenance.stock_movements.quantity, go_type: float64}
+          - {column: procurement.requisition_items.quantity, go_type: float64}
+          - {column: procurement.purchase_order_items.quantity, go_type: float64}
+          - {column: procurement.purchase_order_items.received, go_type: float64}
+          - {column: procurement.goods_receipt_items.quantity, go_type: float64}
+          - {column: hr.attendance_days.first_in, go_type: {import: time, type: Time, pointer: true}}
+          - {column: hr.attendance_days.last_out, go_type: {import: time, type: Time, pointer: true}}
+          - {column: hr.leave_requests.days, go_type: float64}
+          - {column: hr.payroll_records.paid_leave, go_type: float64}
+          - {column: hr.payroll_records.unpaid_leave, go_type: float64}
+          - {column: hr.leave_types.days_per_year, go_type: {type: float64, pointer: true}}
           - {db_type: jsonb, go_type: {import: encoding/json, type: RawMessage}}
           - {db_type: jsonb, nullable: true, go_type: {import: encoding/json, type: RawMessage}}

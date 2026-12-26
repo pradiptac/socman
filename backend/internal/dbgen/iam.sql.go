@@ -371,6 +371,12 @@ WITH held AS (
     FROM property.current_access c, iam.roles r
     WHERE r.code = 'resident' AND c.user_id = $1 AND c.tenant_id = $2::uuid
         AND c.society_id = $3::uuid
+    UNION
+    SELECT r.id, CASE WHEN w.club_id IS NULL THEN 'society' ELSE 'club' END, w.tenant_id, w.society_id, w.club_id
+    FROM (SELECT 'vendor' AS code, c.tenant_id, c.society_id, c.club_id FROM procurement.current_contacts c WHERE c.user_id = $1
+        UNION ALL SELECT 'employee', e.tenant_id, e.society_id, e.club_id FROM hr.current_staff e WHERE e.user_id = $1) w
+    JOIN iam.roles r ON r.code = w.code
+    WHERE w.tenant_id = $2::uuid AND w.society_id = $3::uuid
 )
 SELECT r.code AS role_code, r.requires_mfa, h.scope_type, h.tenant_id,
     h.society_id, h.scope_id, p.code AS permission, p.is_read, p.inherits_to_club, rp.access
@@ -400,7 +406,8 @@ type ListGrantsRow struct {
 }
 
 // Grants that count in the given context: assignments that are current, unrevoked and backed by an active
-// membership, and the resident role for whoever owns or lives in a unit of the society today.
+// membership, the resident role for whoever owns or lives in a unit of the society today, and the roles of
+// vendors and staff for as long as their records say so. The last two count in a club if the record is there.
 func (q *Queries) ListGrants(ctx context.Context, arg ListGrantsParams) ([]ListGrantsRow, error) {
 	rows, err := q.db.Query(ctx, listGrants, arg.UserID, arg.TenantID, arg.SocietyID)
 	if err != nil {

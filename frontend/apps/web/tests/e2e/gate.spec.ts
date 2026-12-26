@@ -29,7 +29,9 @@ async function go(page: Page, name: string) {
   await expect(page.locator("#content")).toBeVisible();
   const menu = page.getByRole("button", { name: "Menu" });
   if (await menu.isVisible()) await menu.click();
-  await page.locator("#menu").getByRole("link", { name, exact: true }).click();
+  // Messages show how many are new.
+  const link = new RegExp(`^${name}( ?\\d+ new)?$`);
+  await page.locator("#menu").getByRole("link", { name: link }).click();
   const title = name === "Home" ? /^Hello/ : name;
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }

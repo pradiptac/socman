@@ -305,12 +305,12 @@ func (s *Service) Export(ctx context.Context, p *authorization.Principal, bookID
 			return err
 		}
 		out := [][]string{{"Date", "Entry", "Account number", "Account", "Debit", "Credit", "Currency", "Unit", "What for", "Note", "Came from"}}
-		digits := decimals(b.Currency)
+		digits := Decimals(b.Currency)
 		for _, r := range rows {
 			out = append(out, []string{
-				r.PostedOn.Time.Format(time.DateOnly), fmt.Sprint(r.Number), r.AccountCode, cell(r.AccountName),
-				decimal(r.DebitMinor, digits), decimal(r.CreditMinor, digits), b.Currency,
-				cell(deref(r.UnitCode)), cell(r.Narration), cell(deref(r.Note)), r.SourceType,
+				r.PostedOn.Time.Format(time.DateOnly), fmt.Sprint(r.Number), r.AccountCode, Cell(r.AccountName),
+				Decimal(r.DebitMinor, digits), Decimal(r.CreditMinor, digits), b.Currency,
+				Cell(deref(r.UnitCode)), Cell(r.Narration), Cell(deref(r.Note)), r.SourceType,
 			})
 		}
 		var buf bytes.Buffer
@@ -323,8 +323,8 @@ func (s *Service) Export(ctx context.Context, p *authorization.Principal, bookID
 	return table, err
 }
 
-// decimals is how many digits a currency has after the point.
-func decimals(code string) int {
+// Decimals is how many digits a currency has after the point.
+func Decimals(code string) int {
 	unit, err := currency.ParseISO(code)
 	if err != nil {
 		return 2
@@ -333,8 +333,8 @@ func decimals(code string) int {
 	return digits
 }
 
-// decimal writes an amount without ever turning it into a float.
-func decimal(minor int64, digits int) string {
+// Decimal writes an amount without ever turning it into a float.
+func Decimal(minor int64, digits int) string {
 	if digits == 0 {
 		return fmt.Sprint(minor)
 	}
@@ -342,8 +342,8 @@ func decimal(minor int64, digits int) string {
 	return text[:len(text)-digits] + "." + text[len(text)-digits:]
 }
 
-// cell keeps a spreadsheet from taking a text that someone entered for a formula.
-func cell(text string) string {
+// Cell keeps a spreadsheet from taking a text that someone entered for a formula.
+func Cell(text string) string {
 	if text != "" && strings.ContainsRune("=+-@\t\r", rune(text[0])) {
 		return "'" + text
 	}

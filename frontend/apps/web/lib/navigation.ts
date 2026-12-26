@@ -38,10 +38,19 @@ export function navigation(me: Me): NavItem[] {
 }
 
 function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem | false)[] {
+  const work = can("hr.self.view") && {
+    href: "/my-work",
+    label: "My work",
+    // For supervisors, who find the screens of their people through it.
+    also: looksAfterStaff(can) ? [] : ["/staff"],
+  };
+  const sells = can("procurement.portal.view") && { href: "/vendor", label: "Orders and bills" };
+  if (onlyWorker(me)) return [work, sells, { href: "/messages", label: "Messages" }];
   if (onlyGuard(me)) {
     // Their role belongs to a gate. Lists of the whole society are closed to them.
     return [
       { href: "/gate", label: "Gate" },
+      work,
       { href: "/messages", label: "Messages" },
       { href: "/incidents", label: "Incidents" },
       can("club.membership.check") && { href: "/club-cards", label: "Club cards" },
@@ -50,6 +59,8 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
   return [
     { href: "/", label: "Home" },
     { href: "/messages", label: "Messages" },
+    work,
+    sells,
     can("visitor.entry.record") && { href: "/gate", label: "Gate" },
     can("visitor.pass.view") && { href: "/visitors", label: "Visitors" },
     can("resident.helper.view") && { href: "/helpers", label: "Household help" },
@@ -62,6 +73,17 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
         also: seesDues(can) ? [] : ["/bills", "/payments"],
       },
     finance(me),
+    can("procurement.requisition.view") && {
+      href: "/purchasing/requests",
+      label: "Purchasing",
+      also: ["/purchasing"],
+    },
+    looksAfterStaff(can) && {
+      // Whoever only keeps the accounts sees what is paid, and not who works here.
+      href: can("hr.summary.view") || can("hr.roster.manage") ? "/staff/people" : "/staff/payroll",
+      label: "Staff",
+      also: ["/staff"],
+    },
     can("security.incident.view") && { href: "/incidents", label: "Incidents" },
     can("security.override.review") && { href: "/gate-log", label: "Gate log" },
     can("security.blocklist.manage") && { href: "/blocklist", label: "Not let in" },
@@ -101,7 +123,8 @@ export function maintenanceScreens(me: Me): NavItem[] {
     can("maintenance.asset.view") && { href: "/equipment", label: "Equipment" },
     can("maintenance.plan.manage") && { href: "/plans", label: "Regular work" },
     can("maintenance.contract.manage") && { href: "/contracts", label: "Contracts" },
-    can("maintenance.part.view") && { href: "/parts", label: "Spare parts" },
+    // The stock of a club is with the club.
+    can("maintenance.part.view") && !onlyInClubs(me) && { href: "/parts", label: "Spare parts" },
     can("society.department.view") && { href: "/teams", label: "Teams" },
     can("maintenance.settings.manage") && { href: "/maintenance-settings", label: "Settings" },
   ];
@@ -137,11 +160,43 @@ export function financeScreens(can: (permission: string) => boolean, ofClub = fa
     !ofClub && can("finance.invoice.create") && { href: "/billing", label: "Monthly bills" },
     !ofClub && seesDues(can) && { href: "/payments", label: "Payments" },
     { href: "/expenses", label: "Expenses" },
+    { href: "/budget", label: "Budget" },
     { href: "/bank", label: "Bank and cash", also: ["/comparisons"] },
     can("finance.journal.view") && { href: "/entries", label: "Entries" },
     seesDues(can) && { href: "/corrections", label: "Corrections" },
     { href: "/reports", label: "Reports" },
     { href: "/book-settings", label: "Settings" },
+  ];
+  return screens.filter((screen) => screen !== false);
+}
+
+/** `can` is about the place that is shown, without the "procurement." that all of these begin with. */
+export function purchasingScreens(can: (permission: string) => boolean): NavItem[] {
+  const screens: (NavItem | false)[] = [
+    can("requisition.view") && { href: "/purchasing/requests", label: "Requests" },
+    can("purchase_order.view") && { href: "/purchasing/orders", label: "Orders" },
+    can("vendor.view") && { href: "/purchasing/bills", label: "Bills of vendors" },
+    can("vendor.view") && { href: "/purchasing/vendors", label: "Vendors" },
+    can("contract.view") && { href: "/purchasing/contracts", label: "Contracts" },
+    can("requisition.view") && { href: "/purchasing/settings", label: "Settings" },
+  ];
+  return screens.filter((screen) => screen !== false);
+}
+
+/** For those who do more than see their own work. */
+const looksAfterStaff = (can: (permission: string) => boolean) =>
+  can("hr.summary.view") || can("hr.roster.manage") || can("hr.payroll.view");
+
+/** `can` is about one place, without "hr.". `leads` is true for the supervisor of somebody in it. */
+export function staffScreens(can: (permission: string) => boolean, leads: boolean): NavItem[] {
+  const sees = can("employee.view") || leads;
+  const screens: (NavItem | false)[] = [
+    (sees || can("summary.view")) && { href: "/staff/people", label: "People" },
+    sees && { href: "/staff/roster", label: "Roster" },
+    (can("attendance.record") || leads) && { href: "/staff/attendance", label: "Attendance" },
+    (can("leave.approve") || leads) && { href: "/staff/leave", label: "Leave" },
+    (can("payroll.view") || can("payroll.approve")) && { href: "/staff/payroll", label: "Pay" },
+    can("employee.manage") && { href: "/staff/settings", label: "Settings" },
   ];
   return screens.filter((screen) => screen !== false);
 }
@@ -153,6 +208,11 @@ export const decides = (can: (permission: string) => boolean) =>
   can("property.move_request.decide") ||
   can("finance.invoice.approve") ||
   can("finance.correction.approve") ||
+  can("procurement.vendor.approve") ||
+  can("procurement.purchase_order.approve") ||
+  can("procurement.purchase_order.confirm") ||
+  can("procurement.bill.approve") ||
+  can("hr.payroll.approve") ||
   can("club.accounting.manage");
 
 /** For those who do maintenance work or give it to others. */
@@ -160,11 +220,27 @@ export const maintains = (can: (permission: string) => boolean) =>
   can("maintenance.ticket.work") || can("maintenance.ticket.assign");
 
 /** True for someone who is here only because of a unit, and so sees only their own. */
-export const onlyResident = (me: Me) => me.roles.every((role) => role === "resident");
+export const onlyResident = (me: Me) =>
+  me.roles.every((role) => role === "resident" || forThemselves.includes(role));
+
+/** These roles show people their own work, and nothing of the society. */
+const forThemselves = ["employee", "vendor"];
+
+/** True for a vendor or a member of the staff without any other role. */
+export const onlyWorker = (me: Me) =>
+  me.roles.length > 0 && me.roles.every((role) => forThemselves.includes(role));
+
+/** True for someone who works for clubs, and not for the society. */
+const onlyInClubs = (me: Me) =>
+  me.roles.length > 0 &&
+  me.roles.every(
+    (role) => role.startsWith("club_") || role === "resident" || forThemselves.includes(role),
+  );
 
 /** True for someone who works at gates and does nothing else here. */
 export const onlyGuard = (me: Me) =>
-  me.roles.length > 0 && me.roles.every((role) => role === "gate_guard");
+  me.roles.includes("gate_guard") &&
+  me.roles.every((role) => role === "gate_guard" || role === "employee");
 
 /** Where a signed-in person must go before anything else, or null when they can carry on. */
 export function requiredStep(me: Me | null): "/login" | "/verify" | "/workspaces" | null {

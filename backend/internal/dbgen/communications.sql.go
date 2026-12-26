@@ -117,7 +117,7 @@ func (q *Queries) GetDelivery(ctx context.Context, id uuid.UUID) (GetDeliveryRow
 }
 
 const getMessagePreferences = `-- name: GetMessagePreferences :one
-SELECT tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, updated_at, gate_emails, maintenance_emails, bill_emails, club_emails FROM communications.message_preferences WHERE society_id = $1 AND user_id = $2
+SELECT tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, updated_at, gate_emails, maintenance_emails, bill_emails, club_emails, purchasing_emails, staff_emails FROM communications.message_preferences WHERE society_id = $1 AND user_id = $2
 `
 
 type GetMessagePreferencesParams struct {
@@ -140,6 +140,8 @@ func (q *Queries) GetMessagePreferences(ctx context.Context, arg GetMessagePrefe
 		&i.MaintenanceEmails,
 		&i.BillEmails,
 		&i.ClubEmails,
+		&i.PurchasingEmails,
+		&i.StaffEmails,
 	)
 	return i, err
 }
@@ -389,11 +391,12 @@ func (q *Queries) RetryEmailsAbout(ctx context.Context, arg RetryEmailsAboutPara
 }
 
 const setMessagePreferences = `-- name: SetMessagePreferences :exec
-INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails, club_emails)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails, club_emails, purchasing_emails, staff_emails)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 ON CONFLICT (society_id, user_id) DO UPDATE SET notice_emails = EXCLUDED.notice_emails,
     meeting_emails = EXCLUDED.meeting_emails, approval_emails = EXCLUDED.approval_emails, gate_emails = EXCLUDED.gate_emails,
-    maintenance_emails = EXCLUDED.maintenance_emails, bill_emails = EXCLUDED.bill_emails, club_emails = EXCLUDED.club_emails, updated_at = now()
+    maintenance_emails = EXCLUDED.maintenance_emails, bill_emails = EXCLUDED.bill_emails, club_emails = EXCLUDED.club_emails,
+    purchasing_emails = EXCLUDED.purchasing_emails, staff_emails = EXCLUDED.staff_emails, updated_at = now()
 `
 
 type SetMessagePreferencesParams struct {
@@ -407,6 +410,8 @@ type SetMessagePreferencesParams struct {
 	MaintenanceEmails bool
 	BillEmails        bool
 	ClubEmails        bool
+	PurchasingEmails  bool
+	StaffEmails       bool
 }
 
 func (q *Queries) SetMessagePreferences(ctx context.Context, arg SetMessagePreferencesParams) error {
@@ -421,6 +426,8 @@ func (q *Queries) SetMessagePreferences(ctx context.Context, arg SetMessagePrefe
 		arg.MaintenanceEmails,
 		arg.BillEmails,
 		arg.ClubEmails,
+		arg.PurchasingEmails,
+		arg.StaffEmails,
 	)
 	return err
 }

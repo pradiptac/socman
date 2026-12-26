@@ -34,10 +34,17 @@ func TestNoCrossTenantAccess(t *testing.T) {
 	held := data[me](tenantAdmin.do("GET", "/me", nil).want(200)).Permissions
 	tried := 0
 	for _, r := range e.server.Routes() {
-		if r.Access != httpx.Permitted || !strings.Contains(r.Path, "{") || strings.HasPrefix(r.Path, "/platform/") {
+		// Some that ask for a session alone decide by the record. The others are about oneself.
+		if r.Access != httpx.Permitted && (r.Access != httpx.SignedIn || strings.HasPrefix(r.Path, "/me") || strings.HasPrefix(r.Path, "/auth") || strings.HasPrefix(r.Path, "/notifications")) || !strings.Contains(r.Path, "{") || strings.HasPrefix(r.Path, "/platform/") {
 			continue
 		}
 		path := r.Path
+		for name, id := range ids {
+			// What several kinds of records are called by is told apart by the start of the path.
+			if start, _, _ := strings.Cut(name, "{"); start != "" && strings.HasPrefix(path, name) {
+				path = start + id.String() + strings.TrimPrefix(path, name)
+			}
+		}
 		for name, id := range ids {
 			path = strings.ReplaceAll(path, name, id.String())
 		}
@@ -45,7 +52,8 @@ func TestNoCrossTenantAccess(t *testing.T) {
 			t.Fatalf("%s has a parameter this test does not know", r.Path)
 		}
 		try := func(c *client) response {
-			if r.Method == "PUT" && (strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/receipt")) || r.Method == "POST" && (strings.HasSuffix(path, "/photos") || strings.HasSuffix(path, "/documents")) {
+			if r.Method == "PUT" && (strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/receipt")) ||
+				r.Method == "POST" && (strings.HasSuffix(path, "/photos") || strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/file") || strings.HasPrefix(path, "/assets/") && strings.HasSuffix(path, "/documents")) {
 				return c.upload(r.Method, path, "deed.pdf", []byte("%PDF-1.7"))
 			}
 			// Empty on purpose: what is wrong with a request must not show before the record is out of reach.
@@ -60,7 +68,7 @@ func TestNoCrossTenantAccess(t *testing.T) {
 		}
 		tried++
 	}
-	if tried < 300 {
+	if tried < 440 {
 		t.Fatalf("only %d endpoints were tried", tried)
 	}
 	if scalar[int](e, `SELECT count(*) FROM iam.memberships WHERE id = $1 AND status = 'active'`, membership) != 1 {

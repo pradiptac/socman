@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CommunityOS API
-  version: 0.7.0
+  version: 0.8.0
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
   description: |
     Every operation states who may call it:
@@ -33,6 +33,9 @@ tags:
   - {name: Accounts, description: 'Books, entries, bank accounts and reports'}
   - {name: Bills, description: 'Charges, bills, payments, expenses and corrections'}
   - {name: Clubs, description: 'Clubs with their members, bookings, events, restaurant and bills'}
+  - {name: Purchasing, description: 'Vendors, contracts, requests, quotations, orders and bills of vendors'}
+  - {name: Vendors, description: What vendors see and send themselves}
+  - {name: Staff, description: 'Employees, shifts, attendance, leave and pay'}
   - {name: Access, description: Members and roles}
   - {name: Audit, description: Audit trail}
 security:
@@ -8885,6 +8888,3244 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /clubs/{clubId}/spare-parts:
+    parameters:
+      - {name: clubId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClubParts
+      tags: [Maintenance]
+      summary: List what is in the store of a club
+      x-access: permitted
+      x-permission: maintenance.part.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SparePart'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addClubPart
+      tags: [Maintenance]
+      summary: Add something to the store of a club
+      x-access: permitted
+      x-permission: maintenance.part.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewSparePart'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/purchasing:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPurchasingPlaces
+      tags: [Purchasing]
+      summary: Show where the caller can buy
+      description: 'The society and its clubs, each with its limits and what the caller may do there.'
+      x-access: permitted
+      x-permission: procurement.requisition.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PurchasingPlace'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /books/{bookId}/purchasing-options:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPurchasingOptions
+      tags: [Purchasing]
+      summary: Show what forms about buying offer
+      description: Vendors and resolutions only for callers who see vendors.
+      x-access: permitted
+      x-permission: procurement.requisition.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PurchasingOptions'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /books/{bookId}/purchasing-rules:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setPurchasingRules
+      tags: [Purchasing]
+      summary: Set the limits for approvals and quotations
+      description: What was asked for approval before keeps the limits of that time.
+      x-access: permitted
+      x-permission: procurement.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PurchasingRules'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /books/{bookId}/vendors:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listVendors
+      tags: [Purchasing]
+      summary: List vendors
+      x-access: permitted
+      x-permission: procurement.vendor.view
+      parameters:
+        - {name: status, in: query, schema: {type: string}}
+        - {name: search, in: query, schema: {type: string}}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/VendorListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addVendor
+      tags: [Purchasing]
+      summary: Add a vendor
+      description: Nothing can be ordered from them until someone else has approved them.
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVendor'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /books/{bookId}/vendor-balances:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listVendorBalances
+      tags: [Purchasing]
+      summary: 'Show what vendors billed, were paid and are owed'
+      x-access: permitted
+      x-permission: procurement.vendor.view
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: until, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/VendorBalance'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /vendors/{vendorId}:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getVendor
+      tags: [Purchasing]
+      summary: Show a vendor
+      x-access: permitted
+      x-permission: procurement.vendor.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Vendor'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateVendor
+      tags: [Purchasing]
+      summary: Change a vendor
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VendorChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendors/{vendorId}/approve:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveVendor
+      tags: [Purchasing]
+      summary: Approve a vendor
+      description: Not by whoever added them.
+      x-access: permitted
+      x-permission: procurement.vendor.approve
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /vendors/{vendorId}/decline:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineVendor
+      tags: [Purchasing]
+      summary: Decline a vendor
+      x-access: permitted
+      x-permission: procurement.vendor.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendors/{vendorId}/block:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: blockVendor
+      tags: [Purchasing]
+      summary: Stop buying from a vendor
+      description: Their logins no longer show anything.
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendors/{vendorId}/unblock:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: unblockVendor
+      tags: [Purchasing]
+      summary: Buy from a vendor again
+      x-access: permitted
+      x-permission: procurement.vendor.approve
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /vendors/{vendorId}/contacts:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addVendorContact
+      tags: [Purchasing]
+      summary: Add somebody who works for a vendor
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVendorContact'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-contacts/{contactId}/invite:
+    parameters:
+      - {name: contactId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: inviteVendorContact
+      tags: [Purchasing]
+      summary: Give a contact a login
+      description: It shows this vendor and nothing else. Can be repeated until they have set a password.
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /vendor-contacts/{contactId}:
+    parameters:
+      - {name: contactId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: removeVendorContact
+      tags: [Purchasing]
+      summary: Remove a contact
+      description: Their login stops showing the vendor at once.
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /vendors/{vendorId}/documents:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addVendorDocument
+      tags: [Purchasing]
+      summary: Note a paper of a vendor
+      description: Its file follows. A reminder comes 30 days before it expires.
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVendorDocument'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-documents/{documentId}/file:
+    parameters:
+      - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: attachVendorDocument
+      tags: [Purchasing]
+      summary: Add the file of a paper
+      description: Only once.
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    get:
+      operationId: openVendorDocument
+      tags: [Purchasing]
+      summary: Open a paper
+      x-access: permitted
+      x-permission: procurement.vendor.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /vendor-documents/{documentId}:
+    parameters:
+      - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: removeVendorDocument
+      tags: [Purchasing]
+      summary: Remove a paper
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /vendors/{vendorId}/bank-details:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addVendorBankDetails
+      tags: [Purchasing]
+      summary: Enter where a vendor is paid
+      description: 'Counts once someone else has approved it. Nothing is paid until then, and nobody can read the number back.'
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVendorBankDetails'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-bank-details/{bankDetailsId}/proof:
+    parameters:
+      - {name: bankDetailsId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: attachBankProof
+      tags: [Purchasing]
+      summary: 'Add the proof, such as a cancelled cheque'
+      description: Only once.
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    get:
+      operationId: openBankProof
+      tags: [Purchasing]
+      summary: Open the proof
+      description: The activity log shows who did.
+      x-access: permitted
+      x-permission: procurement.vendor.approve
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /vendor-bank-details/{bankDetailsId}/approve:
+    parameters:
+      - {name: bankDetailsId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveVendorBankDetails
+      tags: [Purchasing]
+      summary: Approve where a vendor is paid
+      description: 'The approver types the account number from the proof, and both have to be the same.'
+      x-access: permitted
+      x-permission: procurement.vendor.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BankDetailsCheck'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-bank-details/{bankDetailsId}/decline:
+    parameters:
+      - {name: bankDetailsId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineVendorBankDetails
+      tags: [Purchasing]
+      summary: Decline new bank details
+      x-access: permitted
+      x-permission: procurement.vendor.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-bank-details/{bankDetailsId}/withdraw:
+    parameters:
+      - {name: bankDetailsId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawVendorBankDetails
+      tags: [Purchasing]
+      summary: Take back new bank details
+      x-access: permitted
+      x-permission: procurement.vendor.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /books/{bookId}/vendor-contracts:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listVendorContracts
+      tags: [Purchasing]
+      summary: 'List contracts, the first to end first'
+      x-access: permitted
+      x-permission: procurement.contract.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/VendorContractListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addVendorContract
+      tags: [Purchasing]
+      summary: Prepare a contract for approval
+      description: Needs as many approvals as an order of the same value.
+      x-access: permitted
+      x-permission: procurement.contract.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVendorContract'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-contracts/{contractId}:
+    parameters:
+      - {name: contractId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getVendorContract
+      tags: [Purchasing]
+      summary: Show a contract
+      x-access: permitted
+      x-permission: procurement.contract.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/VendorContract'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /vendor-contracts/{contractId}/approve:
+    parameters:
+      - {name: contractId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveVendorContract
+      tags: [Purchasing]
+      summary: Take the next step of the approval
+      description: 'Needs `procurement.purchase_order.approve` for the first step and `procurement.purchase_order.confirm` for the second, by different people.'
+      x-access: permitted
+      x-permission: procurement.contract.view
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /vendor-contracts/{contractId}/decline:
+    parameters:
+      - {name: contractId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineVendorContract
+      tags: [Purchasing]
+      summary: Decline a contract
+      description: Needs what the waiting step needs.
+      x-access: permitted
+      x-permission: procurement.contract.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-contracts/{contractId}/withdraw:
+    parameters:
+      - {name: contractId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawVendorContract
+      tags: [Purchasing]
+      summary: Take a contract back
+      x-access: permitted
+      x-permission: procurement.contract.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /vendor-contracts/{contractId}/end:
+    parameters:
+      - {name: contractId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endVendorContract
+      tags: [Purchasing]
+      summary: End a contract before its time
+      x-access: permitted
+      x-permission: procurement.contract.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VendorContractEnd'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-contracts/{contractId}/file:
+    parameters:
+      - {name: contractId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: attachVendorContract
+      tags: [Purchasing]
+      summary: Add the signed contract
+      description: Only once.
+      x-access: permitted
+      x-permission: procurement.contract.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    get:
+      operationId: openVendorContract
+      tags: [Purchasing]
+      summary: Open the signed contract
+      x-access: permitted
+      x-permission: procurement.contract.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /books/{bookId}/purchase-requisitions:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listRequisitions
+      tags: [Purchasing]
+      summary: List what people asked to buy
+      description: Some roles see only their own.
+      x-access: permitted
+      x-permission: procurement.requisition.view
+      parameters:
+        - {name: open, in: query, schema: {type: boolean}}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/RequisitionListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addRequisition
+      tags: [Purchasing]
+      summary: Ask to buy something
+      x-access: permitted
+      x-permission: procurement.requisition.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewRequisition'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /purchase-requisitions/{requisitionId}:
+    parameters:
+      - {name: requisitionId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getRequisition
+      tags: [Purchasing]
+      summary: Show a request with its quotations
+      x-access: permitted
+      x-permission: procurement.requisition.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Requisition'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /purchase-requisitions/{requisitionId}/approve:
+    parameters:
+      - {name: requisitionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: acceptRequisition
+      tags: [Purchasing]
+      summary: Take a request on
+      description: 'Allows no spending yet. That is decided when the price is known. Not for one''s own request.'
+      x-access: permitted
+      x-permission: procurement.requisition.decide
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /purchase-requisitions/{requisitionId}/decline:
+    parameters:
+      - {name: requisitionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineRequisition
+      tags: [Purchasing]
+      summary: Decline a request
+      x-access: permitted
+      x-permission: procurement.requisition.decide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /purchase-requisitions/{requisitionId}/withdraw:
+    parameters:
+      - {name: requisitionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawRequisition
+      tags: [Purchasing]
+      summary: 'Take back one''s own request'
+      x-access: permitted
+      x-permission: procurement.requisition.create
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /purchase-requisitions/{requisitionId}/quotation-requests:
+    parameters:
+      - {name: requisitionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: askForQuotations
+      tags: [Purchasing]
+      summary: Ask vendors for quotations
+      description: Nobody here sees a price until the time is over.
+      x-access: permitted
+      x-permission: procurement.purchase_order.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewQuotationRequest'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /quotation-requests/{quotationRequestId}/invitations:
+    parameters:
+      - {name: quotationRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: inviteMoreVendors
+      tags: [Purchasing]
+      summary: Ask more vendors
+      x-access: permitted
+      x-permission: procurement.purchase_order.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MoreVendors'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /quotation-requests/{quotationRequestId}/close:
+    parameters:
+      - {name: quotationRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: closeQuotations
+      tags: [Purchasing]
+      summary: Open the quotations before the time is over
+      description: No more can be sent after that.
+      x-access: permitted
+      x-permission: procurement.purchase_order.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /quotation-requests/{quotationRequestId}/cancel:
+    parameters:
+      - {name: quotationRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelQuotations
+      tags: [Purchasing]
+      summary: Cancel a request for quotations
+      x-access: permitted
+      x-permission: procurement.purchase_order.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /quotation-requests/{quotationRequestId}/quotations:
+    parameters:
+      - {name: quotationRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: enterQuotation
+      tags: [Purchasing]
+      summary: Enter a quotation that came on paper or by email
+      description: Cannot replace one that the vendor sent here.
+      x-access: permitted
+      x-permission: procurement.purchase_order.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EnteredQuotation'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /quotations/{quotationId}/file:
+    parameters:
+      - {name: quotationId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: attachQuotation
+      tags: [Purchasing]
+      summary: Add the paper of a quotation
+      description: While quotations are open.
+      x-access: permitted
+      x-permission: procurement.purchase_order.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    get:
+      operationId: openQuotation
+      tags: [Purchasing]
+      summary: Open the paper of a quotation
+      description: Once the time for quotations is over.
+      x-access: permitted
+      x-permission: procurement.requisition.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /purchase-requisitions/{requisitionId}/orders:
+    parameters:
+      - {name: requisitionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addPurchaseOrder
+      tags: [Purchasing]
+      summary: Prepare an order for approval
+      description: 'If there are quotations, the price is that of the quotation. An amount above the first limit needs two approvals, and above the second a resolution as well.'
+      x-access: permitted
+      x-permission: procurement.purchase_order.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPurchaseOrder'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /books/{bookId}/purchase-orders:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPurchaseOrders
+      tags: [Purchasing]
+      summary: List orders
+      description: Some roles see only those for their own requests.
+      x-access: permitted
+      x-permission: procurement.purchase_order.view
+      parameters:
+        - {name: open, in: query, schema: {type: boolean}}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PurchaseOrderListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /purchase-orders/{orderId}:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPurchaseOrder
+      tags: [Purchasing]
+      summary: Show an order
+      x-access: permitted
+      x-permission: procurement.purchase_order.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PurchaseOrder'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /purchase-orders/{orderId}/approve:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approvePurchaseOrder
+      tags: [Purchasing]
+      summary: Take the next step of the approval
+      description: 'Needs `procurement.purchase_order.approve` for the first step and `procurement.purchase_order.confirm` for the second. Whoever asked for the thing, prepared the order or took the first step cannot.'
+      x-access: permitted
+      x-permission: procurement.purchase_order.view
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /purchase-orders/{orderId}/decline:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declinePurchaseOrder
+      tags: [Purchasing]
+      summary: Decline an order
+      description: Needs what the waiting step needs.
+      x-access: permitted
+      x-permission: procurement.purchase_order.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /purchase-orders/{orderId}/withdraw:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawPurchaseOrder
+      tags: [Purchasing]
+      summary: Take an order back before it is approved
+      x-access: permitted
+      x-permission: procurement.purchase_order.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /purchase-orders/{orderId}/cancel:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelPurchaseOrder
+      tags: [Purchasing]
+      summary: Cancel what has not arrived
+      x-access: permitted
+      x-permission: procurement.purchase_order.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /purchase-orders/{orderId}/receipts:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: receiveGoods
+      tags: [Purchasing]
+      summary: Record what was delivered
+      description: Things from the store go into it at once.
+      x-access: permitted
+      x-permission: procurement.receipt.record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewGoodsReceipt'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /purchase-orders/{orderId}/rating:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: ratePurchaseOrder
+      tags: [Purchasing]
+      summary: Rate how an order went
+      x-access: permitted
+      x-permission: procurement.receipt.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrderRating'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /books/{bookId}/vendor-bills:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listVendorBills
+      tags: [Purchasing]
+      summary: List bills of vendors
+      x-access: permitted
+      x-permission: procurement.vendor.view
+      parameters:
+        - {name: open, in: query, schema: {type: boolean}}
+        - {name: vendor_id, in: query, schema: {type: string, format: uuid}}
+        - {name: order_id, in: query, schema: {type: string, format: uuid}}
+        - {name: contract_id, in: query, schema: {type: string, format: uuid}}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/VendorBillListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addVendorBill
+      tags: [Purchasing]
+      summary: Enter a bill of a vendor
+      description: Without an order or contract it needs as many approvals as an order of the same amount.
+      x-access: permitted
+      x-permission: procurement.bill.record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVendorBill'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-bills/{billId}:
+    parameters:
+      - {name: billId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getVendorBill
+      tags: [Purchasing]
+      summary: Show a bill of a vendor
+      x-access: permitted
+      x-permission: procurement.vendor.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/VendorBill'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /vendor-bills/{billId}/file:
+    parameters:
+      - {name: billId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: attachVendorBill
+      tags: [Purchasing]
+      summary: Add the bill itself
+      description: 'Only once, before it is decided.'
+      x-access: permitted
+      x-permission: procurement.bill.record
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    get:
+      operationId: openVendorBill
+      tags: [Purchasing]
+      summary: Open the bill itself
+      x-access: permitted
+      x-permission: procurement.vendor.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /vendor-bills/{billId}/approve:
+    parameters:
+      - {name: billId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveVendorBill
+      tags: [Purchasing]
+      summary: Take the next step of the approval
+      description: 'After the last step the bill is in the books. Needs `procurement.bill.approve`, or `procurement.purchase_order.confirm` for a second step.'
+      x-access: permitted
+      x-permission: procurement.vendor.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VendorBillApproval'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-bills/{billId}/decline:
+    parameters:
+      - {name: billId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineVendorBill
+      tags: [Purchasing]
+      summary: Decline a bill
+      description: Needs what the waiting step needs.
+      x-access: permitted
+      x-permission: procurement.vendor.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-bills/{billId}/withdraw:
+    parameters:
+      - {name: billId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawVendorBill
+      tags: [Purchasing]
+      summary: Take a bill back before it is approved
+      x-access: permitted
+      x-permission: procurement.bill.record
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /vendor-bills/{billId}/cancel:
+    parameters:
+      - {name: billId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelVendorBill
+      tags: [Purchasing]
+      summary: Take an approved bill out of the books
+      description: 'With a second entry, by someone else than whoever entered the bill.'
+      x-access: permitted
+      x-permission: procurement.bill.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-bills/{billId}/payments:
+    parameters:
+      - {name: billId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: payVendorBill
+      tags: [Purchasing]
+      summary: Record a payment to a vendor
+      description: A transfer needs approved bank details. Nothing is paid while new ones wait for approval.
+      x-access: permitted
+      x-permission: procurement.bill.pay
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVendorPayment'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-payments/{paymentId}/undo:
+    parameters:
+      - {name: paymentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: undoVendorPayment
+      tags: [Purchasing]
+      summary: Take back a payment
+      description: By someone else than whoever entered it.
+      x-access: permitted
+      x-permission: procurement.bill.pay
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-portal:
+    get:
+      operationId: listPortalVendors
+      tags: [Vendors]
+      summary: List the vendors that the caller works for
+      x-access: permitted
+      x-permission: procurement.portal.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PortalVendor'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /vendor-portal/vendors/{vendorId}:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPortalVendor
+      tags: [Vendors]
+      summary: Show everything about one of them
+      x-access: permitted
+      x-permission: procurement.portal.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PortalVendorDetails'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /vendor-portal/vendors/{vendorId}/documents:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: sendVendorDocument
+      tags: [Vendors]
+      summary: Note a paper
+      x-access: permitted
+      x-permission: procurement.portal.use
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVendorDocument'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-portal/documents/{documentId}/file:
+    parameters:
+      - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: sendVendorDocumentFile
+      tags: [Vendors]
+      summary: Add the file of a paper
+      x-access: permitted
+      x-permission: procurement.portal.use
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    get:
+      operationId: openOwnDocument
+      tags: [Vendors]
+      summary: Open a paper
+      x-access: permitted
+      x-permission: procurement.portal.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /vendor-portal/vendors/{vendorId}/bank-details:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: sendVendorBankDetails
+      tags: [Vendors]
+      summary: Say where to pay
+      description: Counts once it was checked.
+      x-access: permitted
+      x-permission: procurement.portal.use
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVendorBankDetails'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-portal/bank-details/{bankDetailsId}/proof:
+    parameters:
+      - {name: bankDetailsId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: sendBankProof
+      tags: [Vendors]
+      summary: 'Add the proof, such as a cancelled cheque'
+      x-access: permitted
+      x-permission: procurement.portal.use
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-portal/quotation-requests/{invitationId}:
+    parameters:
+      - {name: invitationId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPortalInvitation
+      tags: [Vendors]
+      summary: Show what a quotation is asked for
+      x-access: permitted
+      x-permission: procurement.portal.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PortalInvitationDetails'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /vendor-portal/quotation-requests/{invitationId}/quotation:
+    parameters:
+      - {name: invitationId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: sendQuotation
+      tags: [Vendors]
+      summary: Send a quotation or change it
+      description: 'Until the time is over, nobody else sees the prices.'
+      x-access: permitted
+      x-permission: procurement.portal.use
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewQuotation'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-portal/quotation-requests/{invitationId}/decline:
+    parameters:
+      - {name: invitationId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineToQuote
+      tags: [Vendors]
+      summary: Say that no quotation will come
+      x-access: permitted
+      x-permission: procurement.portal.use
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /vendor-portal/quotations/{quotationId}/file:
+    parameters:
+      - {name: quotationId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: sendQuotationFile
+      tags: [Vendors]
+      summary: 'Add a file to one''s quotation'
+      x-access: permitted
+      x-permission: procurement.portal.use
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-portal/orders/{orderId}:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPortalOrder
+      tags: [Vendors]
+      summary: Show an order
+      x-access: permitted
+      x-permission: procurement.portal.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PortalOrder'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /vendor-portal/orders/{orderId}/confirm:
+    parameters:
+      - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: confirmPortalOrder
+      tags: [Vendors]
+      summary: Say that the order will be delivered
+      x-access: permitted
+      x-permission: procurement.portal.use
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /vendor-portal/contracts/{contractId}/file:
+    parameters:
+      - {name: contractId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: openOwnContract
+      tags: [Vendors]
+      summary: Open a signed contract
+      x-access: permitted
+      x-permission: procurement.portal.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /vendor-portal/vendors/{vendorId}/bills:
+    parameters:
+      - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: sendVendorBill
+      tags: [Vendors]
+      summary: Send a bill for an order or contract
+      x-access: permitted
+      x-permission: procurement.portal.use
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewVendorBill'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /vendor-portal/bills/{billId}/file:
+    parameters:
+      - {name: billId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: sendVendorBillFile
+      tags: [Vendors]
+      summary: Add the bill itself
+      x-access: permitted
+      x-permission: procurement.portal.use
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    get:
+      operationId: openOwnBill
+      tags: [Vendors]
+      summary: Open a bill that one sent
+      x-access: permitted
+      x-permission: procurement.portal.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /books/{bookId}/budget:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getBudget
+      tags: [Accounts]
+      summary: Compare the budget with what was spent
+      description: For the current financial year if none is named.
+      x-access: permitted
+      x-permission: finance.report.view
+      x-club-permission: club.accounting.view
+      parameters:
+        - {name: year_id, in: query, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Budget'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: setBudget
+      tags: [Accounts]
+      summary: Change the budget of some accounts
+      description: A budget stops nobody. Purchases that go over it show a warning.
+      x-access: permitted
+      x-permission: finance.budget.manage
+      x-club-permission: club.accounting.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BudgetChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/workplaces:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listWorkplaces
+      tags: [Staff]
+      summary: Show whose staff the caller has to do with
+      description: 'The society and its clubs, each with what the caller may do there.'
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Workplace'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/staff-summary:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getStaffSummary
+      tags: [Staff]
+      summary: Count the staff without names
+      x-access: permitted
+      x-permission: hr.summary.view
+      parameters:
+        - {name: club_id, in: query, schema: {type: string, format: uuid}, description: 'Leave out for the society itself'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffSummary'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/employees:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listEmployees
+      tags: [Staff]
+      summary: List staff
+      description: Supervisors see only the people they lead.
+      x-access: permitted
+      x-permission: hr.employee.view
+      parameters:
+        - {name: club_id, in: query, schema: {type: string, format: uuid}, description: 'Leave out for the society itself'}
+        - {name: former, in: query, schema: {type: boolean}}
+        - {name: search, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/EmployeeListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addEmployee
+      tags: [Staff]
+      summary: Add an employee
+      x-access: permitted
+      x-permission: hr.employee.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewEmployee'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /employees/{employeeId}:
+    parameters:
+      - {name: employeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getEmployee
+      tags: [Staff]
+      summary: Show an employee
+      x-access: permitted
+      x-permission: hr.employee.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Employee'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateEmployee
+      tags: [Staff]
+      summary: Change an employee
+      x-access: permitted
+      x-permission: hr.employee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmployeeChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /employees/{employeeId}/end:
+    parameters:
+      - {name: employeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endEmployment
+      tags: [Staff]
+      summary: Set the last day of an employee
+      description: 'The day after it, their roles, sessions, shifts and leave end. Offices such as treasurer end only if the caller manages members.'
+      x-access: permitted
+      x-permission: hr.employee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmploymentEnd'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /employees/{employeeId}/invite:
+    parameters:
+      - {name: employeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: inviteEmployee
+      tags: [Staff]
+      summary: Give an employee a login
+      description: It shows them their own work.
+      x-access: permitted
+      x-permission: hr.employee.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /employees/{employeeId}/pay-rates:
+    parameters:
+      - {name: employeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPayRates
+      tags: [Staff]
+      summary: Show what an employee earns
+      x-access: permitted
+      x-permission: hr.payroll.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PayRate'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addPayRate
+      tags: [Staff]
+      summary: Set what an employee earns from a day on
+      description: 'Not one''s own.'
+      x-access: permitted
+      x-permission: hr.payroll.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPayRate'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /employees/{employeeId}/documents:
+    parameters:
+      - {name: employeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addEmployeeDocument
+      tags: [Staff]
+      summary: Note a paper of an employee
+      description: Its file follows.
+      x-access: permitted
+      x-permission: hr.employee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewEmployeeDocument'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /employee-documents/{documentId}/file:
+    parameters:
+      - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: attachEmployeeDocument
+      tags: [Staff]
+      summary: Add the file of a paper
+      description: Only once.
+      x-access: permitted
+      x-permission: hr.employee.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    get:
+      operationId: openEmployeeDocument
+      tags: [Staff]
+      summary: Open a paper
+      description: The activity log shows who did.
+      x-access: permitted
+      x-permission: hr.employee.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /employee-documents/{documentId}:
+    parameters:
+      - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: removeEmployeeDocument
+      tags: [Staff]
+      summary: Remove a paper
+      x-access: permitted
+      x-permission: hr.employee.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/staff-shifts:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listStaffShifts
+      tags: [Staff]
+      summary: Show who works when
+      description: 'A week from today if no days are named, at most 62 days.'
+      x-access: permitted
+      x-permission: hr.employee.view
+      parameters:
+        - {name: club_id, in: query, schema: {type: string, format: uuid}, description: 'Leave out for the society itself'}
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: until, in: query, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/StaffShift'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addStaffShifts
+      tags: [Staff]
+      summary: Plan the same hours for several people and days
+      description: Either all are planned or none.
+      x-access: permitted
+      x-permission: hr.roster.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewStaffShifts'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PlannedShifts'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /staff-shifts/{shiftId}/cancel:
+    parameters:
+      - {name: shiftId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelStaffShift
+      tags: [Staff]
+      summary: Cancel a shift
+      x-access: permitted
+      x-permission: hr.roster.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/staff-attendance:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getStaffDay
+      tags: [Staff]
+      summary: Show who is here on a day
+      description: Today if no day is named.
+      x-access: permitted
+      x-permission: hr.attendance.record
+      parameters:
+        - {name: club_id, in: query, schema: {type: string, format: uuid}, description: 'Leave out for the society itself'}
+        - {name: day, in: query, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/StaffDay'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /employees/{employeeId}/attendance-events:
+    parameters:
+      - {name: employeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getAttendance
+      tags: [Staff]
+      summary: Show when an employee came and went
+      description: 'The last 30 days if none are named, at most 62.'
+      x-access: permitted
+      x-permission: hr.employee.view
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: until, in: query, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/EmployeeAttendance'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: enterAttendance
+      tags: [Staff]
+      summary: Enter a time for somebody who did not check in
+      description: 'Not one''s own. The entry shows who made it.'
+      x-access: permitted
+      x-permission: hr.attendance.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewAttendanceEvent'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /attendance-events/{eventId}/cancel:
+    parameters:
+      - {name: eventId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelAttendance
+      tags: [Staff]
+      summary: Cross out a wrong time
+      description: 'It stays visible, with the reason.'
+      x-access: permitted
+      x-permission: hr.attendance.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/leave-types:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listLeaveTypes
+      tags: [Staff]
+      summary: List kinds of leave
+      x-access: permitted
+      x-permission: hr.employee.manage
+      parameters:
+        - {name: club_id, in: query, schema: {type: string, format: uuid}, description: 'Leave out for the society itself'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/LeaveType'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addLeaveType
+      tags: [Staff]
+      summary: Add a kind of leave
+      x-access: permitted
+      x-permission: hr.employee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewLeaveType'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /leave-types/{leaveTypeId}:
+    parameters:
+      - {name: leaveTypeId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateLeaveType
+      tags: [Staff]
+      summary: Change a kind of leave
+      x-access: permitted
+      x-permission: hr.employee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeaveTypeChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/leave-requests:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listLeaveRequests
+      tags: [Staff]
+      summary: List requests for leave
+      description: Supervisors see only those of the people they lead.
+      x-access: permitted
+      x-permission: hr.leave.approve
+      parameters:
+        - {name: club_id, in: query, schema: {type: string, format: uuid}, description: 'Leave out for the society itself'}
+        - {name: waiting, in: query, schema: {type: boolean}}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/LeaveRequest'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /employees/{employeeId}/leave:
+    parameters:
+      - {name: employeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getLeave
+      tags: [Staff]
+      summary: Show what leave an employee has and took
+      x-access: permitted
+      x-permission: hr.employee.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Leave'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /employees/{employeeId}/leave-requests:
+    parameters:
+      - {name: employeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: enterLeave
+      tags: [Staff]
+      summary: Ask for leave for an employee
+      description: For people without a login. Someone still approves it.
+      x-access: permitted
+      x-permission: hr.leave.approve
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewLeaveRequest'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /leave-requests/{leaveRequestId}/approve:
+    parameters:
+      - {name: leaveRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveLeave
+      tags: [Staff]
+      summary: Approve leave
+      description: 'Not one''s own.'
+      x-access: permitted
+      x-permission: hr.leave.approve
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /leave-requests/{leaveRequestId}/decline:
+    parameters:
+      - {name: leaveRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineLeave
+      tags: [Staff]
+      summary: Decline leave
+      x-access: permitted
+      x-permission: hr.leave.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /leave-requests/{leaveRequestId}/cancel:
+    parameters:
+      - {name: leaveRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelLeave
+      tags: [Staff]
+      summary: Cancel leave that was approved
+      x-access: permitted
+      x-permission: hr.leave.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /leave-requests/{leaveRequestId}/withdraw:
+    parameters:
+      - {name: leaveRequestId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawLeave
+      tags: [Staff]
+      summary: 'Take back one''s own request'
+      x-access: permitted
+      x-permission: hr.self.use
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/payroll-runs:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPayrollRuns
+      tags: [Staff]
+      summary: List the monthly pay
+      description: 'Needs `hr.payroll.view` or `hr.payroll.approve`.'
+      x-access: signed_in
+      parameters:
+        - {name: club_id, in: query, schema: {type: string, format: uuid}, description: 'Leave out for the society itself'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PayrollRunListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addPayrollRun
+      tags: [Staff]
+      summary: Start the pay for a month
+      description: 'Writes a line for everyone who worked, with their days. Applies no tax or legal rule.'
+      x-access: permitted
+      x-permission: hr.payroll.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPayrollRun'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /payroll-runs/{payrollRunId}:
+    parameters:
+      - {name: payrollRunId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPayrollRun
+      tags: [Staff]
+      summary: Show the pay for a month
+      description: 'Needs `hr.payroll.view`, or `hr.payroll.approve` for the totals alone.'
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PayrollRun'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /payroll-runs/{payrollRunId}/submit:
+    parameters:
+      - {name: payrollRunId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: submitPayroll
+      tags: [Staff]
+      summary: Ask someone else to approve the month
+      x-access: permitted
+      x-permission: hr.payroll.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /payroll-runs/{payrollRunId}/withdraw:
+    parameters:
+      - {name: payrollRunId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawPayroll
+      tags: [Staff]
+      summary: Take the month back
+      x-access: permitted
+      x-permission: hr.payroll.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /payroll-runs/{payrollRunId}/discard:
+    parameters:
+      - {name: payrollRunId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: discardPayroll
+      tags: [Staff]
+      summary: Give up a month that was not approved
+      description: It can be started again.
+      x-access: permitted
+      x-permission: hr.payroll.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /payroll-runs/{payrollRunId}/approve:
+    parameters:
+      - {name: payrollRunId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approvePayroll
+      tags: [Staff]
+      summary: Approve the month
+      description: Not by whoever prepared it.
+      x-access: permitted
+      x-permission: hr.payroll.approve
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /payroll-runs/{payrollRunId}/decline:
+    parameters:
+      - {name: payrollRunId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declinePayroll
+      tags: [Staff]
+      summary: Send the month back
+      x-access: permitted
+      x-permission: hr.payroll.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /payroll-runs/{payrollRunId}/export:
+    parameters:
+      - {name: payrollRunId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: exportPayroll
+      tags: [Staff]
+      summary: Download an approved month as a table
+      description: The activity log shows who did.
+      x-access: permitted
+      x-permission: hr.payroll.view
+      responses:
+        '200':
+          description: Success
+          content:
+            text/csv:
+              schema: {type: string}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /payroll-records/{payrollRecordId}:
+    parameters:
+      - {name: payrollRecordId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setPay
+      tags: [Staff]
+      summary: 'Enter what is added to somebody''s pay or taken off'
+      description: 'Each with its reason. Not one''s own.'
+      x-access: permitted
+      x-permission: hr.payroll.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PayrollRecordChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /my-work:
+    get:
+      operationId: getMyWork
+      tags: [Staff]
+      summary: 'Show one''s own work'
+      description: 'Shifts, attendance, leave and pay, for each place where the caller works.'
+      x-access: permitted
+      x-permission: hr.self.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Employment'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /my-work/{employeeId}/attendance-events:
+    parameters:
+      - {name: employeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: checkInOrOut
+      tags: [Staff]
+      summary: Check in or out
+      description: The server sets the time.
+      x-access: permitted
+      x-permission: hr.self.use
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CheckIn'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /my-work/{employeeId}/leave-requests:
+    parameters:
+      - {name: employeeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: askForLeave
+      tags: [Staff]
+      summary: Ask for leave
+      x-access: permitted
+      x-permission: hr.self.use
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewLeaveRequest'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
 components:
   securitySchemes:
     session: {type: apiKey, in: cookie, name: cos_access}
@@ -8904,7 +12145,7 @@ components:
       description: 'No live session, or wrong credentials'
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     Forbidden:
-      description: '`FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `SELF_ASSIGNMENT`, `SELF_APPROVAL` or `CROSS_ORIGIN`'
+      description: '`FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `SELF_ASSIGNMENT`, `SELF_APPROVAL`, `OWN_RECORD` or `CROSS_ORIGIN`'
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     NotFound:
       description: 'No such record in the active workspace'
@@ -9651,7 +12892,7 @@ components:
     NotificationPreferences:
       type: object
       additionalProperties: false
-      required: [notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails, club_emails]
+      required: [notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails, club_emails, purchasing_emails, staff_emails]
       properties:
         notice_emails: {type: boolean}
         meeting_emails: {type: boolean}
@@ -9660,6 +12901,8 @@ components:
         maintenance_emails: {type: boolean}
         bill_emails: {type: boolean}
         club_emails: {type: boolean}
+        purchasing_emails: {type: boolean}
+        staff_emails: {type: boolean}
     NotificationPreferencesChange:
       type: object
       additionalProperties: false
@@ -9671,15 +12914,18 @@ components:
         maintenance_emails: {type: boolean}
         bill_emails: {type: boolean}
         club_emails: {type: boolean}
+        purchasing_emails: {type: boolean}
+        staff_emails: {type: boolean}
     Approval:
       type: object
       additionalProperties: false
-      required: [id, kind, subject_id, unit_id, summary, requested_by, requested_at, can_decide]
+      required: [id, kind, subject_id, unit_id, vendor_id, summary, requested_by, requested_at, can_decide]
       properties:
         id: {type: string, format: uuid}
-        kind: {type: string, enum: [ownership, resolution, move_request, billing_run, correction]}
+        kind: {type: string, enum: [ownership, resolution, move_request, billing_run, correction, vendor, vendor_bank, contract, purchase_order, vendor_bill, payroll]}
         subject_id: {type: string, format: uuid}
         unit_id: {type: [string, 'null'], format: uuid, description: For an ownership}
+        vendor_id: {type: [string, 'null'], format: uuid, description: For the bank details of a vendor}
         summary: {type: string}
         requested_by: {type: string}
         requested_at: {type: string, format: date-time}
@@ -10765,9 +14011,10 @@ components:
     Department:
       type: object
       additionalProperties: false
-      required: [id, name, status, version, members]
+      required: [id, club_id, name, status, version, members]
       properties:
         id: {type: string, format: uuid}
+        club_id: {type: [string, 'null'], format: uuid, description: The club that the department belongs to}
         name: {type: string}
         status: {type: string, enum: [active, closed]}
         version: {type: integer}
@@ -10778,6 +14025,7 @@ components:
       required: [name]
       properties:
         name: {type: string}
+        club_id: {type: [string, 'null'], format: uuid}
     DepartmentChange:
       type: object
       additionalProperties: false
@@ -11280,13 +14528,14 @@ components:
     StockMovement:
       type: object
       additionalProperties: false
-      required: [id, kind, quantity, ticket_id, ticket_number, note, created_by, created_at]
+      required: [id, kind, quantity, ticket_id, ticket_number, order_id, note, created_by, created_at]
       properties:
         id: {type: string, format: uuid}
-        kind: {type: string, enum: [received, used, returned, corrected]}
+        kind: {type: string, enum: [received, used, returned, corrected, taken]}
         quantity: {type: number, description: Below zero for what left the store}
         ticket_id: {type: [string, 'null'], format: uuid}
         ticket_number: {type: [integer, 'null']}
+        order_id: {type: [string, 'null'], format: uuid, description: The order that it was delivered for}
         note: {type: [string, 'null']}
         created_by: {type: [string, 'null']}
         created_at: {type: string, format: date-time}
@@ -11295,7 +14544,7 @@ components:
       additionalProperties: false
       required: [kind, quantity]
       properties:
-        kind: {type: string, enum: [received, counted], description: Counted is for how much there really is}
+        kind: {type: string, enum: [received, counted, taken], description: 'Counted is for how much there really is, taken for what was used without a request'}
         quantity: {type: number}
         note: {type: [string, 'null'], description: Needed after counting}
     LegalEntity:
@@ -11376,7 +14625,7 @@ components:
         code: {type: string}
         name: {type: string}
         type: {type: string, enum: [asset, liability, equity, income, expense]}
-        purpose: {type: [string, 'null'], enum: [dues, credit, opening, late_fee, money, membership, booking, event, restaurant, null], description: What the application uses it for}
+        purpose: {type: [string, 'null'], enum: [dues, credit, opening, vendors, late_fee, money, membership, booking, event, restaurant, null], description: What the application uses it for}
         status: {type: string, enum: [active, closed]}
         balance_minor: {type: integer, format: int64, description: Above zero for more debits than credits}
         version: {type: integer}
@@ -12909,3 +16158,1197 @@ components:
       properties:
         legal_entity: {anyOf: [{$ref: '#/components/schemas/LegalEntity'}, {type: 'null'}], description: Only for a club that is registered on its own}
         year_starts_on: {type: string, format: date}
+    AttendanceEvent:
+      type: object
+      additionalProperties: false
+      required: [id, kind, happened_at, source, note, created_at, recorded_by, cancelled_reason, cancelled_by]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [in, out]}
+        happened_at: {type: string, format: date-time}
+        source: {type: string, enum: [self, supervisor, device], description: '"self", "supervisor" or "device"'}
+        note: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        recorded_by: {type: [string, 'null']}
+        cancelled_reason: {type: [string, 'null']}
+        cancelled_by: {type: [string, 'null']}
+    BankDetailsCheck:
+      type: object
+      additionalProperties: false
+      required: [account_number]
+      properties:
+        account_number: {type: string}
+    BankTarget:
+      type: object
+      additionalProperties: false
+      required: [holder, bank_name, bank_code, ending]
+      properties:
+        holder: {type: string}
+        bank_name: {type: string}
+        bank_code: {type: string}
+        ending: {type: string}
+    Budget:
+      type: object
+      additionalProperties: false
+      required: [year_id, year, lines]
+      properties:
+        year_id: {type: string, format: uuid}
+        year: {type: string}
+        lines: {type: array, items: {$ref: '#/components/schemas/BudgetLine'}}
+    BudgetAmount:
+      type: object
+      additionalProperties: false
+      required: [account_id]
+      properties:
+        account_id: {type: string, format: uuid}
+        amount_minor: {type: [integer, 'null'], format: int64, description: Null to take the budget of the account away}
+    BudgetChange:
+      type: object
+      additionalProperties: false
+      required: [year_id, lines]
+      properties:
+        year_id: {type: string, format: uuid}
+        lines: {type: array, items: {$ref: '#/components/schemas/BudgetAmount'}}
+    BudgetLine:
+      type: object
+      additionalProperties: false
+      required: [account_id, code, name, budget_minor, spent_minor, promised_minor]
+      properties:
+        account_id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        budget_minor: {type: [integer, 'null'], format: int64, description: Null for an account without a budget}
+        spent_minor: {type: integer, format: int64}
+        promised_minor: {type: integer, format: int64}
+    CheckIn:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [in, out]}
+    Employee:
+      type: object
+      additionalProperties: false
+      required: [id, number, name, email, phone, job_title, kind, department_id, supervisor_id, days_off, joined_on, club_id, club_name, currency, department_name, supervisor_name, left_on, left_reason, login, is_you, documents, can, version]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        job_title: {type: string}
+        kind: {type: string, enum: [full_time, part_time, contract]}
+        department_id: {type: [string, 'null'], format: uuid}
+        supervisor_id: {type: [string, 'null'], format: uuid, description: The employee who approves their leave}
+        days_off: {type: array, items: {type: integer}, description: The weekdays on which they do not work. 0 is Sunday}
+        joined_on: {type: string, format: date}
+        club_id: {type: [string, 'null'], format: uuid}
+        club_name: {type: [string, 'null']}
+        currency: {type: string}
+        department_name: {type: [string, 'null']}
+        supervisor_name: {type: [string, 'null']}
+        left_on: {type: [string, 'null'], format: date}
+        left_reason: {type: [string, 'null']}
+        login: {type: string, enum: [none, invited, active], description: '"none", "invited" or "active"'}
+        is_you: {type: boolean}
+        documents: {type: [array, 'null'], items: {$ref: '#/components/schemas/EmployeeDocument'}, description: Null for readers who may not see them}
+        can: {type: array, items: {type: string}, description: Lists what the reader may do with this record}
+        version: {type: integer}
+    EmployeeAttendance:
+      type: object
+      additionalProperties: false
+      required: [days, events]
+      properties:
+        days: {type: array, items: {$ref: '#/components/schemas/WorkDay'}}
+        events: {type: array, items: {$ref: '#/components/schemas/AttendanceEvent'}}
+    EmployeeChange:
+      type: object
+      additionalProperties: false
+      required: [name, job_title, kind, days_off, joined_on, version]
+      properties:
+        name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        job_title: {type: string}
+        kind: {type: string, enum: [full_time, part_time, contract]}
+        department_id: {type: [string, 'null'], format: uuid}
+        supervisor_id: {type: [string, 'null'], format: uuid, description: The employee who approves their leave}
+        days_off: {type: array, items: {type: integer}, description: The weekdays on which they do not work. 0 is Sunday}
+        joined_on: {type: string, format: date}
+        version: {type: integer}
+    EmployeeDocument:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, expires_on, file_name]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [contract, identity, police_check, licence, certificate, other]}
+        title: {type: string}
+        expires_on: {type: [string, 'null'], format: date}
+        file_name: {type: [string, 'null']}
+    EmployeeListItem:
+      type: object
+      additionalProperties: false
+      required: [id, number, name, job_title, kind, joined_on, left_on, phone, department_name, supervisor_name, has_login]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        name: {type: string}
+        job_title: {type: string}
+        kind: {type: string, enum: [full_time, part_time, contract]}
+        joined_on: {type: string, format: date}
+        left_on: {type: [string, 'null'], format: date}
+        phone: {type: [string, 'null']}
+        department_name: {type: [string, 'null']}
+        supervisor_name: {type: [string, 'null']}
+        has_login: {type: boolean}
+    Employment:
+      type: object
+      additionalProperties: false
+      required: [employee_id, club_name, currency, job_title, supervisor_name, joined_on, left_on, days_off, here_since, shifts, days, leave, payslips]
+      properties:
+        employee_id: {type: string, format: uuid}
+        club_name: {type: [string, 'null'], description: Null for work at the society itself}
+        currency: {type: string}
+        job_title: {type: string}
+        supervisor_name: {type: [string, 'null']}
+        joined_on: {type: string, format: date}
+        left_on: {type: [string, 'null'], format: date}
+        days_off: {type: array, items: {type: integer}}
+        here_since: {type: [string, 'null'], format: date-time, description: Null for somebody who is not checked in}
+        shifts: {type: array, items: {$ref: '#/components/schemas/StaffShift'}}
+        days: {type: array, items: {$ref: '#/components/schemas/WorkDay'}}
+        leave: {$ref: '#/components/schemas/Leave'}
+        payslips: {type: array, items: {$ref: '#/components/schemas/Payslip'}}
+    EmploymentEnd:
+      type: object
+      additionalProperties: false
+      properties:
+        left_on: {type: [string, 'null'], format: date, description: The last day. Null takes back a leaving that has not come yet}
+        reason: {type: [string, 'null']}
+    EnteredQuotation:
+      type: object
+      additionalProperties: false
+      required: [vendor_id, items, other_minor]
+      properties:
+        vendor_id: {type: string, format: uuid}
+        items: {type: array, items: {$ref: '#/components/schemas/QuotedPrice'}}
+        other_minor: {type: integer, format: int64, description: 'For delivery, taxes and whatever else the prices do not include'}
+        delivery_days: {type: [integer, 'null']}
+        valid_until: {type: [string, 'null'], format: date}
+        terms: {type: [string, 'null']}
+    GoodsReceipt:
+      type: object
+      additionalProperties: false
+      required: [id, received_on, note, received_by, items]
+      properties:
+        id: {type: string, format: uuid}
+        received_on: {type: string, format: date}
+        note: {type: [string, 'null']}
+        received_by: {type: [string, 'null']}
+        items: {type: array, items: {$ref: '#/components/schemas/ReceivedItem'}}
+    InvitedVendor:
+      type: object
+      additionalProperties: false
+      required: [vendor_id, vendor_name, has_login, declined, quoted, quotation_id, quotation]
+      properties:
+        vendor_id: {type: string, format: uuid}
+        vendor_name: {type: string}
+        has_login: {type: boolean}
+        declined: {type: boolean}
+        quoted: {type: boolean}
+        quotation_id: {type: [string, 'null'], format: uuid, description: 'There for a quotation that somebody here entered, so that its paper can be added'}
+        quotation: {oneOf: [{$ref: '#/components/schemas/Quotation'}, {type: 'null'}], description: Null until all of them are opened}
+    Leave:
+      type: object
+      additionalProperties: false
+      required: [year, balances, requests]
+      properties:
+        year: {type: integer}
+        balances: {type: array, items: {$ref: '#/components/schemas/LeaveBalance'}}
+        requests: {type: array, items: {$ref: '#/components/schemas/LeaveRequest'}}
+    LeaveBalance:
+      type: object
+      additionalProperties: false
+      required: [id, name, days_per_year, paid, taken, waiting]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        days_per_year: {type: [number, 'null']}
+        paid: {type: boolean}
+        taken: {type: number}
+        waiting: {type: number}
+    LeaveRequest:
+      type: object
+      additionalProperties: false
+      required: [id, employee_id, employee_name, type_name, paid, first_day, last_day, half_day, days, note, status, decision_note, decided_by, created_at, is_you]
+      properties:
+        id: {type: string, format: uuid}
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        type_name: {type: string}
+        paid: {type: boolean}
+        first_day: {type: string, format: date}
+        last_day: {type: string, format: date}
+        half_day: {type: boolean}
+        days: {type: number}
+        note: {type: [string, 'null']}
+        status: {type: string, enum: [waiting, approved, declined, withdrawn, cancelled]}
+        decision_note: {type: [string, 'null']}
+        decided_by: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        is_you: {type: boolean, description: Keeps the reader from deciding about their own leave}
+    LeaveType:
+      type: object
+      additionalProperties: false
+      required: [id, name, days_per_year, paid, status, version]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        days_per_year: {type: [number, 'null'], description: For each calendar year. Null is as many as they need}
+        paid: {type: boolean, description: Only sorts the days for the monthly pay. Nothing is taken off on its own}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    LeaveTypeChange:
+      type: object
+      additionalProperties: false
+      required: [name, paid, status, version]
+      properties:
+        name: {type: string}
+        days_per_year: {type: [number, 'null'], description: For each calendar year. Null is as many as they need}
+        paid: {type: boolean, description: Only sorts the days for the monthly pay. Nothing is taken off on its own}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    MoreVendors:
+      type: object
+      additionalProperties: false
+      required: [vendor_ids]
+      properties:
+        vendor_ids: {type: array, items: {type: string, format: uuid}}
+    NewAttendanceEvent:
+      type: object
+      additionalProperties: false
+      required: [kind, happened_at, note]
+      properties:
+        kind: {type: string, enum: [in, out]}
+        happened_at: {type: string, format: date-time}
+        note: {type: string}
+    NewEmployee:
+      type: object
+      additionalProperties: false
+      required: [name, job_title, kind, days_off, joined_on]
+      properties:
+        club_id: {type: [string, 'null'], format: uuid}
+        name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        job_title: {type: string}
+        kind: {type: string, enum: [full_time, part_time, contract]}
+        department_id: {type: [string, 'null'], format: uuid}
+        supervisor_id: {type: [string, 'null'], format: uuid, description: The employee who approves their leave}
+        days_off: {type: array, items: {type: integer}, description: The weekdays on which they do not work. 0 is Sunday}
+        joined_on: {type: string, format: date}
+        monthly_minor: {type: [integer, 'null'], format: int64, description: What they earn in a month. Only those who set pay can give it}
+    NewEmployeeDocument:
+      type: object
+      additionalProperties: false
+      required: [kind, title]
+      properties:
+        kind: {type: string, enum: [contract, identity, police_check, licence, certificate, other]}
+        title: {type: string}
+        expires_on: {type: [string, 'null'], format: date}
+    NewGoodsReceipt:
+      type: object
+      additionalProperties: false
+      required: [received_on, items]
+      properties:
+        received_on: {type: string, format: date}
+        note: {type: [string, 'null']}
+        items: {type: array, items: {$ref: '#/components/schemas/ReceivedItem'}}
+    NewLeaveRequest:
+      type: object
+      additionalProperties: false
+      required: [leave_type_id, first_day, last_day]
+      properties:
+        leave_type_id: {type: string, format: uuid}
+        first_day: {type: string, format: date}
+        last_day: {type: string, format: date}
+        half_day: {type: boolean}
+        note: {type: [string, 'null']}
+    NewLeaveType:
+      type: object
+      additionalProperties: false
+      required: [name, paid]
+      properties:
+        club_id: {type: [string, 'null'], format: uuid}
+        name: {type: string}
+        days_per_year: {type: [number, 'null'], description: For each calendar year. Null is as many as they need}
+        paid: {type: boolean, description: Only sorts the days for the monthly pay. Nothing is taken off on its own}
+    NewPayRate:
+      type: object
+      additionalProperties: false
+      required: [from_on, monthly_minor]
+      properties:
+        from_on: {type: string, format: date}
+        monthly_minor: {type: integer, format: int64}
+    NewPayrollRun:
+      type: object
+      additionalProperties: false
+      required: [month]
+      properties:
+        club_id: {type: [string, 'null'], format: uuid}
+        month: {type: string, format: date, description: Any day in it}
+    NewPurchaseOrder:
+      type: object
+      additionalProperties: false
+      required: [vendor_id, account_id, deliver_by]
+      properties:
+        vendor_id: {type: string, format: uuid}
+        account_id: {type: string, format: uuid}
+        deliver_by: {type: string, format: date}
+        terms: {type: [string, 'null']}
+        items: {type: array, items: {$ref: '#/components/schemas/QuotedPrice'}, description: And OtherMinor are the prices when nobody was asked for a quotation. Otherwise those of the quotation count}
+        other_minor: {type: integer, format: int64}
+        few_quotations_reason: {type: [string, 'null'], description: 'Says why there are fewer than needed, and ChoiceReason why it is not the cheapest'}
+        choice_reason: {type: [string, 'null']}
+        resolution_id: {type: [string, 'null'], format: uuid}
+    NewQuotation:
+      type: object
+      additionalProperties: false
+      required: [items, other_minor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/QuotedPrice'}}
+        other_minor: {type: integer, format: int64, description: 'For delivery, taxes and whatever else the prices do not include'}
+        delivery_days: {type: [integer, 'null']}
+        valid_until: {type: [string, 'null'], format: date}
+        terms: {type: [string, 'null']}
+    NewQuotationRequest:
+      type: object
+      additionalProperties: false
+      required: [closes_at, vendor_ids]
+      properties:
+        note: {type: [string, 'null']}
+        closes_at: {type: string, format: date-time}
+        vendor_ids: {type: array, items: {type: string, format: uuid}}
+    NewRequisition:
+      type: object
+      additionalProperties: false
+      required: [title, reason, items]
+      properties:
+        title: {type: string}
+        reason: {type: string}
+        needed_by: {type: [string, 'null'], format: date}
+        account_id: {type: [string, 'null'], format: uuid}
+        ticket_id: {type: [string, 'null'], format: uuid}
+        items: {type: array, items: {$ref: '#/components/schemas/NewRequisitionItem'}}
+    NewRequisitionItem:
+      type: object
+      additionalProperties: false
+      required: [description, unit, quantity, estimate_minor]
+      properties:
+        description: {type: string}
+        unit: {type: string}
+        quantity: {type: number}
+        estimate_minor: {type: integer, format: int64, description: What the whole line may cost}
+        part_id: {type: [string, 'null'], format: uuid}
+    NewStaffShifts:
+      type: object
+      additionalProperties: false
+      required: [employee_ids, days, starts, ends]
+      properties:
+        club_id: {type: [string, 'null'], format: uuid}
+        employee_ids: {type: array, items: {type: string, format: uuid}}
+        days: {type: array, items: {type: string, format: date}}
+        starts: {type: string, description: 'And Ends are times such as 22:00. A shift that ends before it starts goes into the next day'}
+        ends: {type: string}
+        place: {type: [string, 'null']}
+    NewVendor:
+      type: object
+      additionalProperties: false
+      required: [name, supplies]
+      properties:
+        name: {type: string}
+        supplies: {type: string}
+        tax_number: {type: [string, 'null']}
+        address: {type: [string, 'null']}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+    NewVendorBankDetails:
+      type: object
+      additionalProperties: false
+      required: [holder, bank_name, bank_code, account_number]
+      properties:
+        holder: {type: string}
+        bank_name: {type: string}
+        bank_code: {type: string}
+        account_number: {type: string}
+    NewVendorBill:
+      type: object
+      additionalProperties: false
+      required: [vendor_number, description, billed_on, due_on, total_minor]
+      properties:
+        vendor_id: {type: string, format: uuid}
+        order_id: {type: [string, 'null'], format: uuid}
+        contract_id: {type: [string, 'null'], format: uuid}
+        vendor_number: {type: string, description: The number that the vendor gave it}
+        description: {type: string}
+        billed_on: {type: string, format: date}
+        due_on: {type: string, format: date}
+        account_id: {type: [string, 'null'], format: uuid, description: 'Only for a bill without an order or contract, which bring their own'}
+        total_minor: {type: integer, format: int64}
+        resolution_id: {type: [string, 'null'], format: uuid}
+    NewVendorContact:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+    NewVendorContract:
+      type: object
+      additionalProperties: false
+      required: [vendor_id, title, starts_on, ends_on, value_minor, account_id, reminder_days]
+      properties:
+        vendor_id: {type: string, format: uuid}
+        title: {type: string}
+        terms: {type: [string, 'null']}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date}
+        value_minor: {type: integer, format: int64, description: What it may cost in all. Bills under the contract cannot go above it}
+        account_id: {type: string, format: uuid}
+        reminder_days: {type: integer}
+        renews_id: {type: [string, 'null'], format: uuid}
+        resolution_id: {type: [string, 'null'], format: uuid}
+    NewVendorDocument:
+      type: object
+      additionalProperties: false
+      required: [kind, title]
+      properties:
+        kind: {type: string, enum: [registration, tax, licence, insurance, other]}
+        title: {type: string}
+        expires_on: {type: [string, 'null'], format: date}
+    NewVendorPayment:
+      type: object
+      additionalProperties: false
+      required: [paid_on, amount_minor, method, money_account_id]
+      properties:
+        paid_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+        method: {type: string, enum: [transfer, upi, cheque, cash, other]}
+        reference: {type: [string, 'null']}
+        money_account_id: {type: string, format: uuid}
+    OrderRating:
+      type: object
+      additionalProperties: false
+      required: [rating]
+      properties:
+        rating: {type: integer}
+        note: {type: [string, 'null']}
+    PayRate:
+      type: object
+      additionalProperties: false
+      required: [id, from_on, monthly_minor, created_at, created_by]
+      properties:
+        id: {type: string, format: uuid}
+        from_on: {type: string, format: date}
+        monthly_minor: {type: integer, format: int64}
+        created_at: {type: string, format: date-time}
+        created_by: {type: [string, 'null']}
+    PayrollRecord:
+      type: object
+      additionalProperties: false
+      required: [id, employee_id, number, name, job_title, days_expected, days_present, paid_leave, unpaid_leave, monthly_minor, added_minor, added_note, deducted_minor, deducted_note, pay_minor]
+      properties:
+        id: {type: string, format: uuid}
+        employee_id: {type: string, format: uuid}
+        number: {type: integer}
+        name: {type: string}
+        job_title: {type: string}
+        days_expected: {type: integer}
+        days_present: {type: integer}
+        paid_leave: {type: number}
+        unpaid_leave: {type: number}
+        monthly_minor: {type: integer, format: int64}
+        added_minor: {type: integer, format: int64}
+        added_note: {type: [string, 'null']}
+        deducted_minor: {type: integer, format: int64}
+        deducted_note: {type: [string, 'null']}
+        pay_minor: {type: integer, format: int64}
+    PayrollRecordChange:
+      type: object
+      additionalProperties: false
+      required: [added_minor, deducted_minor]
+      properties:
+        added_minor: {type: integer, format: int64}
+        added_note: {type: [string, 'null']}
+        deducted_minor: {type: integer, format: int64}
+        deducted_note: {type: [string, 'null']}
+    PayrollRun:
+      type: object
+      additionalProperties: false
+      required: [id, club_id, club_name, currency, month, status, created_by, approved_by, approved_at, people, monthly_minor, added_minor, deducted_minor, pay_minor, records, decisions, can_decide, can]
+      properties:
+        id: {type: string, format: uuid}
+        club_id: {type: [string, 'null'], format: uuid}
+        club_name: {type: [string, 'null']}
+        currency: {type: string}
+        month: {type: string, format: date}
+        status: {type: string, enum: [draft, waiting, approved]}
+        created_by: {type: [string, 'null']}
+        approved_by: {type: [string, 'null']}
+        approved_at: {type: [string, 'null'], format: date-time}
+        people: {type: integer}
+        monthly_minor: {type: integer, format: int64}
+        added_minor: {type: integer, format: int64}
+        deducted_minor: {type: integer, format: int64}
+        pay_minor: {type: integer, format: int64}
+        records: {type: [array, 'null'], items: {$ref: '#/components/schemas/PayrollRecord'}}
+        decisions: {type: array, items: {$ref: '#/components/schemas/Decision'}}
+        can_decide: {type: boolean}
+        can: {type: array, items: {type: string}, description: Lists what the reader may do. Records is null for whoever only approves the total}
+    PayrollRunListItem:
+      type: object
+      additionalProperties: false
+      required: [id, month, status, approved_at, people, total_minor]
+      properties:
+        id: {type: string, format: uuid}
+        month: {type: string, format: date}
+        status: {type: string, enum: [draft, waiting, approved]}
+        approved_at: {type: [string, 'null'], format: date-time}
+        people: {type: integer}
+        total_minor: {type: integer, format: int64}
+    Payslip:
+      type: object
+      additionalProperties: false
+      required: [month, job_title, days_expected, days_present, paid_leave, unpaid_leave, monthly_minor, added_minor, added_note, deducted_minor, deducted_note, pay_minor]
+      properties:
+        month: {type: string, format: date}
+        job_title: {type: string}
+        days_expected: {type: integer}
+        days_present: {type: integer}
+        paid_leave: {type: number}
+        unpaid_leave: {type: number}
+        monthly_minor: {type: integer, format: int64}
+        added_minor: {type: integer, format: int64}
+        added_note: {type: [string, 'null']}
+        deducted_minor: {type: integer, format: int64}
+        deducted_note: {type: [string, 'null']}
+        pay_minor: {type: integer, format: int64}
+    PlannedShifts:
+      type: object
+      additionalProperties: false
+      required: [shifts]
+      properties:
+        shifts: {type: integer}
+    PortalInvitation:
+      type: object
+      additionalProperties: false
+      required: [id, number, title, closes_at, open, declined, total_minor, quoted_at, won]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        title: {type: string}
+        closes_at: {type: string, format: date-time}
+        open: {type: boolean, description: Means that a quotation can still be sent or changed}
+        declined: {type: boolean}
+        total_minor: {type: [integer, 'null'], format: int64}
+        quoted_at: {type: [string, 'null'], format: date-time}
+        won: {type: boolean}
+    PortalInvitationDetails:
+      type: object
+      additionalProperties: false
+      required: [id, vendor_id, buyer, currency, number, title, note, needed_by, closes_at, open, declined, items, quotation]
+      properties:
+        id: {type: string, format: uuid}
+        vendor_id: {type: string, format: uuid}
+        buyer: {type: string}
+        currency: {type: string}
+        number: {type: integer}
+        title: {type: string}
+        note: {type: [string, 'null']}
+        needed_by: {type: [string, 'null'], format: date}
+        closes_at: {type: string, format: date-time}
+        open: {type: boolean}
+        declined: {type: boolean}
+        items: {type: array, items: {$ref: '#/components/schemas/PortalItem'}}
+        quotation: {oneOf: [{$ref: '#/components/schemas/Quotation'}, {type: 'null'}]}
+    PortalItem:
+      type: object
+      additionalProperties: false
+      required: [id, description, unit, quantity]
+      properties:
+        id: {type: string, format: uuid}
+        description: {type: string}
+        unit: {type: string}
+        quantity: {type: number}
+    PortalOrder:
+      type: object
+      additionalProperties: false
+      required: [id, vendor_id, buyer, currency, number, title, items, other_minor, total_minor, deliver_by, terms, status, approved_at, confirmed_at]
+      properties:
+        id: {type: string, format: uuid}
+        vendor_id: {type: string, format: uuid}
+        buyer: {type: string}
+        currency: {type: string}
+        number: {type: integer}
+        title: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/PurchaseOrderItem'}}
+        other_minor: {type: integer, format: int64}
+        total_minor: {type: integer, format: int64}
+        deliver_by: {type: string, format: date}
+        terms: {type: [string, 'null']}
+        status: {type: string, enum: [waiting, approved, received, declined, withdrawn, cancelled]}
+        approved_at: {type: [string, 'null'], format: date-time}
+        confirmed_at: {type: [string, 'null'], format: date-time}
+    PortalVendor:
+      type: object
+      additionalProperties: false
+      required: [id, name, status, buyer, currency]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string, enum: [new, approved, declined, blocked]}
+        buyer: {type: string, description: The society or club that buys from them}
+        currency: {type: string}
+    PortalVendorDetails:
+      type: object
+      additionalProperties: false
+      required: [id, name, status, buyer, currency, contacts, documents, bank_details, quotations, orders, contracts, bills]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string, enum: [new, approved, declined, blocked]}
+        buyer: {type: string, description: The society or club that buys from them}
+        currency: {type: string}
+        contacts: {type: array, items: {$ref: '#/components/schemas/VendorContact'}}
+        documents: {type: array, items: {$ref: '#/components/schemas/VendorDocument'}}
+        bank_details: {type: array, items: {$ref: '#/components/schemas/VendorBankDetails'}}
+        quotations: {type: array, items: {$ref: '#/components/schemas/PortalInvitation'}}
+        orders: {type: array, items: {$ref: '#/components/schemas/PurchaseOrderListItem'}}
+        contracts: {type: array, items: {$ref: '#/components/schemas/VendorContractListItem'}}
+        bills: {type: array, items: {$ref: '#/components/schemas/VendorBillListItem'}}
+    PricedItem:
+      type: object
+      additionalProperties: false
+      required: [requisition_item_id, unit_price_minor, amount_minor]
+      properties:
+        requisition_item_id: {type: string, format: uuid}
+        unit_price_minor: {type: integer, format: int64}
+        amount_minor: {type: integer, format: int64}
+    PurchaseApproval:
+      type: object
+      additionalProperties: false
+      required: [needed, decisions, can_decide]
+      properties:
+        needed: {type: integer}
+        decisions: {type: array, items: {$ref: '#/components/schemas/Decision'}}
+        can_decide: {type: boolean, description: Tells the reader that the next step is theirs}
+    PurchaseBudget:
+      type: object
+      additionalProperties: false
+      required: [year, budget_minor, spent_minor, promised_minor, over_minor]
+      properties:
+        year: {type: string}
+        budget_minor: {type: [integer, 'null'], format: int64, description: Null when nobody set a budget for the account}
+        spent_minor: {type: integer, format: int64}
+        promised_minor: {type: integer, format: int64}
+        over_minor: {type: integer, format: int64, description: By how much this purchase goes over the budget}
+    PurchaseOrder:
+      type: object
+      additionalProperties: false
+      required: [id, book_id, currency, number, title, requisition_id, requisition_number, vendor_id, vendor_name, account_id, account_name, items, other_minor, total_minor, billed_minor, deliver_by, terms, few_quotations_reason, choice_reason, resolution, status, reason, created_by, created_at, approved_at, confirmed_at, received_at, rating, rating_note, receipts, budget, approval, can]
+      properties:
+        id: {type: string, format: uuid}
+        book_id: {type: string, format: uuid}
+        currency: {type: string}
+        number: {type: integer}
+        title: {type: string}
+        requisition_id: {type: string, format: uuid}
+        requisition_number: {type: integer}
+        vendor_id: {type: string, format: uuid}
+        vendor_name: {type: string}
+        account_id: {type: string, format: uuid}
+        account_name: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/PurchaseOrderItem'}}
+        other_minor: {type: integer, format: int64}
+        total_minor: {type: integer, format: int64}
+        billed_minor: {type: integer, format: int64}
+        deliver_by: {type: string, format: date}
+        terms: {type: [string, 'null']}
+        few_quotations_reason: {type: [string, 'null']}
+        choice_reason: {type: [string, 'null']}
+        resolution: {type: [string, 'null']}
+        status: {type: string, enum: [waiting, approved, received, declined, withdrawn, cancelled]}
+        reason: {type: [string, 'null']}
+        created_by: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        approved_at: {type: [string, 'null'], format: date-time}
+        confirmed_at: {type: [string, 'null'], format: date-time}
+        received_at: {type: [string, 'null'], format: date-time}
+        rating: {type: [integer, 'null']}
+        rating_note: {type: [string, 'null']}
+        receipts: {type: array, items: {$ref: '#/components/schemas/GoodsReceipt'}}
+        budget: {oneOf: [{$ref: '#/components/schemas/PurchaseBudget'}, {type: 'null'}]}
+        approval: {$ref: '#/components/schemas/PurchaseApproval'}
+        can: {type: array, items: {type: string}}
+    PurchaseOrderItem:
+      type: object
+      additionalProperties: false
+      required: [id, description, unit, quantity, unit_price_minor, amount_minor, received, part_id]
+      properties:
+        id: {type: string, format: uuid}
+        description: {type: string}
+        unit: {type: string}
+        quantity: {type: number}
+        unit_price_minor: {type: integer, format: int64}
+        amount_minor: {type: integer, format: int64}
+        received: {type: number}
+        part_id: {type: [string, 'null'], format: uuid}
+    PurchaseOrderListItem:
+      type: object
+      additionalProperties: false
+      required: [id, number, title, vendor_name, total_minor, deliver_by, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        title: {type: string}
+        vendor_name: {type: string}
+        total_minor: {type: integer, format: int64}
+        deliver_by: {type: string, format: date}
+        status: {type: string, enum: [waiting, approved, received, declined, withdrawn, cancelled]}
+        created_at: {type: string, format: date-time}
+    PurchasingChoice:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    PurchasingOptions:
+      type: object
+      additionalProperties: false
+      required: [accounts, parts, vendors, resolutions]
+      properties:
+        accounts: {type: array, items: {$ref: '#/components/schemas/PurchasingChoice'}}
+        parts: {type: array, items: {$ref: '#/components/schemas/PurchasingPart'}}
+        vendors: {type: array, items: {$ref: '#/components/schemas/PurchasingChoice'}}
+        resolutions: {type: array, items: {$ref: '#/components/schemas/PurchasingChoice'}}
+    PurchasingPart:
+      type: object
+      additionalProperties: false
+      required: [id, name, unit, on_hand]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        unit: {type: string}
+        on_hand: {type: number}
+    PurchasingPlace:
+      type: object
+      additionalProperties: false
+      required: [book_id, club_id, name, currency, rules, can]
+      properties:
+        book_id: {type: string, format: uuid}
+        club_id: {type: [string, 'null'], format: uuid}
+        name: {type: string}
+        currency: {type: string}
+        rules: {$ref: '#/components/schemas/PurchasingRules'}
+        can: {type: array, items: {type: string}, description: Lists what the reader may do there}
+    PurchasingRules:
+      type: object
+      additionalProperties: false
+      required: [one_approval_minor, two_approvals_minor, quotations_above_minor, quotations_needed, version]
+      properties:
+        one_approval_minor: {type: integer, format: int64, description: 'Up to OneApprovalMinor one person approves, up to TwoApprovalsMinor two do, and above that it takes a resolution as well'}
+        two_approvals_minor: {type: integer, format: int64}
+        quotations_above_minor: {type: integer, format: int64}
+        quotations_needed: {type: integer}
+        version: {type: integer}
+    Quotation:
+      type: object
+      additionalProperties: false
+      required: [id, other_minor, total_minor, delivery_days, valid_until, terms, by_vendor, has_file, items, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        other_minor: {type: integer, format: int64}
+        total_minor: {type: integer, format: int64}
+        delivery_days: {type: [integer, 'null']}
+        valid_until: {type: [string, 'null'], format: date}
+        terms: {type: [string, 'null']}
+        by_vendor: {type: boolean}
+        has_file: {type: boolean}
+        items: {type: array, items: {$ref: '#/components/schemas/PricedItem'}}
+        updated_at: {type: string, format: date-time}
+    QuotationComparison:
+      type: object
+      additionalProperties: false
+      required: [id, note, closes_at, opened, vendors]
+      properties:
+        id: {type: string, format: uuid}
+        note: {type: [string, 'null']}
+        closes_at: {type: string, format: date-time}
+        opened: {type: boolean, description: Means that no more quotations are taken and everyone who compares them sees the prices}
+        vendors: {type: array, items: {$ref: '#/components/schemas/InvitedVendor'}}
+    QuotedPrice:
+      type: object
+      additionalProperties: false
+      required: [requisition_item_id, unit_price_minor]
+      properties:
+        requisition_item_id: {type: string, format: uuid}
+        unit_price_minor: {type: integer, format: int64}
+    ReceivedItem:
+      type: object
+      additionalProperties: false
+      required: [order_item_id, quantity]
+      properties:
+        order_item_id: {type: string, format: uuid}
+        quantity: {type: number}
+    Requisition:
+      type: object
+      additionalProperties: false
+      required: [id, book_id, currency, number, title, reason, needed_by, account_id, account_name, ticket_id, ticket_number, estimate_minor, status, created_by, created_by_you, created_at, decided_by, decided_at, decision_note, items, quotations, order_id, budget, rules, can]
+      properties:
+        id: {type: string, format: uuid}
+        book_id: {type: string, format: uuid}
+        currency: {type: string}
+        number: {type: integer}
+        title: {type: string}
+        reason: {type: string}
+        needed_by: {type: [string, 'null'], format: date}
+        account_id: {type: [string, 'null'], format: uuid}
+        account_name: {type: [string, 'null']}
+        ticket_id: {type: [string, 'null'], format: uuid}
+        ticket_number: {type: [integer, 'null']}
+        estimate_minor: {type: integer, format: int64}
+        status: {type: string, enum: [requested, accepted, declined, withdrawn]}
+        created_by: {type: [string, 'null']}
+        created_by_you: {type: boolean}
+        created_at: {type: string, format: date-time}
+        decided_by: {type: [string, 'null']}
+        decided_at: {type: [string, 'null'], format: date-time}
+        decision_note: {type: [string, 'null']}
+        items: {type: array, items: {$ref: '#/components/schemas/RequisitionItem'}}
+        quotations: {oneOf: [{$ref: '#/components/schemas/QuotationComparison'}, {type: 'null'}]}
+        order_id: {type: [string, 'null'], format: uuid}
+        budget: {oneOf: [{$ref: '#/components/schemas/PurchaseBudget'}, {type: 'null'}]}
+        rules: {$ref: '#/components/schemas/PurchasingRules'}
+        can: {type: array, items: {type: string}}
+    RequisitionItem:
+      type: object
+      additionalProperties: false
+      required: [id, description, unit, quantity, estimate_minor, part_id]
+      properties:
+        id: {type: string, format: uuid}
+        description: {type: string}
+        unit: {type: string}
+        quantity: {type: number}
+        estimate_minor: {type: integer, format: int64, description: What the whole line may cost}
+        part_id: {type: [string, 'null'], format: uuid}
+    RequisitionListItem:
+      type: object
+      additionalProperties: false
+      required: [id, number, title, needed_by, estimate_minor, status, created_at, created_by, order_id, order_status, quotations]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        title: {type: string}
+        needed_by: {type: [string, 'null'], format: date}
+        estimate_minor: {type: integer, format: int64}
+        status: {type: string, enum: [requested, accepted, declined, withdrawn]}
+        created_at: {type: string, format: date-time}
+        created_by: {type: [string, 'null']}
+        order_id: {type: [string, 'null'], format: uuid}
+        order_status: {type: [string, 'null'], enum: [waiting, approved, received, declined, withdrawn, cancelled, null]}
+        quotations: {type: [string, 'null'], enum: [open, closed, null], description: '"open" or "closed" once vendors were asked'}
+    StaffDay:
+      type: object
+      additionalProperties: false
+      required: [employee_id, name, job_title, first_in, last_out, minutes, unfinished, on_leave, day_off, shifts]
+      properties:
+        employee_id: {type: string, format: uuid}
+        name: {type: string}
+        job_title: {type: string}
+        first_in: {type: [string, 'null'], format: date-time}
+        last_out: {type: [string, 'null'], format: date-time}
+        minutes: {type: integer}
+        unfinished: {type: boolean, description: 'Means that they are still here, or forgot to check out'}
+        on_leave: {type: boolean}
+        day_off: {type: boolean}
+        shifts: {type: array, items: {$ref: '#/components/schemas/StaffShift'}}
+    StaffShift:
+      type: object
+      additionalProperties: false
+      required: [id, employee_id, starts_at, ends_at, place, employee_name, job_title]
+      properties:
+        id: {type: string, format: uuid}
+        employee_id: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        place: {type: [string, 'null']}
+        employee_name: {type: string}
+        job_title: {type: string}
+    StaffSummary:
+      type: object
+      additionalProperties: false
+      required: [people, present, on_leave, leave_waiting]
+      properties:
+        people: {type: integer}
+        present: {type: integer}
+        on_leave: {type: integer}
+        leave_waiting: {type: integer}
+    Vendor:
+      type: object
+      additionalProperties: false
+      required: [id, book_id, currency, name, supplies, tax_number, address, email, phone, note, status, reason, created_by, version, contacts, documents, bank_details, performance, decisions, can_decide, can]
+      properties:
+        id: {type: string, format: uuid}
+        book_id: {type: string, format: uuid}
+        currency: {type: string}
+        name: {type: string}
+        supplies: {type: string}
+        tax_number: {type: [string, 'null']}
+        address: {type: [string, 'null']}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+        status: {type: string, enum: [new, approved, declined, blocked]}
+        reason: {type: [string, 'null']}
+        created_by: {type: [string, 'null']}
+        version: {type: integer}
+        contacts: {type: array, items: {$ref: '#/components/schemas/VendorContact'}}
+        documents: {type: array, items: {$ref: '#/components/schemas/VendorDocument'}}
+        bank_details: {type: array, items: {$ref: '#/components/schemas/VendorBankDetails'}}
+        performance: {$ref: '#/components/schemas/VendorPerformance'}
+        decisions: {type: array, items: {$ref: '#/components/schemas/Decision'}}
+        can_decide: {type: boolean}
+        can: {type: array, items: {type: string}}
+    VendorBalance:
+      type: object
+      additionalProperties: false
+      required: [vendor_id, name, billed_minor, paid_minor, owed_minor]
+      properties:
+        vendor_id: {type: string, format: uuid}
+        name: {type: string}
+        billed_minor: {type: integer, format: int64}
+        paid_minor: {type: integer, format: int64}
+        owed_minor: {type: integer, format: int64}
+    VendorBankDetails:
+      type: object
+      additionalProperties: false
+      required: [id, holder, bank_name, bank_code, ending, status, has_proof, created_at, created_by, can_decide]
+      properties:
+        id: {type: string, format: uuid}
+        holder: {type: string}
+        bank_name: {type: string}
+        bank_code: {type: string}
+        ending: {type: string}
+        status: {type: string, enum: [waiting, approved, declined, withdrawn, replaced]}
+        has_proof: {type: boolean}
+        created_at: {type: string, format: date-time}
+        created_by: {type: [string, 'null']}
+        can_decide: {type: boolean}
+    VendorBill:
+      type: object
+      additionalProperties: false
+      required: [id, book_id, currency, vendor_id, vendor_name, vendor_number, description, order_id, order_number, contract_id, contract_number, billed_on, due_on, account_name, total_minor, paid_minor, file_name, by_vendor, resolution, mismatch_minor, mismatch_reason, status, reason, created_by, created_by_you, payments, bank_details, bank_waiting, entry_id, budget, approval, can]
+      properties:
+        id: {type: string, format: uuid}
+        book_id: {type: string, format: uuid}
+        currency: {type: string}
+        vendor_id: {type: string, format: uuid}
+        vendor_name: {type: string}
+        vendor_number: {type: string}
+        description: {type: string}
+        order_id: {type: [string, 'null'], format: uuid}
+        order_number: {type: [integer, 'null']}
+        contract_id: {type: [string, 'null'], format: uuid}
+        contract_number: {type: [integer, 'null']}
+        billed_on: {type: string, format: date}
+        due_on: {type: string, format: date}
+        account_name: {type: string}
+        total_minor: {type: integer, format: int64}
+        paid_minor: {type: integer, format: int64}
+        file_name: {type: [string, 'null']}
+        by_vendor: {type: boolean}
+        resolution: {type: [string, 'null']}
+        mismatch_minor: {type: integer, format: int64, description: By how much the bills go above what has arrived. Approving it then needs a reason}
+        mismatch_reason: {type: [string, 'null']}
+        status: {type: string, enum: [waiting, approved, declined, withdrawn, cancelled]}
+        reason: {type: [string, 'null']}
+        created_by: {type: [string, 'null']}
+        created_by_you: {type: boolean}
+        payments: {type: array, items: {$ref: '#/components/schemas/VendorPayment'}}
+        bank_details: {oneOf: [{$ref: '#/components/schemas/BankTarget'}, {type: 'null'}]}
+        bank_waiting: {type: boolean, description: 'Means that new bank details wait for approval, so nothing is paid'}
+        entry_id: {type: [string, 'null'], format: uuid}
+        budget: {oneOf: [{$ref: '#/components/schemas/PurchaseBudget'}, {type: 'null'}]}
+        approval: {$ref: '#/components/schemas/PurchaseApproval'}
+        can: {type: array, items: {type: string}}
+    VendorBillApproval:
+      type: object
+      additionalProperties: false
+      properties:
+        mismatch_reason: {type: [string, 'null']}
+    VendorBillListItem:
+      type: object
+      additionalProperties: false
+      required: [id, vendor_number, description, vendor_name, billed_on, due_on, total_minor, paid_minor, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        vendor_number: {type: string}
+        description: {type: string}
+        vendor_name: {type: string}
+        billed_on: {type: string, format: date}
+        due_on: {type: string, format: date}
+        total_minor: {type: integer, format: int64}
+        paid_minor: {type: integer, format: int64}
+        status: {type: string, enum: [waiting, approved, declined, withdrawn, cancelled]}
+        created_at: {type: string, format: date-time}
+    VendorChange:
+      type: object
+      additionalProperties: false
+      required: [name, supplies, version]
+      properties:
+        name: {type: string}
+        supplies: {type: string}
+        tax_number: {type: [string, 'null']}
+        address: {type: [string, 'null']}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+        version: {type: integer}
+    VendorContact:
+      type: object
+      additionalProperties: false
+      required: [id, name, email, phone, login]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        email: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        login: {type: string, enum: [none, invited, active], description: '"none", "invited" or "active"'}
+    VendorContract:
+      type: object
+      additionalProperties: false
+      required: [id, book_id, currency, number, title, terms, vendor_id, vendor_name, starts_on, ends_on, value_minor, billed_minor, account_id, account_name, reminder_days, renews_id, renews_number, renewed_by_id, resolution, file_name, status, ended_on, reason, created_by, budget, approval, can]
+      properties:
+        id: {type: string, format: uuid}
+        book_id: {type: string, format: uuid}
+        currency: {type: string}
+        number: {type: integer}
+        title: {type: string}
+        terms: {type: [string, 'null']}
+        vendor_id: {type: string, format: uuid}
+        vendor_name: {type: string}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date}
+        value_minor: {type: integer, format: int64}
+        billed_minor: {type: integer, format: int64}
+        account_id: {type: string, format: uuid}
+        account_name: {type: string}
+        reminder_days: {type: integer}
+        renews_id: {type: [string, 'null'], format: uuid}
+        renews_number: {type: [integer, 'null']}
+        renewed_by_id: {type: [string, 'null'], format: uuid}
+        resolution: {type: [string, 'null']}
+        file_name: {type: [string, 'null']}
+        status: {type: string, enum: [waiting, approved, declined, withdrawn, ended]}
+        ended_on: {type: [string, 'null'], format: date}
+        reason: {type: [string, 'null']}
+        created_by: {type: [string, 'null']}
+        budget: {oneOf: [{$ref: '#/components/schemas/PurchaseBudget'}, {type: 'null'}]}
+        approval: {$ref: '#/components/schemas/PurchaseApproval'}
+        can: {type: array, items: {type: string}}
+    VendorContractEnd:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        ended_on: {type: [string, 'null'], format: date}
+        reason: {type: string}
+    VendorContractListItem:
+      type: object
+      additionalProperties: false
+      required: [id, number, title, starts_on, ends_on, value_minor, status, ended_on, vendor_name, vendor_id, renewed, billed_minor]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        title: {type: string}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date}
+        value_minor: {type: integer, format: int64}
+        status: {type: string, enum: [waiting, approved, declined, withdrawn, ended]}
+        ended_on: {type: [string, 'null'], format: date}
+        vendor_name: {type: string}
+        vendor_id: {type: string, format: uuid}
+        renewed: {type: boolean}
+        billed_minor: {type: integer, format: int64}
+    VendorDocument:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, expires_on, file_name]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [registration, tax, licence, insurance, other]}
+        title: {type: string}
+        expires_on: {type: [string, 'null'], format: date}
+        file_name: {type: [string, 'null']}
+    VendorListItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, supplies, status, owed_minor]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        supplies: {type: string}
+        status: {type: string, enum: [new, approved, declined, blocked]}
+        owed_minor: {type: integer, format: int64}
+    VendorPayment:
+      type: object
+      additionalProperties: false
+      required: [id, kind, paid_on, amount_minor, method, reference, reason, money_account, bank_ending, recorded_by, undone, by_you]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [payment, undo]}
+        paid_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+        method: {type: string, enum: [transfer, upi, cheque, cash, other]}
+        reference: {type: [string, 'null']}
+        reason: {type: [string, 'null']}
+        money_account: {type: string}
+        bank_ending: {type: [string, 'null'], description: The end of the account number that a transfer went to}
+        recorded_by: {type: [string, 'null']}
+        undone: {type: boolean}
+        by_you: {type: boolean, description: Keeps the reader from undoing their own entry}
+    VendorPerformance:
+      type: object
+      additionalProperties: false
+      required: [orders_received, on_time, ratings, average_rating, asked, quoted]
+      properties:
+        orders_received: {type: integer}
+        on_time: {type: integer}
+        ratings: {type: integer}
+        average_rating: {type: [number, 'null'], description: 'From 1 to 5, or null without a rating'}
+        asked: {type: integer}
+        quoted: {type: integer}
+    WorkDay:
+      type: object
+      additionalProperties: false
+      required: [day, first_in, last_out, minutes, unfinished]
+      properties:
+        day: {type: string, format: date}
+        first_in: {type: string, format: date-time}
+        last_out: {type: [string, 'null'], format: date-time}
+        minutes: {type: integer}
+        unfinished: {type: boolean}
+    Workplace:
+      type: object
+      additionalProperties: false
+      required: [club_id, name, currency, leads, can]
+      properties:
+        club_id: {type: [string, 'null'], format: uuid, description: Null for the society itself}
+        name: {type: string}
+        currency: {type: string}
+        leads: {type: boolean, description: True when the reader is the supervisor of somebody there}
+        can: {type: array, items: {type: string}, description: Lists what the reader may do for all staff there}

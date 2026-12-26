@@ -86,6 +86,10 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			member(greenfield, lakeview, "accountant@example.com", "Anita Accountant", "accountant"),
 			member(greenfield, lakeview, "secretary@example.com", "Sara Secretary", "secretary"),
 			member(greenfield, lakeview, "president@example.com", "Prem President", "president"),
+			member(greenfield, lakeview, "joint.treasurer@example.com", "Jaya Treasurer", "treasurer"),
+			member(greenfield, lakeview, "vice.president@example.com", "Vikram President", "president"),
+			member(greenfield, lakeview, "purchasing@example.com", "Pooja Buyer", "purchasing_manager"),
+			member(greenfield, lakeview, "hr@example.com", "Harish Office", "hr_manager"),
 			member(greenfield, palm, "palm.admin@example.com", "Priya Admin", "society_admin"),
 			member(greenfield, palm, "palm.treasurer@example.com", "Pavan Treasurer", "treasurer"),
 			member(sunrise, sunriseSociety, "sunrise.admin@example.com", "Sunil Admin", "society_admin"),
@@ -169,5 +173,11 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 	if err := accounts(ctx, db); err != nil {
 		return err
 	}
-	return clubhouse(ctx, db)
+	if err := clubhouse(ctx, db); err != nil {
+		return err
+	}
+	if err := purchasing(ctx, db, members, hash); err != nil {
+		return err
+	}
+	return staff(ctx, db, members, hash)
 }

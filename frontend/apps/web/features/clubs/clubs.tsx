@@ -127,5 +127,7 @@ function Yours({ club }: { club: ClubListItem }) {
       </p>
     );
   }
-  return club.can.length > 0 ? <Badge>You work here</Badge> : null;
+  return club.can.some((permission) => permission.startsWith("club.")) ? (
+    <Badge>You work here</Badge>
+  ) : null;
 }

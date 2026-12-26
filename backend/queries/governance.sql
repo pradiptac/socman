@@ -1,7 +1,7 @@
 -- name: OpenApproval :one
 INSERT INTO organization.approval_requests (tenant_id, society_id, club_id, subject_type, subject_id, summary, permission,
-    self_decision_allowed, requested_by)
-VALUES (@tenant_id, @society_id, sqlc.narg('club_id'), @subject_type, @subject_id, @summary, @permission, @self_decision_allowed, @requested_by)
+    self_decision_allowed, requested_by, barred)
+VALUES (@tenant_id, @society_id, sqlc.narg('club_id'), @subject_type, @subject_id, @summary, @permission, @self_decision_allowed, @requested_by, @barred)
 RETURNING id;
 
 -- name: LockOpenApproval :one
@@ -14,13 +14,14 @@ UPDATE organization.approval_requests SET status = @status, decided_by = @decide
 WHERE id = @id;
 
 -- name: ListOpenApprovals :many
-SELECT a.id, a.subject_type, a.subject_id, a.summary, a.requested_by, a.requested_at, a.self_decision_allowed,
-    COALESCE(u.display_name, '')::text AS requested_by_name, o.unit_id
+SELECT a.id, a.subject_type, a.subject_id, a.summary, a.requested_by, a.requested_at, a.self_decision_allowed, a.barred,
+    COALESCE(u.display_name, '')::text AS requested_by_name, o.unit_id, k.vendor_id
 FROM organization.approval_requests a
 LEFT JOIN identity.users u ON u.id = a.requested_by
 LEFT JOIN property.ownerships o ON a.subject_type = 'ownership' AND o.id = a.subject_id
+LEFT JOIN procurement.vendor_bank_details k ON a.subject_type = 'vendor_bank' AND k.id = a.subject_id
 WHERE a.society_id = @society_id AND a.status = 'pending'
-    AND CASE WHEN a.club_id IS NULL THEN a.permission = ANY(@permissions::text[]) ELSE a.club_id = ANY(@clubs::uuid[]) END
+    AND CASE WHEN a.club_id IS NULL THEN a.permission = ANY(@permissions::text[]) ELSE a.club_id::text || ' ' || a.permission = ANY(@in_clubs::text[]) END
     AND (a.requested_at, a.id) < (@before_at::timestamptz, @before_id::uuid)
 ORDER BY a.requested_at DESC, a.id DESC
 LIMIT @row_limit;
@@ -246,7 +247,7 @@ ORDER BY u.display_name, r.name;
 SELECT * FROM organization.departments WHERE id = @id;
 
 -- name: CreateDepartment :one
-INSERT INTO organization.departments (tenant_id, society_id, name) VALUES (@tenant_id, @society_id, @name) RETURNING id;
+INSERT INTO organization.departments (tenant_id, society_id, club_id, name) VALUES (@tenant_id, @society_id, @club_id, @name) RETURNING id;
 
 -- name: UpdateDepartment :execrows
 UPDATE organization.departments SET name = @name, status = @status, version = version + 1 WHERE id = @id AND version = @version;

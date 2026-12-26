@@ -24,7 +24,14 @@ import { floorName, uses } from "@/features/property/words";
 import { Answer } from "@/features/visitors/answer";
 import { api, call } from "@/lib/api/client";
 import { formatDateTime, formatDay, formatMoney } from "@/lib/format";
-import { decides, maintains, navigation, onlyGuard, onlyResident } from "@/lib/navigation";
+import {
+  decides,
+  maintains,
+  navigation,
+  onlyGuard,
+  onlyResident,
+  onlyWorker,
+} from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 import { useQuery } from "@tanstack/react-query";
@@ -34,7 +41,8 @@ export function Home() {
   const router = useRouter();
   const { me, can } = useCurrent();
   const links = navigation(me).filter((item) => item.href !== "/");
-  const first = me.context.kind === "society" && !onlyGuard(me) ? undefined : links[0]?.href;
+  const hasHome = me.context.kind === "society" && !onlyGuard(me) && !onlyWorker(me);
+  const first = hasHome ? undefined : links[0]?.href;
 
   useEffect(() => {
     if (first) router.replace(first);
@@ -156,7 +164,9 @@ function ToPay() {
 function InClubs() {
   const clubs = useClubs();
   const rows = clubs.data ?? [];
-  const works = rows.filter((club) => club.can.length > 0);
+  const works = rows.filter((club) =>
+    club.can.some((permission) => permission.startsWith("club.")),
+  );
   return (
     <>
       {rows.map(

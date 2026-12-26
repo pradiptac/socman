@@ -313,8 +313,8 @@ func TestRegistryEndpoints(t *testing.T) {
 	e := newEnv(t)
 	tenant := e.tenant("acme")
 	c := e.signIn(e.tenantPerson("tina", tenant, "tenant_auditor"))
-	if n := len(data[[]map[string]any](c.do("GET", "/iam/roles", nil).want(200))); n != 23 {
-		t.Errorf("got %d roles, want 23", n)
+	if n := len(data[[]map[string]any](c.do("GET", "/iam/roles", nil).want(200))); n != 27 {
+		t.Errorf("got %d roles, want 27", n)
 	}
 	if n := len(data[[]map[string]any](c.do("GET", "/iam/permissions", nil).want(200))); n < 60 {
 		t.Errorf("got only %d permissions", n)

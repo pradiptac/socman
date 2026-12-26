@@ -39,4 +39,8 @@ Each module owns its tables. Another module reads them through the owner's Go se
    owns books, accounts, months, entries and bank comparisons, `finance` the rest.
 7. `club` may read residents, units and `property.current_links`, the view of who is linked to a unit today. Its bills are its
    own, and it posts them through `accounting`, which names the club that a book belongs to.
-8. Whoever changes something says so with `notification.Announce`. Only `notification` decides who is told and how.
+8. `procurement` works for one book, that of the society or of a club, and posts through `accounting`. What arrives for the store it hands to
+   `maintenance`, which owns the stock. `finance` may read `procurement.commitments`, what is ordered and not billed yet, for the budget.
+9. `hr` may read who has a login and which roles a person holds, and ends them through `authorization` when someone leaves. `iam` reads
+   `procurement.current_contacts` and `hr.current_staff`, the views of who works for a vendor or here today.
+10. Whoever changes something says so with `notification.Announce`. Only `notification` decides who is told and how.
