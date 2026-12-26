@@ -249,6 +249,8 @@ func TestPasswordReset(t *testing.T) {
 		return e.client().do("POST", "/auth/password/reset", map[string]string{"token": token, "password": pw})
 	}
 	set(link, "short").wantCode(422, "VALIDATION_FAILED")
+	set(link, "123456789012").wantCode(422, "VALIDATION_FAILED")
+	set(link, "Rita-2026-rita").wantCode(422, "VALIDATION_FAILED") // Her name. The link still works after it.
 	set("guess", "another good password").wantCode(410, "LINK_EXPIRED")
 	set(link, "another good password").want(204)
 	set(link, "a third good password").wantCode(410, "LINK_EXPIRED")

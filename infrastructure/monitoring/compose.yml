@@ -1,0 +1,109 @@
+# Watches one installation and writes to people when something is wrong. Better on another machine than the
+# application, or nobody hears of it when the machine stops. docs/operations/monitoring.md explains it.
+name: ${INSTALLATION:-communityos}-monitoring
+
+x-common: &common
+  restart: unless-stopped
+  logging: {driver: json-file, options: {max-size: 20m, max-file: "5"}}
+  networks: [watch, app]
+
+services:
+  prometheus:
+    <<: *common
+    image: prom/prometheus:v3.17.0
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=90d]
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9095}:9090"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./rules.yml:/etc/prometheus/rules.yml:ro
+      - ./targets:/etc/prometheus/targets:ro
+      - prometheus:/prometheus
+
+  alertmanager:
+    <<: *common
+    image: prom/alertmanager:v0.35.1
+    command: [--config.file=/alertmanager.yml, --storage.path=/alertmanager]
+    configs: [{source: alertmanager, target: /alertmanager.yml}]
+    volumes: ["alertmanager:/alertmanager"]
+
+  grafana:
+    <<: *common
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3001}:3000"]
+    volumes:
+      - ./grafana/provisioning.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ./grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+
+  # Reads the database with a login that sees numbers and no records. See docs/operations/monitoring.md.
+  postgres-exporter:
+    <<: *common
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    environment: {DATA_SOURCE_NAME: "${MONITOR_DATABASE_URL:?}"}
+
+  redis-exporter:
+    <<: *common
+    image: oliver006/redis_exporter:v1.100.0-alpine
+    environment: {REDIS_ADDR: "${MONITOR_REDIS_URL:-redis://redis:6379}"}
+
+  # Opens the website from outside, as a visitor would.
+  blackbox:
+    <<: *common
+    image: prom/blackbox-exporter:v0.30.0
+
+  # The machine it runs on. Put one on each machine that matters.
+  node-exporter:
+    <<: *common
+    image: prom/node-exporter:v1.13.1
+    command: [--path.rootfs=/host, --collector.textfile.directory=/backups]
+    pid: host
+    user: "0" # Backups are readable for root only.
+    volumes: ["/:/host:${HOST_MOUNT:-ro,rslave}", "${BACKUP_DIR:-/var/empty}:/backups:ro"]
+
+configs:
+  alertmanager:
+    content: |
+      global:
+        smtp_smarthost: ${SMTP_ADDR:?}
+        smtp_from: ${ALERT_FROM:?}
+        smtp_auth_username: "${SMTP_USER:-}"
+        smtp_auth_password: "${SMTP_PASSWORD:-}"
+        smtp_require_tls: ${SMTP_TLS:-true}
+      route:
+        receiver: both
+        group_by: [alertname]
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 1d
+        routes:
+          - {matchers: ['severity="urgent"'], receiver: both, repeat_interval: 1h}
+          - {matchers: ['severity="alive"'], receiver: alive, repeat_interval: 1d}
+      # An unreachable machine explains the rest.
+      inhibit_rules:
+        - {source_matchers: ['alertname="DatabaseDown"'], target_matchers: ['alertname=~"TooManyErrors|SlowAnswers|QueueStuck|RepeatedWorkStopped"']}
+      receivers:
+        - name: both
+          email_configs:
+            - to: "${ALERT_FIRST:?}, ${ALERT_SECOND:?}"
+              send_resolved: true
+              headers: {Subject: '{{ if eq .Status "resolved" }}Over{{ else }}{{ .CommonLabels.severity }}{{ end }}: {{ .GroupLabels.alertname }}'}
+        - name: alive
+          email_configs:
+            - to: "${ALERT_FIRST:?}, ${ALERT_SECOND:?}"
+              send_resolved: false
+              headers: {Subject: 'Monitoring works'}
+
+networks:
+  watch:
+  # The network of the application, so that its private ports can be read.
+  app: {external: true, name: "${APP_NETWORK:?}"}
+
+volumes:
+  prometheus:
+  alertmanager:
+  grafana:

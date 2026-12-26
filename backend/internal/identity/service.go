@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -15,6 +14,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
+	"github.com/pradiptac/socman/backend/internal/platform/breached"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/platform/reqctx"
@@ -57,6 +57,9 @@ type Service struct {
 	hasher    *secure.Hasher
 	box       *secure.Box
 	publicURL *url.URL
+
+	// Leaks knows stolen passwords. Without it they are not found.
+	Leaks *breached.Checker
 }
 
 func NewService(db *database.DB, hasher *secure.Hasher, box *secure.Box, publicURL *url.URL) *Service {
@@ -416,6 +419,9 @@ func (s *Service) SetPassword(ctx context.Context, link, password string) error 
 	if err := checkPassword(password); err != nil {
 		return err
 	}
+	if s.Leaks.Leaked(ctx, password) {
+		return badPassword("This password was stolen from another website and is on a public list. Choose a different one.")
+	}
 	hash, err := s.hasher.Hash(ctx, password)
 	if err != nil {
 		return err
@@ -428,6 +434,17 @@ func (s *Service) SetPassword(ctx context.Context, link, password string) error 
 		if err != nil {
 			return err
 		}
+		user, err := q.GetUser(ctx, userID)
+		if err != nil {
+			return err
+		}
+		email := ""
+		if user.PrimaryEmail != nil {
+			email = *user.PrimaryEmail
+		}
+		if guessable(password, user.DisplayName, email) {
+			return badPassword("This password is easy to guess, because it is mostly your name or ours. A few unrelated words work well.")
+		}
 		return errors.Join(
 			q.SetPassword(ctx, dbgen.SetPasswordParams{UserID: userID, PasswordHash: hash}),
 			q.ActivateUser(ctx, userID),
@@ -438,12 +455,17 @@ func (s *Service) SetPassword(ctx context.Context, link, password string) error 
 	})
 }
 
-func checkPassword(password string) error {
-	n := utf8.RuneCountInString(password)
-	var v validate.Validator
-	v.Check(n >= minPassword, "password", "Use at least 12 characters.")
-	v.Check(n <= maxPassword, "password", "Use at most 128 characters.")
-	return v.Err()
+// LetBackIn removes the second step of somebody who lost it. Whoever asked for this may have been deceived, so the
+// password goes too: only the owner of the mailbox gets in, with a new password, and sets up a new second step.
+func (s *Service) LetBackIn(ctx context.Context, q *dbgen.Queries, userID uuid.UUID) error {
+	return errors.Join(
+		q.ClearSecondStep(ctx, userID),
+		q.SetPassword(ctx, dbgen.SetPasswordParams{UserID: userID, PasswordHash: ""}), // Matches no password.
+		q.VoidPasswordLinks(ctx, userID),
+		q.RevokeOtherSessions(ctx, dbgen.RevokeOtherSessionsParams{Reason: "two_step_removed", UserID: userID}),
+		audit.RecordSecurity(ctx, q, &userID, "two_step_removed", audit.Success, nil),
+		outbox.Add(ctx, q, outbox.Event{Type: EventResetRequested, AggregateType: "user", AggregateID: userID}),
+	)
 }
 
 func (s *Service) securityEvent(ctx context.Context, userID *uuid.UUID, eventType, outcome string) error {

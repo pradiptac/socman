@@ -14,7 +14,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/pradiptac/socman/backend/internal/accounting"
@@ -34,12 +33,15 @@ import (
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/organization"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
+	"github.com/pradiptac/socman/backend/internal/platform/breached"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
+	"github.com/pradiptac/socman/backend/internal/platform/tracing"
 	"github.com/pradiptac/socman/backend/internal/procurement"
 	"github.com/pradiptac/socman/backend/internal/property"
+	"github.com/pradiptac/socman/backend/internal/recovery"
 	"github.com/pradiptac/socman/backend/internal/reporting"
 	"github.com/pradiptac/socman/backend/internal/resident"
 	"github.com/pradiptac/socman/backend/internal/security"
@@ -77,6 +79,7 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 		return nil, err
 	}
 	people := identity.NewService(db, hasher, box, cfg.PublicURL)
+	people.Leaks = breached.New(cfg.LeakedPasswordsURL, log)
 	members := authorization.NewService(db, people)
 	tenants := tenancy.NewService(db, members)
 	files, err := document.NewS3(document.S3Config(cfg.Storage))
@@ -86,7 +89,7 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 
 	gates := security.NewService(db, box, signer)
 	s := &Server{
-		db: db, log: log, cfg: cfg, identity: people, registry: prometheus.NewRegistry(),
+		db: db, log: log, cfg: cfg, identity: people, registry: newRegistry(db),
 		routes: slices.Concat(people.Routes(), members.Routes(), tenants.Routes(), approval.NewService(db).Routes(),
 			resident.NewService(db, members).Routes(), property.NewService(db, files).Routes(), organization.NewService(db).Routes(),
 			notification.NewService(db, box, pushKeys.Public, cfg.SMSProvider != "", cfg.WhatsAppProvider != "").Routes(),
@@ -94,15 +97,15 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 			gates.Routes(), integration.NewService(db, box, signer, gates, adapter.Known(), log).Routes(), maintenance.NewService(db, files).Routes(),
 			accounting.NewService(db).Routes(), finance.NewService(db, files).Routes(), club.NewService(db, box).Routes(),
 			procurement.NewService(db, files, box, members).Routes(), hr.NewService(db, files, members).Routes(),
-			subscription.NewService(db).Routes(), support.NewService(db).Routes(), installation.NewService(db).Routes()),
+			subscription.NewService(db).Routes(), support.NewService(db).Routes(), installation.NewService(db).Routes(),
+			recovery.NewService(db, people, members).Routes()),
 		duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
 			Name: "http_request_duration_seconds",
 			Help: "Time to answer API requests.", Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 1.5, 2.5, 5, 10},
 		},
 			[]string{"method", "route", "status"}),
 	}
-	s.registry.MustRegister(s.duration, collectors.NewGoCollector(),
-		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	s.registry.MustRegister(s.duration, people.Leaks.Collector())
 	return s, nil
 }
 
@@ -140,7 +143,16 @@ func (s *Server) serve(route httpx.Route) http.Handler {
 		start := time.Now()
 		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
 		defer cancel()
+		// Whatever a caller says about its own trace is not believed: each request starts a new one.
+		ctx, end := tracing.Start(ctx, route.Method+" "+route.Path)
 		rec := &recorder{ResponseWriter: w, status: http.StatusOK}
+		defer func() {
+			if v := recover(); v != nil {
+				s.duration.WithLabelValues(route.Method, route.Path, "500").Observe(time.Since(start).Seconds())
+				end(errPanic)
+				panic(v) // Goes to httpx.Recover, which answers.
+			}
+		}()
 
 		p, err := s.admit(ctx, route, r)
 		if err == nil {
@@ -155,6 +167,10 @@ func (s *Server) serve(route httpx.Route) http.Handler {
 		}
 
 		took := time.Since(start)
+		if rec.status < http.StatusInternalServerError {
+			err = nil
+		}
+		end(err)
 		status := strconv.Itoa(rec.status)
 		s.duration.WithLabelValues(route.Method, route.Path, status).Observe(took.Seconds())
 		attrs := []any{"method", route.Method, "route", route.Path, "status", rec.status, "duration_ms", took.Milliseconds()}
@@ -225,6 +241,8 @@ func (s *Server) recordDenial(ctx context.Context, p *authorization.Principal, r
 		s.log.ErrorContext(ctx, "could not record a denied request", "error", err)
 	}
 }
+
+var errPanic = errors.New("panic")
 
 type recorder struct {
 	http.ResponseWriter

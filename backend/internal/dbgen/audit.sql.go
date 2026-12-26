@@ -80,6 +80,18 @@ func (q *Queries) AddSecurityEvent(ctx context.Context, arg AddSecurityEventPara
 	return err
 }
 
+const countFailedSignIns = `-- name: CountFailedSignIns :one
+SELECT count(*) FROM audit.security_events
+WHERE occurred_at > now() - interval '15 minutes' AND outcome <> 'success' AND event_type IN ('login', 'mfa', 'refresh_token_reused')
+`
+
+func (q *Queries) CountFailedSignIns(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countFailedSignIns)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const listAuditEvents = `-- name: ListAuditEvents :many
 SELECT e.id, e.society_id, e.action, e.resource_type, e.resource_id, e.outcome, e.request_id, e.metadata,
     e.occurred_at, e.actor_user_id, u.display_name AS actor_name,

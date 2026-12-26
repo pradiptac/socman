@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -240,6 +241,18 @@ func (m *mailbox) lastLink(t *testing.T) string {
 		t.Fatal("the email has no link")
 	}
 	return found[1]
+}
+
+// newest returns the subject and text of the newest email to an address, or nothing.
+func (m *mailbox) newest(address string) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, msg := range slices.Backward(m.messages) {
+		if msg.To == address {
+			return msg.Subject + "\n" + msg.Text
+		}
+	}
+	return ""
 }
 
 // work handles every waiting event and what follows from it, as the worker would.
@@ -506,6 +519,7 @@ func (e *env) customerRecords(tenant, society uuid.UUID, by person) map[string]u
 		VALUES ($1, 'INR', 400, '2026-01-02', 'x', $2) RETURNING id`, tenant, by.ID)
 	e.exec(`INSERT INTO platform.subscription_allocations (tenant_id, customer_id, payment_id, invoice_id, amount_minor) VALUES ($1, $1, $2, $3, 400)`, tenant, payment, invoice)
 	e.exec(`INSERT INTO platform.subscription_notices (tenant_id, kind, about) VALUES ($1, 'invoice', 'x')`, tenant)
+	e.exec(`INSERT INTO platform.account_recoveries (kind, tenant_id, admin_email, admin_name, reason, identity_check, requested_by) VALUES ('administrator', $1, 'x@y', 'x', 'x', 'x', $2)`, tenant, by.ID)
 	access := scalar[uuid.UUID](e, `INSERT INTO platform.support_access (tenant_id, society_id, requested_by, reason, hours) VALUES ($1, $2, $3, 'x', 1) RETURNING id`, tenant, society, by.ID)
 	profile := scalar[uuid.UUID](e, `INSERT INTO platform.deployment_profiles (tenant_id, name, web_address, region, modules, keep_backups_days, created_by)
 		VALUES ($1, 'x', 'https://' || $1::uuid || '.example.com', 'x', '{core}', 30, $2) RETURNING id`, tenant, by.ID)
@@ -817,9 +831,9 @@ func (e *env) signIn(p person) *client {
 	return c
 }
 
-func (c *client) enrol() []string {
+func (c *client) enrol(with ...string) []string {
 	c.e.t.Helper()
-	out := data[struct{ Secret string }](c.do("POST", "/auth/mfa/enrol", map[string]string{"password": password}).want(200))
+	out := data[struct{ Secret string }](c.do("POST", "/auth/mfa/enrol", map[string]string{"password": append(with, password)[0]}).want(200))
 	c.secret = out.Secret
 	c.used = c.code(0)
 	return data[struct {

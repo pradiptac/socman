@@ -11,9 +11,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
+	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
+	"github.com/pradiptac/socman/backend/internal/platform/tracing"
 )
 
 const (
@@ -77,11 +79,17 @@ type Runner struct {
 	client   *asynq.Client
 	handlers map[string]Handler
 	log      *slog.Logger
+	handled  *prometheus.HistogramVec
 }
 
 func NewRunner(db *database.DB, client *asynq.Client, handlers map[string]Handler, log *slog.Logger) *Runner {
-	return &Runner{db: db, client: client, handlers: handlers, log: log}
+	return &Runner{db: db, client: client, handlers: handlers, log: log, handled: prometheus.NewHistogramVec(prometheus.HistogramOpts{
+		Name: "event_handling_seconds", Help: "Time to handle an event, by its type and whether that worked.",
+		Buckets: []float64{.01, .05, .25, 1, 5, 15, 60},
+	}, []string{"type", "outcome"})}
 }
+
+func (r *Runner) Collector() prometheus.Collector { return r.handled }
 
 // Relay publishes until ctx ends. Several relays may run at once.
 func (r *Runner) Relay(ctx context.Context) {
@@ -162,6 +170,8 @@ func (r *Runner) Handle(ctx context.Context, id uuid.UUID, final bool) error {
 		return err
 	}
 
+	start := time.Now()
+	ctx, end := tracing.Start(ctx, "event "+event.EventType)
 	run := func(q *dbgen.Queries) error {
 		locked, err := q.LockPendingEvent(ctx, id)
 		if database.IsNoRows(err) {
@@ -193,9 +203,12 @@ func (r *Runner) Handle(ctx context.Context, id uuid.UUID, final bool) error {
 	} else {
 		err = r.db.TenantTx(ctx, *event.TenantID, run)
 	}
+	end(err)
 	if err == nil {
+		r.handled.WithLabelValues(event.EventType, "done").Observe(time.Since(start).Seconds())
 		return nil
 	}
+	r.handled.WithLabelValues(event.EventType, "failed").Observe(time.Since(start).Seconds())
 
 	// The work may have failed because ctx ended, and the failure must still be recorded.
 	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)

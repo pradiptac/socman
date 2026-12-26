@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 import { InvoiceTable, Offers, Parts, Standing, UsageView } from "@/features/subscription/view";
 import { told } from "@/features/subscription/words";
+import { NameAdministrator } from "@/features/recovery/recovery";
 import { AskSupport } from "@/features/support/support";
 import { api, call, type PlatformPayment, type Subscription, type Tenant } from "@/lib/api/client";
 import { day, money, text } from "@/lib/forms";
@@ -32,7 +33,7 @@ import { typeNames } from "./accounts";
 type Open =
   | { name: "trial"; endsOn: string }
   | { name: "reseller"; current: string }
-  | { name: "payment" | "ask" }
+  | { name: "payment" | "ask" | "administrator" }
   | { name: "undo"; payment: PlatformPayment };
 
 /** A customer account as our own staff see it: what it has, uses and pays. Nothing of its records. */
@@ -59,9 +60,16 @@ export function AccountDetails({ id }: { id: string }) {
             title={t.name}
             intro={`${typeNames[t.tenant_type]}, code ${t.code}`}
             action={
-              can("platform.support.request") && (
-                <Button onClick={() => show({ name: "ask" })}>Ask to look inside</Button>
-              )
+              <>
+                {can("platform.support.request") && (
+                  <Button onClick={() => show({ name: "ask" })}>Ask to look inside</Button>
+                )}
+                {can("platform.recovery.request") && t.status !== "closed" && (
+                  <Button onClick={() => show({ name: "administrator" })}>
+                    Name a new administrator
+                  </Button>
+                )}
+              </>
             }
           />
           <Done message={done} />
@@ -101,6 +109,13 @@ export function AccountDetails({ id }: { id: string }) {
               onDone={() =>
                 finish("The administrators of the account were asked. See “Support access”.")
               }
+            />
+          )}
+          {open?.name === "administrator" && (
+            <NameAdministrator
+              tenant={t}
+              onClose={close}
+              onDone={() => finish("A colleague has to decide. See “Account recovery”.")}
             />
           )}
           {open?.name === "trial" && (

@@ -8,6 +8,10 @@ VALUES (@tenant_id, @society_id, @actor_user_id, @action, @resource_type, @resou
 INSERT INTO audit.security_events (user_id, event_type, outcome, request_id, ip_address, user_agent, metadata)
 VALUES (@user_id, @event_type, @outcome, @request_id, @ip_address, @user_agent, @metadata);
 
+-- name: CountFailedSignIns :one
+SELECT count(*) FROM audit.security_events
+WHERE occurred_at > now() - interval '15 minutes' AND outcome <> 'success' AND event_type IN ('login', 'mfa', 'refresh_token_reused');
+
 -- name: ListAuditEvents :many
 -- A null tenant lists platform events. A null society lists the whole tenant.
 SELECT e.id, e.society_id, e.action, e.resource_type, e.resource_id, e.outcome, e.request_id, e.metadata,

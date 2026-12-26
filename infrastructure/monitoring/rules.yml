@@ -1,0 +1,174 @@
+# What wakes somebody. Each alert is explained, with what to do, under its name in docs/runbooks/alerts.md.
+# "urgent" comes at once and each hour; "soon" can wait for the morning.
+groups:
+  - name: service levels
+    rules:
+      - record: api:requests:rate5m
+        expr: sum(rate(http_request_duration_seconds_count[5m]))
+      - record: api:errors:ratio5m
+        expr: (sum(rate(http_request_duration_seconds_count{status=~"5.."}[5m])) or vector(0)) / api:requests:rate5m
+      # Sending a file takes as long as the caller's connection does, so files are left out.
+      - record: api:p95:seconds5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route!~".*/(file|photos|documents|versions|export)"}[5m])))
+      - record: api:p99:seconds5m
+        expr: histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{route!~".*/(file|photos|documents|versions|export)"}[5m])))
+      - record: website:up:ratio30d
+        expr: avg_over_time(probe_success{job="website"}[30d])
+
+  - name: application
+    rules:
+      - alert: WebsiteDown
+        expr: probe_success{job="website"} == 0
+        for: 2m
+        labels: {severity: urgent}
+        annotations: {summary: "{{ $labels.instance }} does not open."}
+      - alert: ApiDown
+        expr: absent(up{job="api"} == 1)
+        for: 2m
+        labels: {severity: urgent}
+        annotations: {summary: "No copy of the api answers."}
+      - alert: WorkerDown
+        expr: absent(up{job="worker"} == 1)
+        for: 5m
+        labels: {severity: urgent}
+        annotations: {summary: "No worker runs. Emails, reminders and bills wait."}
+      - alert: TooManyErrors
+        expr: api:errors:ratio5m > 0.02 and api:requests:rate5m > 0.1
+        for: 5m
+        labels: {severity: urgent}
+        annotations: {summary: "{{ $value | humanizePercentage }} of requests fail on our side."}
+      - alert: SlowAnswers
+        expr: (api:p95:seconds5m > 0.5 or api:p99:seconds5m > 1.5) and on () api:requests:rate5m > 0.5
+        for: 15m
+        labels: {severity: soon}
+        annotations: {summary: "The slow answers take {{ $value | humanizeDuration }}."}
+      - alert: CertificateEnds
+        expr: probe_ssl_earliest_cert_expiry{job="website"} - time() < 14 * 86400
+        for: 1h
+        labels: {severity: soon}
+        annotations: {summary: "The certificate of {{ $labels.instance }} ends in {{ $value | humanizeDuration }}."}
+
+  - name: work in the background
+    rules:
+      - alert: QueueStuck
+        expr: max(outbox_oldest_unpublished_seconds) > 300 or max(outbox_oldest_unfinished_seconds) > 3 * 3600
+        for: 5m
+        labels: {severity: urgent}
+        annotations: {summary: "Work has waited for {{ $value | humanizeDuration }}."}
+      - alert: QueueUnknown
+        expr: absent(outbox_oldest_unpublished_seconds)
+        for: 10m
+        labels: {severity: soon}
+        annotations: {summary: "No worker can tell how much work waits."}
+      - alert: WorkGaveUp
+        expr: max(outbox_dead_events) > 0
+        for: 5m
+        labels: {severity: soon}
+        annotations: {summary: "{{ $value }} events failed every attempt and wait for somebody."}
+      - alert: RepeatedWorkStopped
+        expr: |
+          time() - max by (work) (repeated_work_last_success_timestamp_seconds{work=~"watch|probe"}) > 900
+          or time() - max by (work) (repeated_work_last_success_timestamp_seconds{work!~"watch|probe"}) > 3 * 3600
+        for: 5m
+        labels: {severity: soon}
+        annotations: {summary: "“{{ $labels.work }}” was last done {{ $value | humanizeDuration }} ago."}
+
+  - name: services
+    rules:
+      - alert: DatabaseDown
+        expr: absent(pg_up == 1)
+        for: 1m
+        labels: {severity: urgent}
+        annotations: {summary: "The database does not answer."}
+      - alert: DatabaseConnectionsLow
+        expr: sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 0.8
+        for: 5m
+        labels: {severity: urgent}
+        annotations: {summary: "{{ $value | humanizePercentage }} of the connections to the database are used."}
+      - alert: WaitingForDatabase
+        expr: sum by (job) (rate(db_pool_wait_seconds_total[5m])) > 1
+        for: 10m
+        labels: {severity: soon}
+        annotations: {summary: "Requests of the {{ $labels.job }} wait for a connection to the database."}
+      - alert: RedisDown
+        expr: absent(redis_up == 1)
+        for: 2m
+        labels: {severity: urgent}
+        annotations: {summary: "Redis does not answer. New work in the background waits."}
+      - alert: RedisFull
+        expr: redis_memory_used_bytes / (redis_memory_max_bytes > 0) > 0.8
+        for: 10m
+        labels: {severity: soon}
+        annotations: {summary: "Redis uses {{ $value | humanizePercentage }} of its memory."}
+      - alert: StorageDown
+        expr: max(dependency_up{name="storage"}) == 0
+        for: 5m
+        labels: {severity: urgent}
+        annotations: {summary: "Files cannot be stored or opened."}
+      - alert: ScannerDown
+        expr: max(dependency_up{name="scanner"}) == 0
+        for: 30m
+        labels: {severity: soon}
+        annotations: {summary: "The virus scanner does not answer. New files stay closed."}
+      - alert: DiskFull
+        expr: node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes < 0.1
+        for: 5m
+        labels: {severity: urgent}
+        annotations: {summary: "{{ $value | humanizePercentage }} of {{ $labels.mountpoint }} is free."}
+      - alert: DiskFillsUp
+        expr: |
+          node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes < 0.3
+          and predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}[1d], 7 * 86400) < 0
+        for: 1h
+        labels: {severity: soon}
+        annotations: {summary: "{{ $labels.mountpoint }} is full within a week if this goes on."}
+      - alert: MemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.1
+        for: 10m
+        labels: {severity: soon}
+        annotations: {summary: "{{ $value | humanizePercentage }} of the memory of {{ $labels.instance }} is free."}
+
+  - name: safety
+    rules:
+      # For an installation that backs itself up. A managed database has its own alerts, see monitoring.md.
+      - alert: BackupLate
+        expr: time() - communityos_backup_last_success_timestamp_seconds > 30 * 3600
+        for: 10m
+        labels: {severity: urgent}
+        annotations: {summary: "The last good backup is {{ $value | humanizeDuration }} old."}
+      # Without these copies a disaster costs more than the 15 minutes that were agreed.
+      - alert: ArchivingFails
+        # One that never sent anything has no age.
+        expr: |
+          (pg_stat_archiver_last_archive_age > 900 or pg_stat_archiver_archived_count == 0) and on () pg_settings_archive_timeout_seconds > 0
+          or increase(pg_stat_archiver_failed_count[15m]) > 0
+        for: 5m
+        labels: {severity: urgent}
+        annotations: {summary: "The database does not send its log away. What happens from now on would be lost in a disaster."}
+      - alert: AuditCopyLate
+        expr: time() - max(audit_copied_until_timestamp_seconds) > 36 * 3600
+        for: 1h
+        labels: {severity: soon}
+        annotations: {summary: "The audit trail has no copy for the last {{ $value | humanizeDuration }}."}
+      - alert: AuditCopyOff
+        expr: max(audit_copy_configured) == 0
+        for: 1h
+        labels: {severity: soon}
+        annotations: {summary: "The audit trail is not copied anywhere."}
+      - alert: ManyFailedSignIns
+        expr: max(failed_sign_ins_recent) > 100
+        for: 5m
+        labels: {severity: soon}
+        annotations: {summary: "{{ $value }} sign-ins failed within a quarter of an hour."}
+      - alert: PasswordListSilent
+        expr: sum(increase(password_leak_checks_total{result="failed"}[1h])) > 5
+        labels: {severity: soon}
+        annotations: {summary: "New passwords are not checked against the list of stolen ones."}
+
+  - name: monitoring
+    rules:
+      # Comes every day. If it stops coming, the monitoring itself is down.
+      - alert: MonitoringWorks
+        expr: vector(1)
+        labels: {severity: alive}
+        annotations: {summary: "This message comes every day. If it does not, look at the monitoring."}

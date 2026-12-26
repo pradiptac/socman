@@ -81,8 +81,10 @@ jobs:
       - run: docker compose --profile app up -d --build --wait-timeout 180
       - run: docker compose --profile app run --rm migrate migrate seed
       - run: make smoke
+      - run: docker run --rm --entrypoint promtool -v "$PWD/infrastructure/monitoring:/w" -w /w prom/prometheus:v3.17.0 test rules rules_test.yml
+      - run: make test-monitoring
       # The same images, set up, upgraded, backed up and restored as the system of one customer.
-      - run: shellcheck -x -P SCRIPTDIR infrastructure/dedicated/*.sh
+      - run: shellcheck -x -P SCRIPTDIR infrastructure/dedicated/*.sh infrastructure/monitoring/*.sh
       - run: make test-dedicated
       - run: docker compose --profile app logs --tail 200
         if: failure()

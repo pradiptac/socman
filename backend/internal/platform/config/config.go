@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -27,12 +28,15 @@ type Config struct {
 	SMTPPassword   string
 	MailFrom       string
 	Storage        Storage
+	AuditStorage   AuditStorage
 	// ClamAVAddr is the virus scanner. Without one only the text for testing scanners is found.
 	ClamAVAddr string
 	// SMSProvider and WhatsAppProvider are empty until a company was chosen, or "simulator".
 	SMSProvider, WhatsAppProvider string
 	// PushProvider is "webpush" or "simulator".
 	PushProvider string
+	// LeakedPasswordsURL is the list of stolen passwords. Empty turns the check off.
+	LeakedPasswordsURL string
 }
 
 const Simulator = "simulator"
@@ -43,6 +47,17 @@ type Storage struct {
 	Region, Bucket           string
 	AccessKey, SecretKey     string
 }
+
+// AuditStorage is the bucket with object lock for copies of the audit trail. It should belong to another account
+// than the rest, whose key can neither shorten a lock nor delete.
+type AuditStorage struct {
+	Endpoint             *url.URL
+	Region, Bucket       string
+	AccessKey, SecretKey string
+	KeepDays             int
+}
+
+func (a AuditStorage) On() bool { return a.Endpoint != nil && a.Endpoint.Host != "" }
 
 func (c Config) Production() bool { return c.Env == "production" }
 
@@ -91,6 +106,11 @@ func Load() (Config, error) {
 	}
 	c.SMSProvider, c.WhatsAppProvider = provider("SMS_PROVIDER", "", Simulator), provider("WHATSAPP_PROVIDER", "", Simulator)
 	c.PushProvider = provider("PUSH_PROVIDER", "webpush", "webpush", Simulator)
+	if c.LeakedPasswordsURL = get("LEAKED_PASSWORDS_URL", "https://api.pwnedpasswords.com"); c.LeakedPasswordsURL == "off" {
+		c.LeakedPasswordsURL = ""
+	} else if u, err := url.Parse(c.LeakedPasswordsURL); err != nil || u.Host == "" || u.Scheme != "https" && c.Production() {
+		errs = append(errs, errors.New("LEAKED_PASSWORDS_URL must be an https address, or off"))
+	}
 	switch c.Env {
 	case "development", "test", "production":
 	default:
@@ -129,6 +149,19 @@ func Load() (Config, error) {
 	}
 	if c.Production() && c.Storage.PublicEndpoint != nil && c.Storage.PublicEndpoint.Scheme != "https" {
 		errs = append(errs, errors.New("S3_PUBLIC_ENDPOINT must use https in production"))
+	}
+
+	if endpoint := get("AUDIT_S3_ENDPOINT", ""); endpoint != "" {
+		c.AuditStorage = AuditStorage{
+			Endpoint: address("AUDIT_S3_ENDPOINT", endpoint), Region: get("AUDIT_S3_REGION", "us-east-1"),
+			Bucket: need("AUDIT_S3_BUCKET"), AccessKey: need("AUDIT_S3_ACCESS_KEY"), SecretKey: need("AUDIT_S3_SECRET_KEY"),
+		}
+		if c.AuditStorage.KeepDays, err = strconv.Atoi(get("AUDIT_KEEP_DAYS", "365")); err != nil || c.AuditStorage.KeepDays < 1 {
+			errs = append(errs, errors.New("AUDIT_KEEP_DAYS must be a number of days"))
+		}
+		if c.Production() && c.AuditStorage.On() && c.AuditStorage.Endpoint.Scheme != "https" {
+			errs = append(errs, errors.New("AUDIT_S3_ENDPOINT must use https in production"))
+		}
 	}
 
 	for s := range strings.SplitSeq(get("TRUSTED_PROXIES", ""), ",") {

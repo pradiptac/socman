@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CommunityOS API
-  version: 0.11.0
+  version: 0.12.0
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
   description: |
     Every operation states who may call it:
@@ -26,6 +26,7 @@ tags:
   - {name: Billing, description: 'Plans, prices, and the invoices and payments of customers'}
   - {name: Plan, description: 'What an account can use, what it uses and what it pays'}
   - {name: Support, description: 'Our own staff looking into a society, after the customer agreed'}
+  - {name: Account recovery, description: 'Letting people back in who lost their second step, or whose account has no administrator'}
   - {name: Installations, description: Customers with an installation of their own}
   - {name: Societies, description: Societies of a customer account}
   - {name: Property, description: 'Buildings, units, and who owns and lives in them'}
@@ -1020,6 +1021,108 @@ paths:
       summary: End your look, or withdraw your request
       x-access: permitted
       x-permission: platform.support.request
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /platform/recoveries:
+    get:
+      operationId: listRecoveries
+      tags: [Account recovery]
+      summary: List the requests to let somebody back in
+      x-access: permitted
+      x-permission: platform.recovery.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Recovery'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: askForRecovery
+      tags: [Account recovery]
+      summary: Ask to let somebody back in
+      description: For somebody who lost their second step, or an account whose administrators cannot be reached. A colleague has to approve it, and the customer is told at once.
+      x-access: permitted
+      x-permission: platform.recovery.request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewRecovery'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/recoveries/{recoveryId}/approve:
+    parameters:
+      - {name: recoveryId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveRecovery
+      tags: [Account recovery]
+      summary: Let the person in
+      x-access: permitted
+      x-permission: platform.recovery.approve
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /platform/recoveries/{recoveryId}/decline:
+    parameters:
+      - {name: recoveryId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineRecovery
+      tags: [Account recovery]
+      summary: Turn the request down
+      x-access: permitted
+      x-permission: platform.recovery.approve
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /platform/recoveries/{recoveryId}/withdraw:
+    parameters:
+      - {name: recoveryId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawRecovery
+      tags: [Account recovery]
+      summary: Take back your request
+      x-access: permitted
+      x-permission: platform.recovery.request
       responses:
         '204': {description: Done}
         '401': {$ref: '#/components/responses/Unauthenticated'}
@@ -20372,6 +20475,36 @@ components:
         society_id: {type: string, format: uuid}
         reason: {type: string}
         hours: {type: integer}
+    Recovery:
+      type: object
+      additionalProperties: false
+      required: [id, kind, person_name, person_email, tenant_name, reason, identity_check, requested_by_name, mine, requested_at, status, decided_by_name, decided_at, waits_until]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [two_step, administrator]}
+        person_name: {type: string}
+        person_email: {type: string}
+        tenant_name: {type: string}
+        reason: {type: string}
+        identity_check: {type: string}
+        requested_by_name: {type: string}
+        mine: {type: boolean}
+        requested_at: {type: string, format: date-time}
+        status: {type: string, enum: [requested, not_needed, over, approved, declined, withdrawn]}
+        decided_by_name: {type: [string, 'null']}
+        decided_at: {type: [string, 'null'], format: date-time}
+        waits_until: {type: [string, 'null'], format: date-time}
+    NewRecovery:
+      type: object
+      additionalProperties: false
+      required: [kind, email, reason, identity_check]
+      properties:
+        kind: {type: string, enum: [two_step, administrator]}
+        email: {type: string}
+        name: {type: string, description: Of the new administrator}
+        tenant_id: {type: [string, 'null'], format: uuid, description: The account that needs an administrator}
+        reason: {type: string}
+        identity_check: {type: string, description: How you checked who it is. No numbers of documents}
     Manifest:
       type: object
       additionalProperties: false

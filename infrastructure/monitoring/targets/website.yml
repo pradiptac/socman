@@ -1,0 +1,2 @@
+# The address that people open. Change it for your installation.
+- {targets: ["https://app.example.com/login"]}

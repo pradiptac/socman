@@ -1,0 +1,100 @@
+# promtool test rules rules_test.yml
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - name: all is well
+    interval: 1m
+    input_series:
+      - {series: 'up{job="api", instance="a"}', values: "1x60"}
+      - {series: 'up{job="worker", instance="w"}', values: "1x60"}
+      - {series: 'pg_up', values: "1x60"}
+      - {series: 'redis_up', values: "1x60"}
+      - {series: 'outbox_oldest_unpublished_seconds', values: "0x60"}
+      - {series: 'outbox_dead_events', values: "0x60"}
+      - {series: 'http_request_duration_seconds_count{route="/me", status="200"}', values: "0+600x60"}
+      - {series: 'http_request_duration_seconds_bucket{route="/me", status="200", le="0.1"}', values: "0+600x60"}
+      - {series: 'http_request_duration_seconds_bucket{route="/me", status="200", le="+Inf"}', values: "0+600x60"}
+    alert_rule_test:
+      - {eval_time: 1h, alertname: ApiDown}
+      - {eval_time: 1h, alertname: WorkerDown}
+      - {eval_time: 1h, alertname: DatabaseDown}
+      - {eval_time: 1h, alertname: RedisDown}
+      - {eval_time: 1h, alertname: TooManyErrors}
+      - {eval_time: 1h, alertname: SlowAnswers}
+      - {eval_time: 1h, alertname: QueueStuck}
+      - {eval_time: 1h, alertname: QueueUnknown}
+      - {eval_time: 1h, alertname: WorkGaveUp}
+      - {eval_time: 1h, alertname: AuditCopyOff}
+      - eval_time: 1h
+        alertname: MonitoringWorks
+        exp_alerts: [{exp_labels: {severity: alive}, exp_annotations: {summary: "This message comes every day. If it does not, look at the monitoring."}}]
+
+  - name: one of two copies of the api is enough
+    interval: 1m
+    input_series:
+      - {series: 'up{job="api", instance="a"}', values: "1x10"}
+      - {series: 'up{job="api", instance="b"}', values: "0x10"}
+    alert_rule_test:
+      - {eval_time: 10m, alertname: ApiDown}
+      - eval_time: 10m
+        alertname: DatabaseDown
+        exp_alerts: [{exp_labels: {severity: urgent}, exp_annotations: {summary: "The database does not answer."}}]
+
+  - name: errors and slow answers
+    interval: 1m
+    input_series:
+      - {series: 'http_request_duration_seconds_count{route="/me", status="200"}', values: "0+570x40"}
+      - {series: 'http_request_duration_seconds_count{route="/me", status="500"}', values: "0+30x40"}
+      - {series: 'http_request_duration_seconds_bucket{route="/me", status="200", le="0.5"}', values: "0+300x40"}
+      - {series: 'http_request_duration_seconds_bucket{route="/me", status="200", le="1"}', values: "0+600x40"}
+      - {series: 'http_request_duration_seconds_bucket{route="/me", status="200", le="+Inf"}', values: "0+600x40"}
+      # A large file on a slow line is no mistake of ours.
+      - {series: 'http_request_duration_seconds_bucket{route="/quotations/{quotationId}/file", status="200", le="+Inf"}', values: "0+9000x40"}
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: TooManyErrors
+        exp_alerts: [{exp_labels: {severity: urgent}, exp_annotations: {summary: "5% of requests fail on our side."}}]
+      - eval_time: 30m
+        alertname: SlowAnswers
+        exp_alerts: [{exp_labels: {severity: soon}, exp_annotations: {summary: "The slow answers take 950ms."}}]
+
+  - name: work and copies that stopped
+    interval: 1m
+    input_series:
+      - {series: 'outbox_oldest_unpublished_seconds', values: "0+60x20"}
+      - {series: 'outbox_dead_events', values: "2x20"}
+      - {series: 'audit_copy_configured', values: "1x4000"}
+      - {series: 'audit_copied_until_timestamp_seconds', values: "0x4000"}
+      - {series: 'communityos_backup_last_success_timestamp_seconds', values: "0x4000"}
+      - {series: 'repeated_work_last_success_timestamp_seconds{work="watch"}', values: "0x20"}
+      - {series: 'repeated_work_last_success_timestamp_seconds{work="sweep"}', values: "0x20"}
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: QueueStuck
+        exp_alerts: [{exp_labels: {severity: urgent}, exp_annotations: {summary: "Work has waited for 20m 0s."}}]
+      - eval_time: 20m
+        alertname: WorkGaveUp
+        exp_alerts: [{exp_labels: {severity: soon}, exp_annotations: {summary: "2 events failed every attempt and wait for somebody."}}]
+      - eval_time: 21m
+        alertname: RepeatedWorkStopped
+        exp_alerts: [{exp_labels: {severity: soon, work: watch}, exp_annotations: {summary: "“watch” was last done 21m 0s ago."}}]
+      - {eval_time: 24h, alertname: BackupLate}
+      - eval_time: 31h
+        alertname: BackupLate
+        exp_alerts: [{exp_labels: {severity: urgent}, exp_annotations: {summary: "The last good backup is 1d 7h 0m 0s old."}}]
+      - {eval_time: 36h, alertname: AuditCopyLate}
+      - eval_time: 38h
+        alertname: AuditCopyLate
+        exp_alerts: [{exp_labels: {severity: soon}, exp_annotations: {summary: "The audit trail has no copy for the last 1d 14h 0m 0s."}}]
+
+  - name: disk
+    interval: 1m
+    input_series:
+      - {series: 'node_filesystem_avail_bytes{mountpoint="/", fstype="ext4"}', values: "5x20"}
+      - {series: 'node_filesystem_size_bytes{mountpoint="/", fstype="ext4"}', values: "100x20"}
+      - {series: 'node_filesystem_avail_bytes{mountpoint="/run", fstype="tmpfs"}', values: "0x20"}
+      - {series: 'node_filesystem_size_bytes{mountpoint="/run", fstype="tmpfs"}', values: "100x20"}
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DiskFull
+        exp_alerts: [{exp_labels: {severity: urgent, mountpoint: /, fstype: ext4}, exp_annotations: {summary: "5% of / is free."}}]

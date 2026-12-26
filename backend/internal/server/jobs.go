@@ -23,6 +23,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/push"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
 	"github.com/pradiptac/socman/backend/internal/procurement"
+	"github.com/pradiptac/socman/backend/internal/recovery"
 	"github.com/pradiptac/socman/backend/internal/reporting"
 	"github.com/pradiptac/socman/backend/internal/subscription"
 	"github.com/pradiptac/socman/backend/internal/support"
@@ -32,6 +33,8 @@ import (
 type Jobs struct {
 	Handlers map[string]outbox.Handler
 	files    document.Store
+	// Services are what the work needs besides the database and the queue.
+	Services map[string]func(context.Context) error
 }
 
 // NewJobs connects the modules to the services that the installation uses.
@@ -67,15 +70,22 @@ func NewJobs(cfg config.Config, db *database.DB, hasher *secure.Hasher, sender m
 	for _, more := range []map[string]outbox.Handler{
 		notification.Handlers(out), document.Handlers(files, scanner), approval.Handlers(), maintenance.Handlers(), finance.Handlers(),
 		club.Handlers(), procurement.Handlers(), hr.Handlers(), reporting.Handlers(files),
-		subscription.Handlers(sender, cfg.PublicURL), support.Handlers(sender, cfg.PublicURL),
+		subscription.Handlers(sender, cfg.PublicURL), support.Handlers(sender, cfg.PublicURL), recovery.Handlers(sender, cfg.PublicURL),
 	} {
 		maps.Copy(handlers, more)
 	}
-	return Jobs{handlers, files}, nil
+	services := map[string]func(context.Context) error{"storage": files.Ping}
+	if clam, ok := scanner.(document.ClamAV); ok {
+		services["scanner"] = clam.Ping
+	}
+	return Jobs{handlers, files, services}, nil
 }
 
-// Watch looks for what has stopped: devices that nobody hears any more.
-func (Jobs) Watch(ctx context.Context, q *dbgen.Queries) error { return integration.Watch(ctx, q) }
+// Watch looks for what has stopped: devices that nobody hears any more, and events that the queue lost.
+func (Jobs) Watch(ctx context.Context, q *dbgen.Queries) error {
+	_, err := q.QueueLostEvents(ctx)
+	return errors.Join(err, integration.Watch(ctx, q))
+}
 
 // Sweep deletes what has expired, and queues the daily work of each account where a new day has begun.
 func (j Jobs) Sweep(ctx context.Context, q *dbgen.Queries) error {

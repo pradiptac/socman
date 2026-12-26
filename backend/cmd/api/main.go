@@ -10,10 +10,12 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/pradiptac/socman/backend/internal/installation"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/logging"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
+	"github.com/pradiptac/socman/backend/internal/platform/tracing"
 	"github.com/pradiptac/socman/backend/internal/server"
 )
 
@@ -37,6 +39,11 @@ func run() error {
 		return err
 	}
 	defer db.Close()
+	flush, err := tracing.Setup(ctx, "api", installation.Release)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = flush(context.WithoutCancel(ctx)) }()
 	hasher, err := secure.NewHasher(secure.DefaultParams)
 	if err != nil {
 		return err

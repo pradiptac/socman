@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/pradiptac/socman/backend/internal/platform/reqctx"
+	"github.com/pradiptac/socman/backend/internal/platform/tracing"
 )
 
 // Matched as substrings of the lowercased attribute name.
@@ -40,6 +41,9 @@ type handler struct{ slog.Handler }
 func (h handler) Handle(ctx context.Context, r slog.Record) error {
 	if id := reqctx.From(ctx).RequestID; id != "" {
 		r.AddAttrs(slog.String("request_id", id))
+	}
+	if id := tracing.ID(ctx); id != "" {
+		r.AddAttrs(slog.String("trace_id", id))
 	}
 	return h.Handler.Handle(ctx, r)
 }

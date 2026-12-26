@@ -13,17 +13,26 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/platform/tracing"
 )
 
 type DB struct{ pool *pgxpool.Pool }
 
 func Open(ctx context.Context, url string) (*DB, error) {
-	pool, err := pgxpool.New(ctx, url)
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+	cfg.ConnConfig.Tracer = tracing.Queries{}
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
 	return &DB{pool: pool}, nil
 }
+
+// Stats are about the connections of this program.
+func (d *DB) Stats() *pgxpool.Stat { return d.pool.Stat() }
 
 func (d *DB) Close()                         { d.pool.Close() }
 func (d *DB) Ping(ctx context.Context) error { return d.pool.Ping(ctx) }

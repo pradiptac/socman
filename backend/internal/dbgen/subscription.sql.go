@@ -677,7 +677,7 @@ func (q *Queries) HasUnits(ctx context.Context, tenantID uuid.UUID) (bool, error
 }
 
 const listAccountPeople = `-- name: ListAccountPeople :many
-SELECT DISTINCT u.id, u.display_name, u.primary_email::text AS email
+SELECT DISTINCT u.id, u.display_name, u.primary_email::text AS email, u.status
 FROM iam.role_assignments a
 JOIN iam.current_memberships m ON m.user_id = a.user_id AND m.tenant_id = a.tenant_id AND m.society_id IS NULL
 JOIN iam.role_permissions rp ON rp.role_id = a.role_id
@@ -698,6 +698,7 @@ type ListAccountPeopleRow struct {
 	ID          uuid.UUID
 	DisplayName string
 	Email       string
+	Status      string
 }
 
 // Whoever has a permission for a whole account, and can be written to.
@@ -710,7 +711,12 @@ func (q *Queries) ListAccountPeople(ctx context.Context, arg ListAccountPeoplePa
 	items := []ListAccountPeopleRow{}
 	for rows.Next() {
 		var i ListAccountPeopleRow
-		if err := rows.Scan(&i.ID, &i.DisplayName, &i.Email); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.DisplayName,
+			&i.Email,
+			&i.Status,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

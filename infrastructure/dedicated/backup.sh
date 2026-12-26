@@ -36,4 +36,7 @@ tar -C "$work" -cf - manifest counts database files | seal "$untried"
 mv "$untried" "$BACKUP_DIR/$name.backup"
 # Only after a new one is known to be good, and only our own.
 find "$BACKUP_DIR" -maxdepth 1 -name "$INSTALLATION-*.backup" -mtime "+$KEEP_BACKUPS_DAYS" -print -delete | sed 's/^/removed /'
+# For the monitoring, which writes to people when this gets old.
+echo "communityos_backup_last_success_timestamp_seconds $(date +%s)" > "$BACKUP_DIR/$INSTALLATION.prom.new"
+mv "$BACKUP_DIR/$INSTALLATION.prom.new" "$BACKUP_DIR/$INSTALLATION.prom"
 say "made $BACKUP_DIR/$name.backup"

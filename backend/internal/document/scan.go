@@ -39,6 +39,26 @@ type ClamAV struct{ Addr string }
 
 const scanTimeout = 45 * time.Second
 
+// Ping says whether the scanner is there.
+func (c ClamAV) Ping(ctx context.Context) error {
+	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", c.Addr)
+	if err != nil {
+		return fmt.Errorf("virus scanner: %w", err)
+	}
+	defer func() { _ = conn.Close() }()
+	if deadline, ok := ctx.Deadline(); ok {
+		_ = conn.SetDeadline(deadline)
+	}
+	if _, err := conn.Write([]byte("zPING\x00")); err != nil {
+		return fmt.Errorf("virus scanner: %w", err)
+	}
+	answer, err := bufio.NewReader(io.LimitReader(conn, 64)).ReadString(0)
+	if err != nil || strings.Trim(answer, "\x00") != "PONG" {
+		return fmt.Errorf("virus scanner: answered %q: %w", answer, err)
+	}
+	return nil
+}
+
 // Scan speaks the INSTREAM command: pieces with their length in front, and an empty one at the end.
 func (c ClamAV) Scan(ctx context.Context, file io.Reader) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, scanTimeout)

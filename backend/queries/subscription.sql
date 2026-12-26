@@ -228,7 +228,7 @@ SELECT kind, about, created_at FROM platform.subscription_notices WHERE tenant_i
 
 -- name: ListAccountPeople :many
 -- Whoever has a permission for a whole account, and can be written to.
-SELECT DISTINCT u.id, u.display_name, u.primary_email::text AS email
+SELECT DISTINCT u.id, u.display_name, u.primary_email::text AS email, u.status
 FROM iam.role_assignments a
 JOIN iam.current_memberships m ON m.user_id = a.user_id AND m.tenant_id = a.tenant_id AND m.society_id IS NULL
 JOIN iam.role_permissions rp ON rp.role_id = a.role_id

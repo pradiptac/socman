@@ -7,12 +7,14 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"log/slog"
 	"os"
 	"strconv"
 	"strings"
 
 	"github.com/golang-migrate/migrate/v4"
 
+	"github.com/pradiptac/socman/backend/internal/auditcopy"
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/devseed"
@@ -34,6 +36,7 @@ const usage = `Usage: migrate <command>
       -email a@b.c -name "Full Name" [-role platform_super_admin]
   dedicate -modules a,b   Make a new installation that of one customer, with the parts in their agreement
   manifest                Show which software runs here and which parts it has, as JSON
+  audit-check             Compare the locked copies of the audit trail with the database
   seed                    Add invented development data (refused in production)
 
 up, down, version, dedicate and manifest use MIGRATION_DATABASE_URL, the login that owns the schema.
@@ -56,6 +59,8 @@ func run(ctx context.Context, args []string) error {
 		return migrateSchema(args)
 	case "platform-user", "seed":
 		return people(ctx, args)
+	case "audit-check":
+		return checkAudit(ctx)
 	case "dedicate", "manifest":
 		return install(ctx, args)
 	default:
@@ -143,6 +148,35 @@ func install(ctx context.Context, args []string) error {
 	out := json.NewEncoder(os.Stdout)
 	out.SetIndent("", "  ")
 	return out.Encode(here)
+}
+
+// checkAudit says whether somebody changed the audit trail after it was copied.
+func checkAudit(ctx context.Context) error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	db, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	copies, err := auditcopy.New(db, cfg.AuditStorage, slog.Default())
+	if err != nil {
+		return err
+	}
+	report, err := copies.Check(ctx)
+	if err != nil {
+		return err
+	}
+	for _, p := range report.Problems {
+		fmt.Println(p)
+	}
+	fmt.Printf("%d days with %d events, up to %s\n", report.Days, report.Events, report.Until)
+	if n := len(report.Problems); n > 0 {
+		return fmt.Errorf("the copies and the database differ in %d places; see docs/runbooks/incident-response.md", n)
+	}
+	return nil
 }
 
 func people(ctx context.Context, args []string) error {

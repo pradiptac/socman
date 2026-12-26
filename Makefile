@@ -11,7 +11,7 @@ TEST_REDIS_URL ?= redis://localhost:6379/9
 LOAD_ENV := set -a; source .env; set +a;
 
 .DEFAULT_GOAL := help
-.PHONY: help setup services services-scanner dev test test-integration test-e2e smoke lint format migrate-up migrate-down seed generate openapi check-generated images test-dedicated build
+.PHONY: help setup services services-scanner dev test test-integration test-e2e smoke lint format migrate-up migrate-down seed generate openapi check-generated images test-dedicated test-monitoring build
 
 help: ## Show this list
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 20
@@ -82,6 +82,9 @@ images: ## Build the images of a release: make images RELEASE=0.11.0
 
 test-dedicated: ## Set up, upgrade, back up and restore a separate installation on this machine
 	bash infrastructure/dedicated/test.sh
+
+test-monitoring: ## Try the monitoring on the containers of `docker compose --profile app`
+	bash infrastructure/monitoring/test.sh
 
 build: ## Build every binary and the web application
 	mkdir -p bin && cd backend && go build -trimpath -o ../bin/ ./cmd/... ./tools/...

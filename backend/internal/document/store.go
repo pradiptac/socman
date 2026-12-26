@@ -5,6 +5,7 @@ package document
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -27,6 +28,8 @@ type Store interface {
 	Remove(ctx context.Context, key string) error
 	// Link returns an address that downloads the file under the given name until LinkLifetime passes.
 	Link(ctx context.Context, key, fileName, contentType string) (string, error)
+	// Ping says whether the storage is there and lets us in.
+	Ping(ctx context.Context) error
 }
 
 // S3Config describes a bucket in any storage that speaks the S3 protocol. PublicEndpoint is the address
@@ -77,6 +80,17 @@ func (s *s3) Get(ctx context.Context, key string) (io.ReadCloser, error) {
 		return nil, fmt.Errorf("read file: %w", err)
 	}
 	return file, nil
+}
+
+func (s *s3) Ping(ctx context.Context) error {
+	there, err := s.write.BucketExists(ctx, s.bucket)
+	if err == nil && !there {
+		err = errors.New("the bucket is missing")
+	}
+	if err != nil {
+		return fmt.Errorf("file storage: %w", err)
+	}
+	return nil
 }
 
 func (s *s3) Remove(ctx context.Context, key string) error {

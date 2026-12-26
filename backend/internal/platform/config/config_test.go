@@ -22,6 +22,9 @@ func TestProductionNeedsAScannerAndNoSimulators(t *testing.T) {
 		{"SMS_PROVIDER", Simulator, "SMS_PROVIDER must not be a simulator"},
 		{"WHATSAPP_PROVIDER", Simulator, "WHATSAPP_PROVIDER must not be a simulator"},
 		{"PUSH_PROVIDER", Simulator, "PUSH_PROVIDER must not be a simulator"},
+		{"AUDIT_S3_ENDPOINT", "https://audit.test", "AUDIT_S3_BUCKET is not set"},
+		{"AUDIT_S3_ENDPOINT", "http://audit.test", "AUDIT_S3_ENDPOINT must use https"},
+		{"LEAKED_PASSWORDS_URL", "http://list.test", "LEAKED_PASSWORDS_URL must be an https address"},
 		{"SMS_PROVIDER", "carrier-pigeon", "SMS_PROVIDER must be one of"},
 	} {
 		t.Run(tc.name+"="+tc.value, func(t *testing.T) {

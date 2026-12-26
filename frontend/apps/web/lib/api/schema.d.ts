@@ -702,6 +702,84 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/platform/recoveries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the requests to let somebody back in */
+    get: operations["listRecoveries"];
+    put?: never;
+    /**
+     * Ask to let somebody back in
+     * @description For somebody who lost their second step, or an account whose administrators cannot be reached. A colleague has to approve it, and the customer is told at once.
+     */
+    post: operations["askForRecovery"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/recoveries/{recoveryId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recoveryId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Let the person in */
+    post: operations["approveRecovery"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/recoveries/{recoveryId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recoveryId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Turn the request down */
+    post: operations["declineRecovery"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/recoveries/{recoveryId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recoveryId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take back your request */
+    post: operations["withdrawRecovery"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/platform/manifest": {
     parameters: {
       query?: never;
@@ -16391,6 +16469,43 @@ export interface components {
       reason: string;
       hours: number;
     };
+    Recovery: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "two_step" | "administrator";
+      person_name: string;
+      person_email: string;
+      tenant_name: string;
+      reason: string;
+      identity_check: string;
+      requested_by_name: string;
+      mine: boolean;
+      /** Format: date-time */
+      requested_at: string;
+      /** @enum {string} */
+      status: "requested" | "not_needed" | "over" | "approved" | "declined" | "withdrawn";
+      decided_by_name: string | null;
+      /** Format: date-time */
+      decided_at: string | null;
+      /** Format: date-time */
+      waits_until: string | null;
+    };
+    NewRecovery: {
+      /** @enum {string} */
+      kind: "two_step" | "administrator";
+      email: string;
+      /** @description Of the new administrator */
+      name?: string;
+      /**
+       * Format: uuid
+       * @description The account that needs an administrator
+       */
+      tenant_id?: string | null;
+      reason: string;
+      /** @description How you checked who it is. No numbers of documents */
+      identity_check: string;
+    };
     Manifest: {
       release: string;
       schema_version: number;
@@ -17718,6 +17833,141 @@ export interface operations {
       header?: never;
       path: {
         accessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listRecoveries: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Recovery"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  askForRecovery: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewRecovery"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  approveRecovery: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recoveryId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  declineRecovery: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recoveryId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  withdrawRecovery: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recoveryId: string;
       };
       cookie?: never;
     };

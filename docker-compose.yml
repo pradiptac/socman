@@ -38,10 +38,10 @@ services:
   # Uploaded files, over the S3 protocol. Each directory in /data is a bucket.
   storage:
     image: versity/versitygw:v1.12.0
-    entrypoint: [sh, -c, "mkdir -p /data/communityos && exec versitygw --health /health posix /data"]
+    entrypoint: [sh, -c, "mkdir -p /data/communityos /versions && exec versitygw --health /health posix --versioning-dir /versions /data"]
     environment: {ROOT_ACCESS_KEY: local-storage, ROOT_SECRET_KEY: local-storage-secret}
     ports: ["127.0.0.1:7070:7070"]
-    volumes: ["storage:/data"]
+    volumes: ["storage:/data", "versions:/versions"]
     healthcheck: {test: [CMD, wget, -qO-, "http://127.0.0.1:7070/health"], interval: 2s, retries: 30}
 
   # Looks for viruses in uploads. It needs over 1 GB of memory, so it starts only with `make services-scanner`.
@@ -88,4 +88,5 @@ services:
 volumes:
   postgres:
   storage:
+  versions:
   scanner:

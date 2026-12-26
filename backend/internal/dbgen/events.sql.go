@@ -242,21 +242,31 @@ func (q *Queries) MarkEventsPublished(ctx context.Context, ids []uuid.UUID) erro
 }
 
 const outboxBacklog = `-- name: OutboxBacklog :one
-SELECT count(*) FILTER (WHERE published_at IS NULL AND available_at <= now()) AS unpublished,
-    count(*) FILTER (WHERE dead_lettered_at IS NOT NULL) AS dead
-FROM integrations.outbox_events WHERE published_at IS NULL OR dead_lettered_at IS NOT NULL
+SELECT late.n AS unpublished, late.seconds::float8 AS oldest_seconds, unfinished.seconds::float8 AS unfinished_seconds, dead.n AS dead
+FROM (SELECT count(*) AS n, COALESCE(extract(epoch FROM now() - min(available_at)), 0) AS seconds
+        FROM integrations.outbox_events WHERE published_at IS NULL AND available_at <= now()) late,
+    (SELECT COALESCE(extract(epoch FROM now() - min(available_at)), 0) AS seconds
+        FROM integrations.outbox_events WHERE published_at IS NOT NULL AND processed_at IS NULL AND dead_lettered_at IS NULL) unfinished,
+    (SELECT count(*) AS n FROM integrations.outbox_events WHERE dead_lettered_at IS NOT NULL) dead
 `
 
 type OutboxBacklogRow struct {
-	Unpublished int64
-	Dead        int64
+	Unpublished       int64
+	OldestSeconds     float64
+	UnfinishedSeconds float64
+	Dead              int64
 }
 
 // Events that wait for their time are not late.
 func (q *Queries) OutboxBacklog(ctx context.Context) (OutboxBacklogRow, error) {
 	row := q.db.QueryRow(ctx, outboxBacklog)
 	var i OutboxBacklogRow
-	err := row.Scan(&i.Unpublished, &i.Dead)
+	err := row.Scan(
+		&i.Unpublished,
+		&i.OldestSeconds,
+		&i.UnfinishedSeconds,
+		&i.Dead,
+	)
 	return i, err
 }
 
@@ -286,6 +296,20 @@ DELETE FROM integrations.idempotency_keys WHERE expires_at <= now()
 
 func (q *Queries) PurgeExpiredIdempotencyKeys(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, purgeExpiredIdempotencyKeys)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const queueLostEvents = `-- name: QueueLostEvents :execrows
+UPDATE integrations.outbox_events SET published_at = NULL
+WHERE published_at < now() - interval '15 minutes' AND processed_at IS NULL AND dead_lettered_at IS NULL
+`
+
+// The queue remembers each event by its ID and refuses a second copy, so this only brings back what it lost.
+func (q *Queries) QueueLostEvents(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, queueLostEvents)
 	if err != nil {
 		return 0, err
 	}

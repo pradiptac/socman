@@ -1,0 +1,2 @@
+- {targets: ["api:9090"], labels: {part: api}}
+- {targets: ["worker:9090"], labels: {part: worker}}

@@ -143,6 +143,10 @@ func TestDatabaseRules(t *testing.T) {
 		{"change of a price", `UPDATE platform.plan_prices SET unit_minor = 1`, nil},
 		{"approval of one's own support request", `UPDATE platform.support_access SET status = 'approved', decided_by = requested_by, decided_at = now(), expires_at = now()`, nil},
 		{"support for longer than was agreed", `UPDATE platform.support_access SET status = 'approved', decided_by = $1, decided_at = now(), expires_at = now() + interval '2 hours'`, []any{e.person("other").ID}},
+		{"approval of one's own request to let somebody in", `UPDATE platform.account_recoveries SET status = 'approved', decided_by = requested_by, decided_at = now()`, nil},
+		{"another administrator than was asked for", `UPDATE platform.account_recoveries SET admin_email = 'z@y'`, nil},
+		{"change of what is known about a copy of the audit trail", `INSERT INTO audit.copies (day, object_key, events, sha256, locked_until) VALUES ('2026-01-01', 'x', 1, sha256('x'), now());
+			UPDATE audit.copies SET events = 0`, nil},
 		{"reseller below itself", `UPDATE platform.tenants SET reseller_id = id`, nil},
 		{"same email in another case", `INSERT INTO identity.users (display_name, primary_email) VALUES ('x', 'RITA@example.com')`, nil},
 	} {

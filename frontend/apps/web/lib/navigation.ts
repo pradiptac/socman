@@ -20,6 +20,8 @@ export function navigation(me: Me): NavItem[] {
     kind === "platform" &&
       can("platform.support.view") && { href: "/support", label: "Support access" },
     kind === "platform" &&
+      can("platform.recovery.view") && { href: "/recovery", label: "Account recovery" },
+    kind === "platform" &&
       can("platform.installation.view") && { href: "/installations", label: "Installations" },
     kind === "tenant" && can("tenant.society.view") && { href: "/societies", label: "Societies" },
     kind === "tenant" && can("tenant.society.view") && { href: "/companies", label: "Companies" },

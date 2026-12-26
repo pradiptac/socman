@@ -8,6 +8,7 @@ export type Me = Schemas["Me"];
 export type Context = Schemas["Context"];
 export type ContextKind = Context["kind"];
 export type Tenant = Schemas["Tenant"];
+export type Recovery = Schemas["Recovery"];
 export type Society = Schemas["Society"];
 export type Member = Schemas["Member"];
 export type Role = Schemas["Role"];

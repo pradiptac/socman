@@ -23,6 +23,9 @@ func customers(ctx context.Context, q *dbgen.Queries, members *authorization.Ser
 		{"prices@example.com", "Omar Platform", "platform_super_admin"},
 		{"billing@example.com", "Bimal Billing", "platform_billing"},
 		{"support@example.com", "Sana Support", "platform_support"},
+		{"helpdesk@example.com", "Hari Helpdesk", "platform_support"},
+		{"operations@example.com", "Oona Operations", "platform_ops_admin"},
+		{"auditor@example.com", "Asif Auditor", "platform_auditor"},
 	} {
 		id, err := members.GrantPlatformRole(ctx, q, p[0], p[1], p[2])
 		if err != nil {

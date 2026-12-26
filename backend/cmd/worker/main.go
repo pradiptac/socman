@@ -16,15 +16,17 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
-	"github.com/prometheus/client_golang/prometheus"
 
+	"github.com/pradiptac/socman/backend/internal/auditcopy"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/installation"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/logging"
 	"github.com/pradiptac/socman/backend/internal/platform/mail"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
+	"github.com/pradiptac/socman/backend/internal/platform/tracing"
 	"github.com/pradiptac/socman/backend/internal/server"
 )
 
@@ -70,6 +72,11 @@ func run() error {
 	}
 	client := asynq.NewClient(redis)
 	defer func() { _ = client.Close() }()
+	flush, err := tracing.Setup(ctx, "worker", installation.Release)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = flush(context.WithoutCancel(ctx)) }()
 	hasher, err := secure.NewHasher(secure.DefaultParams)
 	if err != nil {
 		return err
@@ -90,57 +97,28 @@ func run() error {
 	}
 	defer consumer.Shutdown()
 	go runner.Relay(ctx)
-	go repeat(ctx, db, log, "sweep", time.Hour, jobs.Sweep)
-	go repeat(ctx, db, log, "watch", time.Minute, jobs.Watch)
+	copies, err := auditcopy.New(db, cfg.AuditStorage, log)
+	if err != nil {
+		return err
+	}
+	if !copies.On() {
+		log.Warn("the audit trail is not copied anywhere; set AUDIT_S3_ENDPOINT")
+	}
+	inspector := asynq.NewInspector(redis)
+	defer func() { _ = inspector.Close() }()
+	metrics := server.NewWorkerMetrics(db, inspector, log, copies, runner.Collector())
+	go metrics.Repeat(ctx, "probe", time.Minute, func(ctx context.Context) error { metrics.Probe(ctx, jobs.Services); return nil })
+	go metrics.Repeat(ctx, "audit copy", time.Hour, copies.Run)
+	inTx := func(work func(context.Context, *dbgen.Queries) error) func(context.Context) error {
+		return func(ctx context.Context) error {
+			return db.SystemTx(ctx, func(q *dbgen.Queries) error { return work(ctx, q) })
+		}
+	}
+	go metrics.Repeat(ctx, "sweep", time.Hour, inTx(jobs.Sweep))
+	go metrics.Repeat(ctx, "watch", time.Minute, inTx(jobs.Watch))
 
-	registry := prometheus.NewRegistry()
-	registry.MustRegister(backlog{db})
 	ready := func(ctx context.Context) error { return errors.Join(db.Ping(ctx), client.Ping()) }
-	return server.Run(ctx, cfg.OpsAddr, server.OpsHandler(registry, ready, log), log)
-}
-
-// repeat runs work that no event starts. Several workers may do it at once.
-func repeat(ctx context.Context, db *database.DB, log *slog.Logger, name string, every time.Duration, work func(context.Context, *dbgen.Queries) error) {
-	tick := time.NewTicker(every)
-	defer tick.Stop()
-	for {
-		if err := db.SystemTx(ctx, func(q *dbgen.Queries) error {
-			return work(ctx, q)
-		}); err != nil && ctx.Err() == nil {
-			log.ErrorContext(ctx, "repeated work failed; will retry", "work", name, "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-tick.C:
-		}
-	}
-}
-
-// backlog reports the outbox when metrics are read.
-type backlog struct{ db *database.DB }
-
-var (
-	unpublishedDesc = prometheus.NewDesc("outbox_unpublished_events", "Events waiting to be queued.", nil, nil)
-	deadDesc        = prometheus.NewDesc("outbox_dead_events", "Events that failed every attempt and need a replay.", nil, nil)
-)
-
-func (backlog) Describe(ch chan<- *prometheus.Desc) { ch <- unpublishedDesc; ch <- deadDesc }
-
-func (b backlog) Collect(ch chan<- prometheus.Metric) {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	if err := b.db.SystemTx(ctx, func(q *dbgen.Queries) error {
-		n, err := q.OutboxBacklog(ctx)
-		if err != nil {
-			return err
-		}
-		ch <- prometheus.MustNewConstMetric(unpublishedDesc, prometheus.GaugeValue, float64(n.Unpublished))
-		ch <- prometheus.MustNewConstMetric(deadDesc, prometheus.GaugeValue, float64(n.Dead))
-		return nil
-	}); err != nil {
-		ch <- prometheus.NewInvalidMetric(unpublishedDesc, err)
-	}
+	return server.Run(ctx, cfg.OpsAddr, server.OpsHandler(metrics.Registry, ready, log), log)
 }
 
 // queueLog adapts the structured logger to asynq.

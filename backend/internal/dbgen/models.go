@@ -29,6 +29,15 @@ type AuditAuditEvent struct {
 	OccurredAt   time.Time
 }
 
+type AuditCopy struct {
+	Day         pgtype.Date
+	ObjectKey   string
+	Events      int32
+	Sha256      []byte
+	LockedUntil time.Time
+	CreatedAt   time.Time
+}
+
 type AuditSecurityEvent struct {
 	ID         uuid.UUID
 	UserID     *uuid.UUID
@@ -1765,6 +1774,22 @@ type OrganizationResolution struct {
 	UpdatedAt   time.Time
 	ApprovedAt  *time.Time
 	PublishedAt *time.Time
+}
+
+type PlatformAccountRecovery struct {
+	ID            uuid.UUID
+	Kind          string
+	UserID        *uuid.UUID
+	TenantID      *uuid.UUID
+	AdminEmail    *string
+	AdminName     *string
+	Reason        string
+	IdentityCheck string
+	RequestedBy   uuid.UUID
+	RequestedAt   time.Time
+	Status        string
+	DecidedBy     *uuid.UUID
+	DecidedAt     *time.Time
 }
 
 type PlatformBillingSetting struct {

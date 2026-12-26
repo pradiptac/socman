@@ -53,9 +53,17 @@ WHERE id = @id AND dead_lettered_at IS NOT NULL;
 
 -- name: OutboxBacklog :one
 -- Events that wait for their time are not late.
-SELECT count(*) FILTER (WHERE published_at IS NULL AND available_at <= now()) AS unpublished,
-    count(*) FILTER (WHERE dead_lettered_at IS NOT NULL) AS dead
-FROM integrations.outbox_events WHERE published_at IS NULL OR dead_lettered_at IS NOT NULL;
+SELECT late.n AS unpublished, late.seconds::float8 AS oldest_seconds, unfinished.seconds::float8 AS unfinished_seconds, dead.n AS dead
+FROM (SELECT count(*) AS n, COALESCE(extract(epoch FROM now() - min(available_at)), 0) AS seconds
+        FROM integrations.outbox_events WHERE published_at IS NULL AND available_at <= now()) late,
+    (SELECT COALESCE(extract(epoch FROM now() - min(available_at)), 0) AS seconds
+        FROM integrations.outbox_events WHERE published_at IS NOT NULL AND processed_at IS NULL AND dead_lettered_at IS NULL) unfinished,
+    (SELECT count(*) AS n FROM integrations.outbox_events WHERE dead_lettered_at IS NOT NULL) dead;
+
+-- name: QueueLostEvents :execrows
+-- The queue remembers each event by its ID and refuses a second copy, so this only brings back what it lost.
+UPDATE integrations.outbox_events SET published_at = NULL
+WHERE published_at < now() - interval '15 minutes' AND processed_at IS NULL AND dead_lettered_at IS NULL;
 
 -- name: ClaimIdempotencyKey :execrows
 -- Waits for a concurrent holder of the same key to finish, then reports 0 rows. An expired key is reused.
