@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { z } from "zod";
@@ -282,7 +283,14 @@ function Contacts({
   return (
     <Section
       title="People"
-      action={show && <Button onClick={() => show({ name: "contact" })}>Add a person</Button>}
+      action={
+        show && (
+          <Button onClick={() => show({ name: "contact" })}>
+            <Plus aria-hidden />
+            Add a person
+          </Button>
+        )
+      }
     >
       <Panel>
         {contacts.length === 0 ? (
@@ -290,7 +298,7 @@ function Contacts({
             Nobody yet. People of the vendor who get a login send prices and bills themselves.
           </Empty>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-border">
             {contacts.map((contact) => (
               <li
                 key={contact.id}
@@ -300,7 +308,7 @@ function Contacts({
                   <p className="font-medium">
                     {contact.name} <Badge>{logins[contact.login]}</Badge>
                   </p>
-                  <p className="text-sm text-muted">
+                  <p className="text-sm text-muted-foreground">
                     {[contact.email, contact.phone].filter(Boolean).join(", ") || "No contact"}
                   </p>
                 </div>

@@ -1,10 +1,12 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { z } from "zod";
 
+import { Figures } from "@/components/figures";
 import { Checks, FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Empty, Field, Loaded, PageHeader, Panel } from "@/components/ui";
 import { api, call, type Employee, type Workplace } from "@/lib/api/client";
@@ -36,6 +38,7 @@ export function People() {
             action={
               may("employee.manage") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
+                  <Plus aria-hidden />
                   Add someone
                 </Button>
               )
@@ -73,22 +76,13 @@ function Summary({ place }: { place: Workplace }) {
   return (
     <Loaded query={summary}>
       {({ people, present, on_leave, leave_waiting }) => (
-        <dl className="mb-6 flex flex-wrap items-end gap-x-12 gap-y-4">
-          {[
-            ["Here today", `${present} of ${people}`],
-            ["On leave today", on_leave],
-            ["Requests for leave waiting", leave_waiting],
-          ].map(([label, value], i) => (
-            <div key={label}>
-              <dt className="text-muted">{label}</dt>
-              <dd
-                className={`font-semibold tabular-nums [font-stretch:82%] ${i === 0 ? "text-4xl" : "text-2xl"}`}
-              >
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <Figures
+          items={[
+            { label: "Here today", value: `${present} of ${people}` },
+            { label: "On leave today", value: on_leave },
+            { label: "Requests for leave waiting", value: leave_waiting },
+          ]}
+        />
       )}
     </Loaded>
   );
@@ -121,7 +115,7 @@ function PeopleList({ place }: { place: Workplace }) {
         <label className="flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
-            className="size-5 accent-accent"
+            className="size-5 accent-primary"
             checked={former}
             onChange={(event) => setFormer(event.target.checked)}
           />
@@ -158,12 +152,14 @@ function PeopleList({ place }: { place: Workplace }) {
                             {formatDay(person.left_on)}
                           </Badge>
                         )}
-                        <p className="text-sm text-muted">Number {person.number}</p>
+                        <p className="text-sm text-muted-foreground">Number {person.number}</p>
                       </td>
                       <td data-label="Work">
                         {person.job_title}
                         {person.department_name && (
-                          <span className="block text-sm text-muted">{person.department_name}</span>
+                          <span className="block text-sm text-muted-foreground">
+                            {person.department_name}
+                          </span>
                         )}
                       </td>
                       <td data-label="Supervisor">{person.supervisor_name ?? "Nobody"}</td>

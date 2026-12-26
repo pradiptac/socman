@@ -11,7 +11,7 @@ import { pointsOf } from "./words";
 export function RoundPoints({ points }: Pick<PatrolRound, "points">) {
   return (
     <Panel>
-      <ol className="divide-y divide-line">
+      <ol className="divide-y divide-border">
         {points.map((point) => (
           <li
             key={point.id}

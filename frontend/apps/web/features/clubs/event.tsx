@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { z } from "zod";
@@ -66,7 +67,7 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
   const over = event.dates.filter((date) => Date.parse(date.ends_at) <= now).reverse();
   const list = (rows: ClubEventDate[]) => (
     <Panel>
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-border">
         {rows.map((date) => {
           const open = date.status === "open";
           const begun = Date.parse(date.starts_at) <= now;
@@ -78,7 +79,7 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
             >
               <div>
                 <p className="font-medium tabular-nums">{when}</p>
-                <p className="text-sm text-muted">
+                <p className="text-sm text-muted-foreground">
                   {!open
                     ? date.reason
                     : rows === over
@@ -130,7 +131,10 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
                 Cancel {event.kind === "class" ? "the class" : "the event"}
               </Button>
               <Button onClick={() => show({ name: "edit" })}>Edit</Button>
-              <Button onClick={() => show({ name: "dates" })}>Add dates</Button>
+              <Button onClick={() => show({ name: "dates" })}>
+                <Plus aria-hidden />
+                Add dates
+              </Button>
             </div>
           )
         }
@@ -213,7 +217,7 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
               {!event.resource_id && (
                 <Input form={form} name="place" label="Name of the place (optional)" />
               )}
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted-foreground">
                 Price and places stay as they were when people booked. For others, plan a new one.
               </p>
             </>

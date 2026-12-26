@@ -45,7 +45,7 @@ export function Alarms() {
         <Link
           key={alarm.id}
           href={`/emergencies/${alarm.id}`}
-          className={`block rounded-lg px-6 py-4 ${alarm.coming_by ? "border-2 border-danger bg-danger-soft" : "bg-danger text-white"}`}
+          className={`block rounded-xl px-6 py-4 ${alarm.coming_by ? "border-2 border-destructive bg-destructive-soft" : "bg-destructive text-white"}`}
         >
           <span className="block text-2xl font-semibold">Alarm: {alarmKinds[alarm.kind]}</span>
           <span className="block text-lg">

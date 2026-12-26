@@ -83,7 +83,7 @@ export function Occupants({ unit }: { unit: Unit }) {
               ))}
               {earlier.length > 0 && (
                 <details className="mt-3">
-                  <summary className="cursor-pointer py-2 font-medium text-accent">
+                  <summary className="cursor-pointer py-2 font-medium text-primary">
                     Earlier occupants ({earlier.length})
                   </summary>
                   <div className="space-y-3">
@@ -180,7 +180,7 @@ function Household({
       <div className="flex flex-wrap items-center justify-between gap-x-6 px-4 py-3">
         <p>
           <span className="font-semibold">{uses[occupancy.occupancy_type]}</span>{" "}
-          <span className="text-muted">
+          <span className="text-muted-foreground">
             {formatPeriod(occupancy)}
             {phase(occupancy) === "upcoming" && " (not started)"}
           </span>
@@ -227,7 +227,7 @@ function Household({
                     relationships[member.relationship]
                   )}
                 </td>
-                <td className="text-muted">
+                <td className="text-muted-foreground">
                   {member.valid_from === occupancy.valid_from &&
                   member.valid_until === occupancy.valid_until
                     ? "The whole time"

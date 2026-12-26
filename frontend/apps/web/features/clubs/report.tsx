@@ -79,7 +79,7 @@ function Results({ report, club }: { report: ClubReport; club: Club }) {
       <Section title="Memberships today">
         <Panel className="p-6">
           {counted.length === 0 ? (
-            <p className="text-muted">There are none yet.</p>
+            <p className="text-muted-foreground">There are none yet.</p>
           ) : (
             <Facts
               items={[
@@ -125,7 +125,7 @@ function Results({ report, club }: { report: ClubReport; club: Club }) {
                 : []),
             ]}
           />
-          <p className="mt-2 text-sm text-muted">
+          <p className="mt-2 text-sm text-muted-foreground">
             After what was taken off. Expenses, the trial balance and the statements are in the
             accounts of the club.
           </p>
@@ -145,7 +145,7 @@ function Results({ report, club }: { report: ClubReport; club: Club }) {
             percent(row.taken, row.offered),
           ])}
         />
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-sm text-muted-foreground">
           How full compares what was booked with all that could be booked in the present opening
           hours.
         </p>
@@ -159,7 +159,7 @@ function Results({ report, club }: { report: ClubReport; club: Club }) {
               <Link href={`/club-events/${row.id}`} className="link">
                 {row.title}
               </Link>
-              <span className="block text-sm text-muted">{eventKinds[row.kind]}</span>
+              <span className="block text-sm text-muted-foreground">{eventKinds[row.kind]}</span>
             </span>,
             row.times,
             `${row.taken} of ${row.offered}`,

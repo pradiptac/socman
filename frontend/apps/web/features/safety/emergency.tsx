@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { Moment, Timeline } from "@/components/timeline";
 import { ActionDialog, Done, FormDialog, TextArea } from "@/components/forms";
 import {
   Badge,
@@ -85,7 +86,9 @@ export function EmergencyDetails({ id }: { id: string }) {
               {!over && (
                 <section className="space-y-3" aria-label="Numbers to call">
                   <Numbers numbers={alarm.numbers} />
-                  <p className="text-sm text-muted">Nobody has called these numbers for you.</p>
+                  <p className="text-sm text-muted-foreground">
+                    Nobody has called these numbers for you.
+                  </p>
                 </section>
               )}
               <FormError message={come.error ? errorMessage(come.error) : undefined} />
@@ -120,9 +123,11 @@ export function EmergencyDetails({ id }: { id: string }) {
                 <Section title="People to call about this">
                   <Panel>
                     {alarm.contacts.length === 0 ? (
-                      <p className="px-4 py-3 text-muted">No emergency contact is recorded.</p>
+                      <p className="px-4 py-3 text-muted-foreground">
+                        No emergency contact is recorded.
+                      </p>
                     ) : (
-                      <ul className="divide-y divide-line">
+                      <ul className="divide-y divide-border">
                         {alarm.contacts.map((contact) => (
                           <li key={contact.name + contact.phone} className="px-4 py-3">
                             <a href={dial(contact.phone)} className="link text-lg">
@@ -130,7 +135,7 @@ export function EmergencyDetails({ id }: { id: string }) {
                             </a>
                             <p>
                               {contact.name}
-                              <span className="text-muted">
+                              <span className="text-muted-foreground">
                                 {contact.relationship && `, ${contact.relationship}`} (for{" "}
                                 {contact.resident_name})
                               </span>
@@ -145,7 +150,7 @@ export function EmergencyDetails({ id }: { id: string }) {
               {alarm.messages.length > 0 && (
                 <Section title="Emergency contacts who agreed to an SMS">
                   <Panel>
-                    <ul className="divide-y divide-line">
+                    <ul className="divide-y divide-border">
                       {alarm.messages.map((message, i) => (
                         <li key={i} className="flex flex-wrap items-center gap-x-3 px-4 py-3">
                           <span className="font-medium">{message.name}</span>
@@ -160,18 +165,18 @@ export function EmergencyDetails({ id }: { id: string }) {
               )}
               <Section title="What happened">
                 <Panel>
-                  <ol className="divide-y divide-line">
+                  <Timeline>
                     {alarm.updates.map((update) => (
-                      <li key={update.id} className="px-4 py-3">
+                      <Moment key={update.id}>
                         <p>
                           <span className="font-semibold">{update.by}</span>{" "}
                           {updateKinds[update.kind]}
-                          <span className="text-muted">, {atTime(update.at)}</span>
+                          <span className="text-muted-foreground">, {atTime(update.at)}</span>
                         </p>
                         {update.note && <p className="whitespace-pre-line">{update.note}</p>}
-                      </li>
+                      </Moment>
                     ))}
-                  </ol>
+                  </Timeline>
                 </Panel>
               </Section>
             </div>

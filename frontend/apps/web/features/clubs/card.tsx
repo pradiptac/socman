@@ -49,11 +49,11 @@ export function ShowCard({
         {replaced && <Notice>This is the new card. The one before no longer works.</Notice>}
         <Loaded query={card}>
           {({ code, name }) => (
-            <div className="flex flex-col items-center gap-3 rounded-lg border border-line p-5 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-5 text-center">
               <QRCodeSVG value={code} size={240} marginSize={2} title={`QR code of ${name}`} />
               <p>
                 <span className="block text-xl font-semibold">{name}</span>
-                <span className="text-muted">{clubName}</span>
+                <span className="text-muted-foreground">{clubName}</span>
               </p>
             </div>
           )}

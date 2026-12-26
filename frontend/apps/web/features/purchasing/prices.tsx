@@ -51,7 +51,7 @@ export function Prices<T extends PriceFields>({
   return (
     <fieldset className="space-y-3">
       <legend className="font-medium">Prices in {currency}</legend>
-      <div className="divide-y divide-line rounded-md border border-line px-3">
+      <div className="divide-y divide-border rounded-md border border-border px-3">
         {items.map((item, i) => (
           <div key={item.id} className="py-3">
             <Input

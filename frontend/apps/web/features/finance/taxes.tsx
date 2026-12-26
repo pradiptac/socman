@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -31,7 +32,14 @@ export function Taxes({ book, onDone }: { book: Book; onDone: Finish }) {
   return (
     <Section
       title="Taxes"
-      action={manages && <Button onClick={() => show({ name: "tax" })}>Add a tax</Button>}
+      action={
+        manages && (
+          <Button onClick={() => show({ name: "tax" })}>
+            <Plus aria-hidden />
+            Add a tax
+          </Button>
+        )
+      }
     >
       <Loaded query={taxes}>
         {(rows) => (
@@ -42,7 +50,7 @@ export function Taxes({ book, onDone }: { book: Book; onDone: Finish }) {
                 and at which rate.
               </Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((tax) => (
                   <li
                     key={tax.id}
@@ -55,7 +63,7 @@ export function Taxes({ book, onDone }: { book: Book; onDone: Finish }) {
                         </span>
                         {tax.status === "closed" && <Badge>Not used any more</Badge>}
                       </p>
-                      <p className="text-sm text-muted">
+                      <p className="text-sm text-muted-foreground">
                         Goes to {tax.account_name}. Confirmed by: {tax.basis}
                       </p>
                     </div>

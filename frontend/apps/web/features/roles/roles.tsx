@@ -71,7 +71,7 @@ function Assignments() {
                       <td data-label="Role">
                         {a.role_name}
                         {(a.gate_name ?? a.department_name ?? a.club_name) && (
-                          <span className="text-muted">
+                          <span className="text-muted-foreground">
                             , {a.gate_name ?? a.department_name ?? a.club_name}
                           </span>
                         )}
@@ -165,14 +165,16 @@ function RoleGuide() {
       </h2>
       <Loaded query={roles}>
         {(list) => (
-          <Panel className="divide-y divide-line">
+          <Panel className="divide-y divide-border">
             {list
               .filter((role) => isRoleOf(role, me.context.kind))
               .map((role) => (
                 <details key={role.code} className="group px-4 py-3">
                   <summary className="cursor-pointer">
                     <span className="font-semibold">{role.name}</span>
-                    <span className="block text-muted sm:ml-3 sm:inline">{role.description}</span>
+                    <span className="block text-muted-foreground sm:ml-3 sm:inline">
+                      {role.description}
+                    </span>
                   </summary>
                   {role.requires_mfa && (
                     <p className="mt-3">Works only for people who use two-step verification.</p>

@@ -485,7 +485,7 @@ export function VendorQuotation({ id }: { id: string }) {
                     currency={invitation.currency}
                     state={["Price sent", false]}
                   >
-                    {sent.has_file && <span className="text-muted">With your file</span>}
+                    {sent.has_file && <span className="text-muted-foreground">With your file</span>}
                   </Headline>
                 )}
                 {invitation.declined && (
@@ -495,7 +495,7 @@ export function VendorQuotation({ id }: { id: string }) {
                 )}
                 <Facts items={invitationFacts(invitation)} />
                 {invitation.note && <Prose>{invitation.note}</Prose>}
-                <p className="text-sm text-muted">
+                <p className="text-sm text-muted-foreground">
                   {invitation.open
                     ? "You can change your price until then. Nobody sees it before, and other vendors never do."
                     : "The time is over. You get a message if you get the order."}

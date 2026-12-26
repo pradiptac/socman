@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -242,7 +243,7 @@ function Items({
           key={field.id}
           role="group"
           aria-label={`Thing ${i + 1}`}
-          className="space-y-2 rounded-md bg-wall p-3"
+          className="space-y-2 rounded-md bg-muted p-3"
         >
           {parts.length > 0 && (
             <Select
@@ -282,7 +283,10 @@ function Items({
         </div>
       ))}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button onClick={() => append(emptyItem)}>Add another thing</Button>
+        <Button onClick={() => append(emptyItem)}>
+          <Plus aria-hidden />
+          Add another thing
+        </Button>
         <p role="status" className="tabular-nums">
           About {formatMoney(total, currency)} in all
         </p>
@@ -477,7 +481,7 @@ function Wanted({ request }: { request: Requisition }) {
               <tr key={item.id}>
                 <td>
                   {item.description}
-                  {item.part_id && <p className="text-sm text-muted">For the store</p>}
+                  {item.part_id && <p className="text-sm text-muted-foreground">For the store</p>}
                 </td>
                 <td data-label="How many">{quantity(item.quantity, item.unit)}</td>
                 <td data-label="Estimate" className="amount">

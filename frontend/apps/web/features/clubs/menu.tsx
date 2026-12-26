@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { z } from "zod";
 
 import { Done, FormDialog, Input, Select } from "@/components/forms";
@@ -42,7 +43,14 @@ export function Menu({
   return (
     <Section
       title="Menu"
-      action={manages && <Button onClick={() => show({ name: "dish" })}>Add a dish</Button>}
+      action={
+        manages && (
+          <Button onClick={() => show({ name: "dish" })}>
+            <Plus aria-hidden />
+            Add a dish
+          </Button>
+        )
+      }
     >
       <Done message={done} />
       <Loaded query={menu}>
@@ -73,7 +81,9 @@ export function Menu({
                           )}{" "}
                           {d.status === "sold_out" && <Badge>Sold out</Badge>}
                           {d.description && (
-                            <span className="block text-sm text-muted">{d.description}</span>
+                            <span className="block text-sm text-muted-foreground">
+                              {d.description}
+                            </span>
                           )}
                         </span>
                         <span className="tabular-nums">{formatMoney(d.price_minor, currency)}</span>

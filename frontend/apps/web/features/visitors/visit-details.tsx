@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { ActionDialog, Done, ReasonDialog } from "@/components/forms";
+import { Moment, Timeline } from "@/components/timeline";
 import { Badge, Button, Facts, Loaded, PageHeader, Panel, Section } from "@/components/ui";
 import {
   atTime,
@@ -50,7 +51,7 @@ export function VisitDetails({ id }: { id: string }) {
               <Panel className="space-y-6 p-6">
                 <Facts items={factsOf(visit)} />
                 {visit.can_stay && gateGoesOn(me) && (
-                  <div className="space-y-3 border-t border-line pt-6">
+                  <div className="space-y-3 border-t border-border pt-6">
                     <p>
                       {visit.too_long
                         ? "The gate still counts this visitor as inside. If they have left, tell the guard."
@@ -60,7 +61,7 @@ export function VisitDetails({ id }: { id: string }) {
                   </div>
                 )}
                 {answers && !visit.answer_needs_reason && (
-                  <div className="space-y-3 border-t border-line pt-6">
+                  <div className="space-y-3 border-t border-border pt-6">
                     <p className="text-lg font-medium">
                       Shall the gate let {visit.visitor_name} in? If nobody answers until{" "}
                       {atTime(visit.answer_by!)}, the guard decides.
@@ -69,7 +70,7 @@ export function VisitDetails({ id }: { id: string }) {
                   </div>
                 )}
                 {answers && visit.answer_needs_reason && (
-                  <div className="space-y-3 border-t border-line pt-6">
+                  <div className="space-y-3 border-t border-border pt-6">
                     <p>
                       The household has been asked. You can answer for them if you know what they
                       want.
@@ -83,12 +84,12 @@ export function VisitDetails({ id }: { id: string }) {
               </Panel>
               <Section title="What happened">
                 <Panel>
-                  <ol className="divide-y divide-line">
+                  <Timeline>
                     {visit.events.map((event) => (
-                      <li key={event.id} className="px-4 py-3">
+                      <Moment key={event.id} attention={!!event.flag}>
                         <p>
                           <span className="font-semibold">{eventKinds[event.kind]}</span>
-                          <span className="text-muted">
+                          <span className="text-muted-foreground">
                             {" "}
                             {[atTime(event.occurred_at), event.gate_name, event.actor_name]
                               .filter(Boolean)
@@ -97,7 +98,7 @@ export function VisitDetails({ id }: { id: string }) {
                         </p>
                         {event.reason && <p>“{reasonOf(event)}”</p>}
                         {event.offline && (
-                          <p className="text-sm text-muted">
+                          <p className="text-sm text-muted-foreground">
                             Recorded without a connection, so nothing could be confirmed at that
                             moment.
                           </p>
@@ -107,9 +108,9 @@ export function VisitDetails({ id }: { id: string }) {
                             <Badge attention>{flags[event.flag]}</Badge>
                           </p>
                         )}
-                      </li>
+                      </Moment>
                     ))}
-                  </ol>
+                  </Timeline>
                 </Panel>
               </Section>
             </div>

@@ -146,7 +146,7 @@ function Details({
           <>
             <p className="text-lg font-medium">{when}</p>
             {onOther && (
-              <p className="flex flex-wrap items-center gap-x-3 rounded-md bg-wall px-3">
+              <p className="flex flex-wrap items-center gap-x-3 rounded-md bg-muted px-3">
                 <span>
                   For <strong className="font-semibold">{membership.name}</strong>
                 </span>
@@ -171,13 +171,13 @@ function Details({
                 ))}
               </div>
               {errors.person_ids && (
-                <p className="text-sm font-medium text-danger">{errors.person_ids.message}</p>
+                <p className="text-sm font-medium text-destructive">{errors.person_ids.message}</p>
               )}
             </fieldset>
             {rules.max_guests > 0 && (
               <label className="block space-y-1">
                 <span className="block font-medium">Guests (optional)</span>
-                <span className="block text-sm text-muted">
+                <span className="block text-sm text-muted-foreground">
                   One name on each line, at most {rules.max_guests}. The member answers for them.
                 </span>
                 <textarea
@@ -187,13 +187,13 @@ function Details({
                   {...fields.register("guests", { deps: ["person_ids"] })}
                 />
                 {errors.guests && (
-                  <span className="block text-sm font-medium text-danger">
+                  <span className="block text-sm font-medium text-destructive">
                     {errors.guests.message as string}
                   </span>
                 )}
               </label>
             )}
-            <div className="rounded-md bg-wall px-4 py-3">
+            <div className="rounded-md bg-muted px-4 py-3">
               <p className="text-lg font-semibold" aria-live="polite">
                 {price === 0 ? "Free" : formatMoney(price, club.currency)}
               </p>

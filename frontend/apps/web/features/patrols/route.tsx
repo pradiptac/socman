@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
@@ -57,6 +58,7 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                   <div className="flex flex-wrap gap-3">
                     <Button onClick={() => show({ name: "change", route })}>Change</Button>
                     <Button variant="primary" onClick={() => show({ name: "point" })}>
+                      <Plus aria-hidden />
                       Add a point
                     </Button>
                   </div>
@@ -86,7 +88,7 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                     {codes.map((code) => (
                       <li
                         key={code.id}
-                        className="break-inside-avoid rounded-lg border border-line bg-white p-6 text-center"
+                        className="break-inside-avoid rounded-lg border border-border bg-card p-6 text-center"
                       >
                         <QRCodeSVG
                           value={pointCode(code.token)}
@@ -96,7 +98,7 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                           className="mx-auto"
                         />
                         <p className="mt-3 text-xl font-semibold">{code.name}</p>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {route.name}, {me.context.society_name}
                         </p>
                       </li>
@@ -111,7 +113,7 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                   {route.points.length === 0 ? (
                     <Empty>Add the places that a guard has to pass, such as the pump room.</Empty>
                   ) : (
-                    <ol className="divide-y divide-line">
+                    <ol className="divide-y divide-border">
                       {route.points.map((point) => (
                         <li
                           key={point.id}
@@ -140,7 +142,7 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                   )}
                 </Panel>
               </Section>
-              <p className="mt-4 max-w-prose text-sm text-muted">
+              <p className="mt-4 max-w-prose text-sm text-muted-foreground">
                 A scan shows that somebody had the code in front of the camera at that time. A
                 photograph of the code would do as well, so look at a point yourself now and then.
               </p>

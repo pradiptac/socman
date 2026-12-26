@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
@@ -46,6 +47,7 @@ export function Roster() {
                 <Button onClick={() => setMonday(plusDays(monday, 7))}>Week after</Button>
                 {plans && (
                   <Button variant="primary" onClick={() => show({ name: "plan" })}>
+                    <Plus aria-hidden />
                     Plan shifts
                   </Button>
                 )}
@@ -152,7 +154,7 @@ function Week({
                         <th
                           key={day}
                           scope="col"
-                          className={day === today() ? "font-semibold text-ink!" : ""}
+                          className={day === today() ? "font-semibold text-foreground!" : ""}
                         >
                           {formatWeekday(day)}
                         </th>
@@ -195,7 +197,7 @@ function Person({
     <tr>
       <td>
         <span className="font-medium">{person.name}</span>
-        <span className="block text-sm text-muted">{person.job_title}</span>
+        <span className="block text-sm text-muted-foreground">{person.job_title}</span>
         {shifts.length === 0 && <span className="block text-sm sm:hidden">No shift this week</span>}
       </td>
       {week.map((day) => {
@@ -208,7 +210,7 @@ function Person({
           >
             {here.length === 0 && <span className="sr-only">No shift</span>}
             {here.map((shift) => (
-              <div key={shift.id} className="mb-1 rounded bg-wall px-2 py-1 text-sm">
+              <div key={shift.id} className="mb-1 rounded bg-muted px-2 py-1 text-sm">
                 <span className="tabular-nums">{hours(shift)}</span>
                 {shift.place && <span className="block">{shift.place}</span>}
                 {onPick && shift.starts_at > new Date().toISOString() && (

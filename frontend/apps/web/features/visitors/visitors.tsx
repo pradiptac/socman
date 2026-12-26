@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -18,7 +19,7 @@ import {
 import { atTime, passStatus, visitPurposes, visitStatus } from "@/features/gate/words";
 import { api, call, type VisitListItem } from "@/lib/api/client";
 import { useCurrent } from "@/lib/session";
-import { useDialogs } from "@/lib/use-dialogs";
+import { useAsked, useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
 
 import { CodeDialog } from "./code";
@@ -36,13 +37,13 @@ export function useVisits(which: { too_long?: true } = {}) {
   );
 }
 
-const pressed = "aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white";
+const pressed = "aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white";
 
 export function Visitors() {
   const { me, may, can, societyId } = useCurrent();
   const { open, done, show, close, finish } = useDialogs<
     { name: "invite" } | { name: "code"; invited: Invited }
-  >();
+  >(useAsked("invite") && may("visitor.pass.create") ? { name: "invite" } : undefined);
   const invites = can("visitor.pass.create");
   const passes = usePages(["passes", societyId], (cursor) =>
     call(
@@ -66,6 +67,7 @@ export function Visitors() {
         action={
           may("visitor.pass.create") && (
             <Button variant="primary" onClick={() => show({ name: "invite" })}>
+              <Plus aria-hidden />
               Invite a visitor
             </Button>
           )
@@ -80,7 +82,7 @@ export function Visitors() {
                 {rows.length === 0 ? (
                   <Empty>Nobody has been invited yet.</Empty>
                 ) : (
-                  <ul className="divide-y divide-line">
+                  <ul className="divide-y divide-border">
                     {rows.map((pass) => (
                       <li key={pass.id} className="px-4 py-3">
                         <p className="flex flex-wrap items-center gap-x-3">
@@ -89,7 +91,7 @@ export function Visitors() {
                           </Link>
                           <Badge>{passStatus[pass.status]}</Badge>
                         </p>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {pass.unit_code}, {whenOf(pass)}
                         </p>
                       </li>
@@ -167,7 +169,7 @@ function VisitList({ rows }: { rows: VisitListItem[] }) {
               <Link href={`/visits/${visit.id}`} className="link">
                 {visit.visitor_name}
               </Link>
-              <p className="text-sm text-muted">{visitPurposes[visit.purpose]}</p>
+              <p className="text-sm text-muted-foreground">{visitPurposes[visit.purpose]}</p>
             </td>
             <td data-label="Unit">
               {visit.unit_code ?? (visit.kind === "society" ? "The society" : "")}

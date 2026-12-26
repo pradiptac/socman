@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -64,6 +65,7 @@ export function Patrols() {
         action={
           may("security.patrol.manage") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add a patrol
             </Button>
           )
@@ -76,7 +78,7 @@ export function Patrols() {
               {rows.length === 0 ? (
                 <Empty>There is no patrol yet. Add one, and then the points to pass.</Empty>
               ) : (
-                <ul className="divide-y divide-line">
+                <ul className="divide-y divide-border">
                   {rows.map((route) => (
                     <li key={route.id} className="px-4 py-3">
                       <Link href={`/patrols/${route.id}`} className="link text-lg">
@@ -86,7 +88,7 @@ export function Patrols() {
                       {route.status === "active" && route.point_count === 0 && (
                         <Badge attention>Has no points yet</Badge>
                       )}
-                      <p className="text-sm text-muted">
+                      <p className="text-sm text-muted-foreground">
                         {route.point_count === 1 ? "1 point" : `${route.point_count} points`}
                         {route.due_minutes.length > 0
                           ? `, due at ${route.due_minutes.map(toTime).join(", ")}`
@@ -102,11 +104,11 @@ export function Patrols() {
         {!!misses.data?.length && (
           <Section title="Not walked in the last 14 days">
             <Panel>
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {misses.data.map((miss) => (
-                  <li key={miss.id} className="border-l-4 border-marigold px-4 py-3">
+                  <li key={miss.id} className="border-l-4 border-warning px-4 py-3">
                     <span className="font-medium">{miss.route_name}</span>
-                    <span className="text-muted">, due {atTime(miss.due_at)}</span>
+                    <span className="text-muted-foreground">, due {atTime(miss.due_at)}</span>
                   </li>
                 ))}
               </ul>
@@ -136,7 +138,9 @@ export function Patrols() {
                             <Link href={`/patrol-rounds/${round.id}`} className="link">
                               {round.route_name}
                             </Link>
-                            {round.note && <p className="text-sm text-muted">{round.note}</p>}
+                            {round.note && (
+                              <p className="text-sm text-muted-foreground">{round.note}</p>
+                            )}
                           </td>
                           <td data-label="Guard">{round.guard_name}</td>
                           <td data-label="Started">{atTime(round.started_at)}</td>

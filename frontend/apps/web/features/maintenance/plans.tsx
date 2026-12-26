@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
@@ -64,6 +65,7 @@ export function Plans() {
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Plan regular work
             </Button>
           )
@@ -127,7 +129,7 @@ export function PlanList({
   onShow?: (open: Open) => void;
 }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y divide-border">
       {rows.map((plan) => (
         <li key={plan.id} className="px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-x-6">
@@ -156,7 +158,7 @@ export function PlanList({
             {howOften(plan)}
             {plan.status === "active" && `, next on ${formatDay(plan.next_on)}`}
           </p>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             {[
               plan.asset_name,
               plan.place,

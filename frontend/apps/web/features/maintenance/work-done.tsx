@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Badge, Button, Empty, FormError, Panel, Section } from "@/components/ui";
@@ -29,7 +30,10 @@ export function WorkDone({
           title="Checklist"
           action={
             may("add_task") && (
-              <Button onClick={() => onShow({ name: "add_task" })}>Add a step</Button>
+              <Button onClick={() => onShow({ name: "add_task" })}>
+                <Plus aria-hidden />
+                Add a step
+              </Button>
             )
           }
         >
@@ -38,13 +42,13 @@ export function WorkDone({
               <Empty>There is no checklist. Add steps if something has to be checked.</Empty>
             ) : (
               <>
-                <ol className="divide-y divide-line">
+                <ol className="divide-y divide-border">
                   {work.tasks.map((task) => (
                     <Task key={task.id} task={task} mayCheck={may("check")} onShow={onShow} />
                   ))}
                 </ol>
                 {nothingYet && may("start") && (
-                  <p className="border-t border-line px-4 py-3 text-muted">
+                  <p className="border-t border-border px-4 py-3 text-muted-foreground">
                     Start the work to go through the steps.
                   </p>
                 )}
@@ -69,12 +73,12 @@ export function WorkDone({
             {work.logs.length + work.parts.length === 0 ? (
               <Empty>Nothing has been recorded yet.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {work.logs.map((log) => (
                   <li key={log.id} className="flex flex-wrap justify-between gap-x-6 px-4 py-3">
                     <span>
                       {log.name ?? "Someone who left"}
-                      {log.note && <span className="text-muted">, {log.note}</span>}
+                      {log.note && <span className="text-muted-foreground">, {log.note}</span>}
                     </span>
                     <span className="font-medium">{duration(log.minutes)}</span>
                   </li>
@@ -129,7 +133,7 @@ function Task({
       </p>
       {task.note && <p>{task.note}</p>}
       {task.checked_by_name && (
-        <p className="text-sm text-muted">Checked by {task.checked_by_name}</p>
+        <p className="text-sm text-muted-foreground">Checked by {task.checked_by_name}</p>
       )}
       <FormError message={check.error ? errorMessage(check.error) : undefined} />
       {mayCheck && (

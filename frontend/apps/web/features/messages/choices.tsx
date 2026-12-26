@@ -110,12 +110,12 @@ export function MessageChoices() {
             </Section>
             <PhoneMessages />
             <Section title="By email">
-              <p className="mb-3 text-muted">
+              <p className="mb-3 text-muted-foreground">
                 What {me.context.society_name} sends to{" "}
                 <span className="break-all">{me.user.email}</span>. Answers to your own requests and
                 emergencies are always sent.
               </p>
-              <Panel className="divide-y divide-line">
+              <Panel className="divide-y divide-border">
                 {choices
                   .filter(([, , , shown]) => shown)
                   .map(([name, label, hint]) => (
@@ -130,7 +130,7 @@ export function MessageChoices() {
                     />
                   ))}
               </Panel>
-              <p role="status" className="mt-2 text-muted">
+              <p role="status" className="mt-2 text-muted-foreground">
                 {save.isSuccess && "Saved."}
               </p>
             </Section>

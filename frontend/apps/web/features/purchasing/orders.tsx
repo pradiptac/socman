@@ -431,7 +431,7 @@ function Receipts({ order }: { order: PurchaseOrder }) {
   return (
     <Section title="Deliveries">
       <Panel>
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-border">
           {order.receipts.map((receipt) => (
             <li key={receipt.id} className="space-y-1 px-4 py-3">
               <p>

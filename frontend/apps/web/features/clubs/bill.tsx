@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { z } from "zod";
@@ -62,6 +63,7 @@ export function ClubBillDetails({ id }: { id: string }) {
                     )}
                     {takes && bill.open_minor > 0 && (
                       <Button variant="primary" onClick={() => show({ name: "payment" })}>
+                        <Plus aria-hidden />
                         Record a payment
                       </Button>
                     )}
@@ -132,7 +134,7 @@ export function ClubBillDetails({ id }: { id: string }) {
                   <div className="mt-8 max-w-3xl print:hidden">
                     <Section title="Entered by mistake?">
                       <Panel>
-                        <ul className="divide-y divide-line">
+                        <ul className="divide-y divide-border">
                           {undoable.map((entry) => (
                             <li
                               key={entry.id}
@@ -140,7 +142,7 @@ export function ClubBillDetails({ id }: { id: string }) {
                             >
                               <span>
                                 <span className="font-medium">{entryName(entry)}</span>
-                                <span className="block text-sm text-muted">
+                                <span className="block text-sm text-muted-foreground">
                                   {[
                                     `${amount(entry.amount_minor)} on ${formatDay(entry.happened_on)}`,
                                     entry.money_account,
@@ -250,7 +252,7 @@ function Entry({ entry, entries }: { entry: ClubBillEntry; entries: ClubBillEntr
         .filter(Boolean)
         .join(", ")}{" "}
       on {formatDay(entry.happened_on)}
-      {entry.reason && <span className="block text-sm text-muted">{entry.reason}</span>}
+      {entry.reason && <span className="block text-sm text-muted-foreground">{entry.reason}</span>}
     </>
   );
 }

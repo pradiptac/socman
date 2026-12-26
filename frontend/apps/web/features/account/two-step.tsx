@@ -147,7 +147,7 @@ function Scan({
         size={192}
         marginSize={2}
         title="QR code for your authenticator app"
-        className="shrink-0 rounded-md border border-line"
+        className="shrink-0 rounded-md border border-border"
       />
       <div className="min-w-0 flex-1 basis-72 space-y-4">
         <p>

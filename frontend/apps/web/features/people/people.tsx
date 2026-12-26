@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -68,6 +69,7 @@ export function People() {
         action={
           mayManage && (
             <Button variant="primary" onClick={() => setOpen({ name: "invite" })}>
+              <Plus aria-hidden />
               Invite someone
             </Button>
           )
@@ -102,9 +104,11 @@ export function People() {
                         <td>
                           <p className="font-semibold">
                             {member.display_name}
-                            {self && <span className="font-normal text-muted"> (you)</span>}
+                            {self && (
+                              <span className="font-normal text-muted-foreground"> (you)</span>
+                            )}
                           </p>
-                          <p className="text-sm break-all text-muted">{member.email}</p>
+                          <p className="text-sm break-all text-muted-foreground">{member.email}</p>
                           {member.from_company && (
                             <p className="mt-1">
                               <Badge>Sent by the management company</Badge>
@@ -361,26 +365,28 @@ function Invite({
         {withRoles && (
           <fieldset>
             <legend className="font-medium">Roles</legend>
-            <p className="mb-2 text-sm text-muted">
+            <p className="mb-2 text-sm text-muted-foreground">
               Without a role this person can sign in but sees nothing here.
             </p>
             <Loaded query={roles}>
               {(list) => (
-                <div className="max-h-64 overflow-y-auto rounded-md border border-line p-2">
+                <div className="max-h-64 overflow-y-auto rounded-md border border-border p-2">
                   {list.map((role) => (
                     <label
                       key={role.code}
-                      className="flex cursor-pointer gap-3 rounded px-2 py-2 hover:bg-wall"
+                      className="flex cursor-pointer gap-3 rounded px-2 py-2 hover:bg-muted"
                     >
                       <input
                         type="checkbox"
                         value={role.code}
-                        className="mt-1 size-4 shrink-0 accent-accent"
+                        className="mt-1 size-4 shrink-0 accent-primary"
                         {...register("roles")}
                       />
                       <span>
                         <span className="block font-medium">{role.name}</span>
-                        <span className="block text-sm text-muted">{role.description}</span>
+                        <span className="block text-sm text-muted-foreground">
+                          {role.description}
+                        </span>
                       </span>
                     </label>
                   ))}

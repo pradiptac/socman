@@ -14,6 +14,7 @@ One page for each kind of person. The words are those on the screens. What someo
 - **First sign-in:** the invitation comes by email. Its link works once. Choose a password of at least 12 characters; one that was stolen somewhere before is refused.
 - **Two-step verification:** needed for people who look after money, people or settings. Any authenticator app will do. **Keep the recovery codes on paper**: they are the way in if the phone is lost.
 - **Several societies:** the plate at the top shows where you are. Click it to change.
+- **Find a screen:** the search in the menu, or Ctrl and K. On a phone, the most used screens are at the bottom and all others under Menu.
 - **On the phone:** open the address in the browser and choose "Add to home screen". It is then an app.
 - **Messages** come in the app always, and by email or on the phone as you choose under Messages.
 - **Forgot the password?** The sign-in page. **Lost phone and codes?** Call the office; two people of our staff let you in again.

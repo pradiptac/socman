@@ -78,12 +78,12 @@ function DraftFields({ form }: { form: Form<z.input<typeof draft>> }) {
       <label className="flex gap-3">
         <input
           type="checkbox"
-          className="mt-1 size-4 shrink-0 accent-accent"
+          className="mt-1 size-4 shrink-0 accent-primary"
           {...form.register("needs_acknowledgement")}
         />
         <span>
           <span className="block font-medium">Ask readers to confirm</span>
-          <span className="block text-sm text-muted">
+          <span className="block text-sm text-muted-foreground">
             Each reader presses a button that says they have read it. Everyone gets an email, also
             those who turned emails about notices off.
           </span>
@@ -92,12 +92,12 @@ function DraftFields({ form }: { form: Form<z.input<typeof draft>> }) {
       <label className="flex gap-3">
         <input
           type="checkbox"
-          className="mt-1 size-4 shrink-0 accent-accent"
+          className="mt-1 size-4 shrink-0 accent-primary"
           {...form.register("urgent")}
         />
         <span>
           <span className="block font-medium">This is an emergency</span>
-          <span className="block text-sm text-muted">
+          <span className="block text-sm text-muted-foreground">
             For danger, and for what cannot wait. Everyone gets an email, and those who agreed also
             an SMS or WhatsApp message.
           </span>
@@ -120,7 +120,7 @@ export function NoticeState({ notice }: { notice: NoticeListItem }) {
 
 export function NoticeList({ rows }: { rows: NoticeListItem[] }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y divide-border">
       {rows.map((notice) => (
         <li key={notice.id} className="px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -129,7 +129,7 @@ export function NoticeList({ rows }: { rows: NoticeListItem[] }) {
             </Link>
             <NoticeState notice={notice} />
           </div>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             {categories[notice.category]},{" "}
             {notice.published_at
               ? formatDate(notice.published_at)
@@ -270,7 +270,9 @@ export function NoticeDetails({ id }: { id: string }) {
               <Panel className="space-y-4 p-6">
                 <Prose>{notice.body}</Prose>
                 {notice.expires_on && (
-                  <p className="text-sm text-muted">Valid through {formatDay(notice.expires_on)}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Valid through {formatDay(notice.expires_on)}
+                  </p>
                 )}
               </Panel>
               {notice.status === "published" &&
@@ -286,7 +288,7 @@ export function NoticeDetails({ id }: { id: string }) {
                 ))}
               <FormError message={reading.error ? errorMessage(reading.error) : undefined} />
               {notice.reads && !isDraft && (
-                <p className="text-muted">
+                <p className="text-muted-foreground">
                   {notice.reads.read === 1 ? "1 person" : `${notice.reads.read} people`} opened it
                   {notice.needs_acknowledgement && `, ${notice.reads.acknowledged} confirmed it`}.
                 </p>

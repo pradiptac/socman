@@ -142,7 +142,7 @@ export function BookingDetails({ id }: { id: string }) {
                   >
                     <FormError message={arrive.error ? errorMessage(arrive.error) : undefined} />
                     <Panel>
-                      <ul className="divide-y divide-line">
+                      <ul className="divide-y divide-border">
                         {b.attendees.map((person) => (
                           <li
                             key={person.position}
@@ -150,10 +150,12 @@ export function BookingDetails({ id }: { id: string }) {
                           >
                             <span>
                               <span className="font-medium">{person.name}</span>
-                              {person.guest && <span className="text-muted">, guest</span>}
+                              {person.guest && (
+                                <span className="text-muted-foreground">, guest</span>
+                              )}
                             </span>
                             {person.arrived_at ? (
-                              <span className="text-muted">
+                              <span className="text-muted-foreground">
                                 Arrived at {formatTime(person.arrived_at)}
                               </span>
                             ) : (

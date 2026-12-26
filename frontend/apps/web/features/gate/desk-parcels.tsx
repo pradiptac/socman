@@ -32,7 +32,7 @@ export function ParcelsHere({
             {rows.length === 0 ? (
               <Empty>No parcels are waiting.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((parcel) => (
                   <li
                     key={parcel.id}
@@ -41,7 +41,7 @@ export function ParcelsHere({
                     <div>
                       <p className="text-lg font-semibold">{parcel.unit_code}</p>
                       <p>{[parcel.carrier, parcel.description].filter(Boolean).join(", ")}</p>
-                      <p className="text-sm text-muted">
+                      <p className="text-sm text-muted-foreground">
                         Arrived {atTime(parcel.received_at)}
                         {parcel.has_code && ", only against the code"}
                       </p>

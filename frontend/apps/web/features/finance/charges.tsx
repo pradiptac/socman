@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -44,7 +45,14 @@ export function Charges({ book, onDone }: { book: Book; onDone: Finish }) {
     <>
       <Section
         title="Charges on every monthly bill"
-        action={manages && <Button onClick={() => show({ name: "add" })}>Add a charge</Button>}
+        action={
+          manages && (
+            <Button onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
+              Add a charge
+            </Button>
+          )
+        }
       >
         <Loaded query={charges}>
           {(rows) => (
@@ -52,7 +60,7 @@ export function Charges({ book, onDone }: { book: Book; onDone: Finish }) {
               {rows.length === 0 ? (
                 <Empty>There is no charge yet, so monthly bills would be empty.</Empty>
               ) : (
-                <ul className="divide-y divide-line">
+                <ul className="divide-y divide-border">
                   {rows.map((charge) => {
                     const over = !!charge.last_month && charge.last_month < thisMonth;
                     const taxed = (charge.tax_ids ?? [])
@@ -75,7 +83,7 @@ export function Charges({ book, onDone }: { book: Book; onDone: Finish }) {
                               `, only for: ${charge.unit_types.map((type) => unitTypes[type].toLowerCase()).join(", ")}`}
                             {taxed.length > 0 && `, plus ${taxed.join(" and ")}`}
                           </p>
-                          <p className="text-sm text-muted">
+                          <p className="text-sm text-muted-foreground">
                             {charge.last_month
                               ? `${formatMonth(charge.first_month)} to ${formatMonth(charge.last_month)}`
                               : `Since ${formatMonth(charge.first_month)}`}

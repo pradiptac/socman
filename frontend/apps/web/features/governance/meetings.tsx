@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -83,6 +84,7 @@ export function Meetings() {
         action={
           may("society.committee.manage") && (
             <Button variant="primary" onClick={() => setAdding(true)}>
+              <Plus aria-hidden />
               Plan a meeting
             </Button>
           )
@@ -109,7 +111,7 @@ export function Meetings() {
                         <Link href={`/meetings/${meeting.id}`} className="link">
                           {meeting.title}
                         </Link>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {meeting.committee_name ?? meetingKinds[meeting.kind]}
                         </p>
                       </td>
@@ -247,7 +249,7 @@ export function MeetingDetails({ id }: { id: string }) {
               />
               <Section title="Agenda">
                 {meeting.agenda.length === 0 ? (
-                  <p className="text-muted">No agenda was set.</p>
+                  <p className="text-muted-foreground">No agenda was set.</p>
                 ) : (
                   <ol className="max-w-prose list-decimal space-y-1 pl-6">
                     {meeting.agenda.map((item, index) => (
@@ -260,24 +262,24 @@ export function MeetingDetails({ id }: { id: string }) {
                 <Section title="Minutes">
                   {latest ? (
                     <Panel className="space-y-3 p-6">
-                      <p className="text-sm text-muted">
+                      <p className="text-sm text-muted-foreground">
                         Recorded by {latest.recorded_by} on {formatDateTime(latest.recorded_at)}
                         {older.length > 0 && ". This is a corrected version."}
                       </p>
                       <Prose>{latest.body}</Prose>
                     </Panel>
                   ) : (
-                    <p className="text-muted">No minutes were recorded.</p>
+                    <p className="text-muted-foreground">No minutes were recorded.</p>
                   )}
                   {older.length > 0 && (
                     <details className="mt-3">
-                      <summary className="cursor-pointer py-2 font-medium text-accent">
+                      <summary className="cursor-pointer py-2 font-medium text-primary">
                         Earlier versions ({older.length})
                       </summary>
                       <div className="space-y-3">
                         {older.map((minutes) => (
                           <Panel key={minutes.revision} className="space-y-3 p-6">
-                            <p className="text-sm text-muted">
+                            <p className="text-sm text-muted-foreground">
                               Recorded by {minutes.recorded_by} on{" "}
                               {formatDateTime(minutes.recorded_at)}
                             </p>

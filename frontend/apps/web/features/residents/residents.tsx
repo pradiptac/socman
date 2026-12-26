@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { z } from "zod";
@@ -34,6 +35,7 @@ export function Residents() {
         action={
           mayAdd && (
             <Button variant="primary" onClick={() => setAdding(true)}>
+              <Plus aria-hidden />
               Add resident
             </Button>
           )

@@ -168,7 +168,7 @@ function PrepareMonth({ book, onClose, onDone }: Prepare) {
             <Input form={form} name="issue_on" type="date" label="Date of the bills" />
             <Input form={form} name="due_on" type="date" label="Pay by (optional)" />
           </div>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             Without a day to pay by, they are due {book.due_days} days after their date.
           </p>
         </>

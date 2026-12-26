@@ -38,7 +38,7 @@ export function GateLog() {
   const tab = (value: boolean, label: string) => (
     <Button
       aria-pressed={toReview === value}
-      className="aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white"
+      className="aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white"
       onClick={() => setToReview(value)}
     >
       {label}
@@ -65,7 +65,7 @@ export function GateLog() {
                   : "Nothing has happened at the gates yet."}
               </Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((event) => (
                   <li key={event.id} className="space-y-1 px-4 py-3">
                     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
@@ -82,14 +82,14 @@ export function GateLog() {
                           )}
                           {event.unit_code && ` (${event.unit_code})`}
                         </p>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {[atTime(event.occurred_at), event.gate_name, event.actor_name]
                             .filter(Boolean)
                             .join(", ")}
                         </p>
                         {event.reason && <p>“{reasonOf(event)}”</p>}
                         {event.device_name && (
-                          <p className="text-sm text-muted">
+                          <p className="text-sm text-muted-foreground">
                             Recorded on {event.device_name} without a connection and sent{" "}
                             {atTime(event.received_at)}.
                           </p>
@@ -111,9 +111,9 @@ export function GateLog() {
                         )}
                     </div>
                     {event.review && (
-                      <p className="rounded-md bg-wall px-3 py-2">
+                      <p className="rounded-md bg-muted px-3 py-2">
                         {event.review.note}
-                        <span className="block text-sm text-muted">
+                        <span className="block text-sm text-muted-foreground">
                           Reviewed by {event.review.by}, {atTime(event.review.at)}
                         </span>
                       </p>

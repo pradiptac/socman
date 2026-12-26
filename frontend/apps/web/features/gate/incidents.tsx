@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { z } from "zod";
@@ -69,7 +70,7 @@ export function Incidents() {
             {rows.length === 0 ? (
               <Empty>No incidents have been reported.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((incident) => (
                   <li key={incident.id} className="px-4 py-3">
                     <p className="flex flex-wrap items-center gap-x-3">
@@ -78,7 +79,7 @@ export function Incidents() {
                       </Link>
                       <State incident={incident} />
                     </p>
-                    <p className="text-sm text-muted">{aboutOf(incident)}</p>
+                    <p className="text-sm text-muted-foreground">{aboutOf(incident)}</p>
                   </li>
                 ))}
               </ul>
@@ -135,6 +136,7 @@ export function IncidentDetails({ id }: { id: string }) {
               incident.can_update &&
               gateGoesOn(me) && (
                 <Button variant="primary" onClick={() => show({ name: "update" })}>
+                  <Plus aria-hidden />
                   Add a note
                 </Button>
               )
@@ -150,10 +152,10 @@ export function IncidentDetails({ id }: { id: string }) {
                 {incident.updates.length === 0 ? (
                   <Empty>Nothing has been recorded yet.</Empty>
                 ) : (
-                  <ol className="divide-y divide-line">
+                  <ol className="divide-y divide-border">
                     {incident.updates.map((entry) => (
                       <li key={entry.id} className="space-y-1 px-4 py-3">
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {entry.by}, {formatDateTime(entry.created_at)}
                           {entry.status === "closed" && ", closed it"}
                         </p>
@@ -178,14 +180,14 @@ export function IncidentDetails({ id }: { id: string }) {
                   {incident.seen.length === 0 ? (
                     <Empty>No camera is noted.</Empty>
                   ) : (
-                    <ul className="divide-y divide-line">
+                    <ul className="divide-y divide-border">
                       {incident.seen.map((entry) => (
                         <li key={entry.id} className="px-4 py-3">
                           <p className="font-medium">
                             {entry.camera_name}, {formatDateTime(entry.seen_at)}
                           </p>
                           {entry.note && <p>{entry.note}</p>}
-                          <p className="text-sm text-muted">Noted by {entry.added_by}</p>
+                          <p className="text-sm text-muted-foreground">Noted by {entry.added_by}</p>
                         </li>
                       ))}
                     </ul>

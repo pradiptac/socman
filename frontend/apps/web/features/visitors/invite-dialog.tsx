@@ -161,7 +161,7 @@ export function InviteDialog({
                       <input
                         type="checkbox"
                         value={String(number)}
-                        className="size-5 accent-accent"
+                        className="size-5 accent-primary"
                         {...form.register("weekdays")}
                       />
                       {name}

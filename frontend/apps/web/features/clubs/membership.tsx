@@ -152,7 +152,7 @@ export function MembershipDetails({ id }: { id: string }) {
                     }
                   >
                     <Panel>
-                      <ul className="divide-y divide-line">
+                      <ul className="divide-y divide-border">
                         {m.people.map((person) => (
                           <li
                             key={person.id}
@@ -160,12 +160,14 @@ export function MembershipDetails({ id }: { id: string }) {
                           >
                             <span>
                               <span className="font-medium">{person.name}</span>
-                              {person.you && <span className="text-muted"> (you)</span>}
+                              {person.you && <span className="text-muted-foreground"> (you)</span>}
                               {person.is_main && m.people.length > 1 && (
-                                <span className="text-muted">, responsible for the others</span>
+                                <span className="text-muted-foreground">
+                                  , responsible for the others
+                                </span>
                               )}
                               {(person.email || person.phone) && (
-                                <span className="block text-sm break-all text-muted">
+                                <span className="block text-sm break-all text-muted-foreground">
                                   {[person.email, person.phone].filter(Boolean).join(", ")}
                                 </span>
                               )}
@@ -428,12 +430,12 @@ export function History({ rows }: { rows: ClubHappening[] }) {
   return (
     <Section title="What happened">
       <Panel>
-        <ol className="divide-y divide-line">
+        <ol className="divide-y divide-border">
           {rows.map((row, i) => (
             <li key={i} className="px-4 py-3 sm:px-6">
               <p className="font-medium">{happened(row)}</p>
               {row.reason && <p className="break-words">{row.reason}</p>}
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted-foreground">
                 {formatDateTime(row.at)}
                 {row.by && `, ${row.by}`}
               </p>
@@ -491,7 +493,7 @@ function Renew({
               `${plan.name}, ${planPrice(plan, m.currency)}`,
             ])}
           />
-          <p className="text-muted">
+          <p className="text-muted-foreground">
             It goes on without a gap after the last day, and a new bill is sent.
           </p>
         </>

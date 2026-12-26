@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 
@@ -48,6 +49,7 @@ export function Dues() {
                 </Link>
                 {records && (
                   <Button variant="primary" onClick={() => show({ name: "pay" })}>
+                    <Plus aria-hidden />
                     Record a payment
                   </Button>
                 )}
@@ -312,10 +314,10 @@ export function MyBills() {
             <PageHeader title="Your bills" intro={`For ${units}.`} />
             <DueSums dues={mine} />
             {mine.due_minor > 0 && mine.payment_details && (
-              <Panel className="mb-10 border-l-4 border-l-accent px-5 py-4">
+              <Panel className="mb-10 px-5 py-4">
                 <h2 className="mb-1 text-lg">How to pay</h2>
                 <Prose>{mine.payment_details}</Prose>
-                <p className="mt-2 text-sm text-muted">
+                <p className="mt-2 text-sm text-muted-foreground">
                   The office records your payment when it arrives. It settles the oldest bill first,
                   unless you name another.
                 </p>

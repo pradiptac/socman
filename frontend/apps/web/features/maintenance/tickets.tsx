@@ -8,7 +8,7 @@ import { api, call, type TicketListItem } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
 import { onlyResident } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
-import { useDialogs } from "@/lib/use-dialogs";
+import { useAsked, useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
 
 import { NewTicket } from "./new-ticket";
@@ -54,11 +54,11 @@ export function TicketList({
   what?: "place" | "person";
 }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y divide-border">
       {rows.map((ticket) => (
         <li
           key={ticket.id}
-          className={`px-4 py-3 ${ticket.late && !ticket.ended_at ? "border-l-4 border-marigold" : ""}`}
+          className={`px-4 py-3 ${ticket.late && !ticket.ended_at ? "border-l-4 border-warning" : ""}`}
         >
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Link href={`/maintenance/${ticket.id}`} className="link">
@@ -66,7 +66,7 @@ export function TicketList({
             </Link>
             <TicketState ticket={ticket} />
           </p>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             {[
               numbered(ticket),
               what === "place" && whereOf(ticket),
@@ -86,7 +86,9 @@ export function TicketList({
 export function Tickets() {
   const { me, may, can } = useCurrent();
   const [state, setState] = useState<"open" | "ended">("open");
-  const { open, show, close } = useDialogs<{ name: "new" }>();
+  const { open, show, close } = useDialogs<{ name: "new" }>(
+    useAsked("new") && may("maintenance.ticket.create") ? { name: "new" } : undefined,
+  );
   const tickets = useTickets(state);
   const own = onlyResident(me);
   const team = can("maintenance.ticket.assign");

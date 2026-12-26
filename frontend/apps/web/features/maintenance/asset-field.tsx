@@ -62,7 +62,7 @@ export function AssetsField({
         }}
       />
       {value.length > 0 && (
-        <ul aria-label="Covers" className="divide-y divide-line rounded-md border border-line">
+        <ul aria-label="Covers" className="divide-y divide-border rounded-md border border-border">
           {value.map((asset) => (
             <li key={asset.id} className="flex items-center justify-between gap-4 px-3">
               <span className="font-medium">{asset.name}</span>

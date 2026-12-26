@@ -19,8 +19,11 @@ export function Tabs({ label, screens }: { label: string; screens: NavItem[] }) 
     );
   const closest = Math.max(1, ...screens.map(closeness));
   return (
-    <nav aria-label={label} className="mb-6 border-b border-line print:hidden">
-      <ul className="flex flex-wrap gap-x-6">
+    <nav
+      aria-label={label}
+      className="mb-6 print:hidden max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4"
+    >
+      <ul className="flex w-fit rounded-xl bg-muted p-1 sm:max-w-full sm:flex-wrap">
         {screens.map((screen) => (
           <li key={screen.href}>
             <Link
@@ -28,7 +31,7 @@ export function Tabs({ label, screens }: { label: string; screens: NavItem[] }) 
               aria-current={
                 path === screen.href ? "page" : closeness(screen) === closest || undefined
               }
-              className="-mb-px block border-b-3 border-transparent py-2 font-medium text-muted hover:text-ink aria-[current]:border-accent aria-[current]:text-accent"
+              className="flex min-h-9 items-center rounded-lg px-2.5 text-[0.9375rem] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current]:bg-card aria-[current]:text-primary aria-[current]:shadow-xs"
             >
               {screen.label}
             </Link>

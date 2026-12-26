@@ -55,7 +55,7 @@ export function PeopleFields({
     <fieldset className="space-y-3" aria-describedby={error && `${id}-error`}>
       <legend className="font-medium">{label}</legend>
       {value.length > 0 && (
-        <ul className="divide-y divide-line rounded-md border border-line">
+        <ul className="divide-y divide-border rounded-md border border-border">
           {value.map((person, i) => (
             <li key={i} className="flex items-center justify-between gap-4 px-3">
               {person.name}
@@ -67,7 +67,7 @@ export function PeopleFields({
         </ul>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-sm font-medium text-danger">
+        <p id={`${id}-error`} className="text-sm font-medium text-destructive">
           {error}
         </p>
       )}
@@ -81,7 +81,7 @@ export function PeopleFields({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             Nobody else is recorded in your home. The office of the society can add them.
           </p>
         )
@@ -141,7 +141,7 @@ function Outsider({ onAdd }: { onAdd: (person: NewPerson) => void }) {
   const [missing, setMissing] = useState(false);
   const set = (change: Partial<typeof person>) => setPerson({ ...person, ...change });
   return (
-    <div className="space-y-3 rounded-md border border-line p-3">
+    <div className="space-y-3 rounded-md border border-border p-3">
       <Field label="Name" error={missing ? "This is required." : undefined}>
         {(props) => (
           <input

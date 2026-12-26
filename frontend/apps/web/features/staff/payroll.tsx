@@ -4,8 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { z } from "zod";
 
+import { Big } from "@/components/figures";
 import { ActionDialog, Done, FormDialog, Input, ReasonDialog } from "@/components/forms";
-import { Button, Empty, Loaded, Notice, PageHeader, Panel, Prose, Section } from "@/components/ui";
+import {
+  buttonLook,
+  Button,
+  Empty,
+  Loaded,
+  Notice,
+  PageHeader,
+  Panel,
+  Prose,
+  Section,
+} from "@/components/ui";
 import { Back, StateBadge } from "@/features/purchasing/frame";
 import {
   api,
@@ -48,7 +59,7 @@ export function Payroll() {
             }
           />
           <Runs place={place} />
-          <p className="mt-3 max-w-prose text-sm text-muted">{noRules}</p>
+          <p className="mt-3 max-w-prose text-sm text-muted-foreground">{noRules}</p>
           {open && (
             <Prepare
               place={place}
@@ -208,7 +219,7 @@ export function PayrollDetails({ id }: { id: string }) {
                     {can("payroll.view") && run.status === "approved" && (
                       <a
                         href={`/api/v1/payroll-runs/${run.id}/export`}
-                        className="inline-flex min-h-11 items-center rounded-md border border-edge bg-white px-4 font-medium hover:border-ink"
+                        className={buttonLook("secondary")}
                       >
                         File for the accountant
                       </a>
@@ -221,12 +232,10 @@ export function PayrollDetails({ id }: { id: string }) {
                 <Decided run={run} />
                 <Panel className="p-6">
                   <p className="flex flex-wrap items-center gap-x-4">
-                    <span className="text-4xl font-semibold tabular-nums [font-stretch:82%]">
-                      {money(run.pay_minor)}
-                    </span>
+                    <Big className="text-4xl">{money(run.pay_minor)}</Big>
                     <StateBadge state={payrollStates[run.status]} />
                   </p>
-                  <p className="mt-2 text-muted">
+                  <p className="mt-2 text-muted-foreground">
                     For {run.people === 1 ? "1 person" : `${run.people} people`}:{" "}
                     {money(run.monthly_minor)} monthly pay, {money(run.added_minor)} added,{" "}
                     {money(run.deducted_minor)} taken off.
@@ -246,7 +255,7 @@ export function PayrollDetails({ id }: { id: string }) {
                     You see only the sums. What each person gets is known to the office for staff.
                   </Notice>
                 )}
-                <p className="max-w-prose text-sm text-muted">{noRules}</p>
+                <p className="max-w-prose text-sm text-muted-foreground">{noRules}</p>
               </div>
               {open?.name === "edit" && (
                 <EditPay run={run} record={open.record} onClose={close} onDone={finish} />
@@ -394,7 +403,7 @@ function Records({ run, onEdit }: { run: PayrollRun; onEdit?: (record: PayrollRe
                   <Link href={`/staff/people/${record.employee_id}`} className="link">
                     {record.name}
                   </Link>
-                  <p className="text-sm text-muted">{record.job_title}</p>
+                  <p className="text-sm text-muted-foreground">{record.job_title}</p>
                 </td>
                 <td data-label="Days">
                   Here {record.days_present} of {record.days_expected}
@@ -433,7 +442,7 @@ function WithNote({ minor, note }: { minor: string; note: string | null }) {
     <>
       {minor}
       {note && (
-        <span className="block text-sm whitespace-normal text-muted sm:ml-auto sm:max-w-40">
+        <span className="block text-sm whitespace-normal text-muted-foreground sm:ml-auto sm:max-w-40">
           {note}
         </span>
       )}
@@ -447,7 +456,7 @@ export function LeaveTaken({ slip }: { slip: Pick<Payslip, "paid_leave" | "unpai
     slip.unpaid_leave > 0 && `${slip.unpaid_leave} on unpaid leave`,
   ].filter(Boolean);
   return words.length > 0 ? (
-    <span className="block text-sm text-muted">{words.join(", ")}</span>
+    <span className="block text-sm text-muted-foreground">{words.join(", ")}</span>
   ) : null;
 }
 

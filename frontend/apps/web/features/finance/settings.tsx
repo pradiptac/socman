@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
 
@@ -350,7 +351,9 @@ function Rules({ book, ofClub }: { book: Book; ofClub: boolean }) {
         ]}
       />
       {book.late_fee_basis && (
-        <p className="text-sm text-muted">Late fee confirmed by: {book.late_fee_basis}</p>
+        <p className="text-sm text-muted-foreground">
+          Late fee confirmed by: {book.late_fee_basis}
+        </p>
       )}
       <div>
         <h2 className="text-lg">How to pay, on every bill</h2>
@@ -549,7 +552,17 @@ function Months({
   const next = months.find((month) => month.status === "open");
   const last = months.filter((month) => month.status === "closed").at(-1);
   return (
-    <Section title="Months" action={onYear && <Button onClick={onYear}>Add the next year</Button>}>
+    <Section
+      title="Months"
+      action={
+        onYear && (
+          <Button onClick={onYear}>
+            <Plus aria-hidden />
+            Add the next year
+          </Button>
+        )
+      }
+    >
       <div className="space-y-6">
         {book.years.toReversed().map((year) => (
           <Panel key={year.id}>
@@ -564,7 +577,7 @@ function Months({
                   >
                     <span>
                       <span className="font-medium">{formatMonth(month.starts_on)}</span>{" "}
-                      <span className="text-sm text-muted">
+                      <span className="text-sm text-muted-foreground">
                         {closed
                           ? `Closed by ${month.closed_by} on ${formatDate(month.closed_at!)}`
                           : month.starts_on > now
@@ -599,7 +612,14 @@ function Chart({ book, onEdit }: { book: Book; onEdit?: (account?: BookAccount) 
   return (
     <Section
       title="Accounts"
-      action={onEdit && <Button onClick={() => onEdit()}>Add an account</Button>}
+      action={
+        onEdit && (
+          <Button onClick={() => onEdit()}>
+            <Plus aria-hidden />
+            Add an account
+          </Button>
+        )
+      }
     >
       <Loaded query={accounts}>
         {(rows) => (

@@ -68,7 +68,7 @@ export function Parcels() {
                       <td>
                         <span className="font-semibold">{parcel.carrier}</span>
                         {parcel.description && (
-                          <p className="text-sm text-muted">{parcel.description}</p>
+                          <p className="text-sm text-muted-foreground">{parcel.description}</p>
                         )}
                       </td>
                       <td data-label="Unit">{parcel.unit_code}</td>
@@ -78,7 +78,7 @@ export function Parcels() {
                           <>
                             <Badge attention>{parcel.gate_name}</Badge>
                             {parcel.has_code && (
-                              <p className="text-sm text-muted">Only against the code</p>
+                              <p className="text-sm text-muted-foreground">Only against the code</p>
                             )}
                             {may("security.parcel.claim") && (
                               <p>
@@ -92,7 +92,7 @@ export function Parcels() {
                         ) : (
                           <>
                             {parcelStatus[parcel.status]}, {atTime(parcel.closed_at!)}
-                            <p className="text-sm text-muted">{parcel.closing_note}</p>
+                            <p className="text-sm text-muted-foreground">{parcel.closing_note}</p>
                           </>
                         )}
                       </td>

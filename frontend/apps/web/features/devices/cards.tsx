@@ -135,7 +135,9 @@ function CardTable({
           <tr key={card.id}>
             <td>
               <span className="font-semibold">{card.holder_name}</span>
-              <p className="text-sm text-muted">Given out {formatDate(card.issued_at)}</p>
+              <p className="text-sm text-muted-foreground">
+                Given out {formatDate(card.issued_at)}
+              </p>
             </td>
             {units && (
               <td data-label="Unit">

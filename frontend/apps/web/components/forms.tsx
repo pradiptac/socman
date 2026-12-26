@@ -165,7 +165,7 @@ export function Checks<T extends FieldValues>({
   return (
     <fieldset className="space-y-1">
       <legend className="font-medium">{label}</legend>
-      {hint && <p className="text-sm text-muted">{hint}</p>}
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       <div className="flex flex-wrap gap-x-6">
         {options.map(([value, words]) => (
           <label key={value} className="flex min-h-11 items-center gap-2">
@@ -174,7 +174,7 @@ export function Checks<T extends FieldValues>({
           </label>
         ))}
       </div>
-      {error && <p className="text-sm font-medium text-danger">{error}</p>}
+      {error && <p className="text-sm font-medium text-destructive">{error}</p>}
     </fieldset>
   );
 }
@@ -188,7 +188,7 @@ export function Tick<T extends FieldValues>({ form, name, label, hint }: Common<
       <label className="flex items-start gap-3 py-1.5">
         <input
           type="checkbox"
-          className="mt-0.5 size-5 shrink-0 accent-accent"
+          className="mt-0.5 size-5 shrink-0 accent-primary"
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
           {...form.register(name)}
@@ -196,12 +196,12 @@ export function Tick<T extends FieldValues>({ form, name, label, hint }: Common<
         <span>{label}</span>
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="ml-8 text-sm text-muted">
+        <p id={`${id}-hint`} className="ml-8 text-sm text-muted-foreground">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="ml-8 text-sm font-medium text-danger">
+        <p id={`${id}-error`} className="ml-8 text-sm font-medium text-destructive">
           {error}
         </p>
       )}
@@ -257,7 +257,7 @@ export function Done({ message }: { message?: string }) {
   if (!message) return null;
   return (
     <div className="mb-6">
-      <Notice>{message}</Notice>
+      <Notice tone="done">{message}</Notice>
     </div>
   );
 }

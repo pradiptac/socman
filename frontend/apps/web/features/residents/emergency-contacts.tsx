@@ -48,7 +48,7 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
             {contacts.length === 0 ? (
               <Empty>Nobody is recorded.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {contacts.map((contact) => (
                   <li
                     key={contact.id}
@@ -57,13 +57,13 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
                     <p>
                       <span className="font-medium">{contact.name}</span>
                       {contact.relationship && (
-                        <span className="text-muted">, {contact.relationship}</span>
+                        <span className="text-muted-foreground">, {contact.relationship}</span>
                       )}
                       <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="link block">
                         {contact.phone}
                       </a>
                       {contact.tell_by_sms && (
-                        <span className="block text-sm text-muted">
+                        <span className="block text-sm text-muted-foreground">
                           Gets an SMS when an alarm is raised
                         </span>
                       )}
@@ -83,7 +83,7 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
               </ul>
             )}
             {mayManage && contacts.length < most && (
-              <div className="border-t border-line px-3">
+              <div className="border-t border-border px-3">
                 <Button variant="quiet" onClick={() => show({ name: "add" })}>
                   Add an emergency contact
                 </Button>

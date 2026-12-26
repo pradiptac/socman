@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { z } from "zod";
@@ -35,6 +36,7 @@ function EventList({ club }: { club: Club }) {
         action={
           mayIn("club.settings.manage") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Plan an event or class
             </Button>
           )
@@ -46,7 +48,7 @@ function EventList({ club }: { club: Club }) {
             {rows.length === 0 ? (
               <Empty>{past ? "There was none yet." : "Nothing is planned at the moment."}</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((event) => (
                   <li
                     key={event.id}
@@ -67,7 +69,9 @@ function EventList({ club }: { club: Club }) {
                           .filter(Boolean)
                           .join(", ")}
                       </p>
-                      <p className="text-sm text-muted">{priceWords(event, club.currency)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {priceWords(event, club.currency)}
+                      </p>
                     </div>
                     {event.status === "cancelled" ? (
                       <Badge>Cancelled</Badge>
@@ -75,7 +79,7 @@ function EventList({ club }: { club: Club }) {
                       event.next_at && (
                         <p className="sm:text-right">
                           {formatDateTime(event.next_at)}
-                          <span className="block text-sm text-muted">
+                          <span className="block text-sm text-muted-foreground">
                             {event.next_free
                               ? `${count(event.next_free, "place", "places")} free`
                               : "Full"}

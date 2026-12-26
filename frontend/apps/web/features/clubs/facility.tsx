@@ -106,7 +106,7 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
         )}
         <Section title="What can be booked">
           <Panel>
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-border">
               {facility.resources
                 .filter((row) => manages || row.status === "active")
                 .map((row) => (
@@ -117,7 +117,7 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
                     <span className="font-medium">
                       {row.name} {row.status === "closed" && <Badge>Not in use</Badge>}
                     </span>
-                    <span className="text-muted">
+                    <span className="text-muted-foreground">
                       for {count(row.capacity, "person", "people")}
                     </span>
                   </li>
@@ -129,7 +129,7 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
           <Section title="Closed at other times">
             <Panel>
               {facility.closures.length === 0 && <Empty>Nothing is planned.</Empty>}
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {facility.closures.map((closure) => (
                   <li
                     key={closure.id}
@@ -137,7 +137,7 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
                   >
                     <span>
                       <span className="font-medium">{closure.reason}</span>
-                      <span className="block text-sm text-muted">
+                      <span className="block text-sm text-muted-foreground">
                         {formatSpan(closure.starts_at, closure.ends_at)}
                       </span>
                     </span>

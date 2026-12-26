@@ -202,7 +202,7 @@ function Problems({ run }: { run: BillingRun }) {
   const alike = Object.groupBy(run.problems, (problem) => problems[problem.kind](problem));
   return (
     <Section title={run.status === "published" ? "What was missing" : "Please check"}>
-      <ul className="divide-y divide-marigold rounded-md border-l-4 border-marigold bg-marigold-soft">
+      <ul className="divide-y divide-warning rounded-xl border border-warning bg-warning-soft">
         {Object.entries(alike).map(([words, units]) => (
           <li key={words} className="px-4 py-3">
             <p>{words}</p>

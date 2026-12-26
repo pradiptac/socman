@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
+import { Moment, Timeline } from "@/components/timeline";
 import { Done } from "@/components/forms";
 import {
   Button,
@@ -123,7 +124,7 @@ function Solved({
   return (
     <section
       aria-labelledby={id}
-      className="space-y-3 rounded-lg border-l-4 border-marigold bg-marigold-soft p-6"
+      className="space-y-3 rounded-xl border border-warning bg-warning-soft p-4 sm:p-6"
     >
       <h2 id={id}>Is it solved?</h2>
       {ticket.closes_at && (
@@ -203,7 +204,7 @@ function History({
   return (
     <Section title="What happened">
       <Panel>
-        <ol className="divide-y divide-line">
+        <Timeline>
           <Entry who={ticket.created_by_name} words="sent the request" at={ticket.created_at} />
           {ticket.updates.map((update) => (
             <Entry
@@ -215,7 +216,7 @@ function History({
               inside={update.kind === "note"}
             />
           ))}
-        </ol>
+        </Timeline>
         {(mayWrite || mayNote) && <Write ticket={ticket} mayNote={mayNote} />}
       </Panel>
     </Section>
@@ -236,11 +237,11 @@ function Entry({
   inside?: boolean;
 }) {
   return (
-    <li className={`space-y-1 px-4 py-3 ${inside ? "bg-wall" : ""}`}>
-      <p className="text-sm text-muted">
+    <Moment className={`space-y-1 ${inside ? "-mt-2 rounded-lg bg-muted px-3 py-2" : ""}`}>
+      <p className="text-sm text-muted-foreground">
         {who ? (
           <>
-            <span className="font-medium text-ink">{who}</span> {words}
+            <span className="font-medium text-foreground">{who}</span> {words}
           </>
         ) : (
           words.charAt(0).toUpperCase() + words.slice(1)
@@ -248,7 +249,7 @@ function Entry({
         , {formatDateTime(at)}
       </p>
       {text && <Prose>{text}</Prose>}
-    </li>
+    </Moment>
   );
 }
 
@@ -284,7 +285,7 @@ function Write({ ticket, mayNote }: { ticket: Ticket; mayNote: boolean }) {
   });
   return (
     <form
-      className="space-y-3 border-t border-line p-4"
+      className="space-y-3 border-t border-border p-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (text.trim() && !send.isPending) send.mutate();
@@ -307,7 +308,7 @@ function Write({ ticket, mayNote }: { ticket: Ticket; mayNote: boolean }) {
           <label className="flex min-h-8 items-center gap-2">
             <input
               type="checkbox"
-              className="size-5 accent-accent"
+              className="size-5 accent-primary"
               checked={internal}
               onChange={(event) => setInternal(event.target.checked)}
             />

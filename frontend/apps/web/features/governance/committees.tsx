@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -48,6 +49,7 @@ export function Committees() {
         action={
           mayManage && (
             <Button variant="primary" onClick={() => setAdding(true)}>
+              <Plus aria-hidden />
               Add committee
             </Button>
           )
@@ -75,7 +77,7 @@ export function Committees() {
                         </Link>{" "}
                         {committee.status === "dissolved" && <Badge>Dissolved</Badge>}
                         {committee.purpose && (
-                          <p className="text-sm text-muted">{committee.purpose}</p>
+                          <p className="text-sm text-muted-foreground">{committee.purpose}</p>
                         )}
                       </td>
                       <td data-label="Members today">{committee.member_count}</td>
@@ -183,6 +185,7 @@ export function CommitteeDetails({ id }: { id: string }) {
                   )}
                   {mayAdd && active && (
                     <Button variant="primary" onClick={() => show({ name: "add" })}>
+                      <Plus aria-hidden />
                       Add member
                     </Button>
                   )}

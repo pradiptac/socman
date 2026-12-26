@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -60,6 +61,7 @@ export function Gates() {
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add a gate
             </Button>
           )
@@ -73,7 +75,7 @@ export function Gates() {
               {rows.length === 0 ? (
                 <Empty>There is no gate yet. Guards need one to start a shift.</Empty>
               ) : (
-                <ul className="divide-y divide-line">
+                <ul className="divide-y divide-border">
                   {rows.map((gate) => (
                     <li
                       key={gate.id}
@@ -82,7 +84,7 @@ export function Gates() {
                       <p className="text-xl font-semibold">
                         {gate.name} {gate.status === "closed" && <Badge>Closed</Badge>}
                         {gate.building_name && (
-                          <span className="block text-sm font-normal text-muted">
+                          <span className="block text-sm font-normal text-muted-foreground">
                             Desk of {gate.building_name}
                           </span>
                         )}
@@ -376,7 +378,7 @@ function Devices({ onWithdraw }: { onWithdraw: (device: GateDevice) => void }) {
                       <td>
                         <span className="font-semibold">{device.name}</span>{" "}
                         {here.data?.id === device.id && <Badge>This device</Badge>}
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           Prepared by {device.registered_by}, {formatDate(device.registered_at)}
                         </p>
                       </td>
@@ -435,7 +437,7 @@ function Shifts({ onEnd }: { onEnd: (shift: Shift) => void }) {
                       <td>
                         <span className="font-semibold">{shift.guard_name}</span>
                         {shift.handover_note && (
-                          <p className="text-sm whitespace-pre-line text-muted">
+                          <p className="text-sm whitespace-pre-line text-muted-foreground">
                             {shift.handover_note}
                           </p>
                         )}

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { CountUp } from "@/components/count-up";
+import { Figures } from "@/components/figures";
 import { Tabs } from "@/components/tabs";
 import { Loaded, PageHeader } from "@/components/ui";
 import type { Book } from "@/lib/api/client";
@@ -88,17 +90,12 @@ export function Sums({
   items: [label: string, minor: number, attention?: boolean][];
 }) {
   return (
-    <dl className="mb-6 flex flex-wrap items-end gap-x-12 gap-y-4">
-      {items.map(([label, minor, attention], i) => (
-        <div key={label}>
-          <dt className="text-muted">{label}</dt>
-          <dd
-            className={`font-semibold tabular-nums [font-stretch:82%] ${i === 0 ? "text-4xl" : "text-2xl"} ${attention && minor > 0 ? "text-danger" : ""}`}
-          >
-            {formatMoney(minor, currency)}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <Figures
+      items={items.map(([label, minor, attention]) => ({
+        label,
+        value: <CountUp value={minor} format={(shown) => formatMoney(shown, currency)} />,
+        attention: attention && minor > 0,
+      }))}
+    />
   );
 }

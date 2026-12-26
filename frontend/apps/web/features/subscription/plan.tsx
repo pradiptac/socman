@@ -78,7 +78,9 @@ export function PlanAndInvoices() {
                           <td data-label="Plan">
                             {c.plan_name ? planAndTerm(c.plan_name, c.term) : "None yet"}
                             {c.next_plan_name && (
-                              <p className="text-sm text-muted">Next: {c.next_plan_name}</p>
+                              <p className="text-sm text-muted-foreground">
+                                Next: {c.next_plan_name}
+                              </p>
                             )}
                           </td>
                           <td data-label="Units" className="amount">
@@ -87,7 +89,7 @@ export function PlanAndInvoices() {
                           <td data-label="State">
                             <StatusBadge status={c.status} />
                             {c.status === "trial" && c.trial_ends_on && (
-                              <p className="mt-1 text-sm text-muted">
+                              <p className="mt-1 text-sm text-muted-foreground">
                                 Until {formatDay(c.trial_ends_on)}
                               </p>
                             )}

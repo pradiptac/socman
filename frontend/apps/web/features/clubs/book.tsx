@@ -134,7 +134,7 @@ function Sheet({ club, facilities }: { club: Club; facilities: ClubFacility[] })
             onChange={(event) => event.target.value && set({ day: event.target.value })}
           />
         </label>
-        <p className="pb-2.5 text-muted">{priceWords(facility, club.currency)}</p>
+        <p className="pb-2.5 text-muted-foreground">{priceWords(facility, club.currency)}</p>
       </div>
       <div role="group" aria-label="Days" className="mb-5 flex flex-wrap gap-2">
         {days.map((d) => (
@@ -143,7 +143,7 @@ function Sheet({ club, facilities }: { club: Club; facilities: ClubFacility[] })
             type="button"
             aria-pressed={d === day}
             onClick={() => set({ day: d })}
-            className="min-h-11 rounded-md border border-edge bg-white px-3 py-1 text-left leading-tight hover:border-ink aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white"
+            className="min-h-11 rounded-md border border-input bg-card px-3 py-1 text-left leading-tight hover:border-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white"
           >
             <span className="block text-sm">
               {d === today() ? "Today" : weekday.format(new Date(d))}
@@ -162,7 +162,7 @@ function Sheet({ club, facilities }: { club: Club; facilities: ClubFacility[] })
               onPick={(slot) => show({ name: "book", slot })}
             />
             {!staff && day > last_day && (
-              <p className="border-t border-line px-4 py-3">
+              <p className="border-t border-border px-4 py-3">
                 This can be booked until {formatDay(last_day)} at the moment.
               </p>
             )}
@@ -215,7 +215,7 @@ function DaySheet({
     );
   }
   return (
-    <ol className="divide-y divide-line">
+    <ol className="divide-y divide-border">
       {times.map((time) => (
         <li
           key={time}
@@ -269,7 +269,7 @@ function Slot({
     </>
   );
   const look = `inline-flex min-h-11 flex-wrap items-center gap-x-2 rounded-md border px-3 py-1 text-left ${
-    free ? "border-accent bg-white text-accent" : "border-line bg-wall text-muted"
+    free ? "border-primary bg-card text-primary" : "border-border bg-muted text-muted-foreground"
   }`;
   // Behind the title of an event there is nothing to wait for: it has places of its own.
   if (!books || slot.state === "closed" || (!free && slot.note)) {
@@ -279,7 +279,7 @@ function Slot({
     <button
       type="button"
       onClick={onPick}
-      className={`${look} ${free ? "hover:bg-accent hover:text-white" : "hover:border-ink hover:text-ink"}`}
+      className={`${look} ${free ? "hover:bg-primary hover:text-white" : "hover:border-foreground hover:text-foreground"}`}
     >
       {content}
       <span className="sr-only">

@@ -44,7 +44,7 @@ export function BookingList({
       {rows.length === 0 ? (
         <Empty>{empty}</Empty>
       ) : (
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-border">
           {rows.map((booking) => (
             <li
               key={booking.id}
@@ -59,7 +59,7 @@ export function BookingList({
                 <Link href={`/bookings/${booking.id}`} className="link">
                   {names ? booking.name : booking.what}
                 </Link>
-                <span className="block text-sm text-muted">
+                <span className="block text-sm text-muted-foreground">
                   {[
                     names && booking.what,
                     names && booking.member_number && `member ${booking.member_number}`,

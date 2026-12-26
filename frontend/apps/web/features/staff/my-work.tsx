@@ -78,7 +78,7 @@ function Job({ job, several }: { job: Employment; several: boolean }) {
           <strong>{job.job_title}</strong>
           {(several || job.club_name) && ` at ${job.club_name ?? "the society"}`}
         </p>
-        <p className="text-muted">
+        <p className="text-muted-foreground">
           Since {formatDay(job.joined_on)}. Free every week: {daysOff(job.days_off)}.
           {job.supervisor_name && ` Your supervisor is ${job.supervisor_name}.`}
         </p>
@@ -207,7 +207,7 @@ function CheckIn({
   });
   const since = job.here_since;
   return (
-    <Panel className={`p-6 ${since ? "border-l-8 border-l-accent" : ""}`}>
+    <Panel className={`p-6 ${since ? "border-l-8 border-l-primary" : ""}`}>
       <p className="text-2xl font-semibold">
         {since ? `You are here since ${atClock(since)}` : "You are not checked in"}
       </p>
@@ -247,7 +247,7 @@ function Shifts({ job }: { job: Employment }) {
         {job.shifts.length === 0 ? (
           <Empty>No shift is planned for you.</Empty>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-border">
             {job.shifts.map((shift) => {
               const day = localDateTime(shift.starts_at).slice(0, 10);
               return (
@@ -276,7 +276,7 @@ function Days({ job }: { job: Employment }) {
         {job.days.length === 0 ? (
           <Empty>No times yet.</Empty>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-border">
             {job.days.map((day) => (
               <li key={day.day} className="flex flex-wrap justify-between gap-x-6 px-4 py-2">
                 <span className="font-medium">{formatWeekday(day.day)}</span>
@@ -291,7 +291,7 @@ function Days({ job }: { job: Employment }) {
           </ul>
         )}
       </Panel>
-      <p className="mt-2 text-sm text-muted">
+      <p className="mt-2 text-sm text-muted-foreground">
         Is a time wrong or missing? Your supervisor can correct it.
       </p>
     </Section>
@@ -304,7 +304,7 @@ function Payslips({ job }: { job: Employment }) {
   return (
     <Section title="Your pay">
       <Panel>
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-border">
           {job.payslips.map((slip) => (
             <li key={slip.month}>
               <details className="px-4 py-3">

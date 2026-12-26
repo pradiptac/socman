@@ -257,7 +257,9 @@ function Noticed({ id }: { id: string }) {
                         {event.about ??
                           (event.kind === "sensor" ? event.note : null) ??
                           "Not recognised"}
-                        {event.unit && <span className="text-muted">, {event.unit}</span>}
+                        {event.unit && (
+                          <span className="text-muted-foreground">, {event.unit}</span>
+                        )}
                       </td>
                       <td data-label="What came of it">{outcomeOf(event)}</td>
                     </tr>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Big } from "@/components/figures";
 import { OwnerChoice } from "@/components/owner-choice";
 import { Tabs } from "@/components/tabs";
 import { Badge, Loaded, Notice, PageHeader, Panel, Prose } from "@/components/ui";
@@ -75,7 +76,7 @@ export function OpenOnly({
     <label className="mb-4 flex min-h-11 items-center gap-2">
       <input
         type="checkbox"
-        className="size-5 accent-accent"
+        className="size-5 accent-primary"
         checked={all}
         onChange={(event) => onChange(event.target.checked)}
       />
@@ -98,9 +99,7 @@ export function Headline({
 }) {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <span className="text-4xl font-semibold tabular-nums [font-stretch:82%]">
-        {formatMoney(minor, currency)}
-      </span>
+      <Big className="text-4xl">{formatMoney(minor, currency)}</Big>
       <StateBadge state={state} />
       {children}
     </p>
@@ -135,7 +134,7 @@ export function BudgetNote({
       <strong>This goes over the budget by {money(budget.over_minor)}.</strong> {used}
     </Notice>
   ) : (
-    <p className="text-muted">{used} This fits in the budget.</p>
+    <p className="text-muted-foreground">{used} This fits in the budget.</p>
   );
 }
 
@@ -168,7 +167,7 @@ export function ApprovalSteps({
       <h2 className="mb-3">Approval</h2>
       <ol className="space-y-3">
         {steps.map((step, i) => (
-          <li key={i} className="border-l-4 border-line pl-3">
+          <li key={i} className="rounded-lg bg-muted px-3 py-2">
             <strong>{outcomes[step.status]}</strong>{" "}
             {step.status === "pending" ? (
               <>for {whose(taken)}</>
@@ -182,11 +181,13 @@ export function ApprovalSteps({
           </li>
         ))}
         {waiting && taken + 1 < approval.needed && (
-          <li className="border-l-4 border-line pl-3 text-muted">Then {whose(taken + 1)}</li>
+          <li className="rounded-lg bg-muted px-3 py-2 text-muted-foreground">
+            Then {whose(taken + 1)}
+          </li>
         )}
       </ol>
       {waiting && (
-        <p className="mt-3 text-sm text-muted">
+        <p className="mt-3 text-sm text-muted-foreground">
           Nobody approves what they asked for or ordered, and nobody approves twice.
         </p>
       )}
@@ -198,7 +199,7 @@ export function ApprovalSteps({
 export function Explained({ title, children }: { title: string; children: string }) {
   return (
     <div>
-      <p className="text-sm text-muted">{title}</p>
+      <p className="text-sm text-muted-foreground">{title}</p>
       <Prose>{children}</Prose>
     </div>
   );

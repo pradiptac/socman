@@ -45,13 +45,13 @@ export function AuditTrail() {
                       <td data-label="Who">{actor(event)}</td>
                       <td>
                         <p
-                          className={`font-medium ${event.outcome === "success" ? "" : "text-danger"}`}
+                          className={`font-medium ${event.outcome === "success" ? "" : "text-destructive"}`}
                         >
                           {describe(event)}
                           {event.target_name && `: ${event.target_name}`}
                         </p>
                         {facts(event.metadata).map(([label, value]) => (
-                          <p key={label} className="text-sm break-words text-muted">
+                          <p key={label} className="text-sm break-words text-muted-foreground">
                             {label}: {value}
                           </p>
                         ))}

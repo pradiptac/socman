@@ -47,10 +47,10 @@ export function CodeDialog({
             size={208}
             marginSize={2}
             title={`QR code for ${name}`}
-            className="rounded-md border border-line"
+            className="rounded-md border border-border"
           />
           <p>
-            <span className="block text-sm text-muted">Or the digits</span>
+            <span className="block text-sm text-muted-foreground">Or the digits</span>
             <span className="text-4xl font-bold tracking-wide">{spaced(code.digits)}</span>
           </p>
         </div>

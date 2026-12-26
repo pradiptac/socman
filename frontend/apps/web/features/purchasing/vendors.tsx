@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
@@ -31,6 +32,7 @@ export function Vendors() {
             action={
               may("vendor.manage") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
+                  <Plus aria-hidden />
                   Add a vendor
                 </Button>
               )

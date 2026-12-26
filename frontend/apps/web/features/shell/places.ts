@@ -1,0 +1,157 @@
+import {
+  Armchair,
+  BadgeCheck,
+  BadgeIndianRupee,
+  Bell,
+  BellRing,
+  BriefcaseBusiness,
+  Building2,
+  CalendarClock,
+  Car,
+  ChartNoAxesColumn,
+  Circle,
+  CircleSlash2,
+  ClipboardList,
+  Contact,
+  CreditCard,
+  DoorOpen,
+  Fence,
+  FileText,
+  Footprints,
+  Gavel,
+  HandHelping,
+  Handshake,
+  History,
+  House,
+  KeyRound,
+  LifeBuoy,
+  Megaphone,
+  MessagesSquare,
+  Package,
+  ReceiptIndianRupee,
+  ReceiptText,
+  RectangleHorizontal,
+  ScanEye,
+  ScrollText,
+  Server,
+  ShieldAlert,
+  ShieldCheck,
+  ShoppingCart,
+  SquareParking,
+  Tags,
+  Ticket,
+  TriangleAlert,
+  Truck,
+  UserRound,
+  Users,
+  UsersRound,
+  Volleyball,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+
+import type { NavItem } from "@/lib/navigation";
+
+/** The parts of the menu, in the order shown. The first has no heading. */
+export const groups = ["", "Gate", "Money and work", "Homes and people", "Society"] as const;
+type Group = (typeof groups)[number];
+
+const looks: Record<string, [LucideIcon, Group]> = {
+  "/": [House, ""],
+  "/messages": [Bell, ""],
+  "/safety": [ShieldAlert, ""],
+  "/my-work": [CalendarClock, ""],
+  "/vendor": [Truck, ""],
+  "/approvals": [BadgeCheck, ""],
+  "/my-bills": [ReceiptText, ""],
+
+  "/gate": [DoorOpen, "Gate"],
+  "/patrol": [Footprints, "Gate"],
+  "/visitors": [Ticket, "Gate"],
+  "/helpers": [HandHelping, "Gate"],
+  "/parcels": [Package, "Gate"],
+  "/material": [Armchair, "Gate"],
+  "/incidents": [TriangleAlert, "Gate"],
+  "/gate-log": [History, "Gate"],
+  "/blocklist": [CircleSlash2, "Gate"],
+  "/patrols": [Footprints, "Gate"],
+  "/gates": [Fence, "Gate"],
+  "/devices": [ScanEye, "Gate"],
+  "/access-cards": [CreditCard, "Gate"],
+  "/club-cards": [BadgeCheck, "Gate"],
+
+  "/finance": [BadgeIndianRupee, "Money and work"],
+  "/maintenance": [Wrench, "Money and work"],
+  "/purchasing/requests": [ShoppingCart, "Money and work"],
+  "/staff/people": [BriefcaseBusiness, "Money and work"],
+  "/staff/payroll": [BriefcaseBusiness, "Money and work"],
+  "/reports": [ChartNoAxesColumn, "Money and work"],
+
+  "/units": [Building2, "Homes and people"],
+  "/residents": [UsersRound, "Homes and people"],
+  "/requests": [ClipboardList, "Homes and people"],
+  "/vehicles": [Car, "Homes and people"],
+  "/parking": [SquareParking, "Homes and people"],
+  "/neighbours": [Contact, "Homes and people"],
+  "/clubs": [Volleyball, "Homes and people"],
+
+  "/notices": [Megaphone, "Society"],
+  "/documents": [FileText, "Society"],
+  "/committees": [Handshake, "Society"],
+  "/meetings": [MessagesSquare, "Society"],
+  "/resolutions": [Gavel, "Society"],
+  "/society": [RectangleHorizontal, "Society"],
+  "/people": [Users, "Society"],
+  "/roles": [KeyRound, "Society"],
+  "/audit": [ScrollText, "Society"],
+
+  // Management companies and our own staff have short menus, which need no parts.
+  "/societies": [Building2, ""],
+  "/companies": [BriefcaseBusiness, ""],
+  "/managed-societies": [Handshake, ""],
+  "/plan": [ReceiptIndianRupee, ""],
+  "/support-access": [LifeBuoy, ""],
+  "/accounts": [Users, ""],
+  "/invoices": [ReceiptIndianRupee, ""],
+  "/pricing": [Tags, ""],
+  "/support": [LifeBuoy, ""],
+  "/recovery": [KeyRound, ""],
+  "/installations": [Server, ""],
+
+  "/my-details": [UserRound, ""],
+  "/emails": [BellRing, ""],
+  "/security": [ShieldCheck, ""],
+};
+
+/** Accounts and maintenance begin with whichever of their screens the person may open. */
+const byLabel: Record<string, string> = {
+  Accounts: "/finance",
+  Maintenance: "/maintenance",
+  "Society details": "/society",
+};
+
+export function look({ href, label }: NavItem): { Icon: LucideIcon; group: Group } {
+  const [Icon, group] = looks[byLabel[label] ?? href] ?? [Circle, ""];
+  return { Icon, group };
+}
+
+/** What people open most, for the bar at the bottom of a phone. */
+const often = [
+  "/",
+  "/gate",
+  "/my-work",
+  "/vendor",
+  "/patrol",
+  "/visitors",
+  "/work",
+  "/my-bills",
+  "/messages",
+  "/approvals",
+];
+
+export function shortcuts(items: NavItem[]): NavItem[] {
+  const some = often.flatMap((href) => items.find((item) => item.href === href) ?? []);
+  // There is room for one short word.
+  const rest = items.filter((item) => !some.includes(item) && item.label.length <= 10);
+  return [...some, ...rest].slice(0, 4).sort((a, b) => items.indexOf(a) - items.indexOf(b));
+}

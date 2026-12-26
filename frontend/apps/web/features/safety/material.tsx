@@ -72,7 +72,9 @@ export function Material() {
                         <Link href={`/material/${pass.id}`} className="link break-words">
                           {pass.items}
                         </Link>
-                        <p className="text-sm text-muted">Taken by {pass.carrier_name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          Taken by {pass.carrier_name}
+                        </p>
                       </td>
                       <td data-label="Of">{pass.unit_code ?? "The society"}</td>
                       <td data-label="Day">{formatDay(pass.leaves_on)}</td>

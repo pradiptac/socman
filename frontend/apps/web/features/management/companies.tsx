@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -38,6 +39,7 @@ export function Companies() {
         action={
           mayManage && (
             <Button variant="primary" onClick={() => show({ name: "create" })}>
+              <Plus aria-hidden />
               Add company
             </Button>
           )

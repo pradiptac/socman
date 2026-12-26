@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
@@ -214,14 +215,14 @@ function Pay({ employee, onAdd }: { employee: Employee; onAdd?: () => void }) {
             {rows.length === 0 ? (
               <Empty>No pay is recorded yet.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((rate) => (
                   <li key={rate.id} className="px-4 py-3">
                     <strong className="tabular-nums">
                       {formatMoney(rate.monthly_minor, employee.currency)}
                     </strong>{" "}
                     a month from {formatDay(rate.from_on)}
-                    <span className="block text-sm text-muted">
+                    <span className="block text-sm text-muted-foreground">
                       Entered by {rate.created_by ?? "someone"} on {formatDate(rate.created_at)}
                     </span>
                   </li>
@@ -270,7 +271,7 @@ function Attendance({
               <Empty>No times were recorded.</Empty>
             ) : (
               <>
-                <ul className="divide-y divide-line">
+                <ul className="divide-y divide-border">
                   {days.map((day) => (
                     <li key={day.day} className="flex flex-wrap justify-between gap-x-6 px-4 py-2">
                       <span className="font-medium">{formatWeekday(day.day)}</span>
@@ -281,20 +282,20 @@ function Attendance({
                     </li>
                   ))}
                 </ul>
-                <details className="border-t border-line px-4 py-3">
-                  <summary className="cursor-pointer font-medium text-accent">
+                <details className="border-t border-border px-4 py-3">
+                  <summary className="cursor-pointer font-medium text-primary">
                     Every time with who entered it
                   </summary>
-                  <ul className="mt-2 divide-y divide-line">
+                  <ul className="mt-2 divide-y divide-border">
                     {events.map((event) => (
                       <li
                         key={event.id}
                         className="flex flex-wrap items-center justify-between gap-x-6 py-2"
                       >
-                        <span className={event.cancelled_reason ? "text-muted" : ""}>
+                        <span className={event.cancelled_reason ? "text-muted-foreground" : ""}>
                           {event.kind === "in" ? "Came" : "Left"}{" "}
                           {formatDateTime(event.happened_at)}
-                          <span className="block text-sm text-muted">
+                          <span className="block text-sm text-muted-foreground">
                             {enteredBy(event)}
                             {event.note && `: ${event.note}`}
                           </span>
@@ -416,12 +417,22 @@ function Papers({
     return onDone(message);
   };
   return (
-    <Section title="Documents" action={onAdd && <Button onClick={onAdd}>Add a document</Button>}>
+    <Section
+      title="Documents"
+      action={
+        onAdd && (
+          <Button onClick={onAdd}>
+            <Plus aria-hidden />
+            Add a document
+          </Button>
+        )
+      }
+    >
       <Panel>
         {documents.length === 0 ? (
           <Empty>No documents yet.</Empty>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-border">
             {documents.map((document) => (
               <li
                 key={document.id}
@@ -434,7 +445,7 @@ function Papers({
                       <Badge attention>No longer valid</Badge>
                     )}
                   </p>
-                  <p className="text-sm text-muted">
+                  <p className="text-sm text-muted-foreground">
                     {paperKinds[document.kind]}
                     {document.expires_on && `, valid until ${formatDay(document.expires_on)}`}
                   </p>

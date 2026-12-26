@@ -114,7 +114,7 @@ function OneDay({ place }: { place: Workplace }) {
                         <Link href={`/staff/people/${person.employee_id}`} className="link">
                           {person.name}
                         </Link>
-                        <p className="text-sm text-muted">{person.job_title}</p>
+                        <p className="text-sm text-muted-foreground">{person.job_title}</p>
                       </td>
                       <td data-label="Planned">{planned(person)}</td>
                       <td data-label="Here">

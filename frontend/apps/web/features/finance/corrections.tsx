@@ -76,7 +76,9 @@ function CorrectionList({ bookId, currency }: { bookId: string; currency: string
                       <Link href={`/corrections/${row.id}`} className="link">
                         {correctionTitle(row)}
                       </Link>
-                      {row.unit_code && <span className="text-muted"> for {row.unit_code}</span>}
+                      {row.unit_code && (
+                        <span className="text-muted-foreground"> for {row.unit_code}</span>
+                      )}
                     </td>
                     <td data-label="Reason" className="max-w-72">
                       {row.reason}

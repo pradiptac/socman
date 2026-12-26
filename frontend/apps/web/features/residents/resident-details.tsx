@@ -124,7 +124,9 @@ export function ResidentDetails({ id }: { id: string }) {
                             ) : (
                               unit.unit_code
                             )}{" "}
-                            <span className="text-sm text-muted">{unit.building_name}</span>
+                            <span className="text-sm text-muted-foreground">
+                              {unit.building_name}
+                            </span>
                           </td>
                           <td data-label="As">
                             {unit.relation === "owner"
@@ -149,7 +151,7 @@ export function ResidentDetails({ id }: { id: string }) {
                   <EmergencyContacts residentId={id} />
                 ) : (
                   <div className="space-y-3">
-                    <p className="max-w-prose text-muted">
+                    <p className="max-w-prose text-muted-foreground">
                       Whom to call if something happens to {resident.display_name}. The audit trail
                       records that you looked.
                     </p>

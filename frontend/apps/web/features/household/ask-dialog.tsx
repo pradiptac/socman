@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { z } from "zod";
 
 import { FormDialog, Input, Select, TextArea, type Form } from "@/components/forms";
@@ -165,7 +166,7 @@ function People({ form, several }: { form: Form<Fields>; several: boolean }) {
       {people.map((entry, index) => {
         const number = several ? ` of person ${index + 1}` : "";
         return (
-          <fieldset key={index} className="space-y-3 rounded-md bg-wall px-3 py-3">
+          <fieldset key={index} className="space-y-3 rounded-md bg-muted px-3 py-3">
             <legend className="sr-only">{several ? `Person ${index + 1}` : "Who joins"}</legend>
             {entry.self ? (
               <p className="font-semibold">You</p>
@@ -202,12 +203,16 @@ function People({ form, several }: { form: Form<Fields>; several: boolean }) {
           </fieldset>
         );
       })}
-      {problem && <p className="text-sm font-medium text-danger">{problem}</p>}
+      {problem && <p className="text-sm font-medium text-destructive">{problem}</p>}
       {several && (
         <div className="flex flex-wrap gap-3">
-          <Button onClick={() => set([...people, nobody("relative")])}>Add another person</Button>
+          <Button onClick={() => set([...people, nobody("relative")])}>
+            <Plus aria-hidden />
+            Add another person
+          </Button>
           {!people.some((entry) => entry.self) && (
             <Button onClick={() => set([...people, { ...nobody("relative"), self: true }])}>
+              <Plus aria-hidden />
               Add yourself
             </Button>
           )}

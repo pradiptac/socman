@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -42,6 +43,7 @@ export function Blocklist() {
         action={
           changes && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add someone
             </Button>
           )
@@ -74,7 +76,7 @@ export function Blocklist() {
                       </td>
                       <td data-label="Reason">
                         {row.reason}
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {row.added_by}, {formatDate(row.created_at)}
                         </p>
                       </td>

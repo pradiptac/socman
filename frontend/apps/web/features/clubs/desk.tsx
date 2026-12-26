@@ -96,7 +96,7 @@ function Reception({ club }: { club: Club }) {
                     action={button}
                   />
                   {waiting > 0 && (
-                    <p className="mt-3 text-muted">
+                    <p className="mt-3 text-muted-foreground">
                       {count(waiting, "booking waits", "bookings wait")} for a free place.
                     </p>
                   )}

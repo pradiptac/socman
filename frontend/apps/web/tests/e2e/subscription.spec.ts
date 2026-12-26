@@ -52,6 +52,7 @@ test("a customer chooses a plan and pays for it", async ({ page, browser }) => {
   await expect(customer.getByText("Basic, paid monthly")).toBeVisible();
   await inspect(customer, "plan");
   await customer.setViewportSize({ width: 390, height: 844 });
+  await customer.evaluate(() => window.scrollTo(0, 0)); // Nothing may lie half under the header.
   await inspect(customer, "phone-plan");
   await customer.setViewportSize({ width: 1280, height: 720 });
   const link = customer.getByRole("link", { name: /^DEV-/ });

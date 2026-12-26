@@ -52,7 +52,7 @@ export function Numbers({ numbers }: Pick<SafetySettings, "numbers">) {
         <li key={n.name + n.phone}>
           <a
             href={dial(n.phone)}
-            className="flex min-h-14 items-center gap-3 rounded-md border-2 border-danger bg-white px-4 text-danger"
+            className="flex min-h-14 items-center gap-3 rounded-xl border-2 border-destructive bg-card px-4 text-destructive"
           >
             <span className="text-2xl font-bold">{n.phone}</span>
             <span className="font-medium">{n.name}</span>
@@ -117,7 +117,7 @@ export function Safety() {
                   ))}
                 </div>
                 {can("resident.self.view") && (
-                  <p className="text-sm text-muted">
+                  <p className="text-sm text-muted-foreground">
                     The others in your home are not told by us. Your emergency contacts are, if you
                     asked for it under{" "}
                     <Link href="/my-details" className="link">
@@ -140,7 +140,7 @@ export function Safety() {
                 {rows.length === 0 ? (
                   <Empty>There has been no alarm.</Empty>
                 ) : (
-                  <ul className="divide-y divide-line">
+                  <ul className="divide-y divide-border">
                     {rows.map((alarm) => (
                       <li key={alarm.id} className="px-4 py-3">
                         <p className="flex flex-wrap items-center gap-x-3">
@@ -149,7 +149,7 @@ export function Safety() {
                           </Link>
                           {!alarm.closed_at && <Badge attention>Not ended yet</Badge>}
                         </p>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {placeOf(alarm)}, {alarm.raised_by}, {atTime(alarm.raised_at)}
                         </p>
                       </li>
@@ -162,7 +162,7 @@ export function Safety() {
           </Loaded>
         </Section>
         {inCharge && settings.data && (
-          <p className="text-muted">
+          <p className="text-muted-foreground">
             {settings.data.long_stay_hours
               ? `A visitor counts as staying too long after ${settings.data.long_stay_hours === 1 ? "1 hour" : `${settings.data.long_stay_hours} hours`}. Those who stay the night do not.`
               : "Nobody is told of visitors who stay long."}

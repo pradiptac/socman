@@ -99,11 +99,14 @@ export function Units() {
                         <Link href={`/units/${unit.id}`} className="link">
                           {unit.code}
                         </Link>
-                        <p className="text-sm text-muted">{unitTypes[unit.unit_type]}</p>
+                        <p className="text-sm text-muted-foreground">{unitTypes[unit.unit_type]}</p>
                       </td>
                       <td data-label="Building">
                         {unit.building_name}
-                        <span className="text-sm text-muted sm:block"> {floorName(unit)}</span>
+                        <span className="text-sm text-muted-foreground sm:block">
+                          {" "}
+                          {floorName(unit)}
+                        </span>
                       </td>
                       <td data-label="Owners">{unit.owner_names || "Not recorded"}</td>
                       <td data-label="Use">

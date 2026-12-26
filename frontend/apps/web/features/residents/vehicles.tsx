@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
@@ -73,6 +74,7 @@ export function Vehicles() {
         action={
           may("resident.vehicle.manage") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add vehicle
             </Button>
           )
@@ -165,7 +167,7 @@ function VehicleTable({
           <tr key={vehicle.id}>
             <td>
               <span className="font-semibold">{nameOf(vehicle)}</span>
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted-foreground">
                 {vehicleKinds[vehicle.kind]}
                 {vehicle.registration && vehicle.description && `, ${vehicle.description}`}
               </p>

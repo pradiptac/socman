@@ -89,7 +89,7 @@ function StatementScreen({ book }: { book: Book }) {
         </div>
       </div>
       <h2 className="mb-1 text-2xl">{kinds[kind]}</h2>
-      <p className="mb-4 text-muted">
+      <p className="mb-4 text-muted-foreground">
         {book.of_society
           ? `${book.name}, part of ${book.legal_entity.name}`
           : book.legal_entity.name}
@@ -130,7 +130,7 @@ function Group({
     <>
       <tbody>
         <tr>
-          <th scope="colgroup" colSpan={2} className="pt-6 text-base! text-ink!">
+          <th scope="colgroup" colSpan={2} className="pt-6 text-base! text-foreground!">
             {title}
           </th>
         </tr>
@@ -344,7 +344,7 @@ function Balances({ book, from, until }: { book: Book; from: string; until: stri
               </tr>
             </tfoot>
           </table>
-          <p className="border-t border-line px-4 py-3 text-sm text-muted">
+          <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
             Dr stands for more debits than credits, Cr for the opposite.
           </p>
         </Panel>
@@ -432,7 +432,7 @@ function LedgerScreen({ book, id }: { book: Book; id: string }) {
                           `${line.number}. ${line.narration}`
                         )}
                         {(line.unit_code || line.note) && (
-                          <p className="text-sm text-muted">
+                          <p className="text-sm text-muted-foreground">
                             {[line.unit_code, line.note].filter(Boolean).join(", ")}
                           </p>
                         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -83,7 +84,10 @@ export function Owners({ unit }: { unit: Unit }) {
         mayManage &&
         unit.status === "active" && (
           <>
-            <Button onClick={() => show({ name: "add" })}>Add owner</Button>
+            <Button onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
+              Add owner
+            </Button>
             <Button onClick={() => show({ name: "transfer" })}>Transfer ownership</Button>
           </>
         )
@@ -107,7 +111,7 @@ export function Owners({ unit }: { unit: Unit }) {
               </Panel>
               {earlier.length > 0 && (
                 <details className="mt-3">
-                  <summary className="cursor-pointer py-2 font-medium text-accent">
+                  <summary className="cursor-pointer py-2 font-medium text-primary">
                     Earlier owners and rejected entries ({earlier.length})
                   </summary>
                   <Panel>
@@ -245,7 +249,9 @@ function OwnerTable({
                   </Badge>
                 </p>
               )}
-              {o.rejected_reason && <p className="text-sm text-muted">{o.rejected_reason}</p>}
+              {o.rejected_reason && (
+                <p className="text-sm text-muted-foreground">{o.rejected_reason}</p>
+              )}
             </td>
             <td data-label="Share">
               {o.share_basis_points === null ? "Not recorded" : formatShare(o.share_basis_points)}

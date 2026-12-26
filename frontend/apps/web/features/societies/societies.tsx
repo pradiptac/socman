@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -49,6 +50,7 @@ export function Societies() {
         action={
           mayAdd && (
             <Button variant="primary" onClick={() => setAdding(true)}>
+              <Plus aria-hidden />
               Add society
             </Button>
           )
@@ -80,7 +82,7 @@ export function Societies() {
                         <Link href={`/societies/${society.id}`} className="link">
                           {society.name}
                         </Link>
-                        <p className="text-sm text-muted">Code {society.code}</p>
+                        <p className="text-sm text-muted-foreground">Code {society.code}</p>
                       </td>
                       <td data-label="Region">{society.jurisdiction_code}</td>
                       <td data-label="Currency">{society.currency}</td>

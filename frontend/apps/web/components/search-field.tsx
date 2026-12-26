@@ -50,7 +50,7 @@ export function SearchField<T extends Found>({
     return (
       <div>
         <p className="font-medium">{label}</p>
-        <p className="flex flex-wrap items-center gap-x-4 rounded-md bg-wall px-3">
+        <p className="flex flex-wrap items-center gap-x-4 rounded-md bg-muted px-3">
           <span className="font-semibold">{name}</span>
           {rest[0] && <span>{rest[0]}</span>}
           <Button autoFocus variant="quiet" onClick={() => onChange(null)}>
@@ -67,7 +67,7 @@ export function SearchField<T extends Found>({
         {label}
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="text-sm text-muted">
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
           {hint}
         </p>
       )}
@@ -85,7 +85,7 @@ export function SearchField<T extends Found>({
         onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
       />
       {error && (
-        <p id={`${id}-error`} className="text-sm font-medium text-danger">
+        <p id={`${id}-error`} className="text-sm font-medium text-destructive">
           {error}
         </p>
       )}
@@ -94,16 +94,18 @@ export function SearchField<T extends Found>({
           {(found) => (
             <ul
               aria-label={list}
-              className="max-h-56 overflow-y-auto rounded-md border border-line"
+              className="max-h-56 overflow-y-auto rounded-md border border-border"
             >
-              {found.length === 0 && <li className="px-3 py-2 text-muted">Nothing found.</li>}
+              {found.length === 0 && (
+                <li className="px-3 py-2 text-muted-foreground">Nothing found.</li>
+              )}
               {found.map((item) => {
                 const [name, second, third] = describe(item);
                 return (
                   <li key={item.id}>
                     <button
                       type="button"
-                      className="flex min-h-12 w-full flex-wrap items-center gap-x-3 px-3 py-2 text-left hover:bg-wall"
+                      className="flex min-h-12 w-full flex-wrap items-center gap-x-3 px-3 py-2 text-left hover:bg-muted"
                       onClick={() => {
                         setTyped("");
                         onChange(item);
@@ -111,7 +113,7 @@ export function SearchField<T extends Found>({
                     >
                       <span className="font-semibold">{name}</span>
                       {second && <span>{second}</span>}
-                      {third && <span className="text-sm text-muted">{third}</span>}
+                      {third && <span className="text-sm text-muted-foreground">{third}</span>}
                     </button>
                   </li>
                 );

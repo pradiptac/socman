@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
 
@@ -51,6 +52,7 @@ export function Helpers() {
           lives &&
           may("resident.helper.manage") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add someone
             </Button>
           )
@@ -78,7 +80,7 @@ export function Helpers() {
                         <Link href={`/helpers/${helper.id}`} className="link">
                           {helper.name}
                         </Link>
-                        <p className="text-sm text-muted">{helperKinds[helper.kind]}</p>
+                        <p className="text-sm text-muted-foreground">{helperKinds[helper.kind]}</p>
                       </td>
                       <td data-label="Works for">
                         {helper.engagements.map((e) => e.unit_code).join(", ") || "Nobody now"}

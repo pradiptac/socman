@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
 
@@ -28,6 +29,7 @@ export function Clubs() {
         action={
           may("club.club.create") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add a club
             </Button>
           )
@@ -41,7 +43,7 @@ export function Clubs() {
             </Panel>
           ) : (
             <Panel>
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((club) => (
                   <li
                     key={club.id}
@@ -95,7 +97,7 @@ export function Clubs() {
                 <input type="checkbox" className="size-5" {...form.register("outsiders")} />
                 People from outside the society can join
               </label>
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted-foreground">
                 After this, give someone the role of club manager under “People”. They set up plans,
                 facilities and rules.
               </p>
@@ -120,7 +122,7 @@ function Yours({ club }: { club: ClubListItem }) {
     return (
       <p className="sm:text-right">
         <Badge attention={attention}>{words}</Badge>
-        <span className="block text-sm text-muted">
+        <span className="block text-sm text-muted-foreground">
           {club.membership.plan_name}
           {club.membership.last_day && `, until ${formatDay(club.membership.last_day)}`}
         </span>

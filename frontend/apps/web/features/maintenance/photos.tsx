@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -88,12 +89,20 @@ export function Photos({
   return (
     <Section
       title="Photos"
-      action={mayAdd && free > 0 && <Button onClick={() => setAdding(true)}>Add photos</Button>}
+      action={
+        mayAdd &&
+        free > 0 && (
+          <Button onClick={() => setAdding(true)}>
+            <Plus aria-hidden />
+            Add photos
+          </Button>
+        )
+      }
     >
       <Loaded query={photos}>
         {(rows) =>
           rows.length === 0 ? (
-            <p className="text-muted">A photo often shows faster what is wrong.</p>
+            <p className="text-muted-foreground">A photo often shows faster what is wrong.</p>
           ) : (
             <>
               <ul className="flex flex-wrap gap-3">
@@ -101,7 +110,7 @@ export function Photos({
                   <li key={photo.id}>
                     <button
                       type="button"
-                      className="block overflow-hidden rounded-md border border-line bg-white hover:border-ink"
+                      className="block overflow-hidden rounded-md border border-border bg-card hover:border-foreground"
                       onClick={() => setShown({ photo, name: names[index]! })}
                     >
                       {/* The address is private and works for a minute, so no server resizes it on the way. */}
@@ -113,7 +122,7 @@ export function Photos({
                         onError={() => setFailed(true)}
                       />
                     </button>
-                    <span className="mt-1 block text-sm text-muted">
+                    <span className="mt-1 block text-sm text-muted-foreground">
                       {photo.by_staff ? "From the team" : "From the request"}
                     </span>
                   </li>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -58,6 +59,7 @@ export function Installations() {
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add installation
             </Button>
           )
@@ -178,7 +180,7 @@ function Entry({ of: i, parts }: { of: Installation; parts: string }) {
         {i.note && <Prose>{i.note}</Prose>}
       </div>
       {i.releases.length > 0 && (
-        <table className="table border-t border-line">
+        <table className="table border-t border-border">
           <caption className="sr-only">Releases of {i.name}</caption>
           <thead>
             <tr>
@@ -384,7 +386,7 @@ function ChangeInstallation({
             options={Object.entries(states) as [string, string][]}
           />
           <DetailFields form={form} modules={modules} />
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             This changes our record only. What runs there is changed on its own server.
           </p>
         </>

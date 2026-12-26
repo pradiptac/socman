@@ -71,7 +71,7 @@ export function Approvals() {
                         <Link href={places[approval.kind](approval)} className="link">
                           {approval.summary}
                         </Link>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {approval.can_decide ? (
                             kinds[approval.kind]
                           ) : (

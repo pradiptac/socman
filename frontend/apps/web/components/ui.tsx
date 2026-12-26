@@ -1,30 +1,49 @@
 "use client";
 
+import { cva, type VariantProps } from "class-variance-authority";
+import { CircleAlert, CircleCheck, Inbox, Info, LoaderCircle, TriangleAlert } from "lucide-react";
 import {
   useEffect,
   useId,
   useRef,
   type ComponentProps,
+  type MouseEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
 
 import { errorMessage } from "@/lib/api/client";
+import { cn } from "@/lib/cn";
 
-const variants = {
-  primary: "bg-accent text-white hover:brightness-125",
-  secondary: "border border-edge bg-white text-ink hover:border-ink",
-  danger: "bg-danger text-white hover:brightness-110",
-  quiet: "text-accent underline decoration-1 underline-offset-4 hover:decoration-2",
-};
+const button = cva(
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,border-color,filter,scale] active:scale-[0.98] disabled:opacity-50 aria-disabled:cursor-wait aria-disabled:opacity-70 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
+  {
+    variants: {
+      variant: {
+        primary: "bg-primary px-4 text-primary-foreground shadow-xs hover:brightness-125",
+        secondary:
+          "border border-input bg-card px-4 text-foreground shadow-xs hover:border-foreground hover:bg-accent",
+        danger: "bg-destructive px-4 text-white shadow-xs hover:brightness-110",
+        quiet:
+          "px-1 text-primary underline decoration-primary/35 decoration-1 underline-offset-4 hover:decoration-current hover:decoration-2",
+      },
+    },
+    defaultVariants: { variant: "secondary" },
+  },
+);
+
+type Variant = NonNullable<VariantProps<typeof button>["variant"]>;
+
+/** The look of a button, for links that stand among buttons. */
+export const buttonLook = (variant: Variant, className = "") => cn(button({ variant }), className);
 
 export function Button({
-  variant = "secondary",
+  variant,
   busy = false,
   className = "",
   children,
   ...props
-}: ComponentProps<"button"> & { variant?: keyof typeof variants; busy?: boolean }) {
+}: ComponentProps<"button"> & { variant?: Variant; busy?: boolean }) {
   return (
     <button
       type="button"
@@ -32,8 +51,9 @@ export function Button({
       // Stays focusable while busy, so that keyboard users do not lose their place.
       aria-disabled={busy || undefined}
       onClick={busy ? (event) => event.preventDefault() : props.onClick}
-      className={`inline-flex min-h-11 items-center justify-center rounded-md font-medium disabled:opacity-50 aria-disabled:cursor-wait aria-disabled:opacity-70 ${variant === "quiet" ? "px-1" : "px-4"} ${variants[variant]} ${className}`}
+      className={cn(button({ variant }), className)}
     >
+      {busy && <LoaderCircle aria-hidden className="motion-safe:animate-spin" />}
       {children}
     </button>
   );
@@ -66,7 +86,7 @@ export function Field({
         {label}
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="text-sm text-muted">
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
           {hint}
         </p>
       )}
@@ -77,7 +97,7 @@ export function Field({
         className: "control",
       })}
       {error && (
-        <p id={`${id}-error`} className="text-sm font-medium text-danger">
+        <p id={`${id}-error`} className="text-sm font-medium text-destructive">
           {error}
         </p>
       )}
@@ -86,9 +106,14 @@ export function Field({
 }
 
 const tones = {
-  info: "border-accent bg-white",
-  warning: "border-marigold bg-marigold-soft",
-  error: "border-danger bg-danger-soft",
+  info: { look: "border-primary/25 bg-primary-soft", Icon: Info, mark: "text-primary" },
+  done: { look: "border-primary/25 bg-primary-soft", Icon: CircleCheck, mark: "text-primary" },
+  warning: { look: "border-warning bg-warning-soft", Icon: TriangleAlert, mark: "" },
+  error: {
+    look: "border-destructive/40 bg-destructive-soft",
+    Icon: CircleAlert,
+    mark: "text-destructive",
+  },
 };
 
 export function Notice({
@@ -98,12 +123,14 @@ export function Notice({
   tone?: keyof typeof tones;
   children: ReactNode;
 }) {
+  const { look, Icon, mark } = tones[tone];
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-md border-l-4 px-4 py-3 ${tones[tone]}`}
+      className={cn("flex gap-3 rounded-lg border px-4 py-3", look)}
     >
-      {children}
+      <Icon aria-hidden className={cn("mt-0.5 size-5 shrink-0", mark)} />
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
@@ -132,9 +159,12 @@ export function Loaded<T>({
     );
   }
   return (
-    <p role="status" className="py-6 text-muted">
-      Loading…
-    </p>
+    <div role="status" className="space-y-3 py-4">
+      <span className="sr-only">Loading…</span>
+      <div className="bone h-5 w-2/5" />
+      <div className="bone h-5 w-4/5" />
+      <div className="bone h-5 w-3/5" />
+    </div>
   );
 }
 
@@ -151,7 +181,7 @@ export function PageHeader({
     <header className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
       <div className="max-w-prose space-y-1">
         <h1>{title}</h1>
-        {intro && <p className="text-muted">{intro}</p>}
+        {intro && <p className="text-muted-foreground">{intro}</p>}
       </div>
       {action}
     </header>
@@ -162,10 +192,13 @@ export function PageHeader({
 export function Dialog({
   title,
   onClose,
+  light = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** There is nothing to lose in it, so a press beside it closes it as well. */
+  light?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -187,7 +220,11 @@ export function Dialog({
         event.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-lg bg-white p-6 text-ink backdrop:bg-ink/50"
+      onClick={(event) =>
+        light && event.target === event.currentTarget && beside(event) && onClose()
+      }
+      // On a phone it comes up from below, where the thumb is.
+      className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl bg-popover p-6 text-popover-foreground shadow-lg backdrop:bg-foreground/50 max-sm:mb-0 max-sm:max-h-[92dvh] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:p-5 max-sm:pb-8"
     >
       <h2 id={titleId} className="mb-4">
         {title}
@@ -195,6 +232,12 @@ export function Dialog({
       {children}
     </dialog>
   );
+}
+
+/** The dark part around a dialog belongs to it, and so does its own margin. */
+function beside({ currentTarget, clientX, clientY }: MouseEvent<HTMLDialogElement>) {
+  const { left, right, top, bottom } = currentTarget.getBoundingClientRect();
+  return clientX < left || clientX > right || clientY < top || clientY > bottom;
 }
 
 export function DialogActions({
@@ -205,7 +248,7 @@ export function DialogActions({
   onCancel: () => void;
 }) {
   return (
-    <div className="mt-6 flex flex-wrap justify-end gap-3">
+    <div className="mt-6 flex flex-wrap justify-end gap-3 max-sm:[&>button]:flex-1">
       <Button onClick={onCancel}>Cancel</Button>
       {children}
     </div>
@@ -252,7 +295,7 @@ export function LoadMore({
 }) {
   if (!query.hasNextPage) return null;
   return (
-    <div className="border-t border-line p-3">
+    <div className="border-t border-border p-3">
       <Button variant="quiet" busy={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
         {words}
       </Button>
@@ -262,12 +305,26 @@ export function LoadMore({
 
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-lg border border-line bg-white ${className}`}>{children}</section>
+    <section
+      className={cn(
+        "rounded-xl border border-border bg-card text-card-foreground shadow-xs [&>.table]:overflow-hidden [&>.table]:rounded-xl",
+        className,
+      )}
+    >
+      {children}
+    </section>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="px-4 py-8 text-muted">{children}</p>;
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 py-10 text-center text-muted-foreground">
+      <span aria-hidden className="grid size-11 place-items-center rounded-lg bg-muted">
+        <Inbox className="size-5" />
+      </span>
+      <p className="max-w-prose text-balance">{children}</p>
+    </div>
+  );
 }
 
 /** A heading with its own action, for screens with several parts. */
@@ -301,7 +358,12 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-block rounded px-2 py-0.5 text-sm font-medium ${attention ? "bg-marigold-soft" : "bg-wall"}`}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm leading-5 font-medium whitespace-nowrap before:size-1.5 before:shrink-0 before:rounded-full",
+        attention
+          ? "border-warning bg-warning-soft before:bg-warning before:ring-1 before:ring-foreground/40"
+          : "border-border bg-muted before:bg-muted-foreground/60",
+      )}
     >
       {children}
     </span>
@@ -315,7 +377,7 @@ export function Prose({ children }: { children: string }) {
 
 export function Facts({ items }: { items: [string, ReactNode][] }) {
   return (
-    <dl className="flex flex-wrap gap-x-10 gap-y-3 [&_dd]:font-medium [&_dt]:text-sm [&_dt]:text-muted">
+    <dl className="flex flex-wrap gap-x-10 gap-y-3 [&_dd]:font-medium [&_dt]:text-sm [&_dt]:text-muted-foreground">
       {items.map(([label, value]) => (
         <div key={label}>
           <dt>{label}</dt>

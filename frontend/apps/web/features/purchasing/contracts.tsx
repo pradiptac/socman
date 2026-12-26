@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -66,6 +67,7 @@ export function VendorContracts() {
             action={
               may("contract.manage") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
+                  <Plus aria-hidden />
                   Add a contract
                 </Button>
               )
@@ -269,7 +271,7 @@ function ContractForm({
                 label="Days before the end to remind"
               />
             </div>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted-foreground">
               Enter what the whole contract costs. Its bills can never come to more.
             </p>
             <Select

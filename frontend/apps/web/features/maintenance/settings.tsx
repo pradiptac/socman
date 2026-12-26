@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -70,7 +71,14 @@ export function Settings() {
       <div className="space-y-10">
         <Section
           title="Kinds of requests"
-          action={manages && <Button onClick={() => show({ name: "kind" })}>Add a kind</Button>}
+          action={
+            manages && (
+              <Button onClick={() => show({ name: "kind" })}>
+                <Plus aria-hidden />
+                Add a kind
+              </Button>
+            )
+          }
         >
           <Loaded query={categories}>
             {(rows) => (
@@ -169,7 +177,7 @@ export function Settings() {
                     </tbody>
                   </table>
                 </Panel>
-                <p className="mt-2 text-sm text-muted">
+                <p className="mt-2 text-sm text-muted-foreground">
                   Changes count for new requests. Those that are open keep their deadlines.
                 </p>
               </Section>
@@ -197,6 +205,7 @@ export function Settings() {
                 action={
                   manages && (
                     <Button onClick={() => show({ name: "holiday", settings: current })}>
+                      <Plus aria-hidden />
                       Add a holiday
                     </Button>
                   )
@@ -208,7 +217,7 @@ export function Settings() {
                       No holidays are entered. Without them, those days count as working time.
                     </Empty>
                   ) : (
-                    <ul className="divide-y divide-line">
+                    <ul className="divide-y divide-border">
                       {current.holidays.map((holiday) => (
                         <li
                           key={holiday.day}
@@ -272,7 +281,7 @@ export function Settings() {
                       <input
                         type="checkbox"
                         value={String(number)}
-                        className="size-5 accent-accent"
+                        className="size-5 accent-primary"
                         {...form.register("weekdays")}
                       />
                       {name}
@@ -280,7 +289,7 @@ export function Settings() {
                   ))}
                 </div>
                 {form.getFieldState("weekdays", form.formState).error && (
-                  <p role="alert" className="text-sm font-medium text-danger">
+                  <p role="alert" className="text-sm font-medium text-destructive">
                     Choose at least one day.
                   </p>
                 )}
@@ -360,7 +369,7 @@ export function Settings() {
         >
           {(form) => (
             <>
-              <p className="text-muted">
+              <p className="text-muted-foreground">
                 Residents choose it with the words “{howBad[open.policy.priority]}”.
               </p>
               <div className="grid grid-cols-2 gap-4">

@@ -76,3 +76,34 @@ test("a used or invented password link offers a new one", async ({ page }) => {
   await page.getByRole("button", { name: "Email me a link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 });
+
+test("finds a screen by its name, and moves around on a phone", async ({ page, browser }) => {
+  await signIn(page, "secretary@example.com");
+  await expect(page.getByRole("link", { name: "Accounts" })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "Find a screen" });
+  await dialog.getByRole("combobox").fill("nothing like this");
+  await expect(dialog.getByText("There is no such screen for you here.")).toBeVisible();
+  await dialog.getByRole("combobox").fill("statem");
+  await expect(dialog.getByRole("option")).toHaveCount(1);
+  await inspect(page, "find-screen");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/statements/);
+  await expect(dialog).toBeHidden();
+
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const phone = await context.newPage();
+  await signIn(phone, "secretary@example.com");
+  await expect(phone.getByRole("heading", { name: /^Hello/ })).toBeVisible();
+  const menu = phone.getByRole("button", { name: "Menu" });
+  await menu.click();
+  await expect(phone.locator("#menu").getByRole("link", { name: "Reports" })).toBeVisible();
+  await inspect(phone, "phone-menu-society");
+  await phone.keyboard.press("Escape");
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await phone
+    .getByRole("navigation", { name: "Shortcuts" })
+    .getByRole("link", { name: /^Messages/ })
+    .click();
+  await expect(phone.getByRole("heading", { level: 1, name: "Messages" })).toBeVisible();
+});

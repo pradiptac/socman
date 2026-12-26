@@ -136,7 +136,7 @@ function OfflineDesk({ shift, onRecorded }: { shift: OpenShift; onRecorded: () =
 
   return (
     <>
-      <div className="rounded-lg bg-accent px-6 py-5 text-white">
+      <div className="rounded-lg bg-primary px-6 py-5 text-white">
         <h1 className="text-4xl">{bundle.gate_name}</h1>
         <p className="text-lg">
           {bundle.guard_name}
@@ -159,7 +159,7 @@ function OfflineDesk({ shift, onRecorded }: { shift: OpenShift; onRecorded: () =
               : "What this device stored is out of date, so it can no longer check passes."}
           </Notice>
         )}
-        <div className="border-t border-line pt-6">
+        <div className="border-t border-border pt-6">
           <p className="mb-3">
             Households cannot be asked now. Whoever has no valid QR code comes in only for a reason
             that you record.
@@ -174,7 +174,7 @@ function OfflineDesk({ shift, onRecorded }: { shift: OpenShift; onRecorded: () =
           {inside.length === 0 ? (
             <Empty>No visitors are inside.</Empty>
           ) : (
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-border">
               {inside.map((person) => (
                 <li
                   key={person.key}
@@ -182,7 +182,7 @@ function OfflineDesk({ shift, onRecorded }: { shift: OpenShift; onRecorded: () =
                 >
                   <div>
                     <p className="text-lg font-semibold">{person.name}</p>
-                    <p className="text-muted">
+                    <p className="text-muted-foreground">
                       {[person.units, people(person.party_size), atTime(person.since, now)]
                         .filter(Boolean)
                         .join(", ")}

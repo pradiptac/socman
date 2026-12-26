@@ -1,7 +1,8 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 /**
  * Which dialog of a screen is open, and what the last one achieved.
@@ -9,9 +10,9 @@ import { useState } from "react";
  * An opened dialog holds the record as it was at that moment. A copy that arrives while someone types must
  * not lend its version number to their older text.
  */
-export function useDialogs<T extends { name: string }>() {
+export function useDialogs<T extends { name: string }>(first?: T) {
   const client = useQueryClient();
-  const [open, setOpen] = useState<T>();
+  const [open, setOpen] = useState<T | undefined>(first);
   const [done, setDone] = useState<string>();
   const close = () => setOpen(undefined);
   return {
@@ -29,4 +30,13 @@ export function useDialogs<T extends { name: string }>() {
       return client.invalidateQueries();
     },
   };
+}
+
+/** Whether a link asked to begin with something, like `?new=1`. It asks once: coming back does not repeat it. */
+export function useAsked(name: string): boolean {
+  const [asked] = useState(useSearchParams().has(name));
+  useEffect(() => {
+    if (asked) window.history.replaceState(null, "", window.location.pathname);
+  }, [asked]);
+  return asked;
 }

@@ -31,7 +31,7 @@ export function PassPage() {
         title="QR code for the gate"
         className="mx-auto h-auto max-w-full"
       />
-      <p className="text-muted">
+      <p className="text-muted-foreground">
         Whoever has this code can come in as you. Do not pass it on. When you leave, show it again.
       </p>
     </div>

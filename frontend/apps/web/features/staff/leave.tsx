@@ -214,7 +214,9 @@ export function LeaveTable({
                   {request.employee_name}
                 </Link>{" "}
                 <StateBadge state={leaveStates[request.status]} />
-                <p className="text-sm text-muted">Asked on {formatDate(request.created_at)}</p>
+                <p className="text-sm text-muted-foreground">
+                  Asked on {formatDate(request.created_at)}
+                </p>
               </td>
             )}
             <td data-label={showPerson ? "When" : undefined}>
@@ -222,7 +224,7 @@ export function LeaveTable({
               {!showPerson && <StateBadge state={leaveStates[request.status]} />}
               {request.note && <p className="text-sm">{request.note}</p>}
               {request.decision_note && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-muted-foreground">
                   {request.decided_by ?? "Someone"}: {request.decision_note}
                 </p>
               )}
@@ -244,10 +246,10 @@ export function LeaveTable({
 export function Balances({ leave }: { leave: Leave }) {
   if (leave.balances.length === 0) return null;
   return (
-    <dl className="flex flex-wrap gap-x-10 gap-y-3 border-b border-line px-4 py-4">
+    <dl className="flex flex-wrap gap-x-10 gap-y-3 border-b border-border px-4 py-4">
       {leave.balances.map((balance) => (
         <div key={balance.id}>
-          <dt className="text-sm text-muted">
+          <dt className="text-sm text-muted-foreground">
             {balance.name} in {leave.year}
           </dt>
           <dd>
@@ -257,7 +259,7 @@ export function Balances({ leave }: { leave: Leave }) {
                 : `${balance.days_per_year - balance.taken} of ${dayCount(balance.days_per_year)} left`}
             </strong>
             {balance.waiting > 0 && (
-              <span className="block text-sm text-muted">
+              <span className="block text-sm text-muted-foreground">
                 {dayCount(balance.waiting)} waiting for an answer
               </span>
             )}
@@ -338,7 +340,7 @@ export function AskForLeave({
               <label className="flex min-h-11 items-center gap-2">
                 <input
                   type="checkbox"
-                  className="size-5 accent-accent"
+                  className="size-5 accent-primary"
                   {...form.register("half_day")}
                 />
                 Only half of the day

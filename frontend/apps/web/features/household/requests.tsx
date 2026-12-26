@@ -70,7 +70,7 @@ export function Requests() {
                         <Link href={`/requests/${request.id}`} className="link">
                           {requestKinds[request.kind]}
                         </Link>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           Asked on {formatDate(request.requested_at)}
                         </p>
                       </td>

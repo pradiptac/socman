@@ -35,7 +35,7 @@ export function SocietyDetails({ id }: { id: string }) {
                 editable={can("society.settings.manage") && !me.context.read_only}
               />
             </Panel>
-            <dl className="space-y-3 [&_dd]:font-medium [&_dt]:text-sm [&_dt]:text-muted">
+            <dl className="space-y-3 [&_dd]:font-medium [&_dt]:text-sm [&_dt]:text-muted-foreground">
               {[
                 ["Status", statusNames[s.status]],
                 ["Code", s.code],

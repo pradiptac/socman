@@ -255,11 +255,11 @@ function Told({ notices }: { notices: Subscription["told"] }) {
   return (
     <Section title="What the customer was told by email">
       <Panel>
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-border">
           {notices.map((n, i) => (
             <li key={i} className="flex flex-wrap justify-between gap-x-6 px-4 py-3">
               <span className="font-medium">{told[n.kind] ?? n.kind}</span>
-              <span className="text-muted">{formatDateTime(n.at)}</span>
+              <span className="text-muted-foreground">{formatDateTime(n.at)}</span>
             </li>
           ))}
         </ul>
@@ -331,7 +331,9 @@ function Payments({
                     <tr key={p.id}>
                       <td>
                         <p className="font-semibold">{p.reference}</p>
-                        <p className="text-sm text-muted">Entered by {p.created_by_name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          Entered by {p.created_by_name}
+                        </p>
                       </td>
                       <td data-label="Received">{formatDay(p.received_on)}</td>
                       <td data-label="Amount" className="amount">
@@ -344,7 +346,7 @@ function Payments({
                         {p.cancel_reason ? (
                           <>
                             <Badge>Cancelled</Badge>
-                            <p className="mt-1 text-sm text-muted">{p.cancel_reason}</p>
+                            <p className="mt-1 text-sm text-muted-foreground">{p.cancel_reason}</p>
                           </>
                         ) : (
                           onUndo && (

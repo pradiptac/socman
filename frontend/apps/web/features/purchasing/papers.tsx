@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -53,13 +54,20 @@ export function Documents({
   return (
     <Section
       title="Documents"
-      action={add && <Button onClick={() => setOpen({ name: "add" })}>Add a document</Button>}
+      action={
+        add && (
+          <Button onClick={() => setOpen({ name: "add" })}>
+            <Plus aria-hidden />
+            Add a document
+          </Button>
+        )
+      }
     >
       <Panel>
         {documents.length === 0 ? (
           <Empty>No documents yet.</Empty>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-border">
             {documents.map((document) => {
               const over = document.expires_on !== null && document.expires_on < today();
               return (
@@ -71,7 +79,7 @@ export function Documents({
                     <p className="font-medium">
                       {document.title} {over && <Badge attention>No longer valid</Badge>}
                     </p>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-muted-foreground">
                       {documentKinds[document.kind]}
                       {document.expires_on && `, valid until ${formatDay(document.expires_on)}`}
                     </p>
@@ -208,7 +216,7 @@ export function BankAccounts({
         {shown.length === 0 ? (
           <Empty>No bank details in use, so nothing can be paid by bank transfer.</Empty>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-border">
             {shown.map((d) => (
               <li key={d.id} className="space-y-2 px-4 py-3">
                 <p>
@@ -217,7 +225,7 @@ export function BankAccounts({
                   </strong>{" "}
                   <StateBadge state={bankStates[d.status]} />
                 </p>
-                <p className="text-sm text-muted">
+                <p className="text-sm text-muted-foreground">
                   {d.holder}, {d.bank_code}. Entered {d.created_by && `by ${d.created_by} `}on{" "}
                   {formatDate(d.created_at)}.
                 </p>
@@ -238,7 +246,7 @@ export function BankAccounts({
         )}
       </Panel>
       {earlier > 0 && (
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-sm text-muted-foreground">
           {earlier === 1 ? "1 earlier entry is" : `${earlier} earlier entries are`} no longer used.
         </p>
       )}

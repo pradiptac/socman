@@ -46,7 +46,7 @@ function PersonSearch({
       <label htmlFor={id} className="block font-medium">
         {label}
       </label>
-      <p id={`${id}-hint`} className="text-sm text-muted">
+      <p id={`${id}-hint`} className="text-sm text-muted-foreground">
         {hint ?? (
           <>
             Someone who is missing here has to be added under{" "}
@@ -72,7 +72,7 @@ function PersonSearch({
         onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
       />
       {error && (
-        <p id={`${id}-error`} className="text-sm font-medium text-danger">
+        <p id={`${id}-error`} className="text-sm font-medium text-destructive">
           {error}
         </p>
       )}
@@ -82,14 +82,16 @@ function PersonSearch({
           return (
             <ul
               aria-label="People found"
-              className="max-h-48 overflow-y-auto rounded-md border border-line"
+              className="max-h-48 overflow-y-auto rounded-md border border-border"
             >
-              {found.length === 0 && <li className="px-3 py-2 text-muted">Nobody found.</li>}
+              {found.length === 0 && (
+                <li className="px-3 py-2 text-muted-foreground">Nobody found.</li>
+              )}
               {found.map((person) => (
                 <li key={person.id}>
                   <button
                     type="button"
-                    className="flex min-h-11 w-full flex-wrap items-center gap-x-3 px-3 py-2 text-left hover:bg-wall"
+                    className="flex min-h-11 w-full flex-wrap items-center gap-x-3 px-3 py-2 text-left hover:bg-muted"
                     onClick={() => {
                       onPick({ id: person.id, name: person.display_name });
                       setTyped("");
@@ -97,7 +99,7 @@ function PersonSearch({
                     }}
                   >
                     <span className="font-medium">{person.display_name}</span>
-                    <span className="text-sm text-muted">
+                    <span className="text-sm text-muted-foreground">
                       {person.current_units || person.email}
                     </span>
                   </button>
@@ -129,14 +131,14 @@ export function PersonField({
   return (
     <div>
       <p className="font-medium">{label}</p>
-      <p className="flex flex-wrap items-center gap-x-4 rounded-md bg-wall px-3">
+      <p className="flex flex-wrap items-center gap-x-4 rounded-md bg-muted px-3">
         <span className="font-semibold">{value.name}</span>
         {/* The search field that had the focus is gone. */}
         <Button autoFocus variant="quiet" onClick={() => onChange(null)}>
           Choose someone else
         </Button>
       </p>
-      {error && <p className="text-sm font-medium text-danger">{error}</p>}
+      {error && <p className="text-sm font-medium text-destructive">{error}</p>}
     </div>
   );
 }
@@ -164,7 +166,7 @@ export function PeopleField({
       {people.length > 0 && (
         <ul aria-label="People chosen" className="space-y-2">
           {people.map((person, index) => (
-            <li key={person.id} className="rounded-md bg-wall px-3 py-2">
+            <li key={person.id} className="rounded-md bg-muted px-3 py-2">
               <div className="flex flex-wrap items-center justify-between gap-x-4">
                 <span className="font-semibold">{person.name}</span>
                 <Button variant="quiet" onClick={() => onRemove(index)}>

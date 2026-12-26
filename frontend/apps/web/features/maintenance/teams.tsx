@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { z } from "zod";
@@ -56,6 +57,7 @@ export function Teams() {
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add a team
             </Button>
           )
@@ -70,7 +72,7 @@ export function Teams() {
                 There is no team yet. Until there is one, requests go to the maintenance manager.
               </Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((team) => (
                   <li key={team.id} className="space-y-2 px-4 py-4">
                     <div className="flex flex-wrap items-center justify-between gap-x-6">
@@ -96,7 +98,7 @@ export function Teams() {
                       )}
                     </div>
                     {team.members.length === 0 ? (
-                      <p className="text-muted">
+                      <p className="text-muted-foreground">
                         Nobody works in this team yet.{" "}
                         {can("iam.role.assign") && (
                           <Link href="/people" className="link">
@@ -109,7 +111,9 @@ export function Teams() {
                         {team.members.map((member) => (
                           <li key={member.user_id + member.role_name}>
                             <span className="font-medium">{member.display_name}</span>
-                            <span className="block text-sm text-muted">{member.role_name}</span>
+                            <span className="block text-sm text-muted-foreground">
+                              {member.role_name}
+                            </span>
                           </li>
                         ))}
                       </ul>

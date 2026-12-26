@@ -82,7 +82,7 @@ export function Children() {
                 {children.length === 0 ? (
                   <Empty>This is not turned on for any child.</Empty>
                 ) : (
-                  <ul className="divide-y divide-line">
+                  <ul className="divide-y divide-border">
                     {children.map((child) => (
                       <li
                         key={child.id}
@@ -90,7 +90,7 @@ export function Children() {
                       >
                         <div>
                           <p className="text-lg font-semibold">{child.child_name}</p>
-                          <p className="text-sm text-muted">
+                          <p className="text-sm text-muted-foreground">
                             {child.exits.length === 0
                               ? "Has not left alone in the last seven days."
                               : `Left alone: ${child.exits.map((exit) => `${atTime(exit.left_at)}, ${exit.gate_name}`).join("; ")}`}

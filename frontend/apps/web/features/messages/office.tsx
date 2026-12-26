@@ -107,7 +107,7 @@ export function Delivery() {
                         <tr key={row.id}>
                           <td>
                             <span className="font-medium">{row.person}</span>
-                            <span className="block text-sm text-muted">
+                            <span className="block text-sm text-muted-foreground">
                               {formatDateTime(row.failed_at)}
                             </span>
                           </td>
@@ -196,7 +196,7 @@ export function Wording() {
       <Loaded query={query}>
         {(templates) => (
           <Panel>
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-border">
               {templates.map((template) => (
                 <li key={template.kind} className="space-y-1 px-4 py-4">
                   <div className="flex flex-wrap items-center justify-between gap-x-6">
@@ -221,12 +221,12 @@ export function Wording() {
                   </div>
                   <p>{example(template.title, template.kind)}</p>
                   {template.body && (
-                    <p className="max-w-prose whitespace-pre-line text-muted">
+                    <p className="max-w-prose whitespace-pre-line text-muted-foreground">
                       {example(template.body, template.kind)}
                     </p>
                   )}
                   {template.updated_at && (
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-muted-foreground">
                       Changed {template.updated_by && `by ${template.updated_by} `}on{" "}
                       {formatDate(template.updated_at)}
                     </p>
@@ -269,7 +269,7 @@ export function Wording() {
                 hint="Emails can be read by others on the way, so leave out amounts and names."
                 rows={4}
               />
-              <div className="rounded-md bg-wall px-3 py-2 text-sm">
+              <div className="rounded-md bg-muted px-3 py-2 text-sm">
                 <p>You can write these in, and we fill them in for each person:</p>
                 <ul>
                   {open.template.places.map((place) => (
@@ -280,7 +280,7 @@ export function Wording() {
                 </ul>
               </div>
               <div role="status">
-                <p className="text-sm text-muted">It will read like this:</p>
+                <p className="text-sm text-muted-foreground">It will read like this:</p>
                 <p className="font-medium break-words">
                   {example(form.watch("title"), open.template.kind)}
                 </p>
@@ -351,7 +351,7 @@ export function MessageChannels() {
                 come in the app, by email and on devices.
               </Notice>
             )}
-            <Panel className="max-w-2xl divide-y divide-line">
+            <Panel className="max-w-2xl divide-y divide-border">
               {(["sms", "whatsapp"] as const).map((name) => (
                 <Toggle
                   key={name}
@@ -371,7 +371,7 @@ export function MessageChannels() {
                 />
               ))}
             </Panel>
-            <p role="status" className="text-muted">
+            <p role="status" className="text-muted-foreground">
               {save.isSuccess && "Saved."}
             </p>
           </div>

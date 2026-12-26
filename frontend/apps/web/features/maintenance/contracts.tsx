@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -42,6 +43,7 @@ export function Contracts() {
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add a contract
             </Button>
           )
@@ -88,7 +90,7 @@ export function ContractList({
   onEdit?: (contract: ServiceContract) => void;
 }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y divide-border">
       {rows.map((contract) => (
         <li key={contract.id} className="px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-x-6">
@@ -102,7 +104,7 @@ export function ContractList({
               </Button>
             )}
           </div>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             {[
               contractKinds[contract.kind],
               `${formatDay(contract.starts_on)} to ${formatDay(contract.ends_on)}`,
@@ -122,7 +124,7 @@ export function ContractList({
           {contract.note && <p className="max-w-prose">{contract.note}</p>}
           {onEdit && contract.assets.length > 0 && (
             <p className="flex flex-wrap gap-x-3">
-              <span className="text-muted">Covers</span>
+              <span className="text-muted-foreground">Covers</span>
               {contract.assets.map((asset) => (
                 <Link key={asset.id} href={`/equipment/${asset.id}`} className="link">
                   {asset.name}

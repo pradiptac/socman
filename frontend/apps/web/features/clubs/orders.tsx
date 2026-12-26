@@ -91,7 +91,7 @@ function OrderList({ club }: { club: Club }) {
             {rows.length === 0 ? (
               <Empty>{all ? "There is no order yet." : "No order is open."}</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((order) => (
                   <OrderRow key={order.id} order={order} currency={club.currency} />
                 ))}
@@ -133,7 +133,7 @@ function OrderRow({ order, currency }: { order: ClubOrderItem; currency: string 
         <Link href={`/orders/${order.id}`} className="link">
           {order.table ?? "To take away"}, {order.customer}
         </Link>
-        <span className="block text-sm text-muted">
+        <span className="block text-sm text-muted-foreground">
           {[
             order.member_number && `Member ${order.member_number}`,
             formatDateTime(order.created_at),
@@ -334,10 +334,12 @@ function Dish({
   onChange: (count: number) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-t border-line py-1">
+    <div className="flex items-center justify-between gap-4 border-t border-border py-1">
       <span className="min-w-0">
         {dish.name}
-        <span className="block text-sm text-muted">{formatMoney(dish.price_minor, currency)}</span>
+        <span className="block text-sm text-muted-foreground">
+          {formatMoney(dish.price_minor, currency)}
+        </span>
       </span>
       <span className="flex items-center gap-1">
         {count > 0 && (
@@ -347,7 +349,7 @@ function Dish({
         )}
         <output
           aria-label={`Number of ${dish.name}`}
-          className={`min-w-9 text-center text-lg tabular-nums ${count ? "font-semibold" : "text-muted"}`}
+          className={`min-w-9 text-center text-lg tabular-nums ${count ? "font-semibold" : "text-muted-foreground"}`}
         >
           {count}
         </output>

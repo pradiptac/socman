@@ -139,7 +139,7 @@ export function Comparison({
             Open until <strong>{formatDateTime(comparison.closes_at)}</strong>. Prices stay sealed
             until then.
           </p>
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-border">
             {vendors.map((vendor) => (
               <li
                 key={vendor.vendor_id}
@@ -148,7 +148,7 @@ export function Comparison({
                 <span>
                   {vendor.vendor_name}{" "}
                   {!vendor.has_login && (
-                    <span className="text-sm text-muted">
+                    <span className="text-sm text-muted-foreground">
                       No login. Ask them yourself and enter their price.
                     </span>
                   )}
@@ -170,7 +170,7 @@ export function Comparison({
         </Panel>
       )}
       {comparison.note && (
-        <p className="mt-2 max-w-prose text-sm text-muted">
+        <p className="mt-2 max-w-prose text-sm text-muted-foreground">
           Told to the vendors: {comparison.note}
         </p>
       )}
@@ -270,10 +270,10 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
           aria-label="Comparison of prices"
           className="overflow-x-auto"
         >
-          <table className="w-full text-left [&_td]:border-t [&_td]:border-line [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_th]:px-4 [&_th]:py-3 [&_th]:align-bottom">
+          <table className="w-full text-left [&_td]:border-t [&_td]:border-border [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_th]:px-4 [&_th]:py-3 [&_th]:align-bottom">
             <thead>
               <tr>
-                <th scope="col" className="text-sm font-medium text-muted">
+                <th scope="col" className="text-sm font-medium text-muted-foreground">
                   What
                 </th>
                 {quoted.map((vendor) => (
@@ -293,7 +293,7 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
                 <tr key={item.id}>
                   <td>
                     {item.description}
-                    <span className="block text-sm text-muted">
+                    <span className="block text-sm text-muted-foreground">
                       {quantity(item.quantity, item.unit)}
                     </span>
                   </td>
@@ -303,7 +303,7 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
                       <td key={vendor.vendor_id} className="amount">
                         {line && money(line.amount_minor)}
                         {line && (
-                          <span className="block text-sm text-muted">
+                          <span className="block text-sm text-muted-foreground">
                             {money(line.unit_price_minor)} each
                           </span>
                         )}
@@ -320,7 +320,7 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
                   </td>
                 ))}
               </tr>
-              <tr className="text-lg font-semibold [&_td]:border-t-2 [&_td]:border-ink">
+              <tr className="text-lg font-semibold [&_td]:border-t-2 [&_td]:border-foreground">
                 <td>In all</td>
                 {quoted.map((vendor) => (
                   <td key={vendor.vendor_id} className="amount">
@@ -338,7 +338,7 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
                         ? "In 1 day"
                         : `In ${vendor.quotation.delivery_days} days`}
                     {vendor.quotation.valid_until && (
-                      <span className="block text-sm text-muted">
+                      <span className="block text-sm text-muted-foreground">
                         Price holds until {formatDay(vendor.quotation.valid_until)}
                       </span>
                     )}
@@ -346,7 +346,9 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
                       <span className="block text-sm">{vendor.quotation.terms}</span>
                     )}
                     {!vendor.quotation.by_vendor && (
-                      <span className="block text-sm text-muted">Entered here from paper</span>
+                      <span className="block text-sm text-muted-foreground">
+                        Entered here from paper
+                      </span>
                     )}
                     {vendor.quotation.has_file && (
                       <OpenFile
@@ -369,7 +371,7 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
         </div>
       </Panel>
       {others.length > 0 && (
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-sm text-muted-foreground">
           No price from {others.map((vendor) => vendor.vendor_name).join(", ")}.
         </p>
       )}

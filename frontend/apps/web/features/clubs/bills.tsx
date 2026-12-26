@@ -123,13 +123,13 @@ export function BillTable({
                   <Link href={`/club-bills/${bill.id}`} className="link">
                     Bill {bill.number}
                   </Link>
-                  <span className="block text-sm text-muted">{bill.title}</span>
+                  <span className="block text-sm text-muted-foreground">{bill.title}</span>
                 </td>
                 {names && (
                   <td data-label="To">
                     {bill.bill_to}
                     {bill.member_number && (
-                      <span className="text-sm text-muted sm:block">
+                      <span className="text-sm text-muted-foreground sm:block">
                         {" "}
                         Member {bill.member_number}
                       </span>

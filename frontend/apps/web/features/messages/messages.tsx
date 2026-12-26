@@ -84,7 +84,7 @@ export function Messages() {
                 Nothing yet. New notices, meetings and answers to your requests appear here.
               </Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((message) => (
                   <li key={message.id} className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -99,7 +99,9 @@ export function Messages() {
                       </Link>
                       {!message.read_at && <Badge attention>New</Badge>}
                     </div>
-                    <p className="text-sm text-muted">{formatDateTime(message.created_at)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {formatDateTime(message.created_at)}
+                    </p>
                   </li>
                 ))}
               </ul>

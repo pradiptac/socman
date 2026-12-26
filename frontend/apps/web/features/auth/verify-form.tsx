@@ -64,7 +64,7 @@ export function VerifyForm() {
           <Button type="submit" variant="primary" busy={isSubmitting} className="w-full">
             Continue
           </Button>
-          <p className="text-muted">
+          <p className="text-muted-foreground">
             Lost your phone and your recovery codes? Ask CommunityOS support. Two of our staff check
             who you are before they let you in.
           </p>

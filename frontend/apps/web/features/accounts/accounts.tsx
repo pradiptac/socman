@@ -104,7 +104,7 @@ export function Accounts() {
                         <Link href={`/accounts/${tenant.id}`} className="link">
                           {tenant.name}
                         </Link>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {typeNames[tenant.tenant_type]}, code {tenant.code}
                         </p>
                       </td>
@@ -187,11 +187,11 @@ function Status({ tenant }: { tenant: Tenant }) {
   const attention = tenant.status !== "active";
   return (
     <>
-      <span className={attention ? "rounded bg-marigold-soft px-2 py-0.5 font-medium" : ""}>
+      <span className={attention ? "rounded bg-warning-soft px-2 py-0.5 font-medium" : ""}>
         {statusNames[tenant.status]}
       </span>
       {tenant.status_reason && (
-        <p className="mt-1 max-w-xs text-sm text-muted">{tenant.status_reason}</p>
+        <p className="mt-1 max-w-xs text-sm text-muted-foreground">{tenant.status_reason}</p>
       )}
     </>
   );
@@ -278,7 +278,7 @@ function CreateAccount({
             {(props) => <input maxLength={3} {...props} {...register("default_currency")} />}
           </Field>
         </div>
-        <fieldset className="space-y-4 border-t border-line pt-4">
+        <fieldset className="space-y-4 border-t border-border pt-4">
           <legend className="float-left mb-4 w-full font-semibold">First administrator</legend>
           <Field label="Name" error={errors.admin_name?.message}>
             {(props) => <input autoComplete="off" {...props} {...register("admin_name")} />}

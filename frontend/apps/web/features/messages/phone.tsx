@@ -45,7 +45,7 @@ export function PhoneMessages() {
                 <span className="block font-medium">
                   {channels[channel]} to the number that ends in {ending}
                 </span>
-                <span className="block text-sm text-muted">
+                <span className="block text-sm text-muted-foreground">
                   You agreed on {formatDate(agreed_at)}. Only visitors at the gate, emergencies and
                   bills that are 30 days late.
                 </span>
@@ -61,7 +61,7 @@ export function PhoneMessages() {
                 <span className="block font-medium">
                   We sent a code by {channels[channel]} to the number that ends in {ending}
                 </span>
-                <span className="block text-sm text-muted">
+                <span className="block text-sm text-muted-foreground">
                   It works for 15 minutes. Enter it to show that the number is yours.
                 </span>
               </p>
@@ -83,7 +83,7 @@ export function PhoneMessages() {
                 </Button>
               )}
             </div>
-            <p role="status" className="text-muted empty:hidden">
+            <p role="status" className="text-muted-foreground empty:hidden">
               {done}
             </p>
             {open?.name === "number" && (
@@ -115,7 +115,7 @@ export function PhoneMessages() {
                       label="Your number"
                       hint="With the country code, such as +91 98765 43210."
                     />
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-muted-foreground">
                       By entering the code you agree that {me.context.society_name} sends urgent
                       messages to this number. You can stop them here at any time.
                     </p>

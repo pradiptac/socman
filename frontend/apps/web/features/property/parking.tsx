@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { z } from "zod";
 
@@ -62,6 +63,7 @@ export function Parking() {
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add places
             </Button>
           )
@@ -262,11 +264,11 @@ export function MyParking() {
   return (
     <Section title="Your parking places">
       <Panel>
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-border">
           {places.data.map((place) => (
             <li key={place.id} className="px-4 py-3">
               <span className="font-semibold">{place.label}</span>
-              <span className="text-muted">, {place.unit_code}</span>
+              <span className="text-muted-foreground">, {place.unit_code}</span>
             </li>
           ))}
         </ul>

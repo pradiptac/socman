@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -53,7 +54,14 @@ function LeaveTypes({ place }: { place: Workplace }) {
       <Done message={done} />
       <Section
         title="Kinds of leave"
-        action={manages && <Button onClick={() => show({ name: "add" })}>Add a kind</Button>}
+        action={
+          manages && (
+            <Button onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
+              Add a kind
+            </Button>
+          )
+        }
       >
         <Loaded query={types}>
           {(rows) => (
@@ -61,7 +69,7 @@ function LeaveTypes({ place }: { place: Workplace }) {
               {rows.length === 0 ? (
                 <Empty>None yet. Without any, nobody can ask for leave.</Empty>
               ) : (
-                <ul className="divide-y divide-line">
+                <ul className="divide-y divide-border">
                   {rows.map((type) => (
                     <li
                       key={type.id}
@@ -71,7 +79,7 @@ function LeaveTypes({ place }: { place: Workplace }) {
                         <p className="font-medium">
                           {type.name} {type.status === "closed" && <Badge>No longer offered</Badge>}
                         </p>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {type.days_per_year === null
                             ? "No limit"
                             : `${dayCount(type.days_per_year)} a year`}
@@ -90,7 +98,7 @@ function LeaveTypes({ place }: { place: Workplace }) {
             </Panel>
           )}
         </Loaded>
-        <p className="mt-2 max-w-prose text-sm text-muted">
+        <p className="mt-2 max-w-prose text-sm text-muted-foreground">
           Laws may ask for a minimum. Check the numbers with someone who knows the rules where you
           are.
         </p>

@@ -106,13 +106,13 @@ export function PaymentTable({
             <td data-label="How">
               {methods[payment.method]}
               {payment.reference && (
-                <span className="text-sm text-muted sm:block"> {payment.reference}</span>
+                <span className="text-sm text-muted-foreground sm:block"> {payment.reference}</span>
               )}
             </td>
             <td data-label="Amount" className="amount">
               {formatMoney(payment.amount_minor, currency)}
               {payment.left_minor > 0 && (
-                <span className="text-sm text-muted sm:block">
+                <span className="text-sm text-muted-foreground sm:block">
                   {" "}
                   {formatMoney(payment.left_minor, currency)} paid ahead
                 </span>

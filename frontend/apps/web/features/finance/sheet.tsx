@@ -23,12 +23,12 @@ export function Sheet({
 }) {
   return (
     <Panel className="max-w-3xl p-6 sm:p-10 print:max-w-none print:border-0 print:p-0">
-      <div className="mb-8 border-b-3 border-accent pb-5">
+      <div className="mb-8 border-b-3 border-primary pb-5">
         <p className="text-xl font-semibold">{issuer.name}</p>
         {issuer.address && (
-          <p className="text-sm whitespace-pre-line text-muted">{issuer.address}</p>
+          <p className="text-sm whitespace-pre-line text-muted-foreground">{issuer.address}</p>
         )}
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-foreground">
           {[
             issuer.registration_number && `Registration number ${issuer.registration_number}`,
             issuer.tax_number && `Tax number ${issuer.tax_number}`,
@@ -41,7 +41,7 @@ export function Sheet({
         <h1>{name}</h1>
         {badge && <Badge attention={badge[1]}>{badge[0]}</Badge>}
       </div>
-      <dl className="mb-8 grid grid-cols-[auto_1fr] gap-x-8 gap-y-1.5 [&_dt]:text-muted">
+      <dl className="mb-8 grid grid-cols-[auto_1fr] gap-x-8 gap-y-1.5 [&_dt]:text-muted-foreground">
         {facts.map(([label, value]) => (
           <div key={label} className="contents">
             <dt>{label}</dt>
@@ -68,7 +68,9 @@ export function Amounts({ rows }: { rows: { label: ReactNode; amount: string; st
         {rows.map((row, i) => (
           <tr
             key={i}
-            className={row.strong ? "border-t-2 border-ink font-semibold" : "border-t border-line"}
+            className={
+              row.strong ? "border-t-2 border-foreground font-semibold" : "border-t border-border"
+            }
           >
             <td className="py-2.5 pr-4 align-top">{row.label}</td>
             <td className="amount py-2.5 align-top">{row.amount}</td>

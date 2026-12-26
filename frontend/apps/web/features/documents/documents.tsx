@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
@@ -60,12 +61,12 @@ function Fields({ form }: { form: Form<z.input<typeof details>> }) {
       <label className="flex gap-3">
         <input
           type="checkbox"
-          className="mt-1 size-4 shrink-0 accent-accent"
+          className="mt-1 size-4 shrink-0 accent-primary"
           {...form.register("sensitive")}
         />
         <span>
           <span className="block font-medium">Record who opens it</span>
-          <span className="block text-sm text-muted">
+          <span className="block text-sm text-muted-foreground">
             For sensitive documents. The office then sees who opened it and when.
           </span>
         </span>
@@ -122,6 +123,7 @@ export function Documents() {
         action={
           may("documents.document.manage") && (
             <Button variant="primary" onClick={() => setAdding("details")}>
+              <Plus aria-hidden />
               Add a document
             </Button>
           )
@@ -153,7 +155,7 @@ export function Documents() {
           <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
-              className="size-5 accent-accent"
+              className="size-5 accent-primary"
               checked={withdrawn}
               onChange={(event) => setWithdrawn(event.target.checked)}
             />
@@ -335,7 +337,7 @@ export function DocumentDetails({ id }: { id: string }) {
                   <div className="flex flex-wrap items-center gap-x-6">
                     <p>
                       <span className="font-medium break-all">{file.file_name}</span>{" "}
-                      <span className="text-muted">{formatSize(file.size_bytes)}</span>
+                      <span className="text-muted-foreground">{formatSize(file.size_bytes)}</span>
                     </p>
                     {opens && (
                       <OpenFile
@@ -347,7 +349,7 @@ export function DocumentDetails({ id }: { id: string }) {
                   </div>
                 )}
                 {document.sensitive && (
-                  <p className="text-sm text-muted">
+                  <p className="text-sm text-muted-foreground">
                     The office sees who opened this document, and when.
                   </p>
                 )}
@@ -361,7 +363,7 @@ export function DocumentDetails({ id }: { id: string }) {
               {versions && versions.length > 1 && (
                 <Section title="Versions">
                   <Panel>
-                    <ul className="divide-y divide-line">
+                    <ul className="divide-y divide-border">
                       {versions.map((version) => (
                         <li
                           key={version.number}
@@ -370,7 +372,7 @@ export function DocumentDetails({ id }: { id: string }) {
                           <p>
                             <span className="font-medium">Version {version.number}</span>{" "}
                             {version.number === file?.number && <Badge>Shown to readers</Badge>}
-                            <span className="block text-sm text-muted">
+                            <span className="block text-sm text-muted-foreground">
                               Added by {version.added_by} on {formatDate(version.added_at)}
                             </span>
                           </p>
@@ -396,11 +398,11 @@ export function DocumentDetails({ id }: { id: string }) {
                     {readers.length === 0 ? (
                       <Empty>Nobody yet.</Empty>
                     ) : (
-                      <ul className="divide-y divide-line">
+                      <ul className="divide-y divide-border">
                         {readers.map((reader, i) => (
                           <li key={i} className="flex flex-wrap gap-x-4 px-4 py-2">
                             <span className="font-medium">{reader.name}</span>
-                            <span className="text-muted">
+                            <span className="text-muted-foreground">
                               {formatDateTime(reader.opened_at)}, version {reader.number}
                             </span>
                           </li>

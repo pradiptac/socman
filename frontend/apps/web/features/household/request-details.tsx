@@ -241,7 +241,7 @@ function Approve({
               const set = (next: Person | null | undefined) =>
                 setMatches({ ...matches, [person.id]: next });
               return (
-                <li key={person.id} className="rounded-md border border-line px-3 py-2">
+                <li key={person.id} className="rounded-md border border-border px-3 py-2">
                   {match === undefined ? (
                     <>
                       <p>

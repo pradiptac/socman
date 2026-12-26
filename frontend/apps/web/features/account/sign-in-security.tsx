@@ -58,7 +58,7 @@ function Devices() {
         <Loaded query={sessions}>
           {(list) => (
             <Panel>
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {list.map((session) => (
                   <li
                     key={session.id}
@@ -68,14 +68,14 @@ function Devices() {
                       <p className="font-semibold">
                         {deviceName(session.user_agent)}
                         {session.current && (
-                          <span className="font-normal text-muted"> (this device)</span>
+                          <span className="font-normal text-muted-foreground"> (this device)</span>
                         )}
                       </p>
-                      <p className="text-sm text-muted">
+                      <p className="text-sm text-muted-foreground">
                         Signed in {formatDateTime(session.created_at)}
                         {session.ip_address && ` from ${session.ip_address}`}
                       </p>
-                      <p className="text-sm text-muted">
+                      <p className="text-sm text-muted-foreground">
                         Last used {formatDateTime(session.last_seen_at)}
                       </p>
                     </div>

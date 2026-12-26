@@ -89,7 +89,7 @@ export function SocietyManagement({ society }: { society: Society }) {
                   </Panel>
                 )}
                 {ended.length > 0 && (
-                  <ul className="text-sm text-muted">
+                  <ul className="text-sm text-muted-foreground">
                     {ended.map((link) => (
                       <li key={link.id}>
                         {link.company_name}, until {formatDate(link.ended_at!)}: {link.end_reason}

@@ -65,7 +65,7 @@ export function Recoveries() {
             {rows.length === 0 ? (
               <Empty>Nobody had to be let back in yet.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((r) => (
                   <li key={r.id} className="space-y-3 p-4">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">

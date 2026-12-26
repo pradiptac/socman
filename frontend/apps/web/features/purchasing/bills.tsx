@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -163,7 +164,7 @@ export function BillTable({
                     </Link>
                   )}{" "}
                   <StateBadge state={billState(bill, today())} />
-                  <p className="text-sm text-muted">{bill.description}</p>
+                  <p className="text-sm text-muted-foreground">{bill.description}</p>
                 </td>
                 {showVendor && <td data-label="Vendor">{bill.vendor_name}</td>}
                 <td data-label="Pay by">{formatDay(bill.due_on)}</td>
@@ -385,6 +386,7 @@ export function BillDetails({ id }: { id: string }) {
                       )}
                     {payable && may("bill.pay") && !bill.bank_waiting && (
                       <Button variant="primary" onClick={() => show({ name: "pay" })}>
+                        <Plus aria-hidden />
                         Record a payment
                       </Button>
                     )}
@@ -626,7 +628,9 @@ function Payments({
                 {methods[payment.method]} from {payment.money_account}
                 {payment.bank_ending && ` to the account ending in ${payment.bank_ending}`}
                 {payment.reference && (
-                  <span className="block text-sm text-muted">Reference {payment.reference}</span>
+                  <span className="block text-sm text-muted-foreground">
+                    Reference {payment.reference}
+                  </span>
                 )}
                 {payment.reason && <span className="block text-sm">{payment.reason}</span>}
               </td>

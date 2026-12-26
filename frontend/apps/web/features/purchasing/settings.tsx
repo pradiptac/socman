@@ -40,7 +40,7 @@ export function PurchasingSettings() {
             />
             <Done message={done} />
             <Panel className="max-w-3xl">
-              <ul className="divide-y divide-line [&_li]:px-6 [&_li]:py-4">
+              <ul className="divide-y divide-border [&_li]:px-6 [&_li]:py-4">
                 <li>
                   Up to {money(rules.one_approval_minor)}, {first} approves.
                 </li>
@@ -55,7 +55,7 @@ export function PurchasingSettings() {
                 <li>Nobody approves what they asked for or ordered themselves.</li>
               </ul>
             </Panel>
-            <p className="mt-3 max-w-prose text-sm text-muted">
+            <p className="mt-3 max-w-prose text-sm text-muted-foreground">
               The same limits count for contracts, and for bills without an order. New limits count
               for what is ordered from then on.
             </p>

@@ -73,7 +73,7 @@ export function HelperDetails({ id }: { id: string }) {
                 {helper.engagements.length === 0 ? (
                   <Empty>Nobody at the moment.</Empty>
                 ) : (
-                  <ul className="divide-y divide-line">
+                  <ul className="divide-y divide-border">
                     {helper.engagements.map((work) => (
                       <li
                         key={work.id}
@@ -81,7 +81,9 @@ export function HelperDetails({ id }: { id: string }) {
                       >
                         <span>
                           <span className="font-semibold">{work.unit_code}</span>{" "}
-                          <span className="text-muted">since {formatDate(work.since)}</span>
+                          <span className="text-muted-foreground">
+                            since {formatDate(work.since)}
+                          </span>
                         </span>
                         {writes && helper.can_change && (
                           <Button variant="quiet" onClick={() => show({ name: "end", work })}>

@@ -6,7 +6,17 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { Checks, FormDialog, Input, TextArea } from "@/components/forms";
-import { Badge, Button, Empty, Facts, Loaded, PageHeader, Panel, Section } from "@/components/ui";
+import {
+  buttonLook,
+  Badge,
+  Button,
+  Empty,
+  Facts,
+  Loaded,
+  PageHeader,
+  Panel,
+  Section,
+} from "@/components/ui";
 import { api, call, type Club, type ClubFacility, type ClubPlan } from "@/lib/api/client";
 import { optionalText } from "@/lib/forms";
 import { formatDateTime, formatDay, formatMoney } from "@/lib/format";
@@ -94,10 +104,7 @@ function YourMembership({
       {m.state === "current" && (
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => setCard(true)}>Show your card</Button>
-          <Link
-            href={`/clubs/${club.id}/book`}
-            className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 font-medium text-white hover:brightness-125"
-          >
+          <Link href={`/clubs/${club.id}/book`} className={buttonLook("primary")}>
             Book a place
           </Link>
         </div>
@@ -125,7 +132,7 @@ function Plans({ club, mayApply }: { club: Club; mayApply: boolean }) {
           return (
             <Panel>
               {offered.length === 0 && <Empty>The club has no plans yet.</Empty>}
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {offered.map((row) => (
                   <li
                     key={row.id}
@@ -134,7 +141,7 @@ function Plans({ club, mayApply }: { club: Club; mayApply: boolean }) {
                     <div className="max-w-prose">
                       <h3 className="text-lg font-semibold">{row.name}</h3>
                       <p>{planPrice(row, club.currency)}</p>
-                      <p className="text-sm text-muted">
+                      <p className="text-sm text-muted-foreground">
                         {row.description ?? planKinds[row.kind]}
                         {row.max_people > 1 && ` At most ${row.max_people} people.`}
                       </p>
@@ -280,7 +287,7 @@ function Places({ club, rows }: { club: Club; rows: ClubFacility[] }) {
   }
   return (
     <Panel>
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-border">
         {rows.map((facility) => (
           <li key={facility.id} className="grid gap-x-8 gap-y-1 px-4 py-4 sm:grid-cols-2 sm:px-6">
             <div>
@@ -290,7 +297,7 @@ function Places({ club, rows }: { club: Club; rows: ClubFacility[] }) {
                 </Link>
               </h3>
               {facility.description && <p>{facility.description}</p>}
-              <p className="text-sm text-muted">{priceWords(facility, club.currency)}</p>
+              <p className="text-sm text-muted-foreground">{priceWords(facility, club.currency)}</p>
             </div>
             <OpeningTimes facility={facility} />
           </li>
@@ -301,12 +308,13 @@ function Places({ club, rows }: { club: Club; rows: ClubFacility[] }) {
 }
 
 export function OpeningTimes({ facility }: { facility: ClubFacility }) {
-  if (facility.hours.length === 0) return <p className="text-muted">No opening hours yet.</p>;
+  if (facility.hours.length === 0)
+    return <p className="text-muted-foreground">No opening hours yet.</p>;
   return (
     <dl className="self-center">
       {openingTimes(facility.hours).map(([days, times]) => (
         <div key={days} className="flex flex-wrap gap-x-4">
-          <dt className="min-w-40 text-muted">{days}</dt>
+          <dt className="min-w-40 text-muted-foreground">{days}</dt>
           <dd className="tabular-nums">{times}</dd>
         </div>
       ))}
@@ -321,13 +329,13 @@ function NextEvents({ club }: { club: Club }) {
   return (
     <Section title="Next events and classes">
       <Panel>
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-border">
           {next.map((event) => (
             <li key={event.id} className="flex flex-wrap justify-between gap-x-8 px-4 py-3 sm:px-6">
               <Link href={`/club-events/${event.id}`} className="link">
                 {event.title}
               </Link>
-              <span className="text-muted">{formatDateTime(event.next_at!)}</span>
+              <span className="text-muted-foreground">{formatDateTime(event.next_at!)}</span>
             </li>
           ))}
         </ul>

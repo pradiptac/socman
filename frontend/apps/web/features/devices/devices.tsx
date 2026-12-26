@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { z } from "zod";
@@ -53,6 +54,7 @@ export function Devices() {
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add a device
             </Button>
           )
@@ -85,7 +87,7 @@ export function Devices() {
                         <Link href={`/devices/${device.id}`} className="link">
                           {device.name}
                         </Link>
-                        <p className="text-sm text-muted">{deviceKinds[device.kind]}</p>
+                        <p className="text-sm text-muted-foreground">{deviceKinds[device.kind]}</p>
                       </td>
                       <td data-label="Where">{placeOf(device)}</td>
                       <td data-label="State">
@@ -253,13 +255,13 @@ export function CodeDialog({
     <Dialog title={`Connect ${of}`} onClose={onClose}>
       <div className="space-y-4">
         <p>Enter this code and this address in the device, or in the program beside it.</p>
-        <dl className="space-y-3 rounded-md bg-wall px-4 py-3">
+        <dl className="space-y-3 rounded-md bg-muted px-4 py-3">
           <div>
-            <dt className="text-sm text-muted">Code</dt>
+            <dt className="text-sm text-muted-foreground">Code</dt>
             <dd className="text-3xl font-semibold tracking-wider">{code.code}</dd>
           </div>
           <div>
-            <dt className="text-sm text-muted">Address</dt>
+            <dt className="text-sm text-muted-foreground">Address</dt>
             <dd className="font-medium break-all">{`${window.location.origin}/api/v1`}</dd>
           </div>
         </dl>

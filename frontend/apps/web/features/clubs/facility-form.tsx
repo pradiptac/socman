@@ -141,7 +141,7 @@ export function FacilityForm({
             <TextArea form={form} name="description" label="About it (optional)" rows={2} />
             <fieldset className="space-y-2">
               <legend className="font-medium">What can be booked</legend>
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted-foreground">
                 Each {thing}, and for how many people it is. A pool or gym is one line with its
                 number of places.
               </p>
@@ -187,7 +187,7 @@ export function FacilityForm({
                   )}
                 </div>
               ))}
-              {wrong && <p className="text-sm font-medium text-danger">{wrong}</p>}
+              {wrong && <p className="text-sm font-medium text-destructive">{wrong}</p>}
               <Button
                 variant="quiet"
                 onClick={() =>
@@ -207,7 +207,7 @@ export function FacilityForm({
             </fieldset>
             <fieldset className="space-y-2">
               <legend className="font-medium">Opening hours</legend>
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted-foreground">
                 Such as 6-22, or 6-10, 16-21:30. Leave a day empty if it is closed.
               </p>
               <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
@@ -289,7 +289,7 @@ export function FacilityForm({
               )}
             </div>
             {facility && (
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted-foreground">
                 New hours and prices count for new bookings. What is booked stays as it is.
               </p>
             )}

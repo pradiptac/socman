@@ -33,6 +33,8 @@ Integration tests **skip** without `TEST_DATABASE_URL` and still print `ok`. The
 - Types come from OpenAPI: `make openapi`. Call the API with `call(api.GET(...))`, which throws `ApiError`.
 - `permissions` from `/me` only decide what to show. The API decides what is allowed.
 - Render queries with `<Loaded>`, so that waiting and failure are always handled.
+- Build screens from `components/` and the colour names in `app/globals.css` (ADR-0041). No package that adds its
+  own `<style>`: the security policy refuses it. A new menu entry needs an icon in `features/shell/places.ts`.
 - The name plate and `data-kind` colours show which workspace is active. Keep them on every screen.
 - Words on screen: plain, sentence case, and name what happened. No codes or internal terms.
 - Each new screen gets an `inspect()` in a browser test: accessibility, sideways scrolling, console errors.

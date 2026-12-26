@@ -46,7 +46,7 @@ export function MyDetails() {
                   ],
                 ]}
               />
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted-foreground">
                 Your name and email address are changed by the society’s office.
               </p>
               {may("resident.self.manage") && (
@@ -56,7 +56,7 @@ export function MyDetails() {
               )}
             </Panel>
             <Section title="In an emergency">
-              <p className="mb-3 max-w-prose text-muted">
+              <p className="mb-3 max-w-prose text-muted-foreground">
                 Whom the office may call if something happens to you. Tell these people that you
                 name them here.
               </p>
@@ -127,7 +127,7 @@ function Choices({ record }: { record: MyRecord }) {
         </Panel>
       </Section>
       <Section title="What neighbours see">
-        <Panel className="divide-y divide-line">
+        <Panel className="divide-y divide-border">
           <Toggle
             label="List me among the neighbours"
             hint="Other residents then see your name and unit. The office sees your details either way."
@@ -154,7 +154,7 @@ function Choices({ record }: { record: MyRecord }) {
         </Panel>
         <div className="mt-3">
           <FormError message={save.error ? errorMessage(save.error) : undefined} />
-          <p role="status" className="text-muted">
+          <p role="status" className="text-muted-foreground">
             {save.isSuccess && "Saved."}
           </p>
         </div>

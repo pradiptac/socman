@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronsUpDown, LayoutGrid, LogOut, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -14,9 +15,12 @@ import { standing } from "@/features/subscription/words";
 import { Alarms } from "@/features/safety/alarms";
 import { errorMessage, type Me } from "@/lib/api/client";
 import { contextKey, contextLabel, useContexts, useSwitchContext } from "@/lib/contexts";
-import { navigation, requiredStep } from "@/lib/navigation";
+import { navigation, requiredStep, type NavItem } from "@/lib/navigation";
 import { formatDateTime } from "@/lib/format";
 import { useMe } from "@/lib/session";
+
+import { FindScreen } from "./find-screen";
+import { groups, look, shortcuts } from "./places";
 
 /** Lets in only people with a complete session, and shows where they are on every screen. */
 export function Shell({ children }: { children: ReactNode }) {
@@ -47,6 +51,13 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const menuOpen = menuAt === path;
   const { kind } = me.context;
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const press = (event: KeyboardEvent) => event.key === "Escape" && setMenuAt(undefined);
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [menuOpen]);
+
   const unread = useUnread();
   // Links in emails name the society they are about. The person may be working in another one.
   const wanted = useSearchParams().get("society");
@@ -54,93 +65,123 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
 
   // The home screen is above everything, so it does not hold the others.
   const holds = (href: string) => href !== "/" && (path === href || path.startsWith(`${href}/`));
-  const link = (href: string, label: string, { count = 0, also = [] as string[] } = {}) => (
-    <li key={href}>
-      <Link
-        href={href}
-        onClick={() => setMenuAt(undefined)} // Also when it leads to the same screen.
-        aria-current={path === href ? "page" : [href, ...also].some(holds) ? "true" : undefined}
-        className="block rounded-md px-3 py-2 font-medium hover:bg-wall aria-[current]:bg-accent aria-[current]:text-white"
+  const current = ({ href, also = [] }: NavItem) =>
+    path === href ? "page" : [href, ...also].some(holds) ? "true" : undefined;
+  const items = navigation(me);
+  const own: NavItem[] = [
+    ...(me.permissions.includes("resident.self.view")
+      ? [{ href: "/my-details", label: "Your details" }]
+      : []),
+    ...(kind === "society" ? [{ href: "/emails", label: "How messages reach you" }] : []),
+    { href: "/security", label: "Your sign-in" },
+  ];
+  const parts = groups
+    .map((title) => ({
+      title: title as string,
+      items: items.filter((i) => (kind === "society" ? look(i).group : "") === title),
+    }))
+    .filter((part) => part.items.length > 0);
+  const close = () => setMenuAt(undefined); // Also when a link leads to the same screen.
+  const place = contextLabel(me.context);
+  const entries = (part: { title: string; items: NavItem[] }) => (
+    <div key={part.title}>
+      {part.title && (
+        <p id={`menu-${part.title}`} className="mb-1 px-2.5 text-sm text-muted-foreground">
+          {part.title}
+        </p>
+      )}
+      <ul
+        aria-labelledby={part.title ? `menu-${part.title}` : undefined}
+        className="max-lg:grid max-lg:grid-cols-3 max-lg:gap-2 sm:max-lg:grid-cols-5 lg:space-y-0.5"
       >
-        {label}
-        {count > 0 && (
-          <span className="ml-2 rounded bg-marigold-soft px-2 py-0.5 text-sm text-ink">
-            {count} <span className="sr-only">new</span>
-          </span>
-        )}
-      </Link>
-    </li>
+        {part.items.map((item) => {
+          const { Icon } = look(item);
+          const count = item.href === "/messages" ? unread : 0;
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                onClick={close}
+                aria-current={current(item)}
+                className="relative flex rounded-lg font-medium hover:bg-accent aria-[current]:bg-primary-soft aria-[current]:text-primary max-lg:h-full max-lg:min-h-22 max-lg:flex-col max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:rounded-xl max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-2 max-lg:text-center max-lg:text-sm max-lg:leading-tight max-lg:aria-[current]:border-primary lg:min-h-10 lg:items-center lg:gap-3 lg:px-2.5"
+              >
+                <Icon
+                  aria-hidden
+                  className="size-6 shrink-0 text-primary lg:size-4.5 lg:opacity-80"
+                />
+                <span>{item.label}</span>
+                <Count
+                  of={count}
+                  className="max-lg:absolute max-lg:top-2 max-lg:right-2 lg:ml-auto"
+                />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 
   return (
     <div data-kind={kind} className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr] print:block">
       <a
         href="#content"
-        className="sr-only rounded-md bg-white px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10"
+        className="sr-only rounded-md bg-card px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-40"
       >
         Skip to content
       </a>
 
-      <header className="print:hidden border-line bg-white p-4 max-lg:border-b lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:border-r">
-        <div className="flex items-start gap-3">
+      <header
+        className={`${menuOpen ? "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-16" : "max-lg:sticky"} top-0 z-20 flex flex-col border-border bg-card max-lg:border-b lg:sticky lg:h-dvh lg:border-r print:hidden`}
+      >
+        <div className="flex items-center gap-2 px-3 py-2 lg:block lg:space-y-3 lg:p-4">
           <button
             type="button"
             onClick={() => setSwitching(true)}
-            className="min-w-0 flex-1 rounded-lg text-xl hover:brightness-125"
+            className="group flex min-w-0 flex-1 items-center gap-1.5 rounded-lg text-left lg:block lg:w-full"
           >
-            <Plate {...contextLabel(me.context)} />
-            <span className="mt-1 block px-3 text-left text-sm font-medium text-accent underline decoration-1 underline-offset-4">
-              Change workspace
+            <Plate
+              {...place}
+              className="min-w-0 group-hover:brightness-125 max-lg:py-1.5 max-lg:text-base lg:text-xl"
+            />
+            <span className="mt-1.5 flex items-center gap-1 text-sm font-medium text-primary lg:px-1">
+              <span className="max-lg:sr-only">Change workspace</span>
+              <ChevronsUpDown aria-hidden className="size-4 shrink-0" />
             </span>
           </button>
-          <Button
-            aria-expanded={menuOpen}
-            aria-controls="menu"
-            onClick={() => setMenuAt(menuOpen ? undefined : path)}
-            className="lg:hidden"
-          >
-            Menu
-          </Button>
+          <div className="lg:hidden">
+            <FindScreen me={me} compact />
+          </div>
+          <div className="max-lg:hidden">
+            <FindScreen me={me} />
+          </div>
         </div>
 
+        {/* A column beside the content, or on a phone a sheet over it, above the bar at the bottom. */}
         <div
           id="menu"
-          className={`${menuOpen ? "" : "max-lg:hidden"} mt-4 gap-6 lg:flex lg:flex-1 lg:flex-col lg:justify-between`}
+          className={`${menuOpen ? "" : "max-lg:hidden"} overflow-y-auto overscroll-contain min-h-0 flex-1 max-lg:border-t max-lg:border-border max-lg:bg-background`}
         >
-          <nav aria-label="Main">
-            <ul className="space-y-1">
-              {navigation(me).map((i) =>
-                link(i.href, i.label, { also: i.also, count: i.href === "/messages" ? unread : 0 }),
-              )}
-            </ul>
+          <nav aria-label="Main" className="space-y-5 p-4 lg:px-3 lg:pt-1">
+            {parts.map(entries)}
           </nav>
-          <div className="mt-4 border-t border-line pt-4">
-            <p className="px-3 font-medium break-words">{me.user.display_name}</p>
-            <p className="px-3 text-sm break-words text-muted">{me.user.email}</p>
-            <ul className="mt-2">
-              {me.permissions.includes("resident.self.view") && link("/my-details", "Your details")}
-              {kind === "society" && link("/emails", "How messages reach you")}
-              {link("/security", "Your sign-in")}
-              <li>
-                <button
-                  type="button"
-                  onClick={leave}
-                  className="w-full rounded-md px-3 py-2 text-left font-medium hover:bg-wall"
-                >
-                  Sign out
-                </button>
-              </li>
-            </ul>
+          <div className="px-4 pb-4 lg:px-3">{entries({ title: "You", items: own })}</div>
+          <div className="p-4 pt-0 lg:hidden">
+            <Account me={me} onLeave={leave} />
           </div>
+        </div>
+        <div className="border-t border-border p-3 max-lg:hidden">
+          <Account me={me} onLeave={leave} />
         </div>
       </header>
 
       <main
         id="content"
         tabIndex={-1}
-        className="min-w-0 px-4 py-8 outline-none print:p-0 sm:px-8 lg:px-12"
+        inert={menuOpen}
+        className="min-w-0 px-4 pt-6 pb-28 outline-none sm:px-8 lg:px-12 lg:py-8 print:p-0"
       >
-        <div className="max-w-5xl space-y-6">
+        <div className="mx-auto max-w-5xl space-y-6">
           {kind === "society" && <Alarms />}
           <AccountState me={me} />
           {me.mfa.needed && !me.mfa.enrolled && path !== "/security" && (
@@ -158,6 +199,50 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       </main>
 
+      <nav
+        aria-label="Shortcuts"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
+      >
+        <ul className="mx-auto flex h-16 max-w-lg items-stretch">
+          {shortcuts(items).map((item) => {
+            const { Icon } = look(item);
+            return (
+              <li key={item.href} className="min-w-0 flex-1">
+                <Link
+                  href={item.href}
+                  onClick={close}
+                  aria-current={menuOpen ? undefined : current(item)}
+                  className={tab}
+                >
+                  <Icon aria-hidden className="size-5.5" />
+                  <span className="max-w-full truncate">{item.label}</span>
+                  <Count
+                    of={item.href === "/messages" ? unread : 0}
+                    className="absolute top-1 left-1/2 ml-1"
+                  />
+                </Link>
+              </li>
+            );
+          })}
+          <li className="min-w-0 flex-1">
+            <button
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="menu"
+              onClick={() => setMenuAt(menuOpen ? undefined : path)}
+              className={tab}
+            >
+              {menuOpen ? (
+                <X aria-hidden className="size-5.5" />
+              ) : (
+                <LayoutGrid aria-hidden className="size-5.5" />
+              )}
+              Menu
+            </button>
+          </li>
+        </ul>
+      </nav>
+
       {switching && (
         <Dialog title="Change workspace" onClose={() => setSwitching(false)}>
           <WorkspaceList
@@ -172,6 +257,48 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
           </div>
         </Dialog>
       )}
+    </div>
+  );
+}
+
+const tab =
+  "relative flex size-full flex-col items-center justify-center gap-0.5 px-0.5 text-[0.8125rem] font-medium text-muted-foreground aria-[current]:text-primary aria-expanded:text-primary";
+
+function Count({ of, className }: { of: number; className: string }) {
+  if (of === 0) return null;
+  return (
+    <span
+      className={`rounded-full bg-warning px-1.5 text-xs leading-5 font-semibold text-foreground ${className}`}
+    >
+      {" "}
+      {of} <span className="sr-only">new</span>
+    </span>
+  );
+}
+
+function Account({ me, onLeave }: { me: Me; onLeave: () => void }) {
+  const { display_name, email } = me.user;
+  const letters = display_name.split(/\s+/).map((word) => word[0]);
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft font-semibold text-primary"
+      >
+        {[letters[0], letters.length > 1 && letters.at(-1)].filter(Boolean).join("").toUpperCase()}
+      </span>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="truncate font-medium">{display_name}</p>
+        <p className="truncate text-sm text-muted-foreground">{email}</p>
+      </div>
+      <button
+        type="button"
+        onClick={onLeave}
+        className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-accent"
+      >
+        <LogOut aria-hidden className="size-5" />
+        <span className="sr-only">Sign out</span>
+      </button>
     </div>
   );
 }

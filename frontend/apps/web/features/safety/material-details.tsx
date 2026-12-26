@@ -55,7 +55,7 @@ export function MaterialDetails({ id }: { id: string }) {
               </div>
               <Facts items={facts.filter((fact): fact is [string, string] => !!fact[1])} />
               {acts && pass.can_decide && (
-                <div className="space-y-3 border-t border-line pt-6">
+                <div className="space-y-3 border-t border-border pt-6">
                   <p className="text-lg font-medium">Somebody waits at the gate with these.</p>
                   <div className="flex flex-wrap gap-3">
                     <Button

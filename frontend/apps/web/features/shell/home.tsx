@@ -1,8 +1,23 @@
 "use client";
 
+import {
+  Armchair,
+  BadgeCheck,
+  Bell,
+  CalendarPlus,
+  ClipboardCheck,
+  Clock,
+  FileText,
+  Package,
+  ReceiptText,
+  Siren,
+  UserRoundPlus,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Done } from "@/components/forms";
 import { Empty, Loaded, PageHeader, Panel, Section } from "@/components/ui";
@@ -62,23 +77,37 @@ export function Home() {
             : `You are signed in to ${place}. This version has no screens for your role; you can manage your password and devices under “Your sign-in”.`
         }
       />
-      <div className="space-y-10">
+      <div className="space-y-8">
         {can("security.child_alert.manage") && gateGoesOn(me) && <InDanger />}
         {can("visitor.pass.create") && <AtTheGate />}
-        <NewMessages />
-        {can("visitor.pass.create") && <MyParcels />}
-        {can("security.material.approve") && <ThingsToDecide />}
-        {can("security.override.review") && <InsideTooLong />}
-        {can("maintenance.ticket.create") && onlyResident(me) && <ToConfirm />}
-        {me.roles.includes("resident") && can("finance.invoice.view") && <ToPay />}
-        {maintains(can) && <MaintenanceWork />}
-        {can("club.club.view") && <InClubs />}
-        {can("security.override.review") && <ToReview />}
-        {decides(can) && <Waiting />}
-        {can("property.unit.view") && onlyResident(me) && <MyUnits />}
-        {can("society.notice.view") && <LatestNotices />}
-        {can("society.committee.view") && <NextMeetings />}
-        {can("property.move_request.create") && <OpenRequests />}
+        {/* The parts say by themselves whether there is something. Without any, the heading goes too. */}
+        <section aria-labelledby="for-you" className="not-has-[li]:hidden">
+          <h2 id="for-you" className="mb-3">
+            For you
+          </h2>
+          <Panel>
+            <ul className="divide-y divide-border">
+              {can("security.material.approve") && <ThingsToDecide />}
+              {decides(can) && <Waiting />}
+              {can("security.override.review") && <InsideTooLong />}
+              {can("security.override.review") && <ToReview />}
+              {can("maintenance.ticket.create") && onlyResident(me) && <ToConfirm />}
+              {maintains(can) && <MaintenanceWork />}
+              {me.roles.includes("resident") && can("finance.invoice.view") && <ToPay />}
+              {can("club.club.view") && <ClubDues />}
+              {can("visitor.pass.create") && <MyParcels />}
+              <NewMessages />
+            </ul>
+          </Panel>
+        </section>
+        <QuickActions />
+        <div className="grid items-start gap-8 lg:grid-cols-2">
+          {can("property.unit.view") && onlyResident(me) && <MyUnits />}
+          {can("society.notice.view") && <LatestNotices />}
+          {can("society.committee.view") && <NextMeetings />}
+          {can("club.club.view") && <WhereYouWork />}
+          {can("property.move_request.create") && <OpenRequests />}
+        </div>
       </div>
     </>
   );
@@ -89,10 +118,69 @@ function InDanger() {
   return (
     <Link
       href="/safety"
-      className="flex min-h-14 items-center justify-center rounded-md bg-danger px-6 text-lg font-semibold text-white hover:brightness-110 sm:inline-flex"
+      className="flex min-h-14 items-center justify-center gap-3 rounded-xl bg-destructive px-4 font-semibold text-white shadow-xs sm:px-6 sm:text-lg hover:brightness-110 sm:inline-flex"
     >
+      <Siren aria-hidden className="size-6 shrink-0" />
       Emergency: call or raise an alarm
     </Link>
+  );
+}
+
+/** One thing that waits, or is new. */
+function Item({
+  Icon,
+  attention = false,
+  children,
+}: {
+  Icon: LucideIcon;
+  attention?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <li className="flex items-center gap-3 px-4 py-3">
+      <span
+        aria-hidden
+        className={`grid size-10 shrink-0 place-items-center rounded-lg ${attention ? "bg-warning-soft text-foreground ring-1 ring-warning" : "bg-primary-soft text-primary"}`}
+      >
+        <Icon className="size-5" />
+      </span>
+      <p className="min-w-0 flex-1">{children}</p>
+    </li>
+  );
+}
+
+/** What residents come for most. */
+function QuickActions() {
+  const { me, can } = useCurrent();
+  const clubs = useClubs();
+  if (!onlyResident(me)) return null;
+  const actions: [string, string, LucideIcon, boolean][] = [
+    ["/visitors?invite=1", "Invite somebody", UserRoundPlus, can("visitor.pass.create")],
+    ["/maintenance?new=1", "Ask for a repair", Wrench, can("maintenance.ticket.create")],
+    ["/clubs", "Book in a club", CalendarPlus, !!clubs.data?.length],
+    ["/documents", "Read the rules", FileText, can("documents.document.view")],
+  ];
+  const shown = actions.filter(([, , , may]) => may);
+  if (shown.length === 0) return null;
+  return (
+    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {shown.map(([href, words, Icon]) => (
+        <li key={href}>
+          <Link
+            href={href}
+            onPointerMove={(event) => {
+              const box = event.currentTarget.getBoundingClientRect();
+              event.currentTarget.style.setProperty("--x", `${event.clientX - box.left}px`);
+              event.currentTarget.style.setProperty("--y", `${event.clientY - box.top}px`);
+            }}
+            className="spotlight flex h-full min-h-24 flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 font-medium shadow-xs hover:border-primary"
+          >
+            <Icon aria-hidden className="size-6 text-primary" />
+            {words}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -101,13 +189,13 @@ function ThingsToDecide() {
   const passes = useMaterial();
   const waiting = passes.data?.filter((pass) => pass.status === "waiting") ?? [];
   return waiting.map((pass) => (
-    <p key={pass.id} className="rounded-md border-l-4 border-marigold bg-marigold-soft px-4 py-3">
+    <Item key={pass.id} Icon={Armchair} attention>
       Somebody wants to take this out of the gate:{" "}
       <Link href={`/material/${pass.id}`} className="link">
         {pass.items}
       </Link>
       {pass.unit_code && `, ${pass.unit_code}`}
-    </p>
+    </Item>
   ));
 }
 
@@ -116,12 +204,12 @@ function InsideTooLong() {
   const count = visits.data?.length ?? 0;
   if (count === 0) return null;
   return (
-    <p className="rounded-md border-l-4 border-marigold bg-marigold-soft px-4 py-3">
+    <Item Icon={Clock} attention>
       <Link href="/visitors?too_long=1" className="link">
         {visits.hasNextPage ? "More than " : ""}
         {count === 1 ? "1 visitor is" : `${count} visitors are`} inside for a long time
       </Link>
-    </p>
+    </Item>
   );
 }
 
@@ -147,15 +235,15 @@ function AtTheGate() {
   if (waiting.length === 0) return <Done message={done} />;
   return (
     <Section title="Waiting at the gate">
-      <Panel>
-        <ul className="divide-y divide-line">
+      <Panel className="border-2 border-warning">
+        <ul className="divide-y divide-border">
           {waiting.map((visit) => (
-            <li key={visit.id} className="space-y-3 border-l-4 border-marigold px-4 py-4">
+            <li key={visit.id} className="space-y-3 px-4 py-4">
               <p>
                 <Link href={`/visits/${visit.id}`} className="link text-xl">
                   {visit.visitor_name}
                 </Link>
-                <span className="block text-muted">
+                <span className="block text-muted-foreground">
                   {[
                     visitPurposes[visit.purpose],
                     people(visit.party_size),
@@ -181,11 +269,11 @@ function MyParcels() {
   const count = parcels.data?.filter((parcel) => parcel.status === "at_gate").length ?? 0;
   if (count === 0) return null;
   return (
-    <p className="rounded-md border-l-4 border-accent bg-white px-4 py-3">
+    <Item Icon={Package}>
       <Link href="/parcels" className="link">
         {count === 1 ? "1 parcel waits" : `${count} parcels wait`} for you at the gate
       </Link>
-    </p>
+    </Item>
   );
 }
 
@@ -194,58 +282,52 @@ function ToPay() {
   if (!dues.data?.due_minor) return null;
   const { due_minor, overdue_minor, currency } = dues.data;
   return (
-    <p
-      className={`rounded-md border-l-4 px-4 py-3 ${overdue_minor > 0 ? "border-marigold bg-marigold-soft" : "border-accent bg-white"}`}
-    >
+    <Item Icon={ReceiptText} attention={overdue_minor > 0}>
       <Link href="/my-bills" className="link">
         {formatMoney(due_minor, currency)} to pay
       </Link>{" "}
       for your unit
       {overdue_minor > 0 && `, of which ${formatMoney(overdue_minor, currency)} is late`}
-    </p>
+    </Item>
   );
 }
 
-/** What the reader owes to a club, and the way to the club where they work. */
-function InClubs() {
+function ClubDues() {
   const clubs = useClubs();
-  const rows = clubs.data ?? [];
-  const works = rows.filter((club) =>
+  return clubs.data?.map(
+    ({ id, name, currency, membership: m }) =>
+      !!m?.open_minor && (
+        <Item key={id} Icon={ReceiptText} attention={m.blocked}>
+          <Link href={`/club-memberships/${m.id}`} className="link">
+            {formatMoney(m.open_minor, currency)} to pay
+          </Link>{" "}
+          to {name}
+          {m.blocked && ", and no new bookings until then"}
+        </Item>
+      ),
+  );
+}
+
+function WhereYouWork() {
+  const clubs = useClubs();
+  const works = clubs.data?.filter((club) =>
     club.can.some((permission) => permission.startsWith("club.")),
   );
+  if (!works?.length) return null;
   return (
-    <>
-      {rows.map(
-        ({ id, name, currency, membership: m }) =>
-          !!m?.open_minor && (
-            <p
-              key={id}
-              className={`rounded-md border-l-4 px-4 py-3 ${m.blocked ? "border-marigold bg-marigold-soft" : "border-accent bg-white"}`}
-            >
-              <Link href={`/club-memberships/${m.id}`} className="link">
-                {formatMoney(m.open_minor, currency)} to pay
-              </Link>{" "}
-              to {name}
-              {m.blocked && ", and no new bookings until then"}
-            </p>
-          ),
-      )}
-      {works.length > 0 && (
-        <Section title="Where you work">
-          <Panel>
-            <ul className="divide-y divide-line">
-              {works.map((club) => (
-                <li key={club.id} className="px-4 py-3">
-                  <Link href={clubDesk(club)} className="link text-lg">
-                    {club.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        </Section>
-      )}
-    </>
+    <Section title="Where you work">
+      <Panel>
+        <ul className="divide-y divide-border">
+          {works.map((club) => (
+            <li key={club.id} className="px-4 py-3">
+              <Link href={clubDesk(club)} className="link">
+                {club.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </Section>
   );
 }
 
@@ -253,12 +335,12 @@ function ToConfirm() {
   const tickets = useTickets("open");
   const done = tickets.data?.filter((ticket) => ticket.status === "done") ?? [];
   return done.map((ticket) => (
-    <p key={ticket.id} className="rounded-md border-l-4 border-marigold bg-marigold-soft px-4 py-3">
+    <Item key={ticket.id} Icon={Wrench} attention>
       Is this solved?{" "}
       <Link href={`/maintenance/${ticket.id}`} className="link">
         {ticket.title}
       </Link>
-    </p>
+    </Item>
   ));
 }
 
@@ -276,12 +358,12 @@ function MaintenanceWork() {
     .map(([tickets, what]) => `${tickets.length} ${what}`);
   if (words.length === 0) return null;
   return (
-    <p className="rounded-md border-l-4 border-marigold bg-marigold-soft px-4 py-3">
+    <Item Icon={Wrench} attention>
       <Link href="/work" className="link">
         Maintenance work
       </Link>
       : {words.join(", ")}
-    </p>
+    </Item>
   );
 }
 
@@ -291,7 +373,7 @@ function ToReview() {
   if (count === 0) return null;
   const more = events.hasNextPage ? "More than " : "";
   return (
-    <p className="rounded-md border-l-4 border-marigold bg-marigold-soft px-4 py-3">
+    <Item Icon={ClipboardCheck} attention>
       <Link href="/gate-log" className="link">
         {more}
         {count === 1
@@ -299,7 +381,7 @@ function ToReview() {
           : `${count} exceptions at the gates wait`}{" "}
         for a review
       </Link>
-    </p>
+    </Item>
   );
 }
 
@@ -307,11 +389,11 @@ function NewMessages() {
   const unread = useUnread();
   if (unread === 0) return null;
   return (
-    <p className="rounded-md border-l-4 border-accent bg-white px-4 py-3">
+    <Item Icon={Bell}>
       <Link href="/messages" className="link">
         {unread === 1 ? "1 new message" : `${unread} new messages`}
       </Link>
-    </p>
+    </Item>
   );
 }
 
@@ -321,12 +403,12 @@ function Waiting() {
   if (count === 0) return null;
   const more = approvals.hasNextPage ? "More than " : "";
   return (
-    <p className="rounded-md border-l-4 border-marigold bg-marigold-soft px-4 py-3">
+    <Item Icon={BadgeCheck} attention>
       <Link href="/approvals" className="link">
         {more}
         {count === 1 ? "1 decision waits" : `${count} decisions wait`} for you
       </Link>
-    </p>
+    </Item>
   );
 }
 
@@ -371,13 +453,13 @@ function NextMeetings() {
   return (
     <Section title="Next meetings">
       <Panel>
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-border">
           {next.map((meeting) => (
             <li key={meeting.id} className="px-4 py-3">
               <Link href={`/meetings/${meeting.id}`} className="link">
                 {meeting.title}
               </Link>
-              <p className="text-sm text-muted">{formatDateTime(meeting.starts_at)}</p>
+              <p className="text-sm text-muted-foreground">{formatDateTime(meeting.starts_at)}</p>
             </li>
           ))}
         </ul>
@@ -395,13 +477,13 @@ function OpenRequests() {
   return (
     <Section title="Waiting for the office">
       <Panel>
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-border">
           {waiting.map((request) => (
             <li key={request.id} className="px-4 py-3">
               <Link href={`/requests/${request.id}`} className="link">
                 {requestKinds[request.kind]}
               </Link>
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted-foreground">
                 {request.unit_code}, planned for {formatDay(request.planned_on)}
               </p>
             </li>
@@ -425,14 +507,14 @@ function MyUnits() {
     <Section title="Your units">
       <Loaded query={units}>
         {(rows) => (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-3">
             {rows.map((unit) => (
               <li key={unit.id}>
                 <Panel className="px-4 py-3">
                   <Link href={`/units/${unit.id}`} className="link text-xl">
                     {unit.code}
                   </Link>
-                  <p className="text-muted">
+                  <p className="text-muted-foreground">
                     {[unit.building_name, floorName(unit), uses[unit.occupancy]]
                       .filter(Boolean)
                       .join(", ")}

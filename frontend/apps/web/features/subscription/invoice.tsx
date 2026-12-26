@@ -86,7 +86,7 @@ export function InvoiceDetails({ id, staff = false }: { id: string; staff?: bool
                     label: (
                       <>
                         <span className="font-medium">{line.society_name}</span>
-                        <span className="block text-sm text-muted">
+                        <span className="block text-sm text-muted-foreground">
                           {line.units} {line.units === 1 ? "unit" : "units"} on{" "}
                           {formatDay(line.counted_on)} at {money(line.unit_minor)}
                           {line.units * line.unit_minor < line.minimum_minor &&
@@ -185,7 +185,7 @@ export function AllInvoices() {
       <label className="mb-4 flex min-h-11 w-fit items-center gap-3 font-medium">
         <input
           type="checkbox"
-          className="size-5 accent-accent"
+          className="size-5 accent-primary"
           checked={open}
           onChange={(event) => setOpen(event.target.checked)}
         />

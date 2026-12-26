@@ -30,9 +30,9 @@ export const useDesk = (gateId: string) =>
 export function Board({ shift, onEnd }: { shift: Shift; onEnd: () => void }) {
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-lg bg-accent px-6 py-5 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl bg-primary px-6 py-5 text-white">
         <div>
-          <h1 className="text-4xl">{shift.gate_name}</h1>
+          <h1 className="text-4xl sm:text-4xl">{shift.gate_name}</h1>
           <p className="text-lg">You are on shift since {atTime(shift.started_at)}.</p>
         </div>
         <Button className={big} onClick={onEnd}>
@@ -102,7 +102,7 @@ function DeviceState({ gateId }: { gateId: string }) {
           The supervisor has been told.
         </Notice>
       )}
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         {status.kind === "none" &&
           "This device needs a connection. A supervisor can prepare it to work without one."}
         {status.kind === "ready" &&
@@ -132,14 +132,14 @@ export function Who({ visit }: { visit: DeskVisit }) {
       <p>
         {[visit.units, visit.host_names].filter(Boolean).join(", ") ||
           (visit.kind === "society" ? "The society" : "No unit")}
-        <span className="text-muted">
+        <span className="text-muted-foreground">
           {" "}
           ({visitPurposes[visit.purpose].toLowerCase()}
           {visit.registration && `, ${visit.registration}`})
         </span>
       </p>
       {visit.entered_at && (
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-foreground">
           Came in at {atTime(visit.entered_at)}
           {visit.entry_gate_name && `, ${visit.entry_gate_name}`}
           {visit.parking && `, parks at ${visit.parking}`}

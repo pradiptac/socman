@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { z } from "zod";
@@ -58,6 +59,7 @@ function MemberList({ club }: { club: Club }) {
           mayIn("club.membership.manage") &&
           club.status === "active" && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add a member
             </Button>
           )
@@ -112,7 +114,7 @@ function MemberList({ club }: { club: Club }) {
                           <Link href={`/club-memberships/${row.id}`} className="link">
                             {row.name}
                           </Link>
-                          <span className="block text-sm text-muted">
+                          <span className="block text-sm text-muted-foreground">
                             {[
                               row.number && `Member ${row.number}`,
                               row.company,
@@ -241,7 +243,7 @@ function AddMember({
             }
           />
           <Input form={form} name="starts_on" type="date" label="First day" />
-          <p className="text-sm text-muted">The first bill is sent at once.</p>
+          <p className="text-sm text-muted-foreground">The first bill is sent at once.</p>
         </>
       )}
     </FormDialog>

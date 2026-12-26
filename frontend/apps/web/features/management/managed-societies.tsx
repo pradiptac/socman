@@ -82,7 +82,7 @@ export function ManagedSocieties() {
                         {link.staff.map((person) => (
                           <li
                             key={person.user_id}
-                            className="flex flex-wrap items-center gap-x-4 border-t border-line first:border-t-0"
+                            className="flex flex-wrap items-center gap-x-4 border-t border-border first:border-t-0"
                           >
                             <span>
                               <span className="font-semibold">{person.display_name}</span>:{" "}

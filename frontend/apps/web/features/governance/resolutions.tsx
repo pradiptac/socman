@@ -220,7 +220,7 @@ export function ResolutionDetails({ id }: { id: string }) {
                 <p>
                   <Badge attention={status === "in_review"}>{resolutionStatus[status]}</Badge>
                   {resolution.published_at && (
-                    <span className="ml-3 text-sm text-muted">
+                    <span className="ml-3 text-sm text-muted-foreground">
                       {formatDate(resolution.published_at)}
                     </span>
                   )}

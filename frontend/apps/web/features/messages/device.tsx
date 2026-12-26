@@ -83,9 +83,9 @@ export function DeviceMessages({
       {({ possible, on, key }) => (
         <div className="space-y-3">
           <FormError message={change.error ? problem(change.error) : undefined} />
-          <Panel className="divide-y divide-line">
+          <Panel className="divide-y divide-border">
             {!possible ? (
-              <p className="px-4 py-3 text-muted">
+              <p className="px-4 py-3 text-muted-foreground">
                 This browser cannot show messages. On an iPhone or iPad, first add CommunityOS to
                 the home screen and open it from there.
               </p>
@@ -96,7 +96,7 @@ export function DeviceMessages({
                     <span className="block font-medium">
                       {on ? "Messages show on this device" : "Messages do not show on this device"}
                     </span>
-                    <span className="block text-sm text-muted">
+                    <span className="block text-sm text-muted-foreground">
                       Also while CommunityOS is closed, for all your societies, until you sign out
                       here. Do not turn it on for a device that others use.
                     </span>

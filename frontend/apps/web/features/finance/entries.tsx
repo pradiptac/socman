@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -265,7 +266,7 @@ function Lines({
           key={field.id}
           role="group"
           aria-label={`Line ${i + 1}`}
-          className="space-y-2 rounded-md bg-wall p-3"
+          className="space-y-2 rounded-md bg-muted p-3"
         >
           <Select
             form={form}
@@ -287,12 +288,15 @@ function Lines({
         </div>
       ))}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button onClick={() => append(emptyLine)}>Add a line</Button>
+        <Button onClick={() => append(emptyLine)}>
+          <Plus aria-hidden />
+          Add a line
+        </Button>
         <p role="status" className="tabular-nums">
           Debits {formatMoney(debits, currency)}, credits {formatMoney(credits, currency)}
         </p>
       </div>
-      {problem && <p className="text-sm font-medium text-danger">{problem}</p>}
+      {problem && <p className="text-sm font-medium text-destructive">{problem}</p>}
     </fieldset>
   );
 }

@@ -84,7 +84,7 @@ export function Reports() {
               {places.map((place) => (
                 <Section key={place} title={place || (me.context.society_name ?? "")}>
                   <Panel>
-                    <ul className="divide-y divide-line">
+                    <ul className="divide-y divide-border">
                       {items
                         .filter((offer) => (offer.club ?? "") === place)
                         .map((offer) => (
@@ -95,7 +95,7 @@ export function Reports() {
                               </Link>
                               {offer.monthly && <Badge>Each month</Badge>}
                             </p>
-                            <p className="text-sm text-muted">{offer.about}</p>
+                            <p className="text-sm text-muted-foreground">{offer.about}</p>
                           </li>
                         ))}
                     </ul>
@@ -130,7 +130,7 @@ function Files({
       <Loaded query={query}>
         {(files) => (
           <Panel>
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-border">
               {files.map((file) => (
                 <li
                   key={file.id}
@@ -140,7 +140,7 @@ function Files({
                     <p className="font-medium">
                       {[file.name, clubs.get(file.club_id)].filter(Boolean).join(", ")}
                     </p>
-                    <p className="text-sm text-muted">{span(file)}</p>
+                    <p className="text-sm text-muted-foreground">{span(file)}</p>
                   </div>
                   <FileAction file={file} />
                 </li>
@@ -154,11 +154,14 @@ function Files({
 }
 
 function FileAction({ file }: { file: ReportExport }) {
-  if (file.status !== "ready") return <p className="text-muted">{fileStates[file.status]}</p>;
+  if (file.status !== "ready")
+    return <p className="text-muted-foreground">{fileStates[file.status]}</p>;
   return (
     <div className="flex flex-wrap items-center gap-x-4">
       {file.expires_at && (
-        <span className="text-sm text-muted">Kept until {formatDate(file.expires_at)}</span>
+        <span className="text-sm text-muted-foreground">
+          Kept until {formatDate(file.expires_at)}
+        </span>
       )}
       <OpenFile
         words="Download"
@@ -299,7 +302,7 @@ function Sheet({
         {take.isSuccess && mine && (
           <div
             role="status"
-            className="flex flex-wrap items-center gap-x-4 rounded-md border-l-4 border-accent bg-white px-4 py-2"
+            className="flex flex-wrap items-center gap-x-4 rounded-lg border border-primary/25 bg-primary-soft px-4 py-2"
           >
             <p>{mine.status === "ready" ? "Your file is ready." : "Your file"}</p>
             <FileAction file={mine} />

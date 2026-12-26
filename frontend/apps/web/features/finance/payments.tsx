@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
@@ -35,6 +36,7 @@ export function Payments() {
             action={
               may("finance.payment.record") && (
                 <Button variant="primary" onClick={() => show({ name: "pay" })}>
+                  <Plus aria-hidden />
                   Record a payment
                 </Button>
               )

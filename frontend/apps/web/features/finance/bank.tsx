@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -39,7 +40,10 @@ export function Bank() {
             intro={`Where the money of the ${place} is, according to the books.`}
             action={
               may("finance.account.manage") && (
-                <Button onClick={() => show({ name: "add" })}>Add an account</Button>
+                <Button onClick={() => show({ name: "add" })}>
+                  <Plus aria-hidden />
+                  Add an account
+                </Button>
               )
             }
           />
@@ -81,7 +85,7 @@ function AccountList({ book }: { book: Book }) {
                       {account.name}
                     </Link>{" "}
                     {account.status === "closed" && <Badge>Closed</Badge>}
-                    <p className="text-sm text-muted">{aboutAccount(account)}</p>
+                    <p className="text-sm text-muted-foreground">{aboutAccount(account)}</p>
                   </td>
                   <td data-label="Compared with the bank">
                     {account.open_reconciliation_id ? (
@@ -528,13 +532,13 @@ export function Comparison({ id }: { id: string }) {
                     {comparison.lines.length === 0 ? (
                       <Empty>The books have no entry for this time.</Empty>
                     ) : (
-                      <ul className="divide-y divide-line">
+                      <ul className="divide-y divide-border">
                         {comparison.lines.map((line) => (
                           <li key={line.id}>
-                            <label className="flex items-start gap-3 px-4 py-3 hover:bg-wall">
+                            <label className="flex items-start gap-3 px-4 py-3 hover:bg-muted">
                               <input
                                 type="checkbox"
-                                className="mt-1 size-5 shrink-0 accent-accent"
+                                className="mt-1 size-5 shrink-0 accent-primary"
                                 checked={found(line)}
                                 disabled={!works}
                                 onChange={(event) =>
@@ -545,7 +549,7 @@ export function Comparison({ id }: { id: string }) {
                                 <span className="block font-medium break-words">
                                   {line.narration}
                                 </span>
-                                <span className="block text-sm text-muted">
+                                <span className="block text-sm text-muted-foreground">
                                   {formatDay(line.posted_on)}, entry {line.number}
                                 </span>
                               </span>
@@ -560,7 +564,7 @@ export function Comparison({ id }: { id: string }) {
                   </Panel>
                 </Section>
                 {works && (
-                  <p className="mt-6 max-w-prose text-muted">
+                  <p className="mt-6 max-w-prose text-muted-foreground">
                     Is something on the statement that is not here, such as interest or a fee?
                     Record it as an expense{can("finance.journal.create") && " or as an entry"}, and
                     it appears in this list.

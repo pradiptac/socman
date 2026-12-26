@@ -57,12 +57,14 @@ export function Parts({ of: s }: { of: Subscription }) {
   return (
     <Section title="What the account can use">
       <Panel>
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-border">
           {s.parts.map((part) => (
             <li key={part.code} className="flex items-start justify-between gap-6 px-4 py-3">
               <div>
-                <p className={part.access === "none" ? "text-muted" : "font-medium"}>{part.name}</p>
-                <p className="text-sm text-muted">{part.description}</p>
+                <p className={part.access === "none" ? "text-muted-foreground" : "font-medium"}>
+                  {part.name}
+                </p>
+                <p className="text-sm text-muted-foreground">{part.description}</p>
               </div>
               <Badge attention={part.access === "read"}>{accessWords[part.access]}</Badge>
             </li>
@@ -98,7 +100,7 @@ export function Offers({
                 <input
                   type="radio"
                   name="term"
-                  className="size-5 accent-accent"
+                  className="size-5 accent-primary"
                   checked={term === t}
                   onChange={() => setTerm(t)}
                 />
@@ -119,7 +121,7 @@ export function Offers({
         </Panel>
       ) : (
         <Panel className="overflow-hidden">
-          <ul className="grid divide-line max-md:divide-y md:auto-cols-fr md:grid-flow-col md:divide-x">
+          <ul className="grid divide-border max-md:divide-y md:auto-cols-fr md:grid-flow-col md:divide-x">
             {offers.map((offer) => (
               <li
                 key={offer.plan_id}
@@ -127,7 +129,7 @@ export function Offers({
               >
                 <div>
                   <h3 className="text-lg font-semibold">{offer.name}</h3>
-                  <p className="text-sm text-muted">{offer.description}</p>
+                  <p className="text-sm text-muted-foreground">{offer.description}</p>
                 </div>
                 <div>
                   <p>
@@ -135,7 +137,7 @@ export function Offers({
                     unit each month
                   </p>
                   {offer.minimum_minor > 0 && (
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-muted-foreground">
                       At least {money(offer.minimum_minor)} for a society
                     </p>
                   )}
@@ -247,7 +249,7 @@ export function UsageView({ of: usage }: { of: Usage }) {
       {usage.months.length > 1 && (
         <Panel className="mt-4">
           <table className="table">
-            <caption className="px-4 pt-3 text-left text-sm text-muted">
+            <caption className="px-4 pt-3 text-left text-sm text-muted-foreground">
               The most units on any day of a month
             </caption>
             <thead>
@@ -320,13 +322,13 @@ export function InvoiceTable({
                 <td data-label="Customer">
                   {i.customer_name}
                   {i.payer_name !== i.customer_name && (
-                    <p className="text-sm text-muted">Paid by {i.payer_name}</p>
+                    <p className="text-sm text-muted-foreground">Paid by {i.payer_name}</p>
                   )}
                 </td>
               )}
               <td data-label="For">
                 {i.plan_name}
-                <p className="text-sm text-muted">
+                <p className="text-sm text-muted-foreground">
                   {formatDay(i.covers_from)} to {formatDay(i.covers_until)}
                 </p>
               </td>

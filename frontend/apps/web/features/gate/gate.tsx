@@ -170,7 +170,7 @@ function Desk({ shift }: { shift: Shift }) {
             </Notice>
           )}
         </CodeField>
-        <div className="mt-6 grid gap-3 border-t border-line pt-6 sm:grid-cols-2">
+        <div className="mt-6 grid gap-3 border-t border-border pt-6 sm:grid-cols-2">
           <Button className={big} onClick={() => show({ name: "walk-in" })}>
             Visitor without a code
           </Button>
@@ -212,7 +212,7 @@ function Desk({ shift }: { shift: Shift }) {
                 {here.length === 0 ? (
                   <Empty>Nobody is waiting.</Empty>
                 ) : (
-                  <ul className="divide-y divide-line">
+                  <ul className="divide-y divide-border">
                     {here.map((visit) => (
                       <Waiting
                         key={visit.id}
@@ -232,7 +232,7 @@ function Desk({ shift }: { shift: Shift }) {
                 {inside.length === 0 ? (
                   <Empty>No visitors are inside.</Empty>
                 ) : (
-                  <ul className="divide-y divide-line">
+                  <ul className="divide-y divide-border">
                     {inside.map((visit) => (
                       <li
                         key={visit.id}
@@ -301,7 +301,7 @@ function Waiting({
   const late = overdue(visit, now);
   return (
     <li
-      className={`space-y-3 border-l-4 px-4 py-4 ${visit.status === "denied" ? "border-danger" : visit.status === "approved" ? "border-accent" : "border-marigold"}`}
+      className={`space-y-3 border-l-4 px-4 py-4 ${visit.status === "denied" ? "border-destructive" : visit.status === "approved" ? "border-primary" : "border-warning"}`}
     >
       <Who visit={visit} />
       <p className="text-lg font-medium">{answerOf(visit, now)}</p>
@@ -326,7 +326,9 @@ function Waiting({
         </Button>
       </div>
       {visit.status === "waiting" && !visit.can_call && (
-        <p className="text-sm text-muted">Nobody there has agreed to be phoned by the gate.</p>
+        <p className="text-sm text-muted-foreground">
+          Nobody there has agreed to be phoned by the gate.
+        </p>
       )}
     </li>
   );

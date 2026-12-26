@@ -62,7 +62,7 @@ export function TowerDesk({ shift }: { shift: Shift }) {
             </Notice>
           )}
         </CodeField>
-        <div className="mt-6 grid gap-3 border-t border-line pt-6 sm:grid-cols-3">
+        <div className="mt-6 grid gap-3 border-t border-border pt-6 sm:grid-cols-3">
           <Button className={big} onClick={() => show({ name: "take-in" })}>
             Take in a parcel
           </Button>
@@ -83,7 +83,7 @@ export function TowerDesk({ shift }: { shift: Shift }) {
                 {here.length === 0 ? (
                   <Empty>No visitor of this building is inside.</Empty>
                 ) : (
-                  <ul className="divide-y divide-line">
+                  <ul className="divide-y divide-border">
                     {here.map((visit) => (
                       <li
                         key={visit.id}

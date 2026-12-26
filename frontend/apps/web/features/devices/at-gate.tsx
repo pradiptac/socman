@@ -42,7 +42,7 @@ export function GateDevices({ gateId }: { gateId: string }) {
           {barriers.length > 0 && (
             <Section title={barriers.length === 1 ? "Barrier" : "Barriers"}>
               <Panel>
-                <ul className="divide-y divide-line">
+                <ul className="divide-y divide-border">
                   {barriers.map((barrier) => (
                     <BarrierRow key={barrier.id} barrier={barrier} gateId={gateId} />
                   ))}
@@ -53,7 +53,7 @@ export function GateDevices({ gateId }: { gateId: string }) {
           {seen.length > 0 && (
             <Section title="At the readers just now">
               <Panel>
-                <ul className="divide-y divide-line">
+                <ul className="divide-y divide-border">
                   {seen.map((sight) => (
                     <Sight key={sight.id} sight={sight} />
                   ))}
@@ -85,7 +85,7 @@ function BarrierRow({ barrier, gateId }: { barrier: GateBarrier; gateId: string 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div>
           <p className="text-lg font-semibold">{barrier.name}</p>
-          <p role="status" className={state.attention ? "font-medium text-danger" : ""}>
+          <p role="status" className={state.attention ? "font-medium text-destructive" : ""}>
             {!answers || state.attention
               ? `${state.words}. ${barrier.fault === "opened" && answers ? "Look at it." : "Open it by hand."}`
               : barrier.last
@@ -118,13 +118,13 @@ function lately(last: BarrierOpening): string {
 function Sight({ sight }: { sight: GateSight }) {
   const needsYou = sight.outcome === "ask_guard";
   return (
-    <li className={`border-l-4 px-4 py-3 ${needsYou ? "border-marigold" : "border-transparent"}`}>
+    <li className={`border-l-4 px-4 py-3 ${needsYou ? "border-warning" : "border-transparent"}`}>
       <p className="text-lg font-semibold">
         {sight.about ?? "Not recognised"}
         {sight.unit && <span className="font-normal">, {sight.unit}</span>}
       </p>
       <p>{outcomeOf(sight)}</p>
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         {sight.device_name}, {atTime(sight.at)}
       </p>
     </li>

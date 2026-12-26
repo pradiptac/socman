@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
 
@@ -44,7 +45,14 @@ function Settings({ club }: { club: Club }) {
       <div className="space-y-10">
         <Section
           title="Plans"
-          action={manages && <Button onClick={() => show({ name: "plan" })}>Add a plan</Button>}
+          action={
+            manages && (
+              <Button onClick={() => show({ name: "plan" })}>
+                <Plus aria-hidden />
+                Add a plan
+              </Button>
+            )
+          }
         >
           <Loaded query={plans}>
             {(rows) => (
@@ -52,7 +60,7 @@ function Settings({ club }: { club: Club }) {
                 {rows.length === 0 && (
                   <Empty>There is no plan yet. People can join once there is one.</Empty>
                 )}
-                <ul className="divide-y divide-line">
+                <ul className="divide-y divide-border">
                   {rows.map((plan) => (
                     <li
                       key={plan.id}
@@ -61,7 +69,7 @@ function Settings({ club }: { club: Club }) {
                       <span>
                         <span className="font-medium">{plan.name}</span>{" "}
                         {plan.status === "closed" && <Badge>Not offered</Badge>}
-                        <span className="block text-sm text-muted">
+                        <span className="block text-sm text-muted-foreground">
                           {planPrice(plan, club.currency)}. {planKinds[plan.kind]}
                           {plan.max_people > 1 && `, at most ${plan.max_people} people`}.
                         </span>
@@ -81,21 +89,26 @@ function Settings({ club }: { club: Club }) {
         <Section
           title="Facilities"
           action={
-            manages && <Button onClick={() => show({ name: "facility" })}>Add a facility</Button>
+            manages && (
+              <Button onClick={() => show({ name: "facility" })}>
+                <Plus aria-hidden />
+                Add a facility
+              </Button>
+            )
           }
         >
           <Loaded query={facilities}>
             {(rows) => (
               <Panel>
                 {rows.length === 0 && <Empty>There is none yet.</Empty>}
-                <ul className="divide-y divide-line">
+                <ul className="divide-y divide-border">
                   {rows.map((facility) => (
                     <li key={facility.id} className="px-4 py-3 sm:px-6">
                       <Link href={`/clubs/${club.id}/facilities/${facility.id}`} className="link">
                         {facility.name}
                       </Link>{" "}
                       {facility.status === "closed" && <Badge>Closed</Badge>}
-                      <span className="block text-sm text-muted">
+                      <span className="block text-sm text-muted-foreground">
                         {facilityKinds[facility.kind]}. {priceWords(facility, club.currency)}.
                       </span>
                     </li>
@@ -259,7 +272,7 @@ function Settings({ club }: { club: Club }) {
                   label="Percent given back then"
                 />
               </div>
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted-foreground">
                 Bookings made before keep the refund rules that they were made under.
               </p>
             </>
@@ -395,7 +408,7 @@ function PlanForm({
             )}
           </div>
           {plan && (
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted-foreground">
               A new price counts from the next renewal. What is billed already stays.
             </p>
           )}

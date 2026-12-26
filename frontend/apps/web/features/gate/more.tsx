@@ -452,7 +452,7 @@ export function ThingsHere({
             {rows.length === 0 ? (
               <Empty>Nothing has a pass for today.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((pass) => (
                   <li
                     key={pass.id}
@@ -469,7 +469,7 @@ export function ThingsHere({
                           {materialStatus[pass.status]}
                         </Badge>
                         {pass.back_by && (
-                          <span className="text-sm text-muted">
+                          <span className="text-sm text-muted-foreground">
                             {" "}
                             Back by {formatDay(pass.back_by)}
                           </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { z } from "zod";
@@ -42,6 +43,7 @@ export function Equipment() {
         action={
           may("maintenance.asset.manage") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
+              <Plus aria-hidden />
               Add equipment
             </Button>
           )

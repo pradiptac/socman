@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { z } from "zod";
@@ -39,6 +40,7 @@ export function Buildings() {
         action={
           mayManage && (
             <Button variant="primary" onClick={() => show({ name: "create" })}>
+              <Plus aria-hidden />
               Add building
             </Button>
           )
@@ -71,7 +73,7 @@ export function Buildings() {
                     <tr key={building.id}>
                       <td>
                         <p className="font-semibold">{building.name}</p>
-                        <p className="text-sm text-muted">Code {building.code}</p>
+                        <p className="text-sm text-muted-foreground">Code {building.code}</p>
                       </td>
                       <td data-label="Units">{building.unit_count}</td>
                       {mayManage && (
@@ -303,7 +305,7 @@ function AddUnits({
                 label="Area in square metres (optional)"
               />
             </div>
-            <p role="status" className="rounded-md bg-wall px-3 py-2">
+            <p role="status" className="rounded-md bg-muted px-3 py-2">
               {codes.length === 0
                 ? "Fill in the floors to see the numbers before you add them."
                 : `This adds ${codes.length} units: ${summary(codes)}.`}

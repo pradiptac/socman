@@ -51,7 +51,7 @@ export function CodeField({
           <label htmlFor={id} className="block text-lg font-semibold">
             {label}
           </label>
-          <p id={`${id}-hint`} className="mb-1 text-sm text-muted">
+          <p id={`${id}-hint`} className="mb-1 text-sm text-muted-foreground">
             {hint}
           </p>
           <input
@@ -80,7 +80,7 @@ export function CodeField({
         </Button>
       </form>
       {wrong && (
-        <p id={`${id}-error`} role="alert" className="font-medium text-danger">
+        <p id={`${id}-error`} role="alert" className="font-medium text-destructive">
           Enter all six digits, or scan the QR code.
         </p>
       )}
@@ -185,7 +185,7 @@ export function Scanner({
           muted
           playsInline
           aria-label="Picture of the camera"
-          className="aspect-square w-full rounded-md bg-ink object-cover"
+          className="aspect-square w-full rounded-md bg-foreground object-cover"
         />
         <Button className="min-h-14 w-full text-lg" onClick={onClose}>
           Close the camera

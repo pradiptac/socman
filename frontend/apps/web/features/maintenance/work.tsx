@@ -76,7 +76,7 @@ export function Work() {
                 );
               })}
               {rows.length === shownAtMost && (
-                <p className="text-muted">
+                <p className="text-muted-foreground">
                   These are the {shownAtMost} most pressing. All of them are under “Requests”.
                 </p>
               )}

@@ -65,7 +65,7 @@ export function CardCheck({
           <label htmlFor={id} className="block text-lg font-semibold">
             Member card
           </label>
-          <p id={`${id}-hint`} className="mb-1 text-sm text-muted">
+          <p id={`${id}-hint`} className="mb-1 text-sm text-muted-foreground">
             Scan it here with a hand scanner, or use the camera.
           </p>
           <input

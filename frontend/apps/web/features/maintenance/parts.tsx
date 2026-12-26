@@ -318,7 +318,7 @@ function Movements({ part, onClose }: { part: SparePart; onClose: () => void }) 
             {rows.length === 0 ? (
               <Empty>Nothing has been recorded yet.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((row) => (
                   <li key={row.id} className="px-4 py-3">
                     <p className="flex flex-wrap justify-between gap-x-4">
@@ -342,7 +342,7 @@ function Movements({ part, onClose }: { part: SparePart; onClose: () => void }) 
                         {count(row.quantity, part.unit)}
                       </span>
                     </p>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-muted-foreground">
                       {[row.created_by, formatDateTime(row.created_at)].filter(Boolean).join(", ")}
                     </p>
                     {row.note && <p>{row.note}</p>}

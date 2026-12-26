@@ -110,17 +110,17 @@ export function Pricing() {
                 />
                 {s.seller_address && (
                   <div>
-                    <h3 className="text-sm text-muted">Address</h3>
+                    <h3 className="text-sm text-muted-foreground">Address</h3>
                     <Prose>{s.seller_address}</Prose>
                   </div>
                 )}
                 {s.how_to_pay && (
                   <div>
-                    <h3 className="text-sm text-muted">How to pay</h3>
+                    <h3 className="text-sm text-muted-foreground">How to pay</h3>
                     <Prose>{s.how_to_pay}</Prose>
                   </div>
                 )}
-                <p className="text-sm text-muted">
+                <p className="text-sm text-muted-foreground">
                   No tax is added. That waits for the rates and the wording from your accountant.
                 </p>
               </Panel>
@@ -181,18 +181,18 @@ function PlanPart({
           <p>{plan.description}</p>
           <ul aria-label={`Included in ${plan.name}`} className="flex flex-wrap gap-2">
             {parts.map((m) => (
-              <li key={m.code} className="rounded bg-wall px-2 py-0.5 text-sm font-medium">
+              <li key={m.code} className="rounded bg-muted px-2 py-0.5 text-sm font-medium">
                 {m.name}
               </li>
             ))}
           </ul>
         </div>
         {plan.prices.length === 0 ? (
-          <div className="border-t border-line">
+          <div className="border-t border-border">
             <Empty>No price was entered yet, so nobody can choose this plan.</Empty>
           </div>
         ) : (
-          <table className="table border-t border-line">
+          <table className="table border-t border-border">
             <thead>
               <tr>
                 <th scope="col">Paid</th>
@@ -432,7 +432,7 @@ function ChangeSettings({
             <Input form={form} name="pay_within_days" label="Days to pay" inputMode="numeric" />
             <Input form={form} name="grace_days" label="Days after that" inputMode="numeric" />
           </div>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             In the days after that everything still works. Then records can only be read. The gate
             keeps working in any case.
           </p>

@@ -1,10 +1,12 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { z } from "zod";
 
+import { Big } from "@/components/figures";
 import { FileDialog } from "@/components/file-dialog";
 import { Done, FormDialog, Input, Select } from "@/components/forms";
 import { OpenFile } from "@/components/open-file";
@@ -48,6 +50,7 @@ export function Expenses() {
             action={
               may("finance.expense.record") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
+                  <Plus aria-hidden />
                   Record an expense
                 </Button>
               )
@@ -111,7 +114,7 @@ function Found({ book, search }: { book: Book; search: string }) {
                       </Link>{" "}
                       {expense.status === "reversed" && <Badge>Undone</Badge>}
                       {!expense.has_receipt && expense.status === "paid" && (
-                        <p className="text-sm text-muted">No receipt yet</p>
+                        <p className="text-sm text-muted-foreground">No receipt yet</p>
                       )}
                     </td>
                     <td data-label="Paid to">{expense.payee}</td>
@@ -225,7 +228,9 @@ function RecordExpense({
             <Select form={form} name="method" label="How" options={choices(methods)} />
             <Input form={form} name="reference" label="Reference (optional)" />
           </div>
-          <p className="text-sm text-muted">You can add the receipt on the next screen.</p>
+          <p className="text-sm text-muted-foreground">
+            You can add the receipt on the next screen.
+          </p>
         </>
       )}
     </FormDialog>
@@ -262,6 +267,7 @@ export function ExpenseDetails({ id }: { id: string }) {
                     )}
                     {may("finance.expense.record") && !expense.has_receipt && (
                       <Button variant="primary" onClick={() => show({ name: "receipt" })}>
+                        <Plus aria-hidden />
                         Add the receipt
                       </Button>
                     )}
@@ -282,9 +288,9 @@ export function ExpenseDetails({ id }: { id: string }) {
             )}
             <Panel className="space-y-5 p-6">
               <p className="flex flex-wrap items-center gap-x-4">
-                <span className="text-4xl font-semibold tabular-nums [font-stretch:82%]">
+                <Big className="text-4xl">
                   {formatMoney(expense.amount_minor, expense.currency)}
-                </span>
+                </Big>
                 {expense.status === "reversed" && <Badge attention>Undone</Badge>}
               </p>
               <Facts

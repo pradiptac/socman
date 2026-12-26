@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -90,7 +91,10 @@ export function AssetDetails({ id }: { id: string }) {
                   action={
                     inUse &&
                     may("maintenance.reading.record") && (
-                      <Button onClick={() => show({ name: "read" })}>Add a reading</Button>
+                      <Button onClick={() => show({ name: "read" })}>
+                        <Plus aria-hidden />
+                        Add a reading
+                      </Button>
                     )
                   }
                 >
@@ -155,7 +159,10 @@ export function AssetDetails({ id }: { id: string }) {
                     title="Documents"
                     action={
                       manages && (
-                        <Button onClick={() => show({ name: "attach" })}>Add a document</Button>
+                        <Button onClick={() => show({ name: "attach" })}>
+                          <Plus aria-hidden />
+                          Add a document
+                        </Button>
                       )
                     }
                   >
@@ -165,7 +172,7 @@ export function AssetDetails({ id }: { id: string }) {
                           Add the manual or the invoice, so that everyone finds it here.
                         </Empty>
                       ) : (
-                        <ul className="divide-y divide-line">
+                        <ul className="divide-y divide-border">
                           {asset.documents.map((file) => (
                             <Document key={file.id} file={file} />
                           ))}
@@ -271,7 +278,7 @@ function Document({ file }: { file: AssetDocument }) {
     <li className="flex flex-wrap items-center justify-between gap-x-6 px-4 py-2">
       <span>
         <span className="font-medium break-all">{file.file_name}</span>
-        <span className="text-sm text-muted">, {formatDate(file.created_at)}</span>
+        <span className="text-sm text-muted-foreground">, {formatDate(file.created_at)}</span>
       </span>
       <OpenFile
         words="Download"

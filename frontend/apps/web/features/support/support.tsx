@@ -61,7 +61,7 @@ export function SupportRequests() {
             {rows.length === 0 ? (
               <Empty>Nobody has asked to look into a society yet.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((a) => (
                   <Entry key={a.id} of={a} who={`${a.society_name}, ${a.tenant_name}`}>
                     {a.mine && a.status === "approved" && (
@@ -151,7 +151,7 @@ export function SupportDecisions() {
             {rows.length === 0 ? (
               <Empty>Support has never asked to look into one of your societies.</Empty>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-border">
                 {rows.map((a) => (
                   <Entry key={a.id} of={a} who={`${a.requested_by_name} for ${a.society_name}`}>
                     {decides && a.status === "requested" && (
@@ -261,7 +261,7 @@ function Entry({ of: a, who, children }: { of: SupportAccess; who: string; child
 
 function Looks({ of: a, onOpen }: { of: SupportAccess; onOpen: () => void }) {
   if (!a.decided_at || a.status === "declined") return null;
-  if (a.looks === 0) return <p className="py-2 text-muted">Nothing was opened.</p>;
+  if (a.looks === 0) return <p className="py-2 text-muted-foreground">Nothing was opened.</p>;
   return (
     <Button variant="quiet" onClick={onOpen}>
       See what was opened<span className="sr-only"> in {a.society_name}</span>
@@ -297,12 +297,12 @@ function LookList({
           <ol
             aria-label="Opened, newest first"
             tabIndex={0}
-            className="max-h-96 divide-y divide-line overflow-y-auto border-y border-line"
+            className="max-h-96 divide-y divide-border overflow-y-auto border-y border-border"
           >
             {rows.map((look, i) => (
               <li key={i} className="py-2">
                 <p>{look.what || "A list of the society"}</p>
-                <p className="text-sm text-muted">{formatDateTime(look.at)}</p>
+                <p className="text-sm text-muted-foreground">{formatDateTime(look.at)}</p>
               </li>
             ))}
           </ol>

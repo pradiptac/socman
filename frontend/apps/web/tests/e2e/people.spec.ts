@@ -87,7 +87,7 @@ test("a society administrator manages people and roles, in their society only", 
   await page.getByRole("checkbox", { name: "Gate guard" }).check();
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(page.getByText("Choose the gate.")).toBeVisible();
-  await page.getByLabel("Gate", { exact: true }).selectOption("North gate");
+  await page.getByRole("dialog").getByLabel("Gate", { exact: true }).selectOption("North gate");
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(page.getByText("Gita Guard was added to Palm Grove Heights.")).toBeVisible();
   await page.getByRole("link", { name: "Roles" }).click();
@@ -193,15 +193,15 @@ test("works on a phone", async ({ browser }) => {
   await expect(page.getByText("Your role needs two-step verification.")).toBeVisible();
   await inspect(page, "phone-two-step");
   await turnOnTwoStep(page);
-  await expect(page.getByRole("link", { name: "People" })).toBeHidden();
+  await expect(page.locator("#menu").getByRole("link", { name: "People" })).toBeHidden();
   await page.getByRole("button", { name: "Menu" }).click();
   await inspect(page, "phone-menu");
-  await page.getByRole("link", { name: "People" }).click();
+  await page.locator("#menu").getByRole("link", { name: "People" }).click();
   await expect(page.getByText("Meera Manager (you)")).toBeVisible();
-  await expect(page.getByRole("link", { name: "People" })).toBeHidden();
+  await expect(page.locator("#menu").getByRole("link", { name: "People" })).toBeHidden();
   await inspect(page, "phone-people");
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("link", { name: "Societies", exact: true }).click();
+  await page.locator("#menu").getByRole("link", { name: "Societies", exact: true }).click();
   await expect(page.getByRole("link", { name: "Lakeview Residency" })).toBeVisible();
   await inspect(page, "phone-societies");
 });
