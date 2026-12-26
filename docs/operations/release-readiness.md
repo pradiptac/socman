@@ -89,9 +89,10 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 
 - No real SMS or WhatsApp company, no online payment, no real device, and messages on phones not tried on real ones.
 - Nothing is deleted at the end of its period until the lawyer has confirmed the periods.
-- Pay has no deductions and is not posted to the accounts. Taxes on bills of vendors are not split off. No GST on our own invoices.
+- Pay has no deductions and is not posted to the accounts. Tax that is kept back from vendors is typed in, not worked out. No GST on our own invoices.
 - A visit counts as entered even if the barrier did not open. Cheap gate cards can be copied.
 - A new `ENCRYPTION_KEY` means that devices and cards have to be connected again.
 - Customers' own domains only with an installation of their own. No name or logo of a customer yet.
 - Hindi, Kannada and Marathi were not yet read by native speakers. Office screens, SMS and WhatsApp are in English only.
+- GST and TDS are off until a tax adviser confirms the rules. The file for Tally was not tried in Tally. Files of real banks were not tried either, only ones that we wrote.
 - What MyGate has and we do not: [comparison](../product/mygate-gap-analysis.md).

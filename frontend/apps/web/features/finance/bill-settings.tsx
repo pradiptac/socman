@@ -1,0 +1,272 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+
+import { FileDialog } from "@/components/file-dialog";
+import { ActionDialog, FormDialog, Input, Select, TextArea } from "@/components/forms";
+import { Button, Facts, Loaded, Panel, Prose, Section } from "@/components/ui";
+import { choices, codesOf } from "@/features/property/words";
+import { api, call, type BillSettings, type Book } from "@/lib/api/client";
+import { optionalMoney, optionalText } from "@/lib/forms";
+import { formatMoney, typedMoney } from "@/lib/format";
+import { useDialogs } from "@/lib/use-dialogs";
+
+import { useAccounts } from "./data";
+import { Logo } from "./sheet";
+
+type Finish = (message: string) => Promise<unknown>;
+
+/** How the bills of a society are paid, prepared and laid out. */
+export function BillSettingsSection({ book, onDone }: { book: Book; onDone: Finish }) {
+  const { open, show, close } = useDialogs<{ name: "change" | "logo" | "no-logo" }>();
+  const params = { path: { bookId: book.id } };
+  const settings = useQuery({
+    queryKey: ["bill-settings", book.id],
+    queryFn: async () => (await call(api.GET("/books/{bookId}/bill-settings", { params }))).data,
+  });
+  const accounts = useAccounts(book.id);
+  const done: Finish = (message) => {
+    close();
+    return onDone(message);
+  };
+  return (
+    <Section
+      title="Bills"
+      action={
+        settings.data && (
+          <>
+            <Button onClick={() => show({ name: "logo" })}>
+              {settings.data.has_logo ? "Change the logo" : "Add a logo"}
+            </Button>
+            <Button onClick={() => show({ name: "change" })}>Change how bills work</Button>
+          </>
+        )
+      }
+    >
+      <Loaded query={settings}>
+        {(all) => {
+          const income = accounts.data?.find((account) => account.id === all.move_account_id);
+          const fee = (minor: number | null) =>
+            minor === null ? "Nothing" : formatMoney(minor, book.currency);
+          return (
+            <Panel className="space-y-5 p-6">
+              <Facts
+                items={[
+                  ["UPI address", all.upi_id ? `${all.upi_id}, ${all.upi_name}` : "Not entered"],
+                  [
+                    "Monthly bills",
+                    all.auto_bill_day === null
+                      ? "Prepared by hand"
+                      : `Prepared on day ${all.auto_bill_day} of each month`,
+                  ],
+                  ["Charge for moving in", fee(all.move_in_minor)],
+                  ["Charge for moving out", fee(all.move_out_minor)],
+                  ...(income ? [["Goes to", income.name] as [string, string]] : []),
+                ]}
+              />
+              {all.has_logo && (
+                <div className="flex flex-wrap items-center gap-6">
+                  <Logo bookId={book.id} />
+                  <Button variant="quiet" onClick={() => show({ name: "no-logo" })}>
+                    Remove the logo
+                  </Button>
+                </div>
+              )}
+              {all.footer && (
+                <div>
+                  <h3 className="font-semibold">At the foot of every bill</h3>
+                  <Prose>{all.footer}</Prose>
+                </div>
+              )}
+            </Panel>
+          );
+        }}
+      </Loaded>
+      {open?.name === "change" && settings.data && (
+        <ChangeSettings book={book} settings={settings.data} onClose={close} onDone={done} />
+      )}
+      {open?.name === "logo" && (
+        <FileDialog
+          title="Logo on the bills"
+          save="Use this logo"
+          kind="photo"
+          onClose={close}
+          onSend={async (form) => {
+            await call(
+              api.PUT("/books/{bookId}/logo", {
+                params,
+                body: { file: "" }, // The type describes a file as text. The form is what is sent.
+                bodySerializer: () => form,
+              }),
+            );
+            await done("The logo stands on every bill from now on, also on earlier ones.");
+          }}
+        />
+      )}
+      {open?.name === "no-logo" && (
+        <ActionDialog
+          title="Remove the logo?"
+          confirm="Remove"
+          onClose={close}
+          onSave={async () => {
+            await call(api.DELETE("/books/{bookId}/logo", { params }));
+            await done("The logo was removed.");
+          }}
+        >
+          <p>Bills then show only the registered name.</p>
+        </ActionDialog>
+      )}
+    </Section>
+  );
+}
+
+const lines = { standard: "The usual one", own: "Our own" } as const;
+/** Written out, because the form can show no colour before one was chosen. */
+const firstColour = "#0f766e";
+
+const settingsForm = (currency: string) =>
+  z
+    .object({
+      upi_id: optionalText(320),
+      upi_name: optionalText(99),
+      auto_bill_day: z.string().transform((day) => (day ? Number(day) : null)),
+      move_in_minor: optionalMoney(currency).transform((minor) => minor || null),
+      move_out_minor: optionalMoney(currency).transform((minor) => minor || null),
+      move_account_id: z.string().transform((id) => id || null),
+      line: z.enum(codesOf(lines)),
+      colour: z.string(),
+      footer: optionalText(500),
+    })
+    .refine((values) => !values.upi_id || values.upi_name, {
+      path: ["upi_name"],
+      message: "Enter the name that the bank has for the address.",
+    })
+    .refine(
+      (values) => !(values.move_in_minor || values.move_out_minor) || values.move_account_id,
+      { path: ["move_account_id"], message: "Choose which income this is." },
+    );
+
+function ChangeSettings({
+  book,
+  settings,
+  onClose,
+  onDone,
+}: {
+  book: Book;
+  settings: BillSettings;
+  onClose: () => void;
+  onDone: Finish;
+}) {
+  const accounts = useAccounts(book.id);
+  if (!accounts.data) return null;
+  const { currency } = book;
+  const typed = (minor: number | null) => (minor === null ? "" : typedMoney(minor, currency));
+  return (
+    <FormDialog
+      title="Change how bills work"
+      schema={settingsForm(currency)}
+      defaults={{
+        upi_id: settings.upi_id ?? "",
+        upi_name: settings.upi_name ?? "",
+        auto_bill_day: settings.auto_bill_day === null ? "" : String(settings.auto_bill_day),
+        move_in_minor: typed(settings.move_in_minor),
+        move_out_minor: typed(settings.move_out_minor),
+        move_account_id: settings.move_account_id ?? "",
+        line: settings.colour ? "own" : "standard",
+        colour: settings.colour ?? firstColour,
+        footer: settings.footer ?? "",
+      }}
+      save="Save changes"
+      onClose={onClose}
+      onSave={async ({ line, colour, upi_name, ...values }) => {
+        await call(
+          api.PUT("/books/{bookId}/bill-settings", {
+            params: { path: { bookId: book.id } },
+            body: {
+              ...values,
+              upi_name: values.upi_id ? upi_name : null,
+              colour: line === "own" ? colour : null,
+              version: settings.version,
+            },
+          }),
+        );
+        await onDone("The changes were saved.");
+      }}
+    >
+      {(form) => {
+        const charges = form.watch("move_in_minor").trim() || form.watch("move_out_minor").trim();
+        return (
+          <>
+            {currency === "INR" && (
+              <>
+                <Input
+                  form={form}
+                  name="upi_id"
+                  label="UPI address of the society (optional)"
+                  hint="Like society@bank. Every bill then shows a code to scan, and the money goes straight to this address. Everyone who approves corrections is told when it changes."
+                  autoCapitalize="none"
+                  spellCheck={false}
+                />
+                {form.watch("upi_id") && (
+                  <Input
+                    form={form}
+                    name="upi_name"
+                    label="Name that the bank has for it"
+                    hint="Owners compare it with what their app shows."
+                  />
+                )}
+              </>
+            )}
+            <Select
+              form={form}
+              name="auto_bill_day"
+              label="Prepare the monthly bills"
+              hint="The office still looks through them, and someone else approves them before they go out."
+              empty="By hand"
+              options={Array.from({ length: 28 }, (_, i) => [
+                String(i + 1),
+                `On day ${i + 1} of each month`,
+              ])}
+            />
+            <div className="grid items-end gap-4 sm:grid-cols-2">
+              <Input
+                form={form}
+                name="move_in_minor"
+                inputMode="decimal"
+                label={`For moving in, ${currency} (optional)`}
+              />
+              <Input
+                form={form}
+                name="move_out_minor"
+                inputMode="decimal"
+                label={`For moving out, ${currency} (optional)`}
+              />
+            </div>
+            {charges && (
+              <Select
+                form={form}
+                name="move_account_id"
+                label="The charge for moving goes to"
+                empty="Choose one"
+                options={accounts.data
+                  .filter((account) => account.status === "active" && account.type === "income")
+                  .map((account) => [account.id, account.name])}
+              />
+            )}
+            <Select form={form} name="line" label="Colour on the bills" options={choices(lines)} />
+            {form.watch("line") === "own" && (
+              <Input form={form} name="colour" type="color" label="Our colour" />
+            )}
+            <TextArea
+              form={form}
+              name="footer"
+              label="At the foot of every bill (optional)"
+              rows={3}
+            />
+          </>
+        );
+      }}
+    </FormDialog>
+  );
+}

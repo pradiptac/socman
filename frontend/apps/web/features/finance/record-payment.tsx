@@ -133,7 +133,7 @@ export function RecordPayment({
               empty="The oldest bill"
               options={bills.data.map((bill) => [
                 bill.id,
-                `${billName(bill)}, ${formatMoney(bill.total_minor - bill.paid_minor, currency)} left`,
+                `${billName(bill)}, ${formatMoney(bill.open_minor, currency)} left`,
               ])}
             />
           )}

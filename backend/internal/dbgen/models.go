@@ -576,6 +576,46 @@ type FinanceAllocation struct {
 	CreatedAt   time.Time
 }
 
+type FinanceBankLine struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	StatementID    uuid.UUID
+	MoneyAccountID uuid.UUID
+	Position       int32
+	HappenedOn     pgtype.Date
+	Description    string
+	Reference      *string
+	AmountMinor    int64
+	Occurrence     int32
+	Status         string
+	Reason         *string
+	HandledBy      *uuid.UUID
+	HandledAt      *time.Time
+}
+
+type FinanceBankLineEntry struct {
+	JournalLineID uuid.UUID
+	BankLineID    uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	BookID        uuid.UUID
+}
+
+type FinanceBankStatement struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	MoneyAccountID uuid.UUID
+	FileName       string
+	FirstDay       pgtype.Date
+	LastDay        pgtype.Date
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+}
+
 type FinanceBillingRun struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -591,6 +631,8 @@ type FinanceBillingRun struct {
 	CreatedAt   time.Time
 	PublishedBy *uuid.UUID
 	PublishedAt *time.Time
+	OccupancyID *uuid.UUID
+	Moved       *string
 }
 
 type FinanceBook struct {
@@ -612,6 +654,17 @@ type FinanceBook struct {
 	Version            int32
 	CreatedBy          uuid.UUID
 	CreatedAt          time.Time
+	UpiID              *string
+	UpiName            *string
+	AutoBillDay        *int16
+	AutoBillBy         *uuid.UUID
+	AutoBilledMonth    pgtype.Date
+	MoveInMinor        *int64
+	MoveOutMinor       *int64
+	MoveAccountID      *uuid.UUID
+	LogoFileID         *uuid.UUID
+	BillColour         *string
+	BillFooter         *string
 }
 
 type FinanceBudget struct {
@@ -640,6 +693,7 @@ type FinanceCharge struct {
 	LastMonth   pgtype.Date
 	Version     int32
 	CreatedAt   time.Time
+	MeterID     *uuid.UUID
 }
 
 type FinanceChargeTax struct {
@@ -679,6 +733,18 @@ type FinanceCorrection struct {
 	RequestedAt    time.Time
 	DecidedBy      *uuid.UUID
 	DecidedAt      *time.Time
+	DepositID      *uuid.UUID
+	AccountID      *uuid.UUID
+	WithinLimit    bool
+}
+
+type FinanceCorrectionLine struct {
+	CorrectionID  uuid.UUID
+	InvoiceLineID uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	BookID        uuid.UUID
+	AmountMinor   int64
 }
 
 type FinanceCounter struct {
@@ -687,6 +753,32 @@ type FinanceCounter struct {
 	TenantID  uuid.UUID
 	SocietyID uuid.UUID
 	Last      int32
+}
+
+type FinanceDeposit struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	Number         int32
+	UnitID         uuid.UUID
+	Purpose        string
+	Payer          string
+	MoneyAccountID uuid.UUID
+	Method         string
+	Reference      *string
+	ReceivedOn     pgtype.Date
+	AmountMinor    int64
+	ReturnedMinor  int64
+	KeptMinor      int64
+	Status         string
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+}
+
+type FinanceDepositReader struct {
+	DepositID uuid.UUID
+	UserID    *uuid.UUID
 }
 
 type FinanceExpense struct {
@@ -721,22 +813,25 @@ type FinanceFiscalYear struct {
 }
 
 type FinanceInvoice struct {
-	ID           uuid.UUID
-	TenantID     uuid.UUID
-	SocietyID    uuid.UUID
-	BookID       uuid.UUID
-	RunID        uuid.UUID
-	UnitID       uuid.UUID
-	Number       *int32
-	ResidentID   *uuid.UUID
-	BillTo       *string
-	IssueOn      pgtype.Date
-	DueOn        pgtype.Date
-	TotalMinor   int64
-	LateFeeMinor int64
-	PaidMinor    int64
-	Status       string
-	CreatedAt    time.Time
+	ID                   uuid.UUID
+	TenantID             uuid.UUID
+	SocietyID            uuid.UUID
+	BookID               uuid.UUID
+	RunID                uuid.UUID
+	UnitID               uuid.UUID
+	Number               *int32
+	ResidentID           *uuid.UUID
+	BillTo               *string
+	IssueOn              pgtype.Date
+	DueOn                pgtype.Date
+	TotalMinor           int64
+	LateFeeMinor         int64
+	PaidMinor            int64
+	Status               string
+	CreatedAt            time.Time
+	CreditedMinor        int64
+	CreditedLateFeeMinor int64
+	OpenMinor            int64
 }
 
 type FinanceInvoiceLine struct {
@@ -751,6 +846,8 @@ type FinanceInvoiceLine struct {
 	AccountID   uuid.UUID
 	Description string
 	AmountMinor int64
+	ReadingID   *uuid.UUID
+	TaxID       *uuid.UUID
 }
 
 type FinanceInvoiceReader struct {
@@ -822,6 +919,30 @@ type FinanceLegalEntity struct {
 	CreatedAt          time.Time
 }
 
+type FinanceMeter struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookID    uuid.UUID
+	Name      string
+	Measure   string
+	CreatedAt time.Time
+}
+
+type FinanceMeterReading struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	BookID       uuid.UUID
+	MeterID      uuid.UUID
+	UnitID       uuid.UUID
+	ReadOn       pgtype.Date
+	ReadingMilli int64
+	Starts       bool
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+}
+
 type FinanceMoneyAccount struct {
 	ID        uuid.UUID
 	TenantID  uuid.UUID
@@ -854,6 +975,28 @@ type FinancePayment struct {
 	Status         string
 	CreatedBy      uuid.UUID
 	CreatedAt      time.Time
+}
+
+type FinancePaymentClaim struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	UnitID      uuid.UUID
+	InvoiceID   *uuid.UUID
+	Method      string
+	Reference   string
+	PaidOn      pgtype.Date
+	AmountMinor int64
+	Note        *string
+	PhotoFileID *uuid.UUID
+	Status      string
+	PaymentID   *uuid.UUID
+	Reason      *string
+	ReportedBy  uuid.UUID
+	CreatedAt   time.Time
+	DecidedBy   *uuid.UUID
+	DecidedAt   *time.Time
 }
 
 type FinancePaymentReader struct {
@@ -909,6 +1052,7 @@ type FinanceTax struct {
 	Status          string
 	Version         int32
 	CreatedAt       time.Time
+	Kind            string
 }
 
 type HrAttendanceCancellation struct {
@@ -2493,6 +2637,8 @@ type ProcurementVendorPayment struct {
 	Reason         *string
 	CreatedBy      uuid.UUID
 	CreatedAt      time.Time
+	WithheldMinor  int64
+	WithheldTaxID  *uuid.UUID
 }
 
 type PropertyBuilding struct {

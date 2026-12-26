@@ -2,10 +2,11 @@
 
 import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { z } from "zod";
 
 import { Checks, FormDialog, Input, Select, TextArea } from "@/components/forms";
-import { Badge, Button, Empty, Loaded, Panel, Section } from "@/components/ui";
+import { Badge, Button, Empty, Loaded, Notice, Panel, Section } from "@/components/ui";
 import { choices, codesOf, unitTypes } from "@/features/property/words";
 import { api, call, type Book, type Charge } from "@/lib/api/client";
 import { chosen, month, optionalMoney, optionalMonth, text } from "@/lib/forms";
@@ -15,6 +16,7 @@ import { writeUnitAmounts } from "@/lib/unit-amounts";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { useAccounts } from "./data";
+import { useMeters } from "./meters";
 import { Taxes, useTaxes } from "./taxes";
 import { unitAmounts, unitAmountsHint } from "./unit-amounts-field";
 import { billable, chargeAmount, chargeMethods, typedMonth } from "./words";
@@ -133,6 +135,7 @@ const chargeForm = (currency: string) =>
       method: z.enum(codesOf(chargeMethods)),
       amount_minor: optionalMoney(currency),
       units: z.string(),
+      meter_id: z.string(),
       unit_types: z.array(z.enum(codesOf(unitTypes))),
       tax_ids: z.array(z.string()),
       first_month: month,
@@ -141,6 +144,10 @@ const chargeForm = (currency: string) =>
     .refine((values) => values.method === "by_unit" || values.amount_minor, {
       path: ["amount_minor"],
       message: "Enter more than zero.",
+    })
+    .refine((values) => values.method !== "by_meter" || values.meter_id, {
+      path: ["meter_id"],
+      message: "Choose what is counted.",
     })
     .refine((values) => values.method !== "by_unit" || values.units.trim(), {
       path: ["units"],
@@ -161,10 +168,13 @@ function ChargeForm({
   const { societyId } = useCurrent();
   const accounts = useAccounts(book.id);
   const taxes = useTaxes(book.id);
-  if (!accounts.data || !taxes.data) return null;
+  const { may } = useCurrent();
+  const reads = may("finance.meter.record");
+  const meters = useMeters(book.id, reads);
+  if (!accounts.data || !taxes.data || (reads && !meters.data)) return null;
   const { currency } = book;
   const offered = taxes.data.filter(
-    (tax) => tax.status === "active" || charge?.tax_ids?.includes(tax.id),
+    (tax) => tax.kind === "added" && (tax.status === "active" || charge?.tax_ids?.includes(tax.id)),
   );
   const next = typedMonth(today());
   return (
@@ -177,6 +187,7 @@ function ChargeForm({
         method: charge?.method ?? "per_unit",
         amount_minor: charge?.amount_minor ? typedMoney(charge.amount_minor, currency) : "",
         units: writeUnitAmounts(charge?.units ?? [], currency),
+        meter_id: charge?.meter_id ?? "",
         unit_types: charge?.unit_types ?? [],
         tax_ids: charge?.tax_ids ?? [],
         first_month:
@@ -185,7 +196,7 @@ function ChargeForm({
       }}
       save={charge ? "Save changes" : "Add charge"}
       onClose={onClose}
-      onSave={async ({ units, amount_minor, unit_types, tax_ids, ...values }, key) => {
+      onSave={async ({ units, amount_minor, unit_types, tax_ids, meter_id, ...values }, key) => {
         const byUnit = values.method === "by_unit";
         const body = {
           ...values,
@@ -193,6 +204,7 @@ function ChargeForm({
           units: byUnit ? await unitAmounts(societyId, units, currency) : null,
           unit_types: !byUnit && unit_types.length ? unit_types : null,
           tax_ids,
+          meter_id: values.method === "by_meter" ? meter_id : null,
         };
         if (charge) {
           await call(
@@ -223,6 +235,26 @@ function ChargeForm({
               hint="It stands on the bill, such as Water."
             />
             <Select form={form} name="method" label="How much" options={choices(chargeMethods)} />
+            {method === "by_meter" &&
+              (meters.data?.length ? (
+                <Select
+                  form={form}
+                  name="meter_id"
+                  label="What is counted"
+                  empty="Choose one"
+                  options={meters.data.map((meter) => [
+                    meter.id,
+                    `${meter.name}, in ${meter.measure}`,
+                  ])}
+                />
+              ) : (
+                <Notice tone="warning">
+                  There are no meters yet.{" "}
+                  <Link href="/meters" className="link">
+                    Add what is counted first
+                  </Link>
+                </Notice>
+              ))}
             {method === "by_unit" ? (
               <TextArea
                 form={form}
@@ -236,11 +268,17 @@ function ChargeForm({
                   form={form}
                   name="amount_minor"
                   inputMode="decimal"
-                  label={`Amount in ${currency} each month`}
+                  label={
+                    method === "by_meter"
+                      ? `Price in ${currency}`
+                      : `Amount in ${currency} each month`
+                  }
                   hint={
                     method === "per_unit"
                       ? undefined
-                      : "For one square foot or square metre. The area comes from the details of the unit."
+                      : method === "by_meter"
+                        ? "For one of what the meter counts, such as 1,000 litres. A bill charges what was used between the last two readings."
+                        : "For one square foot or square metre. The area comes from the details of the unit."
                   }
                 />
                 <Checks

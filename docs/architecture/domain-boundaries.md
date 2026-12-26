@@ -59,4 +59,5 @@ Each module owns its tables. Another module reads them through the owner's Go se
    module asks for a plan: `authorization` answers what an account may use, and background work asks it the same.
 15. `recovery` resets a second step through `identity` and names an administrator through `authorization`. It never touches a password.
 16. `intake` reads lists and hands them over: people, units and vehicles in one transaction with the rules of their modules, dues to `finance` as a billing run. It has no tables of its own.
-17. `auditcopy` and `datacheck` read across customers and change no business data. `datacheck` runs only from the command line.
+17. `property` records a move and knows nothing of money. The worker hands the event to `finance`, which prepares the charge.
+18. `auditcopy` and `datacheck` read across customers and change no business data. `datacheck` runs only from the command line.

@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { FormDialog, Input, Select, TextArea } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, Panel, Section } from "@/components/ui";
+import { choices, codesOf } from "@/features/property/words";
 import { api, call, type Book, type Tax } from "@/lib/api/client";
 import { chosen, share, text } from "@/lib/forms";
 import { formatShare } from "@/lib/format";
@@ -14,8 +15,9 @@ import { useDialogs } from "@/lib/use-dialogs";
 
 import { useAccounts } from "./data";
 
-export function useTaxes(bookId: string) {
+export function useTaxes(bookId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["taxes", bookId],
     queryFn: async () =>
       (await call(api.GET("/books/{bookId}/taxes", { params: { path: { bookId } } }))).data,
@@ -46,8 +48,8 @@ export function Taxes({ book, onDone }: { book: Book; onDone: Finish }) {
           <Panel>
             {rows.length === 0 ? (
               <Empty>
-                No tax is on the bills. Ask your accountant whether the society has to charge one,
-                and at which rate.
+                No tax is used. Ask your tax adviser whether the society has to charge one on its
+                bills, or keep one back when it pays vendors, and at which rate.
               </Empty>
             ) : (
               <ul className="divide-y divide-border">
@@ -64,7 +66,7 @@ export function Taxes({ book, onDone }: { book: Book; onDone: Finish }) {
                         {tax.status === "closed" && <Badge>Not used any more</Badge>}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Goes to {tax.account_name}. Confirmed by: {tax.basis}
+                        {taxKinds[tax.kind]}. Goes to {tax.account_name}. Confirmed by: {tax.basis}
                       </p>
                     </div>
                     {manages && (
@@ -94,8 +96,14 @@ export function Taxes({ book, onDone }: { book: Book; onDone: Finish }) {
   );
 }
 
+const taxKinds = {
+  added: "Added to bills",
+  withheld: "Kept back when a vendor is paid",
+} as const;
+
 const taxForm = z.object({
   name: text(60),
+  kind: z.enum(codesOf(taxKinds)),
   rate_basis_points: share.refine((points): points is number => points !== null, {
     message: "Enter a percentage from 0.01 to 100.",
   }),
@@ -123,6 +131,7 @@ function TaxForm({
       schema={taxForm}
       defaults={{
         name: tax?.name ?? "",
+        kind: tax?.kind ?? "added",
         rate_basis_points: tax ? String(tax.rate_basis_points / 100) : "",
         account_id: tax?.account_id ?? "",
         basis: tax?.basis ?? "",
@@ -130,7 +139,7 @@ function TaxForm({
       }}
       save={tax ? "Save changes" : "Add tax"}
       onClose={onClose}
-      onSave={async ({ status, ...values }) => {
+      onSave={async ({ status, kind, ...values }) => {
         if (tax) {
           await call(
             api.PATCH("/taxes/{taxId}", {
@@ -142,7 +151,7 @@ function TaxForm({
           await call(
             api.POST("/books/{bookId}/taxes", {
               params: { path: { bookId: book.id } },
-              body: values,
+              body: { ...values, kind },
             }),
           );
         }
@@ -151,7 +160,17 @@ function TaxForm({
     >
       {(form) => (
         <>
-          <Input form={form} name="name" label="Name" hint="As it should stand on the bill." />
+          {!tax && <Select form={form} name="kind" label="Kind" options={choices(taxKinds)} />}
+          <Input
+            form={form}
+            name="name"
+            label="Name"
+            hint={
+              form.watch("kind") === "added"
+                ? "As it should stand on the bill, such as GST."
+                : "Such as: TDS on contractors."
+            }
+          />
           <Input form={form} name="rate_basis_points" inputMode="decimal" label="Rate in percent" />
           <Select
             form={form}

@@ -107,7 +107,7 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
       me.roles.includes("resident") && {
         href: "/my-bills",
         label: t("Your bills"),
-        also: seesDues(can) ? [] : ["/bills", "/payments"],
+        also: seesDues(can) ? [] : ["/bills", "/payments", "/payment-reports", "/deposits"],
       },
     finance(me),
     can("procurement.requisition.view") && {
@@ -210,11 +210,21 @@ export function financeScreens(can: (permission: string) => boolean, ofClub = fa
   if (!can("finance.report.view")) return [];
   const screens: (NavItem | false)[] = [
     !ofClub && seesDues(can) && { href: "/dues", label: t("Dues"), also: ["/bills"] },
-    !ofClub && can("finance.invoice.create") && { href: "/billing", label: t("Monthly bills") },
-    !ofClub && seesDues(can) && { href: "/payments", label: t("Payments") },
+    !ofClub &&
+      can("finance.invoice.create") && {
+        href: "/billing",
+        label: t("Monthly bills"),
+        also: ["/meters"],
+      },
+    !ofClub &&
+      seesDues(can) && {
+        href: "/payments",
+        label: t("Payments"),
+        also: ["/payment-reports", "/deposits"],
+      },
     { href: "/expenses", label: t("Expenses") },
     { href: "/budget", label: t("Budget") },
-    { href: "/bank", label: t("Bank and cash"), also: ["/comparisons"] },
+    { href: "/bank", label: t("Bank and cash"), also: ["/comparisons", "/bank-lines"] },
     can("finance.journal.view") && { href: "/entries", label: t("Entries") },
     seesDues(can) && { href: "/corrections", label: t("Corrections") },
     { href: "/statements", label: t("Statements") },

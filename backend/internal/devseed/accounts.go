@@ -35,16 +35,22 @@ func office(ctx context.Context, q *dbgen.Queries, email string) (*authorization
 	return p, authorization.LoadGrants(ctx, q, p)
 }
 
+// ownLimit is up to which amount one person enters something in Lakeview without a second one.
+const ownLimit = 100_000
+
 // accounts opens the books of Lakeview and works in them for three months. It goes through the services, so
 // that everything is posted the way it is in real use.
 func accounts(ctx context.Context, db *database.DB) error {
-	var tara, anita *authorization.Principal
+	var tara, anita, oscar *authorization.Principal
 	units := map[string]uuid.UUID{}
 	if err := db.SystemTx(ctx, func(q *dbgen.Queries) (err error) {
 		if tara, err = office(ctx, q, "treasurer@example.com"); err != nil {
 			return err
 		}
 		if anita, err = office(ctx, q, "accountant@example.com"); err != nil {
+			return err
+		}
+		if oscar, err = office(ctx, q, "owner@example.com"); err != nil {
 			return err
 		}
 		rows, err := q.ListUnitsToBill(ctx, dbgen.ListUnitsToBillParams{Day: on(2026, time.January, 1), SocietyID: tara.SocietyID})
@@ -91,7 +97,7 @@ func accounts(ctx context.Context, db *database.DB) error {
 	did(s, book, books.UpdateBook(ctx, tara, book, accounting.BookChange{
 		Rules: accounting.Rules{
 			PaymentDetails: ptr("Transfer to Lakeview Residency Owners Association, City Bank, account 0000 0000 4321.\nPut your unit in the reference."),
-			DueDays:        9, OwnEntryLimitMinor: 100_000, LateFeeKind: accounting.NoLateFee,
+			DueDays:        9, OwnEntryLimitMinor: ownLimit, LateFeeKind: accounting.NoLateFee,
 		},
 		LegalEntity: accounting.LegalEntity{Name: "Lakeview Residency Owners Association", RegistrationNumber: ptr("BLR/2016/0423")}, Version: 1,
 	}))
@@ -171,7 +177,9 @@ func accounts(ctx context.Context, db *database.DB) error {
 		id, err := bills.RecordExpense(ctx, anita, book, finance.NewExpense{
 			PaidOn: past(day), Payee: payee, Description: what, AccountID: account[on], MoneyAccountID: bank, Method: method, AmountMinor: amount,
 		}, "")
-		did(s, id, err)
+		if did(s, id, err); s.err == nil && amount > ownLimit {
+			s.err = bills.ApproveExpense(ctx, tara, id)
+		}
 	}
 	for month := range 2 {
 		start := first.AddDate(0, month, 0)
@@ -182,6 +190,36 @@ func accounts(ctx context.Context, db *database.DB) error {
 		spend(start.AddDate(0, 0, 28), "City Bank", "Account fee", "Bank charges", "other", 11_800)
 	}
 	spend(first.AddDate(0, 1, 12), "Swift Lift Services", "New door roller for the lift in Aster", "Repairs and maintenance", "transfer", 740_000)
+
+	did(s, book, bills.SetBillSettings(ctx, tara, book, finance.BillSettings{
+		UPIID: ptr("lakeview.owners@citybank"), UPIName: ptr("Lakeview Residency Owners Association"), Colour: ptr("#0f5f8f"),
+		Footer: ptr("Questions about this bill? Write to the office before it is due."), Version: 2,
+	}))
+	gas, err := bills.AddMeter(ctx, anita, book, finance.NewMeter{Name: "Gas", Measure: "m³"})
+	did(s, gas, err)
+	for month, used := range []int64{0, 11_400} {
+		var in finance.NewReadings
+		in.ReadOn = date(first.AddDate(0, month, 0))
+		for i, unit := range []string{"A-101", "A-102", "A-103"} {
+			in.Readings = append(in.Readings, finance.NewReading{UnitID: units[unit], Milli: int64(i+3)*104_250 + used})
+		}
+		if s.err == nil {
+			s.err = bills.AddReadings(ctx, anita, gas, in)
+		}
+	}
+	if s.err == nil {
+		id, err := bills.TakeDeposit(ctx, anita, book, finance.NewDeposit{
+			UnitID: units["A-102"], Purpose: "New kitchen", Payer: "Tara Treasurer", MoneyAccountID: bank, Method: "transfer",
+			Reference: ptr("NEFT 89310"), ReceivedOn: past(first.AddDate(0, 0, 20)), AmountMinor: 2_500_000,
+		}, "")
+		did(s, id, err)
+	}
+	if s.err == nil {
+		id, err := bills.ReportPayment(ctx, oscar, book, finance.NewClaim{
+			UnitID: units["A-101"], Method: "upi", Reference: "5310 4482 7719", PaidOn: past(this.AddDate(0, 0, 1)), AmountMinor: 100_000,
+		}, "")
+		did(s, id, err)
+	}
 
 	// Something waits for each of them.
 	entry(today, "Interest that the bank paid", "City Bank", "Interest from the bank", 312_400, false)

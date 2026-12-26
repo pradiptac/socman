@@ -29,6 +29,9 @@ type invoiceLine struct {
 	AccountID   uuid.UUID  `json:"account_id"`
 	Description string     `json:"description"`
 	AmountMinor int64      `json:"amount_minor"`
+	// ReadingID is the last reading of the meter that the line counts.
+	ReadingID *uuid.UUID `json:"reading_id"`
+	TaxID     *uuid.UUID `json:"tax_id"`
 }
 
 // Kinds of problem found while preparing bills.
@@ -37,6 +40,8 @@ const (
 	noOwner  = "no_owner"
 	noCharge = "nothing_to_pay"
 	tooMuch  = "too_much"
+	// Nobody read the meter since the last bill.
+	noReading = "no_reading"
 )
 
 // Problem is something about a unit that someone should look at before the bills go out.
@@ -69,12 +74,28 @@ func percent(basisPoints int64) string {
 	return strconv.FormatFloat(float64(basisPoints)/100, 'f', -1, 64) + "%"
 }
 
+// thousandths writes what a meter shows, such as 120.5.
+func thousandths(n int64) string {
+	return strings.TrimSuffix(strings.TrimRight(accounting.Decimal(n, 3), "0"), ".")
+}
+
 // taxes of the charges, by ID.
 type taxes map[uuid.UUID]dbgen.ListTaxesRow
 
+// usage is what a meter counted since the last bill, in thousandths.
+type usage struct {
+	from, until, used int64
+	// oneMeter is false after a change of the meter, when the difference of the readings says nothing.
+	oneMeter bool
+	last     uuid.UUID
+}
+
+// meters has the use of units by the kind of meter.
+type meters map[uuid.UUID]map[uuid.UUID]usage
+
 // bill works out what a unit pays for a month. Every line is rounded for itself, and the total is their sum,
 // so the same rules always give the same bill.
-func bill(u dbgen.ListUnitsToBillRow, due []Charge, rates taxes) (lines []invoiceLine, problems []Problem) {
+func bill(u dbgen.ListUnitsToBillRow, due []Charge, rates taxes, counted meters) (lines []invoiceLine, problems []Problem) {
 	problem := func(kind, charge string) {
 		problems = append(problems, Problem{u.ID, u.Code, kind, charge})
 	}
@@ -85,6 +106,7 @@ func bill(u dbgen.ListUnitsToBillRow, due []Charge, rates taxes) (lines []invoic
 			continue
 		}
 		amount, ok, text := int64(0), true, c.Name
+		var reading *uuid.UUID
 		switch c.Method {
 		case perUnit:
 			amount = *c.AmountMinor
@@ -94,6 +116,17 @@ func bill(u dbgen.ListUnitsToBillRow, due []Charge, rates taxes) (lines []invoic
 				continue
 			}
 			amount = c.Units[i].AmountMinor
+		case byMeter:
+			use, known := counted[*c.MeterID][u.ID]
+			if !known {
+				problem(noReading, c.Name)
+				continue
+			}
+			amount, ok = share(*c.AmountMinor, use.used, 1000)
+			reading, text = &use.last, fmt.Sprintf("%s (%s %s)", c.Name, thousandths(use.used), *c.Measure)
+			if use.oneMeter {
+				text = fmt.Sprintf("%s (%s to %s, %s %s)", c.Name, thousandths(use.from), thousandths(use.until), thousandths(use.used), *c.Measure)
+			}
 		default:
 			if u.AreaSqM == nil {
 				problem(noArea, c.Name)
@@ -116,7 +149,7 @@ func bill(u dbgen.ListUnitsToBillRow, due []Charge, rates taxes) (lines []invoic
 		if amount == 0 {
 			continue
 		}
-		lines = append(lines, invoiceLine{Kind: lineCharge, ChargeID: &c.ID, AccountID: c.AccountID, Description: text, AmountMinor: amount})
+		lines = append(lines, invoiceLine{Kind: lineCharge, ChargeID: &c.ID, AccountID: c.AccountID, Description: text, AmountMinor: amount, ReadingID: reading})
 		for _, t := range c.TaxIDs {
 			if _, known := taxed[t]; !known {
 				order = append(order, t)
@@ -135,7 +168,7 @@ func bill(u dbgen.ListUnitsToBillRow, due []Charge, rates taxes) (lines []invoic
 			continue
 		}
 		if amount > 0 {
-			lines = append(lines, invoiceLine{Kind: lineTax, AccountID: t.AccountID, Description: t.Name + " " + percent(int64(t.RateBasisPoints)), AmountMinor: amount})
+			lines = append(lines, invoiceLine{Kind: lineTax, AccountID: t.AccountID, Description: t.Name + " " + percent(int64(t.RateBasisPoints)), AmountMinor: amount, TaxID: &t.ID})
 		}
 	}
 	return lines, problems

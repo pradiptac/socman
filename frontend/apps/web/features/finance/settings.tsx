@@ -20,6 +20,7 @@ import { day, optionalMoney, optionalText, share, text, wholeNumber } from "@/li
 import { formatDate, formatMoney, formatMonth, formatShare, today, typedMoney } from "@/lib/format";
 import { useDialogs } from "@/lib/use-dialogs";
 
+import { BillSettingsSection } from "./bill-settings";
 import { useAccounts, useBooks } from "./data";
 import { AccountsTabs } from "./frame";
 import { accountTypes, lateFees, usualSide } from "./words";
@@ -53,6 +54,7 @@ export function BookSettings() {
               <Done message={done} />
               <div className="space-y-12">
                 <Rules book={book} ofClub={!!club} />
+                {manages && !club && <BillSettingsSection book={book} onDone={finish} />}
                 <Months
                   book={book}
                   onYear={manages ? () => show({ name: "year" }) : undefined}
@@ -332,10 +334,7 @@ function Rules({ book, ofClub }: { book: Book; ofClub: boolean }) {
           ["Registered name", legal.name],
           ["Registration number", legal.registration_number ?? "Not entered"],
           ["Tax number", legal.tax_number ?? "Not entered"],
-          [
-            "Own entries can be posted up to",
-            formatMoney(book.own_entry_limit_minor, book.currency),
-          ],
+          ["One person is enough up to", formatMoney(book.own_entry_limit_minor, book.currency)],
           // The club decides in its own settings when its bills are due. It has no late fees.
           ...(ofClub
             ? []
@@ -472,7 +471,7 @@ function RulesForm({
               form={form}
               name="payment_details"
               label="How to pay (optional)"
-              hint="It stands on every bill: the bank account or UPI address, and what to write in the reference."
+              hint="It stands on every bill, such as the bank account and what to write in the reference. The UPI address has its own place under “Bills”."
               rows={3}
             />
             {!ofClub && (
@@ -487,8 +486,8 @@ function RulesForm({
               form={form}
               name="own_entry_limit_minor"
               inputMode="decimal"
-              label={`Own entries can be posted up to, in ${currency}`}
-              hint="Above this, someone else has to post what a person wrote, and the treasurer and president hear of expenses."
+              label={`One person is enough up to, in ${currency}`}
+              hint="Above this, someone else has to approve what a person enters: an entry, an expense, or what is taken off a bill."
             />
             {!ofClub && (
               <Select

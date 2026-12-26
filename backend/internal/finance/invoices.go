@@ -100,13 +100,20 @@ type InvoiceListItem struct {
 	DueOn      pgtype.Date `json:"due_on"`
 	TotalMinor int64       `json:"total_minor"`
 	PaidMinor  int64       `json:"paid_minor"`
-	Status     string      `json:"status"`
-	Overdue    bool        `json:"overdue"`
+	// CreditedMinor was taken off after the bill went out, and OpenMinor is what is still to pay.
+	CreditedMinor int64  `json:"credited_minor"`
+	OpenMinor     int64  `json:"open_minor"`
+	Status        string `json:"status"`
+	Overdue       bool   `json:"overdue"`
 }
 
 func invoiceItem(i dbgen.FinanceInvoice, unit, title string, today pgtype.Date) InvoiceListItem {
-	overdue := i.Status == published && i.PaidMinor < i.TotalMinor && i.DueOn.Time.Before(today.Time)
-	return InvoiceListItem{i.ID, i.Number, i.UnitID, unit, title, i.BillTo, i.IssueOn, i.DueOn, i.TotalMinor, i.PaidMinor, i.Status, overdue}
+	open := i.OpenMinor
+	if i.Status == cancelled {
+		open = 0
+	}
+	overdue := i.Status == published && open > 0 && i.DueOn.Time.Before(today.Time)
+	return InvoiceListItem{i.ID, i.Number, i.UnitID, unit, title, i.BillTo, i.IssueOn, i.DueOn, i.TotalMinor, i.PaidMinor, i.CreditedMinor, open, i.Status, overdue}
 }
 
 func (s *Service) getInvoices(rec endpoint.Record) httpx.HandlerFunc {
@@ -147,7 +154,7 @@ func (s *Service) getInvoices(rec endpoint.Record) httpx.HandlerFunc {
 				func(r dbgen.ListInvoicesRow) InvoiceListItem {
 					return invoiceItem(dbgen.FinanceInvoice{
 						ID: r.ID, Number: r.Number, UnitID: r.UnitID, BillTo: r.BillTo, IssueOn: r.IssueOn, DueOn: r.DueOn,
-						TotalMinor: r.TotalMinor, PaidMinor: r.PaidMinor, Status: r.Status,
+						TotalMinor: r.TotalMinor, PaidMinor: r.PaidMinor, CreditedMinor: r.CreditedMinor, OpenMinor: r.OpenMinor, Status: r.Status,
 					}, r.UnitCode, r.RunTitle, today)
 				})
 			return err
@@ -166,6 +173,10 @@ type Invoice struct {
 	PaymentDetails *string           `json:"payment_details"`
 	Lines          []InvoiceLine     `json:"lines"`
 	Payments       []Allocated       `json:"payments"`
+	Reductions     []Reduction       `json:"reductions"`
+	// UPI is how to pay the rest with a phone, and null when nothing is open or the society does not take it.
+	UPI  *UPI `json:"upi"`
+	Look Look `json:"look"`
 	// The rest is for the office.
 	RunID        *uuid.UUID `json:"run_id"`
 	EntryID      *uuid.UUID `json:"entry_id"`
@@ -173,9 +184,21 @@ type Invoice struct {
 }
 
 type InvoiceLine struct {
-	Kind        string `json:"kind"`
-	Description string `json:"description"`
-	AmountMinor int64  `json:"amount_minor"`
+	ID          uuid.UUID `json:"id"`
+	Kind        string    `json:"kind"`
+	Description string    `json:"description"`
+	AmountMinor int64     `json:"amount_minor"`
+	// CreditedMinor is what was taken off it later.
+	CreditedMinor int64 `json:"credited_minor"`
+}
+
+// Reduction is a credit note or a discount that took effect.
+type Reduction struct {
+	Kind        string    `json:"kind"`
+	Number      int32     `json:"number"`
+	AmountMinor int64     `json:"amount_minor"`
+	Reason      string    `json:"reason"`
+	At          time.Time `json:"at"`
 }
 
 func (s *Service) Invoice(ctx context.Context, p *authorization.Principal, id uuid.UUID) (out Invoice, err error) {
@@ -200,7 +223,17 @@ func (s *Service) Invoice(ctx context.Context, p *authorization.Principal, id uu
 		if err != nil {
 			return err
 		}
-		out.Lines = httpx.Convert(lines, func(l dbgen.FinanceInvoiceLine) InvoiceLine { return InvoiceLine{l.Kind, l.Description, l.AmountMinor} })
+		out.Lines = httpx.Convert(lines, func(l dbgen.ListInvoiceLinesRow) InvoiceLine {
+			return InvoiceLine{l.ID, l.Kind, l.Description, l.AmountMinor, l.CreditedMinor}
+		})
+		reductions, err := q.ListReductions(ctx, &id)
+		if err != nil {
+			return err
+		}
+		out.Reductions = httpx.Convert(reductions, func(r dbgen.ListReductionsRow) Reduction {
+			return Reduction{r.Kind, r.Number, r.AmountMinor, r.Reason, r.DecidedAt}
+		})
+		out.UPI, out.Look = payWithUPI(b, r.FinanceInvoice, r.UnitCode), lookOf(b)
 		if out.Payments, err = allocated(ctx, q, dbgen.ListAllocationsParams{InvoiceID: &id}); err != nil {
 			return err
 		}

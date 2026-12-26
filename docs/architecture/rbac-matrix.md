@@ -315,3 +315,16 @@ purchasing manager, staff manager.
   [ADR-0044](../decisions/ADR-0044-own-roles.md).
 - Bringing in lists needs what each part needs by hand: `property.unit.manage`, `property.ownership.manage`,
   `property.occupancy.manage` and `resident.profile.manage`, `resident.vehicle.manage`, `finance.invoice.create`.
+
+## Added in Phase 15
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `finance.payment.report` | Tell the office about a payment for a unit of one's own | Resident (own) |
+| `finance.meter.record` | Enter readings of meters | Treasurer, accountant |
+
+- The rest uses what was there: discounts, credit notes and deposits that leave go through `finance.correction.request` and
+  `finance.correction.approve`, and so do expenses above the limit. A deposit is taken, and a reported payment confirmed, with
+  `finance.payment.record`. Statements of the bank need `finance.bank.reconcile`; recording a payment from one needs
+  `finance.payment.record` too.
+- UPI address, logo, automatic bills and the charge for moving need `finance.book.manage`.

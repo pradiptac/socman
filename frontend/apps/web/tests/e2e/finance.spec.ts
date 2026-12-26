@@ -401,6 +401,249 @@ test("reports lead to what is behind them, and months close in order", async ({ 
   }
 });
 
+test("an owner reports a payment, and the office finds it in the bank", async ({ browser }) => {
+  const owner = await as(browser, "owner@example.com", phone);
+  await owner.goto("/my-bills");
+  await expect(owner.getByRole("link", { name: "5310 4482 7719" })).toBeVisible();
+  await inspect(owner, "phone-my-bills-reported");
+  await owner
+    .getByRole("link", { name: /^Bill \d+, / })
+    .first()
+    .click();
+  await expect(owner.getByRole("img", { name: /^QR code to pay/ })).toBeVisible();
+  await expect(owner.getByText("lakeview.owners@citybank")).toBeVisible();
+  await inspect(owner, "phone-bill-upi");
+  await owner.getByRole("button", { name: "I have paid this" }).click();
+  const dialog = owner.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Send to the office" }).click();
+  await expect(dialog.getByText("This is required.")).toBeVisible();
+  await dialog.getByLabel("Number of the transfer").fill("6620 1187 3345");
+  await inspect(owner, "phone-report-payment");
+  await dialog.getByRole("button", { name: "Send to the office" }).click();
+  await heading(owner, "Payment for A-101");
+  await owner.getByRole("button", { name: "Add a photo" }).click();
+  await dialog.getByLabel("File").setInputFiles([
+    {
+      name: "paid.png",
+      mimeType: "image/png",
+      buffer: await owner.screenshot({ type: "png" }),
+    },
+  ]);
+  await dialog.getByRole("button", { name: "Add photo" }).click();
+  await expect(owner.getByText("The photo was added.")).toBeVisible();
+  await inspect(owner, "phone-reported-payment");
+  const report = new URL(owner.url()).pathname;
+
+  await accountant.goto("/payment-reports");
+  await inspect(accountant, "payment-reports");
+  await accountant.goto(report);
+  await accountant.getByRole("button", { name: "It arrived" }).click();
+  await inspect(accountant, "confirm-payment");
+  await accountant.getByRole("dialog").getByRole("button", { name: "Record payment" }).click();
+  await expect(accountant.getByText("The payment was recorded.")).toBeVisible();
+  await inspect(accountant, "payment-report");
+
+  await owner.reload();
+  await owner.getByRole("link", { name: "Open the receipt" }).click();
+  await heading(owner, /^Receipt \d+$/);
+  await owner.context().close();
+});
+
+test("a bill is lowered with a reason", async () => {
+  await accountant.goto("/bills");
+  await accountant
+    .getByRole("row")
+    .filter({ hasText: "A-103" })
+    .filter({ hasNotText: "Paid" })
+    .first()
+    .getByRole("link")
+    .first()
+    .click();
+  await accountant.getByRole("button", { name: "Take something off" }).click();
+  const dialog = accountant.getByRole("dialog");
+  await dialog.getByLabel("Water").fill("120");
+  await dialog.getByLabel("Reason").fill("No water for three days");
+  await inspect(accountant, "reduce-bill");
+  await dialog.getByRole("button", { name: "Take it off" }).click();
+  await expect(accountant.getByRole("row", { name: /−₹120\.00/ })).toBeVisible();
+  await inspect(accountant, "bill-reduced");
+});
+
+test("a deposit is kept apart and goes back after approval", async () => {
+  await accountant.goto("/deposits");
+  await expect(accountant.getByText("New kitchen")).toBeVisible();
+  await inspect(accountant, "deposits");
+  await accountant.getByRole("button", { name: "Record a deposit" }).click();
+  const dialog = accountant.getByRole("dialog");
+  await dialog.getByLabel("Unit").fill("b-20");
+  await dialog.getByRole("button", { name: /^B-201/ }).click();
+  await dialog.getByLabel("What for").fill("New bathroom");
+  await dialog.getByLabel("Paid by").fill("Hema Host");
+  await dialog.getByLabel("Amount in INR").fill("10,000");
+  await dialog.getByLabel("Arrived in").selectOption("City Bank");
+  await inspect(accountant, "take-deposit");
+  await dialog.getByRole("button", { name: "Record deposit" }).click();
+  await heading(accountant, /^Deposit \d+$/);
+  await accountant.getByRole("button", { name: "Pay back" }).click();
+  await dialog.getByLabel("Paid from").selectOption("City Bank");
+  await dialog.getByLabel("Reason").fill("The work is done and nothing was broken");
+  await inspect(accountant, "return-deposit");
+  await dialog.getByRole("button", { name: "Ask for approval" }).click();
+  await accountant.getByRole("link", { name: "See the request" }).click();
+  await heading(accountant, /^Pay back/);
+  await treasurer.setViewportSize({ width: 1280, height: 720 });
+  await treasurer.goto(new URL(accountant.url()).pathname);
+  await inspect(treasurer, "deposit-request");
+  await treasurer.getByRole("button", { name: "Approve" }).click();
+  await treasurer.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await expect(treasurer.getByText("It was approved and is in the books.")).toBeVisible();
+  await treasurer.getByRole("link", { name: "Open the deposit" }).click();
+  await expect(treasurer.getByRole("row", { name: "Still held ₹0.00" })).toBeVisible();
+  await inspect(treasurer, "deposit");
+});
+
+test("a large expense counts once someone else approved it", async () => {
+  await tab(accountant, "Expenses");
+  await accountant.getByRole("button", { name: "Record an expense" }).click();
+  const dialog = accountant.getByRole("dialog");
+  await dialog.getByLabel("What for").fill("Paint for the gate");
+  await dialog.getByLabel("Paid to").fill("Lake Road Hardware");
+  await dialog.getByLabel("Amount in INR").fill("4,200");
+  await dialog.getByLabel("Account").selectOption("Repairs and maintenance");
+  await dialog.getByLabel("Paid from").selectOption("City Bank");
+  await dialog.getByRole("button", { name: "Record expense" }).click();
+  await heading(accountant, "Paint for the gate");
+  await expect(accountant.getByText("You recorded this, so someone else has to")).toHaveCount(0);
+  await expect(accountant.getByText(/It is above the limit/)).toBeVisible();
+  await expect(accountant.getByRole("button", { name: "Take back" })).toBeVisible();
+  await inspect(accountant, "expense-waits");
+  await treasurer.goto(new URL(accountant.url()).pathname);
+  await inspect(treasurer, "expense-to-approve");
+  await treasurer.getByRole("button", { name: "Approve" }).click();
+  await treasurer.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await expect(treasurer.getByText("It was approved and is in the books.")).toBeVisible();
+});
+
+test("meters are read and their use is charged", async () => {
+  await tab(accountant, "Monthly bills");
+  await accountant.getByRole("link", { name: "Meters" }).click();
+  await heading(accountant, "Meters");
+  await inspect(accountant, "meters");
+  await accountant.getByRole("link", { name: "Gas" }).click();
+  await expect(accountant.getByRole("row", { name: /^A-101 .* 11\.4 m³/ })).toBeVisible();
+  await inspect(accountant, "meter");
+  await accountant.getByRole("button", { name: "Enter readings" }).click();
+  await accountant.getByLabel("A-101", { exact: true }).fill("121");
+  await accountant.getByLabel("A-102", { exact: true }).fill("440.75");
+  await accountant.getByRole("button", { name: "Save readings" }).click();
+  await expect(accountant.getByText(/less than/)).toBeVisible();
+  await inspect(accountant, "enter-readings");
+  await accountant.getByLabel("A-101", { exact: true }).fill("330");
+  await accountant.getByRole("button", { name: "Save readings" }).click();
+  await expect(accountant.getByText("2 readings were saved.")).toBeVisible();
+
+  await tab(treasurer, "Monthly bills");
+  await treasurer.getByRole("button", { name: "Add a charge" }).click();
+  const dialog = treasurer.getByRole("dialog");
+  await dialog.getByLabel("Name").fill("Gas by meter");
+  await dialog.getByLabel("Goes to").selectOption("Maintenance charges");
+  await dialog
+    .getByLabel("How much", { exact: true })
+    .selectOption({ label: "By use, from the readings of a meter" });
+  await dialog.getByLabel("What is counted").selectOption("Gas, in m³");
+  await dialog.getByLabel("Price in INR").fill("52.50");
+  await inspect(treasurer, "charge-by-meter");
+  await dialog.getByRole("button", { name: /^Add/ }).click();
+  await expect(treasurer.getByText("₹52.50 for each m³", { exact: false })).toBeVisible();
+});
+
+test("the statement of the bank is matched line by line", async () => {
+  await tab(accountant, "Bank and cash");
+  await accountant.getByRole("link", { name: "City Bank" }).click();
+  await accountant.getByRole("link", { name: /^Bring in a statement/ }).click();
+  await heading(accountant, "Statement of City Bank");
+  await inspect(accountant, "statement-empty");
+  await accountant.getByRole("button", { name: "Bring in a statement" }).click();
+  const dialog = accountant.getByRole("dialog");
+  const day = today().split("-").reverse().join("/");
+  const file = `Date,Description,Withdrawal,Deposit\n${day},NEFT PAINT GATE,4200.00,\n${day},IMPS A-102 TARA TREASURER 99812,,"2,000.00"\n${day},SMS CHARGES,17.70,\n`;
+  await dialog
+    .getByLabel("File")
+    .setInputFiles([{ name: "july.csv", mimeType: "text/csv", buffer: Buffer.from(file) }]);
+  await inspect(accountant, "statement-file");
+  await dialog.getByRole("button", { name: "Read the file" }).click();
+  await expect(accountant.getByText("3 lines are new.")).toBeVisible();
+  await inspect(accountant, "statement-lines");
+
+  await accountant
+    .getByRole("button", { name: /^That is it ?: Entry \d+ .*Paint for the gate/ })
+    .click();
+  await expect(accountant.getByText("The line and the entry belong together.")).toBeVisible();
+  await accountant.getByRole("button", { name: /^Set aside ?: SMS CHARGES/ }).click();
+  await dialog.getByLabel("Reason").fill("The bank takes it back next month");
+  await dialog.getByRole("button", { name: "Set aside" }).click();
+  await expect(accountant.getByText("The line was set aside.")).toBeVisible();
+  await accountant.getByRole("button", { name: /^Record it as a payment ?: IMPS/ }).click();
+  await dialog.getByLabel("Unit").fill("a-10");
+  await dialog.getByRole("button", { name: /^A-102/ }).click();
+  await dialog.getByLabel("Paid by").fill("Tara Treasurer");
+  await dialog.getByLabel("Amount in INR").fill("1,500");
+  await expect(dialog.getByText("₹500.00 is not given to a unit yet.")).toBeVisible();
+  await inspect(accountant, "record-line");
+  await dialog.getByLabel("Amount in INR").fill("2,000");
+  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await expect(accountant.getByText(/^The payment was recorded, and the line/)).toBeVisible();
+  await expect(accountant.getByText(/^Every line is dealt with/)).toBeVisible();
+  await accountant.getByLabel("Which lines").selectOption("Matched");
+  await expect(accountant.getByText("NEFT PAINT GATE", { exact: true })).toBeVisible();
+  await inspect(accountant, "statement-matched");
+});
+
+test("the society chooses how its bills look and are paid", async () => {
+  await tab(treasurer, "Settings");
+  await treasurer.getByRole("button", { name: "Add a logo" }).click();
+  const dialog = treasurer.getByRole("dialog");
+  await dialog.getByLabel("File").setInputFiles([
+    {
+      name: "logo.png",
+      mimeType: "image/png",
+      buffer: await treasurer
+        .getByRole("navigation", { name: "Accounts" })
+        .screenshot({ type: "png" }),
+    },
+  ]);
+  await dialog.getByRole("button", { name: "Use this logo" }).click();
+  await expect(treasurer.getByRole("button", { name: "Change the logo" })).toBeVisible();
+  await treasurer.getByRole("button", { name: "Change how bills work" }).click();
+  await dialog.getByLabel("Prepare the monthly bills").selectOption("On day 1 of each month");
+  await dialog.getByLabel(/^For moving in/).fill("2,500");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog.getByText("Choose which income this is.")).toBeVisible();
+  await inspect(treasurer, "bill-settings-form");
+  await dialog.getByLabel("The charge for moving goes to").selectOption("Other income");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(treasurer.getByText("Prepared on day 1 of each month")).toBeVisible();
+  await inspect(treasurer, "bill-settings");
+
+  await tab(treasurer, "Statements");
+  const file = treasurer.waitForEvent("download");
+  await treasurer.getByRole("link", { name: "Download them for Tally" }).click();
+  expect((await file).suggestedFilename()).toMatch(/\.xml$/);
+  await treasurer.setViewportSize(phone.viewport);
+  for (const [path, shot] of [
+    ["/payment-reports", "payment-reports"],
+    ["/deposits", "deposits"],
+    ["/meters", "meters"],
+  ] as const) {
+    await treasurer.goto(path);
+    await expect(treasurer.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(treasurer.getByText("Loading…")).toHaveCount(0);
+    await inspect(treasurer, `phone-office-${shot}`);
+  }
+  await accountant.setViewportSize(phone.viewport);
+  await inspect(accountant, "phone-office-statement");
+});
+
 test("a society opens its books", async ({ browser }) => {
   const page = await as(browser, "palm.treasurer@example.com");
   await turnOnTwoStep(page);

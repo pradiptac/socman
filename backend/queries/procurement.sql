@@ -430,15 +430,15 @@ WHERE id <> @except_id AND (order_id = sqlc.narg('order_id')::uuid OR contract_i
 
 -- name: AddVendorPayment :one
 INSERT INTO procurement.vendor_payments (tenant_id, society_id, book_id, invoice_id, kind, paid_on, amount_minor, method, reference, money_account_id,
-    bank_details_id, undoes_id, reason, created_by)
+    bank_details_id, undoes_id, reason, withheld_minor, withheld_tax_id, created_by)
 VALUES (@tenant_id, @society_id, @book_id, @invoice_id, @kind, @paid_on, @amount_minor, @method, @reference, @money_account_id,
-    @bank_details_id, @undoes_id, @reason, @created_by) RETURNING id;
+    @bank_details_id, @undoes_id, @reason, @withheld_minor, @withheld_tax_id, @created_by) RETURNING id;
 
 -- name: GetVendorPayment :one
 SELECT * FROM procurement.vendor_payments WHERE id = @id;
 
 -- name: ListVendorPayments :many
-SELECT p.id, p.kind, p.paid_on, p.amount_minor, p.method, p.reference, p.reason, p.undoes_id, p.created_by, u.display_name AS created_by_name, a.name AS money_account_name,
+SELECT p.id, p.kind, p.paid_on, p.amount_minor, p.withheld_minor, p.method, p.reference, p.reason, p.undoes_id, p.created_by, u.display_name AS created_by_name, a.name AS money_account_name,
     d.ending AS bank_ending, EXISTS (SELECT 1 FROM procurement.vendor_payments x WHERE x.undoes_id = p.id) AS undone
 FROM procurement.vendor_payments p
 JOIN finance.money_accounts m ON m.id = p.money_account_id

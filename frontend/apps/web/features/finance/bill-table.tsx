@@ -39,7 +39,7 @@ export function BillTable({
       <tbody>
         {rows.map((bill) => {
           const [words, attention] = billStatus(bill);
-          const left = bill.status === "cancelled" ? 0 : bill.total_minor - bill.paid_minor;
+          const left = bill.status === "cancelled" ? 0 : bill.open_minor;
           return (
             <tr key={bill.id}>
               <td>

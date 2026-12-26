@@ -6,8 +6,8 @@ WHERE t.book_id = @book_id ORDER BY t.status, lower(t.name);
 SELECT * FROM finance.taxes WHERE id = @id;
 
 -- name: CreateTax :one
-INSERT INTO finance.taxes (tenant_id, society_id, book_id, name, rate_basis_points, account_id, basis)
-VALUES (@tenant_id, @society_id, @book_id, @name, @rate_basis_points, @account_id, @basis) RETURNING id;
+INSERT INTO finance.taxes (tenant_id, society_id, book_id, name, rate_basis_points, account_id, basis, kind)
+VALUES (@tenant_id, @society_id, @book_id, @name, @rate_basis_points, @account_id, @basis, @kind) RETURNING id;
 
 -- name: UpdateTax :execrows
 UPDATE finance.taxes SET name = @name, rate_basis_points = @rate_basis_points, account_id = @account_id, basis = @basis,
@@ -15,23 +15,23 @@ UPDATE finance.taxes SET name = @name, rate_basis_points = @rate_basis_points, a
 WHERE id = @id AND version = @version;
 
 -- name: ListCharges :many
-SELECT sqlc.embed(c), a.name AS account_name,
+SELECT sqlc.embed(c), a.name AS account_name, m.name AS meter_name, m.measure AS meter_measure,
     ARRAY(SELECT x.tax_id FROM finance.charge_taxes x WHERE x.charge_id = c.id)::uuid[] AS tax_ids,
     COALESCE((SELECT jsonb_agg(jsonb_build_object('unit_id', x.unit_id, 'unit_code', u.code, 'amount_minor', x.amount_minor) ORDER BY u.code)
         FROM finance.charge_units x JOIN property.units u ON u.id = x.unit_id WHERE x.charge_id = c.id), '[]')::jsonb AS units
-FROM finance.charges c JOIN finance.accounts a ON a.id = c.account_id
+FROM finance.charges c JOIN finance.accounts a ON a.id = c.account_id LEFT JOIN finance.meters m ON m.id = c.meter_id
 WHERE c.book_id = @book_id ORDER BY c.last_month DESC NULLS FIRST, lower(c.name), c.first_month DESC;
 
 -- name: GetCharge :one
 SELECT * FROM finance.charges WHERE id = @id;
 
 -- name: CreateCharge :one
-INSERT INTO finance.charges (tenant_id, society_id, book_id, name, account_id, method, amount_minor, unit_types, first_month, last_month)
-VALUES (@tenant_id, @society_id, @book_id, @name, @account_id, @method, @amount_minor, @unit_types, @first_month, @last_month) RETURNING id;
+INSERT INTO finance.charges (tenant_id, society_id, book_id, name, account_id, method, amount_minor, unit_types, first_month, last_month, meter_id)
+VALUES (@tenant_id, @society_id, @book_id, @name, @account_id, @method, @amount_minor, @unit_types, @first_month, @last_month, @meter_id) RETURNING id;
 
 -- name: UpdateCharge :execrows
 UPDATE finance.charges SET name = @name, account_id = @account_id, method = @method, amount_minor = @amount_minor,
-    unit_types = @unit_types, last_month = @last_month, version = version + 1
+    unit_types = @unit_types, last_month = @last_month, meter_id = @meter_id, version = version + 1
 WHERE id = @id AND version = @version;
 
 -- name: EndCharge :execrows
@@ -58,7 +58,7 @@ DELETE FROM finance.charge_taxes WHERE charge_id = @charge_id;
 -- name: AddChargeTaxes :execrows
 INSERT INTO finance.charge_taxes (charge_id, tax_id, tenant_id, book_id)
 SELECT c.id, t.id, c.tenant_id, c.book_id FROM finance.charges c JOIN finance.taxes t ON t.book_id = c.book_id
-WHERE c.id = @charge_id AND t.id = ANY(@tax_ids::uuid[]) AND t.status = 'active';
+WHERE c.id = @charge_id AND t.id = ANY(@tax_ids::uuid[]) AND t.status = 'active' AND t.kind = 'added';
 
 -- name: ListUnitsToBill :many
 -- The units in use, with who owns them on a day.
@@ -75,14 +75,14 @@ WHERE u.society_id = @society_id AND u.status = 'active' ORDER BY u.code;
 
 -- name: ListOverdueByUnit :many
 -- What each unit owes that was due before a day, without late fees.
-SELECT i.unit_id, sum(i.total_minor - i.late_fee_minor - i.paid_minor)::bigint AS overdue_minor
+SELECT i.unit_id, sum(i.open_minor - i.late_fee_minor + i.credited_late_fee_minor)::bigint AS overdue_minor
 FROM finance.invoices i
-WHERE i.book_id = @book_id AND i.status = 'published' AND i.due_on < @before::date AND i.paid_minor < i.total_minor - i.late_fee_minor
+WHERE i.book_id = @book_id AND i.status = 'published' AND i.due_on < @before::date AND i.open_minor > i.late_fee_minor - i.credited_late_fee_minor
 GROUP BY i.unit_id;
 
 -- name: CreateBillingRun :one
-INSERT INTO finance.billing_runs (tenant_id, society_id, book_id, month, title, issue_on, due_on, created_by)
-VALUES (@tenant_id, @society_id, @book_id, @month, @title, @issue_on, @due_on, @created_by) RETURNING *;
+INSERT INTO finance.billing_runs (tenant_id, society_id, book_id, month, title, issue_on, due_on, occupancy_id, moved, created_by)
+VALUES (@tenant_id, @society_id, @book_id, @month, @title, @issue_on, @due_on, @occupancy_id, @moved, @created_by) RETURNING *;
 
 -- name: SetBillingProblems :exec
 UPDATE finance.billing_runs SET problems = @problems WHERE id = @id;
@@ -94,16 +94,18 @@ UPDATE finance.billing_runs SET status = @to_status,
 WHERE id = @id AND status = ANY(@from_statuses::text[]);
 
 -- name: GetBillingRun :one
-SELECT sqlc.embed(r), c.display_name AS created_by_name, t.bills, t.total_minor, t.paid_minor
+SELECT sqlc.embed(r), c.display_name AS created_by_name, t.bills, t.total_minor, t.paid_minor, t.credited_minor
 FROM finance.billing_runs r JOIN identity.users c ON c.id = r.created_by,
-    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor), 0)::bigint AS total_minor, COALESCE(sum(i.paid_minor), 0)::bigint AS paid_minor
+    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor), 0)::bigint AS total_minor, COALESCE(sum(i.paid_minor), 0)::bigint AS paid_minor,
+            COALESCE(sum(i.credited_minor), 0)::bigint AS credited_minor
         FROM finance.invoices i WHERE i.run_id = r.id AND i.status <> 'cancelled') t
 WHERE r.id = @id;
 
 -- name: ListBillingRuns :many
-SELECT r.id, r.month, r.title, r.issue_on, r.due_on, r.status, r.created_at, t.bills, t.total_minor, t.paid_minor
+SELECT r.id, r.month, r.title, r.issue_on, r.due_on, r.status, r.created_at, t.bills, t.total_minor, t.paid_minor, t.credited_minor
 FROM finance.billing_runs r,
-    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor), 0)::bigint AS total_minor, COALESCE(sum(i.paid_minor), 0)::bigint AS paid_minor
+    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor), 0)::bigint AS total_minor, COALESCE(sum(i.paid_minor), 0)::bigint AS paid_minor,
+            COALESCE(sum(i.credited_minor), 0)::bigint AS credited_minor
         FROM finance.invoices i WHERE i.run_id = r.id AND i.status <> 'cancelled') t
 WHERE r.book_id = @book_id AND r.status <> 'discarded' AND (r.created_at, r.id) < (@before_at, @before_id::uuid)
 ORDER BY r.created_at DESC, r.id DESC LIMIT @row_limit;
@@ -121,10 +123,10 @@ FROM finance.billing_runs r WHERE r.id = @run_id
 RETURNING id;
 
 -- name: AddInvoiceLines :exec
-INSERT INTO finance.invoice_lines (tenant_id, society_id, book_id, invoice_id, position, kind, charge_id, account_id, description, amount_minor)
-SELECT i.tenant_id, i.society_id, i.book_id, i.id, l.position, l.kind, l.charge_id, l.account_id, l.description, l.amount_minor
+INSERT INTO finance.invoice_lines (tenant_id, society_id, book_id, invoice_id, position, kind, charge_id, account_id, description, amount_minor, reading_id, tax_id)
+SELECT i.tenant_id, i.society_id, i.book_id, i.id, l.position, l.kind, l.charge_id, l.account_id, l.description, l.amount_minor, l.reading_id, l.tax_id
 FROM finance.invoices i, jsonb_to_recordset(@lines::jsonb)
-    AS l (position integer, kind text, charge_id uuid, account_id uuid, description text, amount_minor bigint)
+    AS l (position integer, kind text, charge_id uuid, account_id uuid, description text, amount_minor bigint, reading_id uuid, tax_id uuid)
 WHERE i.id = @invoice_id;
 
 -- name: ListInvoicesOfRun :many
@@ -142,7 +144,19 @@ UPDATE finance.invoices SET status = 'published', number = @number WHERE id = @i
 UPDATE finance.invoices SET status = 'cancelled' WHERE id = @id AND status = 'published';
 
 -- name: ListInvoiceLines :many
-SELECT * FROM finance.invoice_lines WHERE invoice_id = @invoice_id ORDER BY position;
+SELECT l.*, COALESCE((SELECT sum(r.amount_minor) FROM finance.correction_lines r JOIN finance.corrections c ON c.id = r.correction_id
+    WHERE r.invoice_line_id = l.id AND c.status = 'approved'), 0)::bigint AS credited_minor
+FROM finance.invoice_lines l WHERE l.invoice_id = @invoice_id ORDER BY l.position;
+
+-- name: ReduceInvoice :exec
+UPDATE finance.invoices SET credited_minor = credited_minor + @amount_minor, credited_late_fee_minor = credited_late_fee_minor + @late_fee_minor
+WHERE id = @id AND status = 'published';
+
+-- name: ListReductions :many
+-- What took something off a bill, for whoever reads it.
+SELECT c.id, c.kind, c.number, c.amount_minor, c.reason, c.decided_at::timestamptz AS decided_at
+FROM finance.corrections c WHERE c.invoice_id = @invoice_id AND c.kind IN ('credit_note', 'discount') AND c.status = 'approved'
+ORDER BY c.number;
 
 -- name: ListInvoiceLinesOfRun :many
 SELECT l.invoice_id, l.account_id, sum(l.amount_minor)::bigint AS amount_minor
@@ -162,9 +176,9 @@ FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id JOIN finance.b
 WHERE i.book_id = @book_id AND i.status <> 'draft' AND (i.created_at, i.id) < (@before_at, @before_id::uuid)
     AND (sqlc.narg('unit_id')::uuid IS NULL OR i.unit_id = sqlc.narg('unit_id')::uuid)
     AND (@state::text = '' OR CASE @state::text
-        WHEN 'open' THEN i.status = 'published' AND i.paid_minor < i.total_minor
-        WHEN 'overdue' THEN i.status = 'published' AND i.paid_minor < i.total_minor AND i.due_on < @today::date
-        WHEN 'paid' THEN i.status = 'published' AND i.paid_minor = i.total_minor
+        WHEN 'open' THEN i.status = 'published' AND i.open_minor > 0
+        WHEN 'overdue' THEN i.status = 'published' AND i.open_minor > 0 AND i.due_on < @today::date
+        WHEN 'paid' THEN i.status = 'published' AND i.open_minor = 0
         ELSE i.status = 'cancelled' END)
     AND (@search::text = '' OR strpos(lower(u.code), lower(@search::text)) > 0 OR i.number::text = @search::text
         OR strpos(lower(COALESCE(i.bill_to, '')), lower(@search::text)) > 0)
@@ -175,7 +189,7 @@ ORDER BY i.created_at DESC, i.id DESC LIMIT @row_limit;
 
 -- name: ListOpenInvoices :many
 -- What a unit still owes, oldest first.
-SELECT * FROM finance.invoices WHERE book_id = @book_id AND unit_id = @unit_id AND status = 'published' AND paid_minor < total_minor
+SELECT * FROM finance.invoices WHERE book_id = @book_id AND unit_id = @unit_id AND status = 'published' AND open_minor > 0
 ORDER BY issue_on, number;
 
 -- name: ListUsablePayments :many
@@ -236,10 +250,10 @@ ORDER BY p.created_at DESC, p.id DESC LIMIT @row_limit;
 -- What units owe and what they have paid ahead. With only_for, just the units this login owns.
 SELECT u.id, u.code, i.due_minor, i.overdue_minor, i.oldest_due_on, p.credit_minor
 FROM property.units u,
-    LATERAL (SELECT COALESCE(sum(i.total_minor - i.paid_minor), 0)::bigint AS due_minor,
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE i.due_on < @today::date), 0)::bigint AS overdue_minor,
+    LATERAL (SELECT COALESCE(sum(i.open_minor), 0)::bigint AS due_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE i.due_on < @today::date), 0)::bigint AS overdue_minor,
             min(i.due_on)::date AS oldest_due_on
-        FROM finance.invoices i WHERE i.book_id = @book_id AND i.unit_id = u.id AND i.status = 'published' AND i.paid_minor < i.total_minor) i,
+        FROM finance.invoices i WHERE i.book_id = @book_id AND i.unit_id = u.id AND i.status = 'published' AND i.open_minor > 0) i,
     LATERAL (SELECT COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor), 0)::bigint AS credit_minor
         FROM finance.payments p WHERE p.book_id = @book_id AND p.unit_id = u.id AND p.status = 'received') p
 WHERE u.society_id = @society_id
@@ -256,14 +270,14 @@ SELECT DISTINCT user_id::uuid AS user_id FROM property.unit_owners WHERE unit_id
 -- Whom to tell about the bills of a run: everyone who may read one, or only those that are still unpaid.
 SELECT i.id AS invoice_id, x.user_id::uuid AS user_id, u.code AS unit_code
 FROM finance.invoices i JOIN finance.invoice_readers x ON x.invoice_id = i.id JOIN property.units u ON u.id = i.unit_id
-WHERE i.run_id = @run_id AND i.status = 'published' AND (@unpaid_only::boolean = false OR i.paid_minor < i.total_minor)
+WHERE i.run_id = @run_id AND i.status = 'published' AND (@unpaid_only::boolean = false OR i.open_minor > 0)
 ORDER BY u.code, x.user_id;
 
 -- name: CreateExpense :one
 INSERT INTO finance.expenses (tenant_id, society_id, book_id, number, paid_on, payee, description, account_id, money_account_id,
-    method, reference, amount_minor, created_by)
+    method, reference, amount_minor, status, created_by)
 VALUES (@tenant_id, @society_id, @book_id, @number, @paid_on, @payee, @description, @account_id, @money_account_id,
-    @method, @reference, @amount_minor, @created_by) RETURNING *;
+    @method, @reference, @amount_minor, @status, @created_by) RETURNING *;
 
 -- name: ListExpenses :many
 SELECT e.*, a.name AS account_name FROM finance.expenses e JOIN finance.accounts a ON a.id = e.account_id
@@ -282,21 +296,24 @@ WHERE e.id = @id;
 -- name: SetExpenseFile :exec
 UPDATE finance.expenses SET file_id = @file_id WHERE id = @id;
 
+-- name: DecideExpense :execrows
+UPDATE finance.expenses SET status = @status WHERE id = @id AND status = 'waiting';
+
 -- name: ReverseExpense :execrows
 UPDATE finance.expenses SET status = 'reversed' WHERE id = @id AND status = 'paid';
 
 -- name: CreateCorrection :one
 INSERT INTO finance.corrections (tenant_id, society_id, book_id, number, kind, invoice_id, payment_id, expense_id, journal_id,
-    amount_minor, money_account_id, method, reference, reason, requested_by)
+    deposit_id, account_id, within_limit, amount_minor, money_account_id, method, reference, reason, requested_by)
 VALUES (@tenant_id, @society_id, @book_id, @number, @kind, @invoice_id, @payment_id, @expense_id, @journal_id,
-    @amount_minor, @money_account_id, @method, @reference, @reason, @requested_by) RETURNING id;
+    @deposit_id, @account_id, @within_limit, @amount_minor, @money_account_id, @method, @reference, @reason, @requested_by) RETURNING id;
 
 -- name: CloseCorrection :execrows
 UPDATE finance.corrections SET status = @status, decided_by = @decided_by, decided_at = now() WHERE id = @id AND status = 'pending';
 
 -- name: GetCorrection :one
-SELECT sqlc.embed(c), book.club_id, u.display_name AS requested_by_name, a.name AS money_account_name,
-    COALESCE(i.number, p.number, e.number, j.number)::integer AS subject_number, ut.code AS unit_code,
+SELECT sqlc.embed(c), book.club_id, u.display_name AS requested_by_name, a.name AS money_account_name, kept.name AS account_name,
+    COALESCE(i.number, p.number, e.number, j.number, d.number)::integer AS subject_number, ut.code AS unit_code,
     entry.id AS entry_id, entry.number AS entry_number
 FROM finance.corrections c JOIN identity.users u ON u.id = c.requested_by JOIN finance.books book ON book.id = c.book_id
 LEFT JOIN finance.journals entry ON entry.source_type = 'correction' AND entry.source_id = c.id
@@ -304,21 +321,275 @@ LEFT JOIN finance.invoices i ON i.id = c.invoice_id
 LEFT JOIN finance.payments p ON p.id = c.payment_id
 LEFT JOIN finance.expenses e ON e.id = c.expense_id
 LEFT JOIN finance.journals j ON j.id = c.journal_id
-LEFT JOIN property.units ut ON ut.id = COALESCE(i.unit_id, p.unit_id)
+LEFT JOIN finance.deposits d ON d.id = c.deposit_id
+LEFT JOIN property.units ut ON ut.id = COALESCE(i.unit_id, p.unit_id, d.unit_id)
 LEFT JOIN finance.money_accounts m ON m.id = c.money_account_id LEFT JOIN finance.accounts a ON a.id = m.account_id
+LEFT JOIN finance.accounts kept ON kept.id = c.account_id
 WHERE c.id = @id;
 
 -- name: ListCorrections :many
 SELECT c.id, c.number, c.kind, c.amount_minor, c.reason, c.status, c.requested_at, u.display_name AS requested_by_name,
-    COALESCE(i.number, p.number, e.number, j.number)::integer AS subject_number, ut.code AS unit_code
+    COALESCE(i.number, p.number, e.number, j.number, d.number)::integer AS subject_number, ut.code AS unit_code
 FROM finance.corrections c JOIN identity.users u ON u.id = c.requested_by
 LEFT JOIN finance.invoices i ON i.id = c.invoice_id
 LEFT JOIN finance.payments p ON p.id = c.payment_id
 LEFT JOIN finance.expenses e ON e.id = c.expense_id
 LEFT JOIN finance.journals j ON j.id = c.journal_id
-LEFT JOIN property.units ut ON ut.id = COALESCE(i.unit_id, p.unit_id)
+LEFT JOIN finance.deposits d ON d.id = c.deposit_id
+LEFT JOIN property.units ut ON ut.id = COALESCE(i.unit_id, p.unit_id, d.unit_id)
 WHERE c.book_id = @book_id AND (c.requested_at, c.id) < (@before_at, @before_id::uuid)
 ORDER BY c.requested_at DESC, c.id DESC LIMIT @row_limit;
 
 -- name: OpenCorrectionOf :one
-SELECT id FROM finance.corrections WHERE COALESCE(invoice_id, payment_id, expense_id, journal_id) = @subject_id AND status = 'pending';
+SELECT id FROM finance.corrections WHERE COALESCE(invoice_id, payment_id, expense_id, journal_id, deposit_id) = @subject_id AND status = 'pending';
+
+-- name: AddCorrectionLines :execrows
+-- Only lines of the bill that the correction is about.
+INSERT INTO finance.correction_lines (correction_id, invoice_line_id, tenant_id, society_id, book_id, amount_minor)
+SELECT c.id, l.id, c.tenant_id, c.society_id, c.book_id, x.amount_minor
+FROM finance.corrections c, jsonb_to_recordset(@lines::jsonb) AS x (line_id uuid, amount_minor bigint), finance.invoice_lines l
+WHERE c.id = @correction_id AND l.id = x.line_id AND l.invoice_id = c.invoice_id;
+
+-- name: ListCorrectionLines :many
+SELECT l.id, l.kind, l.description, l.account_id, r.amount_minor FROM finance.correction_lines r
+JOIN finance.invoice_lines l ON l.id = r.invoice_line_id WHERE r.correction_id = @correction_id ORDER BY l.position;
+
+-- name: UpdateBillSettings :execrows
+UPDATE finance.books SET upi_id = @upi_id, upi_name = @upi_name, auto_bill_day = @auto_bill_day,
+    auto_bill_by = @auto_bill_by, auto_billed_month = @auto_billed_month, move_in_minor = @move_in_minor,
+    move_out_minor = @move_out_minor, move_account_id = @move_account_id, bill_colour = @bill_colour, bill_footer = @bill_footer, version = version + 1
+WHERE id = @id AND version = @version;
+
+-- name: SetBookLogo :exec
+UPDATE finance.books SET logo_file_id = @file_id, version = version + 1 WHERE id = @id;
+
+-- name: ListBooksToBill :many
+-- Societies whose day has come. A month that was tried is not tried again.
+SELECT b.id, b.tenant_id, b.society_id, (date_trunc('month', t.day))::date AS month
+FROM finance.books b JOIN platform.societies s ON s.id = b.society_id AND s.status NOT IN ('suspended', 'archived')
+JOIN platform.tenants n ON n.id = b.tenant_id AND n.status NOT IN ('suspended', 'closed'),
+    LATERAL (SELECT (now() AT TIME ZONE s.timezone)::date AS day) t
+WHERE b.auto_bill_day IS NOT NULL AND b.club_id IS NULL AND extract(day FROM t.day) >= b.auto_bill_day
+    AND b.auto_billed_month IS DISTINCT FROM date_trunc('month', t.day)::date;
+
+-- name: MarkAutoBilled :exec
+UPDATE finance.books SET auto_billed_month = @month WHERE id = @id;
+
+-- name: CreateDeposit :one
+INSERT INTO finance.deposits (tenant_id, society_id, book_id, number, unit_id, purpose, payer, money_account_id, method, reference,
+    received_on, amount_minor, created_by)
+VALUES (@tenant_id, @society_id, @book_id, @number, @unit_id, @purpose, @payer, @money_account_id, @method, @reference,
+    @received_on, @amount_minor, @created_by) RETURNING id;
+
+-- name: GetDeposit :one
+SELECT sqlc.embed(d), u.code AS unit_code, a.name AS money_account_name, c.display_name AS created_by_name,
+    ARRAY(SELECT x.user_id FROM finance.deposit_readers x WHERE x.deposit_id = d.id)::uuid[] AS readers
+FROM finance.deposits d JOIN property.units u ON u.id = d.unit_id
+JOIN finance.money_accounts m ON m.id = d.money_account_id JOIN finance.accounts a ON a.id = m.account_id
+JOIN identity.users c ON c.id = d.created_by
+WHERE d.id = @id;
+
+-- name: ListDeposits :many
+SELECT d.*, u.code AS unit_code FROM finance.deposits d JOIN property.units u ON u.id = d.unit_id
+WHERE d.book_id = @book_id AND (d.created_at, d.id) < (@before_at, @before_id::uuid)
+    AND (NOT @held_only::boolean OR d.status = 'received' AND d.returned_minor + d.kept_minor < d.amount_minor)
+    AND (@search::text = '' OR strpos(lower(u.code), lower(@search::text)) > 0 OR d.number::text = @search::text
+        OR strpos(lower(d.payer), lower(@search::text)) > 0 OR strpos(lower(d.purpose), lower(@search::text)) > 0)
+    AND (sqlc.narg('only_for')::uuid IS NULL OR d.unit_id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = sqlc.narg('only_for')::uuid)))
+    AND (sqlc.narg('only_for')::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM finance.deposit_readers x WHERE x.deposit_id = d.id AND x.user_id = sqlc.narg('only_for')::uuid))
+ORDER BY d.created_at DESC, d.id DESC LIMIT @row_limit;
+
+-- name: DepositsHeld :one
+SELECT count(*) AS deposits, COALESCE(sum(amount_minor - returned_minor - kept_minor), 0)::bigint AS held_minor
+FROM finance.deposits WHERE book_id = @book_id AND status = 'received' AND returned_minor + kept_minor < amount_minor;
+
+-- name: UseDeposit :exec
+UPDATE finance.deposits SET returned_minor = returned_minor + @returned_minor, kept_minor = kept_minor + @kept_minor WHERE id = @id;
+
+-- name: ReverseDeposit :execrows
+UPDATE finance.deposits SET status = 'reversed' WHERE id = @id AND status = 'received';
+
+-- name: ListDepositUses :many
+SELECT c.id, c.kind, c.number, c.amount_minor, c.reason, c.method, c.reference, c.decided_at::timestamptz AS decided_at
+FROM finance.corrections c WHERE c.deposit_id = @deposit_id AND c.status = 'approved' ORDER BY c.number;
+
+-- name: CreatePaymentClaim :one
+INSERT INTO finance.payment_claims (tenant_id, society_id, book_id, unit_id, invoice_id, method, reference, paid_on, amount_minor, note, reported_by)
+VALUES (@tenant_id, @society_id, @book_id, @unit_id, @invoice_id, @method, @reference, @paid_on, @amount_minor, @note, @reported_by) RETURNING id;
+
+-- name: GetPaymentClaim :one
+SELECT sqlc.embed(c), u.code AS unit_code, r.display_name AS reported_by_name, d.display_name AS decided_by_name, i.number AS invoice_number
+FROM finance.payment_claims c JOIN property.units u ON u.id = c.unit_id JOIN identity.users r ON r.id = c.reported_by
+LEFT JOIN identity.users d ON d.id = c.decided_by LEFT JOIN finance.invoices i ON i.id = c.invoice_id
+WHERE c.id = @id;
+
+-- name: ListPaymentClaims :many
+SELECT c.*, u.code AS unit_code, r.display_name AS reported_by_name
+FROM finance.payment_claims c JOIN property.units u ON u.id = c.unit_id JOIN identity.users r ON r.id = c.reported_by
+WHERE c.book_id = @book_id AND (c.created_at, c.id) < (@before_at, @before_id::uuid)
+    AND (NOT @waiting_only::boolean OR c.status = 'reported')
+    AND (sqlc.narg('only_for')::uuid IS NULL OR c.reported_by = sqlc.narg('only_for')::uuid)
+ORDER BY c.created_at DESC, c.id DESC LIMIT @row_limit;
+
+-- name: CountOpenClaims :one
+SELECT count(*) FROM finance.payment_claims WHERE reported_by = @reported_by AND status = 'reported';
+
+-- name: DecidePaymentClaim :execrows
+UPDATE finance.payment_claims SET status = @status, payment_id = @payment_id, reason = @reason, decided_by = @decided_by, decided_at = now()
+WHERE id = @id AND status = 'reported';
+
+-- name: UndoPaymentClaim :many
+-- The payment of a report was undone, so the same transfer or cheque can be reported again.
+UPDATE finance.payment_claims SET status = 'declined', payment_id = NULL, reason = @reason, decided_by = @decided_by, decided_at = now()
+WHERE payment_id = @payment_id RETURNING id;
+
+-- name: SetClaimPhoto :execrows
+UPDATE finance.payment_claims SET photo_file_id = @file_id WHERE id = @id AND photo_file_id IS NULL AND status = 'reported';
+
+-- name: UnitOwnedBy :one
+SELECT EXISTS (SELECT 1 FROM property.unit_owners WHERE unit_id = @unit_id AND user_id = @user_id::uuid);
+
+-- name: ListMeters :many
+SELECT m.*, (SELECT max(r.read_on) FROM finance.meter_readings r WHERE r.meter_id = m.id)::date AS last_read_on
+FROM finance.meters m WHERE m.book_id = @book_id ORDER BY lower(m.name);
+
+-- name: GetMeter :one
+SELECT * FROM finance.meters WHERE id = @id;
+
+-- name: CreateMeter :one
+INSERT INTO finance.meters (tenant_id, society_id, book_id, name, measure) VALUES (@tenant_id, @society_id, @book_id, @name, @measure) RETURNING id;
+
+-- name: ListLastReadings :many
+-- The last reading of each unit, and the one before it if use was counted between them.
+SELECT r.unit_id, r.id, r.read_on, r.reading_milli, r.starts,
+    EXISTS (SELECT 1 FROM finance.invoice_lines l WHERE l.reading_id = r.id) AS billed,
+    COALESCE(lag(r.reading_milli) OVER (PARTITION BY r.unit_id ORDER BY r.read_on, r.created_at), 0)::bigint AS before_milli,
+    row_number() OVER (PARTITION BY r.unit_id ORDER BY r.read_on DESC, r.created_at DESC) AS place
+FROM finance.meter_readings r WHERE r.meter_id = @meter_id
+ORDER BY place, r.unit_id LIMIT 5000;
+
+-- name: ListUnitsInUse :many
+SELECT id, code FROM property.units WHERE society_id = @society_id AND status = 'active' ORDER BY code;
+
+-- name: ListReadingsToBill :many
+-- For each unit the reading up to which its bills count already, or its first one, and all later ones until a day.
+-- A cancelled bill counts too: what it charged is billed again by hand, or it would be charged twice (ADR-0049).
+WITH billed AS (
+    SELECT DISTINCT ON (r.unit_id) r.unit_id, r.read_on, r.created_at
+    FROM finance.meter_readings r JOIN finance.invoice_lines l ON l.reading_id = r.id
+    WHERE r.meter_id = @meter_id ORDER BY r.unit_id, r.read_on DESC, r.created_at DESC
+)
+SELECT r.id, r.unit_id, r.read_on, r.reading_milli, r.starts
+FROM finance.meter_readings r LEFT JOIN billed b ON b.unit_id = r.unit_id
+WHERE r.meter_id = @meter_id AND r.read_on <= @until_day::date
+    AND (b.unit_id IS NULL OR (r.read_on, r.created_at) >= (b.read_on, b.created_at))
+ORDER BY r.unit_id, r.read_on, r.created_at;
+
+-- name: AddMeterReading :one
+INSERT INTO finance.meter_readings (tenant_id, society_id, book_id, meter_id, unit_id, read_on, reading_milli, starts, created_by)
+VALUES (@tenant_id, @society_id, @book_id, @meter_id, @unit_id, @read_on, @reading_milli, @starts, @created_by) RETURNING id;
+
+-- name: GetMeterReading :one
+SELECT r.*, m.name AS meter_name, u.code AS unit_code,
+    EXISTS (SELECT 1 FROM finance.invoice_lines l WHERE l.reading_id = r.id) AS billed,
+    EXISTS (SELECT 1 FROM finance.meter_readings x WHERE x.meter_id = r.meter_id AND x.unit_id = r.unit_id AND (x.read_on, x.created_at) > (r.read_on, r.created_at)) AS later
+FROM finance.meter_readings r JOIN finance.meters m ON m.id = r.meter_id JOIN property.units u ON u.id = r.unit_id WHERE r.id = @id;
+
+-- name: DeleteMeterReading :exec
+DELETE FROM finance.meter_readings WHERE id = @id;
+
+-- name: CreateBankStatement :one
+INSERT INTO finance.bank_statements (tenant_id, society_id, book_id, money_account_id, file_name, first_day, last_day, created_by)
+VALUES (@tenant_id, @society_id, @book_id, @money_account_id, @file_name, @first_day, @last_day, @created_by) RETURNING id;
+
+-- name: AddBankLines :execrows
+INSERT INTO finance.bank_lines (tenant_id, society_id, book_id, statement_id, money_account_id, position, happened_on, description, reference, amount_minor, occurrence)
+SELECT s.tenant_id, s.society_id, s.book_id, s.id, s.money_account_id, x.position, x.happened_on, x.description, x.reference, x.amount_minor, x.occurrence
+FROM finance.bank_statements s, jsonb_to_recordset(@lines::jsonb)
+    AS x (position integer, happened_on date, description text, reference text, amount_minor bigint, occurrence integer)
+WHERE s.id = @statement_id
+ON CONFLICT (money_account_id, happened_on, amount_minor, md5(lower(description) || '|' || lower(COALESCE(reference, ''))), occurrence) DO NOTHING;
+
+-- name: ListBankStatements :many
+SELECT s.id, s.file_name, s.first_day, s.last_day, s.created_at, u.display_name AS created_by_name,
+    count(l.id) AS lines, count(l.id) FILTER (WHERE l.status = 'new') AS new_lines
+FROM finance.bank_statements s JOIN identity.users u ON u.id = s.created_by LEFT JOIN finance.bank_lines l ON l.statement_id = s.id
+WHERE s.money_account_id = @money_account_id GROUP BY s.id, u.id ORDER BY s.created_at DESC LIMIT 100;
+
+-- name: GetBankStatement :one
+SELECT s.*, EXISTS (SELECT 1 FROM finance.bank_lines l WHERE l.statement_id = s.id AND l.status <> 'new') AS used
+FROM finance.bank_statements s WHERE s.id = @id;
+
+-- name: DeleteBankLines :exec
+DELETE FROM finance.bank_lines WHERE statement_id = @statement_id;
+
+-- name: DeleteBankStatement :exec
+DELETE FROM finance.bank_statements WHERE id = @id;
+
+-- name: ListBankLines :many
+SELECT l.*, u.display_name AS handled_by_name,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('journal_id', g.journal_id, 'number', g.number, 'narration', g.narration) ORDER BY g.number)
+        FROM finance.bank_line_entries e JOIN finance.ledger g ON g.id = e.journal_line_id WHERE e.bank_line_id = l.id), '[]')::jsonb AS entries
+FROM finance.bank_lines l LEFT JOIN identity.users u ON u.id = l.handled_by
+WHERE l.money_account_id = @money_account_id AND (@status::text = '' OR l.status = @status::text)
+    AND (l.happened_on, l.id) < (@before_day::date, @before_id::uuid)
+ORDER BY l.happened_on DESC, l.id DESC LIMIT @row_limit;
+
+-- name: GetBankLine :one
+SELECT * FROM finance.bank_lines WHERE id = @id;
+
+-- name: SetBankLine :execrows
+UPDATE finance.bank_lines SET status = @status, reason = @reason, handled_by = @handled_by,
+    handled_at = CASE WHEN @status::text = 'new' THEN NULL ELSE now() END
+WHERE id = @id AND status = ANY(@from_statuses::text[]);
+
+-- name: AddBankLineEntries :execrows
+INSERT INTO finance.bank_line_entries (journal_line_id, bank_line_id, tenant_id, society_id, book_id)
+SELECT g.id, b.id, b.tenant_id, b.society_id, b.book_id FROM finance.bank_lines b JOIN finance.money_accounts m ON m.id = b.money_account_id
+JOIN finance.ledger g ON g.account_id = m.account_id
+WHERE b.id = @bank_line_id AND (g.id = ANY(@journal_line_ids::uuid[]) OR g.journal_id = ANY(@journal_ids::uuid[]));
+
+-- name: SumBankLineEntries :one
+SELECT COALESCE(sum(g.change_minor), 0)::bigint FROM finance.bank_line_entries e JOIN finance.ledger g ON g.id = e.journal_line_id
+WHERE e.bank_line_id = @bank_line_id;
+
+-- name: ClearBankLineEntries :exec
+DELETE FROM finance.bank_line_entries WHERE bank_line_id = @bank_line_id;
+
+-- name: BankLineIsCompared :one
+-- Whether a finished comparison relies on what a line of the bank was matched with.
+SELECT EXISTS (SELECT 1 FROM finance.bank_line_entries e JOIN finance.reconciled_lines r ON r.journal_line_id = e.journal_line_id
+    JOIN finance.reconciliations c ON c.id = r.reconciliation_id AND c.status = 'finished' WHERE e.bank_line_id = @bank_line_id);
+
+-- name: ListUnmatchedEntries :many
+-- Entries on a bank account between two days that no line of the bank stands for yet.
+SELECT g.id, g.journal_id, g.number::integer AS number, g.posted_on, g.narration, g.change_minor,
+    COALESCE(p.reference, e.reference, d.reference, v.reference, c.reference) AS reference
+FROM finance.ledger g JOIN finance.money_accounts m ON m.account_id = g.account_id
+LEFT JOIN finance.payments p ON g.source_type = 'payment' AND p.id = g.source_id
+LEFT JOIN finance.expenses e ON g.source_type = 'expense' AND e.id = g.source_id
+LEFT JOIN finance.deposits d ON g.source_type = 'deposit' AND d.id = g.source_id
+LEFT JOIN finance.corrections c ON g.source_type = 'correction' AND c.id = g.source_id
+LEFT JOIN procurement.vendor_payments v ON g.source_type = 'vendor_payment' AND v.id = g.source_id
+WHERE m.id = @money_account_id AND g.posted_on BETWEEN @from_day::date AND @until_day::date
+    AND NOT EXISTS (SELECT 1 FROM finance.bank_line_entries x WHERE x.journal_line_id = g.id)
+    AND NOT EXISTS (SELECT 1 FROM finance.reconciled_lines r JOIN finance.reconciliations f ON f.id = r.reconciliation_id
+        WHERE r.journal_line_id = g.id AND f.status = 'finished')
+ORDER BY g.posted_on, g.number, g.id LIMIT 5000;
+
+-- name: ListOpenClaims :many
+SELECT c.*, u.code AS unit_code, r.display_name AS reported_by_name FROM finance.payment_claims c
+JOIN property.units u ON u.id = c.unit_id JOIN identity.users r ON r.id = c.reported_by
+WHERE c.book_id = @book_id AND c.status = 'reported' ORDER BY c.created_at LIMIT 5000;
+
+-- name: ListOpenBillsOfBook :many
+SELECT i.id, i.number::integer AS number, i.unit_id, u.code AS unit_code, COALESCE(i.bill_to, '')::text AS bill_to, i.open_minor::bigint AS open_minor
+FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id
+WHERE i.book_id = @book_id AND i.status = 'published' AND i.open_minor > 0 ORDER BY i.issue_on, i.number LIMIT 20000;
+
+-- name: MonthHasRun :one
+SELECT EXISTS (SELECT 1 FROM finance.billing_runs WHERE book_id = @book_id AND month = @month::date AND status <> 'discarded');
+
+-- name: MoveHasRun :one
+SELECT EXISTS (SELECT 1 FROM finance.billing_runs WHERE occupancy_id = @occupancy_id::uuid AND moved = @moved::text);

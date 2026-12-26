@@ -1,7 +1,27 @@
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { Badge, Button, Panel } from "@/components/ui";
+import { api, call, type BillLook } from "@/lib/api/client";
 import { t } from "@/lib/language";
+
+/** The logo that a society puts on its bills. The bill is right without it, so a failure stays silent. */
+export function Logo({ bookId }: { bookId: string }) {
+  const logo = useQuery({
+    queryKey: ["bill-logo", bookId],
+    queryFn: async () =>
+      (await call(api.GET("/books/{bookId}/logo", { params: { path: { bookId } } }))).data,
+    // A link works for a minute, and is used at once.
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: 3,
+    retryDelay: 1500, // A new file is checked for viruses first.
+  });
+  if (!logo.data) return null;
+  // The address is private and works for a minute, so no server resizes it on the way.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={logo.data.url} alt="" className="max-h-20 max-w-48 object-contain" />;
+}
 
 /** A bill or receipt, laid out so that it can be printed as it is. */
 export function Sheet({
@@ -9,6 +29,8 @@ export function Sheet({
   name,
   badge,
   facts,
+  bookId,
+  look,
   children,
 }: {
   issuer: {
@@ -20,27 +42,37 @@ export function Sheet({
   name: string;
   badge?: [words: string, attention: boolean];
   facts: [string, ReactNode][];
+  /** For what the society chose for its bills. */
+  bookId?: string;
+  look?: BillLook;
   children: ReactNode;
 }) {
   return (
     <Panel className="max-w-3xl p-6 sm:p-10 print:max-w-none print:border-0 print:p-0">
-      <div className="mb-8 border-b-3 border-primary pb-5">
-        <p className="text-xl font-semibold">{issuer.name}</p>
-        {issuer.address && (
-          <p className="text-sm whitespace-pre-line text-muted-foreground">{issuer.address}</p>
-        )}
-        <p className="text-sm text-muted-foreground">
-          {[
-            issuer.registration_number &&
-              t("Registration number {registration_number}", {
-                registration_number: issuer.registration_number,
-              }),
-            issuer.tax_number && t("Tax number {tax_number}", { tax_number: issuer.tax_number }),
-          ]
-            .filter(Boolean)
-            .join(", ")}
-        </p>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+        <div>
+          <p className="text-xl font-semibold">{issuer.name}</p>
+          {issuer.address && (
+            <p className="text-sm whitespace-pre-line text-muted-foreground">{issuer.address}</p>
+          )}
+          <p className="text-sm text-muted-foreground">
+            {[
+              issuer.registration_number &&
+                t("Registration number {registration_number}", {
+                  registration_number: issuer.registration_number,
+                }),
+              issuer.tax_number && t("Tax number {tax_number}", { tax_number: issuer.tax_number }),
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          </p>
+        </div>
+        {bookId && look?.has_logo && <Logo bookId={bookId} />}
       </div>
+      {/* A drawing, because the security policy refuses a style that names a colour. */}
+      <svg aria-hidden className="mb-8 h-[3px] w-full text-primary">
+        <rect width="100%" height="100%" fill={look?.colour ?? "currentColor"} />
+      </svg>
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-1">
         <h1>{name}</h1>
         {badge && <Badge attention={badge[1]}>{badge[0]}</Badge>}
@@ -54,6 +86,11 @@ export function Sheet({
         ))}
       </dl>
       {children}
+      {look?.footer && (
+        <p className="mt-10 border-t border-border pt-4 text-sm break-words whitespace-pre-line text-muted-foreground">
+          {look.footer}
+        </p>
+      )}
     </Panel>
   );
 }

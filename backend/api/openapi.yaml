@@ -8474,6 +8474,810 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /books/{bookId}/bill-settings:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getBillSettings
+      tags: [Bills]
+      summary: Show what the society decided about its bills
+      x-access: permitted
+      x-permission: finance.book.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/BillSettings'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: updateBillSettings
+      tags: [Bills]
+      summary: Change what the society decided about its bills
+      description: A new UPI address is announced to everyone who approves money.
+      x-access: permitted
+      x-permission: finance.book.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BillSettingsChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /books/{bookId}/logo:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setBillLogo
+      tags: [Bills]
+      summary: Set the logo on the bills
+      x-access: permitted
+      x-permission: finance.book.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+    get:
+      operationId: openBillLogo
+      tags: [Bills]
+      summary: Get a link to the logo
+      description: The link works for one minute.
+      x-access: permitted
+      x-permission: finance.invoice.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      operationId: removeBillLogo
+      tags: [Bills]
+      summary: Remove the logo
+      x-access: permitted
+      x-permission: finance.book.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /books/{bookId}/deposits:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listDeposits
+      tags: [Bills]
+      summary: List deposits
+      description: Newest first. Owners get those of their units.
+      x-access: permitted
+      x-permission: finance.invoice.view
+      parameters:
+        - {name: held, in: query, schema: {type: boolean}, description: Only those of which something is left}
+        - {name: search, in: query, schema: {type: string}, description: 'Part of the unit, payer, purpose or number'}
+        - {name: mine, in: query, schema: {type: boolean}, description: Only what belongs to units that the caller owns}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/DepositListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: takeDeposit
+      tags: [Bills]
+      summary: Record a deposit that came in
+      description: It is owed back and never counts as income.
+      x-access: permitted
+      x-permission: finance.payment.record
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewDeposit'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /deposits/{depositId}:
+    parameters:
+      - {name: depositId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getDeposit
+      tags: [Bills]
+      summary: Show a deposit and what became of it
+      x-access: permitted
+      x-permission: finance.invoice.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Deposit'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /books/{bookId}/payment-claims:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPaymentClaims
+      tags: [Bills]
+      summary: List payments that owners reported
+      description: Newest first. Owners get those of their units.
+      x-access: permitted
+      x-permission: finance.invoice.view
+      parameters:
+        - {name: waiting, in: query, schema: {type: boolean}, description: Only those that wait for the office}
+        - {name: mine, in: query, schema: {type: boolean}, description: Only what belongs to units that the caller owns}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PaymentClaimListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: reportPayment
+      tags: [Bills]
+      summary: Report a payment to the society
+      description: It counts only after the office has seen the money.
+      x-access: permitted
+      x-permission: finance.payment.report
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPaymentClaim'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /payment-claims/{paymentClaimId}:
+    parameters:
+      - {name: paymentClaimId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPaymentClaim
+      tags: [Bills]
+      summary: Show a reported payment
+      x-access: permitted
+      x-permission: finance.invoice.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PaymentClaim'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /payment-claims/{paymentClaimId}/confirm:
+    parameters:
+      - {name: paymentClaimId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: confirmPaymentClaim
+      tags: [Bills]
+      summary: Confirm that the money arrived
+      description: Records the payment. The office may correct the day and the amount.
+      x-access: permitted
+      x-permission: finance.payment.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MoneyArrived'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /payment-claims/{paymentClaimId}/decline:
+    parameters:
+      - {name: paymentClaimId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declinePaymentClaim
+      tags: [Bills]
+      summary: Say that the money did not arrive
+      x-access: permitted
+      x-permission: finance.payment.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /payment-claims/{paymentClaimId}/withdraw:
+    parameters:
+      - {name: paymentClaimId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawPaymentClaim
+      tags: [Bills]
+      summary: Take back a report
+      x-access: permitted
+      x-permission: finance.payment.report
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /payment-claims/{paymentClaimId}/photo:
+    parameters:
+      - {name: paymentClaimId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: addPaymentClaimPhoto
+      tags: [Bills]
+      summary: Add a photo of the payment
+      x-access: permitted
+      x-permission: finance.payment.report
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+    get:
+      operationId: openPaymentClaimPhoto
+      tags: [Bills]
+      summary: Get a link to the photo
+      description: The link works for one minute.
+      x-access: permitted
+      x-permission: finance.invoice.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /books/{bookId}/meters:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listMeters
+      tags: [Bills]
+      summary: List what is measured
+      x-access: permitted
+      x-permission: finance.meter.record
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Meter'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createMeter
+      tags: [Bills]
+      summary: Add something that is measured
+      x-access: permitted
+      x-permission: finance.account.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewMeter'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /meters/{meterId}/readings:
+    parameters:
+      - {name: meterId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listMeterReadings
+      tags: [Bills]
+      summary: Show the last reading of every unit
+      x-access: permitted
+      x-permission: finance.meter.record
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/MeterReading'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addMeterReadings
+      tags: [Bills]
+      summary: Enter what the meters show
+      description: The first reading of a unit is where counting begins.
+      x-access: permitted
+      x-permission: finance.meter.record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewMeterReadings'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /meter-readings/{meterReadingId}:
+    parameters:
+      - {name: meterReadingId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: removeMeterReading
+      tags: [Bills]
+      summary: Remove the last reading of a unit
+      description: Not once a bill has used it.
+      x-access: permitted
+      x-permission: finance.meter.record
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /expenses/{expenseId}/approve:
+    parameters:
+      - {name: expenseId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveExpense
+      tags: [Bills]
+      summary: Approve an expense above the limit
+      description: Not by whoever entered it.
+      x-access: permitted
+      x-permission: finance.correction.approve
+      x-club-permission: club.accounting.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /expenses/{expenseId}/reject:
+    parameters:
+      - {name: expenseId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: rejectExpense
+      tags: [Bills]
+      summary: Reject an expense
+      x-access: permitted
+      x-permission: finance.correction.approve
+      x-club-permission: club.accounting.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /expenses/{expenseId}/withdraw:
+    parameters:
+      - {name: expenseId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawExpense
+      tags: [Bills]
+      summary: Take back an expense that waits
+      x-access: permitted
+      x-permission: finance.expense.record
+      x-club-permission: club.accounting.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /money-accounts/{moneyAccountId}/bank-statements:
+    parameters:
+      - {name: moneyAccountId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listBankStatements
+      tags: [Accounts]
+      summary: List the statements of a bank account
+      x-access: permitted
+      x-permission: finance.report.view
+      x-club-permission: club.accounting.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/BankStatement'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addBankStatement
+      tags: [Accounts]
+      summary: Read a statement from Excel or CSV
+      description: Lines that are here already are left out.
+      x-access: permitted
+      x-permission: finance.bank.reconcile
+      x-club-permission: club.accounting.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'Excel or CSV, at most 5 MB'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/BankStatementRead'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /bank-statements/{bankStatementId}:
+    parameters:
+      - {name: bankStatementId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: removeBankStatement
+      tags: [Accounts]
+      summary: Remove a statement
+      description: Only while nobody has dealt with one of its lines.
+      x-access: permitted
+      x-permission: finance.bank.reconcile
+      x-club-permission: club.accounting.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /money-accounts/{moneyAccountId}/bank-lines:
+    parameters:
+      - {name: moneyAccountId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listBankLines
+      tags: [Accounts]
+      summary: List what the bank says
+      description: Newest first. Lines that are new come with suggestions.
+      x-access: permitted
+      x-permission: finance.report.view
+      x-club-permission: club.accounting.view
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [new, matched, set_aside]}}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/StatementLine'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /bank-lines/{bankLineId}/match:
+    parameters:
+      - {name: bankLineId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: matchBankLine
+      tags: [Accounts]
+      summary: Match a line with entries of the books
+      description: Together the entries have to be what the bank says.
+      x-access: permitted
+      x-permission: finance.bank.reconcile
+      x-club-permission: club.accounting.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BankLineMatch'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /bank-lines/{bankLineId}/record:
+    parameters:
+      - {name: bankLineId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: recordBankLine
+      tags: [Accounts]
+      summary: Record money that came in as payments
+      description: Needs the permission to record payments as well.
+      x-access: permitted
+      x-permission: finance.bank.reconcile
+      x-club-permission: club.accounting.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IncomingMoney'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /bank-lines/{bankLineId}/set-aside:
+    parameters:
+      - {name: bankLineId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: setBankLineAside
+      tags: [Accounts]
+      summary: Set a line aside
+      x-access: permitted
+      x-permission: finance.bank.reconcile
+      x-club-permission: club.accounting.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /bank-lines/{bankLineId}/reopen:
+    parameters:
+      - {name: bankLineId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: reopenBankLine
+      tags: [Accounts]
+      summary: Undo what was decided about a line
+      description: Payments that were recorded from it stay.
+      x-access: permitted
+      x-permission: finance.bank.reconcile
+      x-club-permission: club.accounting.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /books/{bookId}/tally:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: exportTally
+      tags: [Accounts]
+      summary: Download all postings of some days for Tally
+      description: The download is recorded in the activity log.
+      x-access: permitted
+      x-permission: finance.report.export
+      x-club-permission: club.accounting.view
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}, description: The first day}
+        - {name: until, in: query, required: true, schema: {type: string, format: date}, description: The last day}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/xml:
+              schema: {type: string}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /corrections/{correctionId}:
     parameters:
       - {name: correctionId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -16710,7 +17514,7 @@ components:
       required: [id, kind, subject_id, unit_id, vendor_id, summary, requested_by, requested_at, can_decide]
       properties:
         id: {type: string, format: uuid}
-        kind: {type: string, enum: [ownership, resolution, move_request, billing_run, correction, vendor, vendor_bank, contract, purchase_order, vendor_bill, payroll]}
+        kind: {type: string, enum: [ownership, resolution, move_request, billing_run, correction, expense, vendor, vendor_bank, contract, purchase_order, vendor_bill, payroll]}
         subject_id: {type: string, format: uuid}
         unit_id: {type: [string, 'null'], format: uuid, description: For an ownership}
         vendor_id: {type: [string, 'null'], format: uuid, description: For the bank details of a vendor}
@@ -19175,7 +19979,7 @@ components:
         code: {type: string}
         name: {type: string}
         type: {type: string, enum: [asset, liability, equity, income, expense]}
-        purpose: {type: [string, 'null'], enum: [dues, credit, opening, vendors, late_fee, money, membership, booking, event, restaurant, null], description: What the application uses it for}
+        purpose: {type: [string, 'null'], enum: [dues, credit, opening, vendors, late_fee, money, membership, booking, event, restaurant, null, deposits], description: What the application uses it for}
         status: {type: string, enum: [active, closed]}
         balance_minor: {type: integer, format: int64, description: Above zero for more debits than credits}
         version: {type: integer}
@@ -19240,7 +20044,7 @@ components:
         posted_on: {type: string, format: date}
         narration: {type: string}
         status: {type: string, enum: [draft, posted, discarded]}
-        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry], description: What it came from}
+        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry, vendor_bill, vendor_bill_cancelled, vendor_payment, deposit], description: What it came from}
         total_minor: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
     NewEntryLine:
@@ -19281,7 +20085,7 @@ components:
         posted_on: {type: string, format: date}
         narration: {type: string}
         status: {type: string, enum: [draft, posted, discarded]}
-        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry], description: What it came from}
+        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry, vendor_bill, vendor_bill_cancelled, vendor_payment, deposit], description: What it came from}
         total_minor: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
         source_id: {type: [string, 'null'], format: uuid}
@@ -19456,7 +20260,7 @@ components:
     Tax:
       type: object
       additionalProperties: false
-      required: [id, name, rate_basis_points, account_id, basis, account_name, status, version]
+      required: [id, name, rate_basis_points, account_id, basis, account_name, status, version, kind]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -19466,6 +20270,7 @@ components:
         account_name: {type: string}
         status: {type: string, enum: [active, closed]}
         version: {type: integer}
+        kind: {type: string, enum: [added, withheld], description: "Added to bills, or kept back from payments to vendors"}
     NewTax:
       type: object
       additionalProperties: false
@@ -19475,6 +20280,7 @@ components:
         rate_basis_points: {type: integer, description: Hundredths of a percent}
         account_id: {type: string, format: uuid}
         basis: {type: string, description: Who confirmed the rate}
+        kind: {type: string, enum: [added, withheld], description: "Added to bills, or kept back from payments to vendors"}
     TaxChange:
       type: object
       additionalProperties: false
@@ -19486,6 +20292,7 @@ components:
         basis: {type: string, description: Who confirmed the rate}
         status: {type: string, enum: [active, closed]}
         version: {type: integer}
+        kind: {type: string, enum: [added, withheld], description: "Added to bills, or kept back from payments to vendors"}
     UnitAmount:
       type: object
       additionalProperties: false
@@ -19497,13 +20304,13 @@ components:
     Charge:
       type: object
       additionalProperties: false
-      required: [id, name, account_id, method, amount_minor, units, unit_types, tax_ids, first_month, last_month, account_name, version]
+      required: [id, name, account_id, method, amount_minor, units, unit_types, tax_ids, first_month, last_month, account_name, version, meter_id, meter, measure]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
         account_id: {type: string, format: uuid}
-        method: {type: string, enum: [per_unit, per_sq_m, per_sq_ft, by_unit]}
-        amount_minor: {type: [integer, 'null'], format: int64, description: 'For one unit, square metre or square foot'}
+        method: {type: string, enum: [per_unit, per_sq_m, per_sq_ft, by_unit, by_meter]}
+        amount_minor: {type: [integer, 'null'], format: int64, description: 'For one unit, square metre, square foot or whole one of what a meter counts'}
         units: {type: [array, 'null'], items: {$ref: '#/components/schemas/UnitAmount'}, description: For method by_unit}
         unit_types: {type: [array, 'null'], items: {type: string, enum: [apartment, house, shop, office, other]}, description: Null for all kinds of units}
         tax_ids: {type: [array, 'null'], items: {type: string, format: uuid}}
@@ -19511,6 +20318,9 @@ components:
         last_month: {type: [string, 'null'], format: date, description: The first day of the last month}
         account_name: {type: string}
         version: {type: integer}
+        meter_id: {type: [string, 'null'], format: uuid, description: "For method by_meter"}
+        meter: {type: [string, 'null']}
+        measure: {type: [string, 'null']}
     NewCharge:
       type: object
       additionalProperties: false
@@ -19518,13 +20328,14 @@ components:
       properties:
         name: {type: string}
         account_id: {type: string, format: uuid}
-        method: {type: string, enum: [per_unit, per_sq_m, per_sq_ft, by_unit]}
-        amount_minor: {type: [integer, 'null'], format: int64, description: 'For one unit, square metre or square foot'}
+        method: {type: string, enum: [per_unit, per_sq_m, per_sq_ft, by_unit, by_meter]}
+        amount_minor: {type: [integer, 'null'], format: int64, description: 'For one unit, square metre, square foot or whole one of what a meter counts'}
         units: {type: [array, 'null'], items: {$ref: '#/components/schemas/UnitAmount'}, description: For method by_unit}
         unit_types: {type: [array, 'null'], items: {type: string, enum: [apartment, house, shop, office, other]}, description: Null for all kinds of units}
         tax_ids: {type: [array, 'null'], items: {type: string, format: uuid}}
         first_month: {type: string, format: date, description: The first day of the month}
         last_month: {type: [string, 'null'], format: date, description: The first day of the last month}
+        meter_id: {type: [string, 'null'], format: uuid, description: "For method by_meter"}
     ChargeChange:
       type: object
       additionalProperties: false
@@ -19532,14 +20343,15 @@ components:
       properties:
         name: {type: string}
         account_id: {type: string, format: uuid}
-        method: {type: string, enum: [per_unit, per_sq_m, per_sq_ft, by_unit]}
-        amount_minor: {type: [integer, 'null'], format: int64, description: 'For one unit, square metre or square foot'}
+        method: {type: string, enum: [per_unit, per_sq_m, per_sq_ft, by_unit, by_meter]}
+        amount_minor: {type: [integer, 'null'], format: int64, description: 'For one unit, square metre, square foot or whole one of what a meter counts'}
         units: {type: [array, 'null'], items: {$ref: '#/components/schemas/UnitAmount'}, description: For method by_unit}
         unit_types: {type: [array, 'null'], items: {type: string, enum: [apartment, house, shop, office, other]}, description: Null for all kinds of units}
         tax_ids: {type: [array, 'null'], items: {type: string, format: uuid}}
         first_month: {type: string, format: date, description: The first day of the month}
         last_month: {type: [string, 'null'], format: date, description: The first day of the last month}
         version: {type: integer}
+        meter_id: {type: [string, 'null'], format: uuid, description: "For method by_meter"}
     ChargeEnd:
       type: object
       additionalProperties: false
@@ -19550,7 +20362,7 @@ components:
     BillingRunListItem:
       type: object
       additionalProperties: false
-      required: [id, month, title, issue_on, due_on, status, bills, total_minor, paid_minor, created_at]
+      required: [id, month, title, issue_on, due_on, status, bills, total_minor, paid_minor, created_at, credited_minor]
       properties:
         id: {type: string, format: uuid}
         month: {type: [string, 'null'], format: date, description: Null for extra bills}
@@ -19562,6 +20374,7 @@ components:
         total_minor: {type: integer, format: int64}
         paid_minor: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
+        credited_minor: {type: integer, format: int64}
     BillingProblem:
       type: object
       additionalProperties: false
@@ -19569,12 +20382,12 @@ components:
       properties:
         unit_id: {type: string, format: uuid}
         unit_code: {type: string}
-        kind: {type: string, enum: [no_area, no_owner, nothing_to_pay, too_much]}
+        kind: {type: string, enum: [no_area, no_owner, nothing_to_pay, too_much, no_reading]}
         charge: {type: string, description: What could not be worked out}
     BillingRun:
       type: object
       additionalProperties: false
-      required: [id, month, title, issue_on, due_on, status, bills, total_minor, paid_minor, created_at, currency, problems, created_by, published_at, decisions]
+      required: [id, month, title, issue_on, due_on, status, bills, total_minor, paid_minor, created_at, currency, problems, created_by, published_at, decisions, credited_minor]
       properties:
         id: {type: string, format: uuid}
         month: {type: [string, 'null'], format: date, description: Null for extra bills}
@@ -19591,10 +20404,11 @@ components:
         created_by: {type: string}
         published_at: {type: [string, 'null'], format: date-time}
         decisions: {type: array, items: {$ref: '#/components/schemas/Decision'}}
+        credited_minor: {type: integer, format: int64}
     RunBill:
       type: object
       additionalProperties: false
-      required: [id, number, unit_code, bill_to, total_minor, late_fee_minor, paid_minor, status]
+      required: [id, number, unit_code, bill_to, total_minor, late_fee_minor, paid_minor, status, credited_minor]
       properties:
         id: {type: string, format: uuid}
         number: {type: [integer, 'null']}
@@ -19604,6 +20418,7 @@ components:
         late_fee_minor: {type: integer, format: int64}
         paid_minor: {type: integer, format: int64}
         status: {type: string, enum: [draft, published, cancelled]}
+        credited_minor: {type: integer, format: int64}
     ExtraCharge:
       type: object
       additionalProperties: false
@@ -19648,7 +20463,7 @@ components:
     BillListItem:
       type: object
       additionalProperties: false
-      required: [id, number, unit_id, unit_code, title, bill_to, issue_on, due_on, total_minor, paid_minor, status, overdue]
+      required: [id, number, unit_id, unit_code, title, bill_to, issue_on, due_on, total_minor, paid_minor, status, overdue, credited_minor, open_minor]
       properties:
         id: {type: string, format: uuid}
         number: {type: [integer, 'null']}
@@ -19662,14 +20477,18 @@ components:
         paid_minor: {type: integer, format: int64}
         status: {type: string, enum: [draft, published, cancelled]}
         overdue: {type: boolean}
+        credited_minor: {type: integer, format: int64, description: "Taken off again"}
+        open_minor: {type: integer, format: int64, description: "What is left to pay"}
     BillLine:
       type: object
       additionalProperties: false
-      required: [kind, description, amount_minor]
+      required: [kind, description, amount_minor, id, credited_minor]
       properties:
         kind: {type: string, enum: [charge, tax, late_fee, extra]}
         description: {type: string}
         amount_minor: {type: integer, format: int64}
+        id: {type: string, format: uuid}
+        credited_minor: {type: integer, format: int64}
     Allocation:
       type: object
       description: What one payment pays of one bill
@@ -19687,7 +20506,7 @@ components:
     Bill:
       type: object
       additionalProperties: false
-      required: [id, number, unit_id, unit_code, title, bill_to, issue_on, due_on, total_minor, paid_minor, status, overdue, book_id, currency, issuer, payment_details, lines, payments, run_id, entry_id, correction_id]
+      required: [id, number, unit_id, unit_code, title, bill_to, issue_on, due_on, total_minor, paid_minor, status, overdue, book_id, currency, issuer, payment_details, lines, payments, run_id, entry_id, correction_id, credited_minor, open_minor, reductions, upi, look]
       properties:
         id: {type: string, format: uuid}
         number: {type: [integer, 'null']}
@@ -19710,6 +20529,11 @@ components:
         run_id: {type: [string, 'null'], format: uuid, description: For the office}
         entry_id: {type: [string, 'null'], format: uuid, description: For the office}
         correction_id: {type: [string, 'null'], format: uuid, description: For the office}
+        credited_minor: {type: integer, format: int64, description: "Taken off again"}
+        open_minor: {type: integer, format: int64, description: "What is left to pay"}
+        reductions: {type: array, items: {$ref: '#/components/schemas/BillReduction'}}
+        upi: {oneOf: [{$ref: '#/components/schemas/UPI'}, {type: 'null'}], description: "Null when there is nothing to pay that way"}
+        look: {$ref: '#/components/schemas/BillLook'}
     PaymentListItem:
       type: object
       additionalProperties: false
@@ -19780,11 +20604,11 @@ components:
         account_name: {type: string}
         amount_minor: {type: integer, format: int64}
         has_receipt: {type: boolean}
-        status: {type: string, enum: [paid, reversed]}
+        status: {type: string, enum: [waiting, paid, reversed, rejected, withdrawn]}
     Expense:
       type: object
       additionalProperties: false
-      required: [id, number, paid_on, payee, description, account_name, amount_minor, has_receipt, status, book_id, currency, method, reference, money_account, recorded_by, file_name, entry_id, correction_id]
+      required: [id, number, paid_on, payee, description, account_name, amount_minor, has_receipt, status, book_id, currency, method, reference, money_account, recorded_by, file_name, entry_id, correction_id, decisions]
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
@@ -19794,7 +20618,7 @@ components:
         account_name: {type: string}
         amount_minor: {type: integer, format: int64}
         has_receipt: {type: boolean}
-        status: {type: string, enum: [paid, reversed]}
+        status: {type: string, enum: [waiting, paid, reversed, rejected, withdrawn]}
         book_id: {type: string, format: uuid}
         currency: {type: string}
         method: {type: string, enum: [transfer, upi, cheque, cash, other]}
@@ -19804,6 +20628,7 @@ components:
         file_name: {type: [string, 'null']}
         entry_id: {type: [string, 'null'], format: uuid}
         correction_id: {type: [string, 'null'], format: uuid}
+        decisions: {type: array, items: {$ref: '#/components/schemas/Decision'}}
     NewExpense:
       type: object
       additionalProperties: false
@@ -19817,6 +20642,330 @@ components:
         method: {type: string, enum: [transfer, upi, cheque, cash, other]}
         reference: {type: [string, 'null']}
         amount_minor: {type: integer, format: int64}
+    BillSettings:
+      type: object
+      additionalProperties: false
+      required: [upi_id, upi_name, auto_bill_day, move_in_minor, move_out_minor, move_account_id, colour, footer, version, has_logo]
+      properties:
+        upi_id: {type: [string, 'null']}
+        upi_name: {type: [string, 'null'], description: "The name that the bank has for the address"}
+        auto_bill_day: {type: [integer, 'null'], description: "From 1 to 28. Null leaves it to the office"}
+        move_in_minor: {type: [integer, 'null'], format: int64}
+        move_out_minor: {type: [integer, 'null'], format: int64}
+        move_account_id: {type: [string, 'null'], format: uuid, description: "Which income the charge for moving is"}
+        colour: {type: [string, 'null'], description: "Like #0f766e"}
+        footer: {type: [string, 'null']}
+        version: {type: integer}
+        has_logo: {type: boolean}
+    BillSettingsChange:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        upi_id: {type: [string, 'null']}
+        upi_name: {type: [string, 'null'], description: "The name that the bank has for the address"}
+        auto_bill_day: {type: [integer, 'null'], description: "From 1 to 28. Null leaves it to the office"}
+        move_in_minor: {type: [integer, 'null'], format: int64}
+        move_out_minor: {type: [integer, 'null'], format: int64}
+        move_account_id: {type: [string, 'null'], format: uuid, description: "Which income the charge for moving is"}
+        colour: {type: [string, 'null'], description: "Like #0f766e"}
+        footer: {type: [string, 'null']}
+        version: {type: integer}
+    UPI:
+      type: object
+      additionalProperties: false
+      required: [id, name, link]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        link: {type: string, description: "Opens a payment application, also as a QR code"}
+    BillLook:
+      type: object
+      additionalProperties: false
+      required: [colour, footer, has_logo]
+      properties:
+        colour: {type: [string, 'null']}
+        footer: {type: [string, 'null']}
+        has_logo: {type: boolean}
+    BillReduction:
+      type: object
+      additionalProperties: false
+      required: [kind, number, amount_minor, reason, at]
+      properties:
+        kind: {type: string, enum: [credit_note, discount]}
+        number: {type: integer}
+        amount_minor: {type: integer, format: int64}
+        reason: {type: string}
+        at: {type: string, format: date-time}
+    LineReduction:
+      type: object
+      additionalProperties: false
+      required: [line_id, amount_minor]
+      properties:
+        line_id: {type: string, format: uuid}
+        amount_minor: {type: integer, format: int64}
+    CorrectionLine:
+      type: object
+      additionalProperties: false
+      required: [description, amount_minor]
+      properties:
+        description: {type: string}
+        amount_minor: {type: integer, format: int64}
+    DepositListItem:
+      type: object
+      additionalProperties: false
+      required: [id, number, unit_id, unit_code, purpose, payer, received_on, amount_minor, held_minor, returned_minor, kept_minor, status]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        purpose: {type: string}
+        payer: {type: string}
+        received_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+        held_minor: {type: integer, format: int64, description: "What is left"}
+        returned_minor: {type: integer, format: int64}
+        kept_minor: {type: integer, format: int64}
+        status: {type: string, enum: [received, reversed]}
+    Deposit:
+      type: object
+      additionalProperties: false
+      required: [id, number, unit_id, unit_code, purpose, payer, received_on, amount_minor, held_minor, returned_minor, kept_minor, status, book_id, currency, issuer, method, reference, uses, money_account, recorded_by, entry_id, correction_id]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        purpose: {type: string}
+        payer: {type: string}
+        received_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+        held_minor: {type: integer, format: int64, description: "What is left"}
+        returned_minor: {type: integer, format: int64}
+        kept_minor: {type: integer, format: int64}
+        status: {type: string, enum: [received, reversed]}
+        book_id: {type: string, format: uuid}
+        currency: {type: string}
+        issuer: {$ref: '#/components/schemas/LegalEntity'}
+        method: {type: string, enum: [transfer, upi, cheque, cash, other]}
+        reference: {type: [string, 'null']}
+        uses: {type: array, items: {$ref: '#/components/schemas/DepositUse'}}
+        money_account: {type: [string, 'null'], description: "For the office"}
+        recorded_by: {type: [string, 'null'], description: "For the office"}
+        entry_id: {type: [string, 'null'], format: uuid, description: "For the office"}
+        correction_id: {type: [string, 'null'], format: uuid, description: "For the office"}
+    DepositUse:
+      type: object
+      additionalProperties: false
+      required: [kind, amount_minor, reason, method, reference, at]
+      properties:
+        kind: {type: string, enum: [deposit_return, deposit_keep]}
+        amount_minor: {type: integer, format: int64}
+        reason: {type: string}
+        method: {type: [string, 'null'], enum: [transfer, upi, cheque, cash, other, null]}
+        reference: {type: [string, 'null']}
+        at: {type: string, format: date-time}
+    NewDeposit:
+      type: object
+      additionalProperties: false
+      required: [unit_id, purpose, payer, money_account_id, method, received_on, amount_minor]
+      properties:
+        unit_id: {type: string, format: uuid}
+        purpose: {type: string, description: "Such as interior work"}
+        payer: {type: string}
+        money_account_id: {type: string, format: uuid}
+        method: {type: string, enum: [transfer, upi, cheque, cash, other]}
+        reference: {type: [string, 'null']}
+        received_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+    PaymentClaimListItem:
+      type: object
+      additionalProperties: false
+      required: [id, unit_id, unit_code, method, reference, paid_on, amount_minor, has_photo, status, reported_by, reported_at]
+      properties:
+        id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        method: {type: string, enum: [transfer, upi, cheque]}
+        reference: {type: string}
+        paid_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+        has_photo: {type: boolean}
+        status: {type: string, enum: [reported, confirmed, declined, withdrawn]}
+        reported_by: {type: string}
+        reported_at: {type: string, format: date-time}
+    PaymentClaim:
+      type: object
+      additionalProperties: false
+      required: [id, unit_id, unit_code, method, reference, paid_on, amount_minor, has_photo, status, reported_by, reported_at, book_id, currency, invoice_id, invoice_number, note, mine, payment_id, reason, decided_by, decided_at]
+      properties:
+        id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        method: {type: string, enum: [transfer, upi, cheque]}
+        reference: {type: string}
+        paid_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+        has_photo: {type: boolean}
+        status: {type: string, enum: [reported, confirmed, declined, withdrawn]}
+        reported_by: {type: string}
+        reported_at: {type: string, format: date-time}
+        book_id: {type: string, format: uuid}
+        currency: {type: string}
+        invoice_id: {type: [string, 'null'], format: uuid}
+        invoice_number: {type: [integer, 'null']}
+        note: {type: [string, 'null']}
+        mine: {type: boolean, description: "The caller reported it"}
+        payment_id: {type: [string, 'null'], format: uuid, description: "The payment that it became"}
+        reason: {type: [string, 'null']}
+        decided_by: {type: [string, 'null']}
+        decided_at: {type: [string, 'null'], format: date-time}
+    NewPaymentClaim:
+      type: object
+      additionalProperties: false
+      required: [unit_id, method, reference, paid_on, amount_minor]
+      properties:
+        unit_id: {type: string, format: uuid}
+        invoice_id: {type: [string, 'null'], format: uuid, description: "The bill to pay before older ones"}
+        method: {type: string, enum: [transfer, upi, cheque]}
+        reference: {type: string, description: "The number that the bank gave the payment"}
+        paid_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+        note: {type: [string, 'null']}
+    MoneyArrived:
+      type: object
+      additionalProperties: false
+      required: [money_account_id, received_on]
+      properties:
+        money_account_id: {type: string, format: uuid}
+        received_on: {type: string, format: date}
+        amount_minor: {type: [integer, 'null'], format: int64, description: "What arrived, when it is not what was reported"}
+    Meter:
+      type: object
+      additionalProperties: false
+      required: [id, name, measure, last_read_on]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        measure: {type: string, description: "What it counts in, such as kL"}
+        last_read_on: {type: [string, 'null'], format: date}
+    NewMeter:
+      type: object
+      additionalProperties: false
+      required: [name, measure]
+      properties:
+        name: {type: string}
+        measure: {type: string}
+    MeterReading:
+      type: object
+      additionalProperties: false
+      required: [unit_id, unit_code, reading_id, read_on, reading_milli, used_milli, can_remove]
+      properties:
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        reading_id: {type: [string, 'null'], format: uuid}
+        read_on: {type: [string, 'null'], format: date}
+        reading_milli: {type: [integer, 'null'], format: int64, description: "In thousandths of what it counts in"}
+        used_milli: {type: [integer, 'null'], format: int64, description: "Since the reading before"}
+        can_remove: {type: boolean}
+    NewMeterReadings:
+      type: object
+      additionalProperties: false
+      required: [read_on, readings]
+      properties:
+        read_on: {type: string, format: date}
+        readings: {type: array, items: {$ref: '#/components/schemas/NewMeterReading'}}
+    NewMeterReading:
+      type: object
+      additionalProperties: false
+      required: [unit_id, reading_milli]
+      properties:
+        unit_id: {type: string, format: uuid}
+        reading_milli: {type: integer, format: int64, description: "In thousandths of what it counts in"}
+        starts: {type: boolean, description: "A new meter begins here"}
+    BankStatement:
+      type: object
+      additionalProperties: false
+      required: [id, file_name, first_day, last_day, lines, new_lines, created_by, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        file_name: {type: string}
+        first_day: {type: string, format: date}
+        last_day: {type: string, format: date}
+        lines: {type: integer}
+        new_lines: {type: integer}
+        created_by: {type: string}
+        created_at: {type: string, format: date-time}
+    BankStatementRead:
+      type: object
+      additionalProperties: false
+      required: [id, lines, known]
+      properties:
+        id: {type: string, format: uuid}
+        lines: {type: integer}
+        known: {type: integer, description: "Lines that were here already"}
+    StatementLine:
+      type: object
+      additionalProperties: false
+      required: [id, happened_on, description, reference, amount_minor, status, reason, handled_by, handled_at, entries, suggestions]
+      properties:
+        id: {type: string, format: uuid}
+        happened_on: {type: string, format: date}
+        description: {type: string}
+        reference: {type: [string, 'null']}
+        amount_minor: {type: integer, format: int64, description: "Above zero for money that came in"}
+        status: {type: string, enum: [new, matched, set_aside]}
+        reason: {type: [string, 'null']}
+        handled_by: {type: [string, 'null']}
+        handled_at: {type: [string, 'null'], format: date-time}
+        entries: {type: array, items: {$ref: '#/components/schemas/BankLineEntry'}}
+        suggestions: {type: array, items: {$ref: '#/components/schemas/BankLineSuggestion'}}
+    BankLineEntry:
+      type: object
+      additionalProperties: false
+      required: [journal_id, number, narration]
+      properties:
+        journal_id: {type: string, format: uuid}
+        number: {type: integer}
+        narration: {type: string}
+    BankLineSuggestion:
+      type: object
+      additionalProperties: false
+      required: [kind, id, text, number, unit_id, unit_code, payer, amount_minor, because]
+      properties:
+        kind: {type: string, enum: [entry, claim, bill]}
+        id: {type: string, format: uuid, description: "Of the line in the books, the report or the bill"}
+        text: {type: string}
+        number: {type: [integer, 'null']}
+        unit_id: {type: [string, 'null'], format: uuid}
+        unit_code: {type: [string, 'null']}
+        payer: {type: [string, 'null']}
+        amount_minor: {type: integer, format: int64}
+        because: {type: array, items: {type: string, enum: [reference, amount, unit, day]}}
+    BankLineMatch:
+      type: object
+      additionalProperties: false
+      required: [journal_line_ids]
+      properties:
+        journal_line_ids: {type: array, items: {type: string, format: uuid}}
+    IncomingMoney:
+      type: object
+      additionalProperties: false
+      required: [method, payments]
+      properties:
+        method: {type: string, enum: [transfer, upi, cheque, cash, other]}
+        payments: {type: array, items: {$ref: '#/components/schemas/IncomingPart'}}
+    IncomingPart:
+      type: object
+      additionalProperties: false
+      required: [unit_id, amount_minor]
+      properties:
+        unit_id: {type: string, format: uuid}
+        payer: {type: string}
+        amount_minor: {type: integer, format: int64}
+        invoice_id: {type: [string, 'null'], format: uuid, description: "The bill to pay before older ones"}
+        payment_claim_id: {type: [string, 'null'], format: uuid, description: "A report that this money confirms"}
     CorrectionListItem:
       type: object
       additionalProperties: false
@@ -19824,7 +20973,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
-        kind: {type: string, enum: [invoice, payment, refund, expense, journal], description: 'What is undone, or that it is a refund'}
+        kind: {type: string, enum: [invoice, payment, refund, expense, journal, credit_note, discount, deposit, deposit_return, deposit_keep], description: 'What is undone, or that it is a refund'}
         subject_number: {type: integer}
         unit_code: {type: [string, 'null']}
         amount_minor: {type: integer, format: int64}
@@ -19835,11 +20984,11 @@ components:
     Correction:
       type: object
       additionalProperties: false
-      required: [id, number, kind, subject_number, unit_code, amount_minor, reason, status, requested_by, requested_at, book_id, currency, subject_id, money_account, method, reference, entry_id, entry_number, decisions]
+      required: [id, number, kind, subject_number, unit_code, amount_minor, reason, status, requested_by, requested_at, book_id, currency, subject_id, money_account, method, reference, entry_id, entry_number, decisions, account, lines, within_limit]
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
-        kind: {type: string, enum: [invoice, payment, refund, expense, journal], description: 'What is undone, or that it is a refund'}
+        kind: {type: string, enum: [invoice, payment, refund, expense, journal, credit_note, discount, deposit, deposit_return, deposit_keep], description: 'What is undone, or that it is a refund'}
         subject_number: {type: integer}
         unit_code: {type: [string, 'null']}
         amount_minor: {type: integer, format: int64}
@@ -19856,18 +21005,23 @@ components:
         entry_id: {type: [string, 'null'], format: uuid}
         entry_number: {type: [integer, 'null']}
         decisions: {type: array, items: {$ref: '#/components/schemas/Decision'}}
+        account: {type: [string, 'null'], description: "The income that a kept deposit became"}
+        lines: {type: array, items: {$ref: '#/components/schemas/CorrectionLine'}}
+        within_limit: {type: boolean, description: "So small that nobody else had to approve it"}
     NewCorrection:
       type: object
       additionalProperties: false
       required: [kind, subject_id, reason]
       properties:
-        kind: {type: string, enum: [invoice, payment, refund, expense, journal], description: 'What is undone, or that it is a refund'}
+        kind: {type: string, enum: [invoice, payment, refund, expense, journal, credit_note, discount, deposit, deposit_return, deposit_keep], description: 'What is undone, or that it is a refund'}
         subject_id: {type: string, format: uuid}
         reason: {type: string}
-        amount_minor: {type: integer, format: int64, description: For a refund}
+        amount_minor: {type: integer, format: int64, description: For a refund or a deposit}
         money_account_id: {type: [string, 'null'], format: uuid}
         method: {type: [string, 'null'], enum: [transfer, upi, cheque, cash, other, null]}
         reference: {type: [string, 'null']}
+        lines: {type: array, items: {$ref: '#/components/schemas/LineReduction'}, description: "For a credit note or discount"}
+        account_id: {type: [string, 'null'], format: uuid, description: "The income that a kept deposit becomes"}
     MyClubMembership:
       type: object
       additionalProperties: false
@@ -21189,6 +22343,8 @@ components:
         method: {type: string, enum: [transfer, upi, cheque, cash, other]}
         reference: {type: [string, 'null']}
         money_account_id: {type: string, format: uuid}
+        withheld_minor: {type: integer, format: int64, description: "The part that goes to the tax office"}
+        withheld_tax_id: {type: [string, 'null'], format: uuid}
     OrderRating:
       type: object
       additionalProperties: false
@@ -21857,7 +23013,7 @@ components:
     VendorPayment:
       type: object
       additionalProperties: false
-      required: [id, kind, paid_on, amount_minor, method, reference, reason, money_account, bank_ending, recorded_by, undone, by_you]
+      required: [id, kind, paid_on, amount_minor, method, reference, reason, money_account, bank_ending, recorded_by, undone, by_you, withheld_minor]
       properties:
         id: {type: string, format: uuid}
         kind: {type: string, enum: [payment, undo]}
@@ -21871,6 +23027,7 @@ components:
         recorded_by: {type: [string, 'null']}
         undone: {type: boolean}
         by_you: {type: boolean, description: Keeps the reader from undoing their own entry}
+        withheld_minor: {type: integer, format: int64}
     VendorPerformance:
       type: object
       additionalProperties: false

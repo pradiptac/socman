@@ -81,6 +81,7 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/books/{bookId}/profit-and-loss", view, overTime(book, s.ProfitAndLoss)),
 		route("GET", "/books/{bookId}/balance-sheet", view, overTime(book, s.BalanceSheet)),
 		route("GET", "/books/{bookId}/export", authorization.ReportExport, s.export(book)),
+		route("GET", "/books/{bookId}/tally", authorization.ReportExport, s.exportTally(book)),
 	}
 }
 

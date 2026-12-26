@@ -30,6 +30,8 @@ const (
 	inReview  = "in_review"
 	published = "published"
 	discarded = "discarded"
+	// A bill alone can also be cancelled.
+	cancelled = "cancelled"
 )
 
 type RunListItem struct {
@@ -43,7 +45,9 @@ type RunListItem struct {
 	Bills      int64       `json:"bills"`
 	TotalMinor int64       `json:"total_minor"`
 	PaidMinor  int64       `json:"paid_minor"`
-	CreatedAt  time.Time   `json:"created_at"`
+	// CreditedMinor was taken off after the bills went out.
+	CreditedMinor int64     `json:"credited_minor"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 func (s *Service) Runs(ctx context.Context, p *authorization.Principal, bookID uuid.UUID, c httpx.Cursor) (page httpx.PageOf[RunListItem], err error) {
@@ -52,7 +56,7 @@ func (s *Service) Runs(ctx context.Context, p *authorization.Principal, bookID u
 		page = httpx.NewPage(rows, c,
 			func(r dbgen.ListBillingRunsRow) (time.Time, uuid.UUID) { return r.CreatedAt, r.ID },
 			func(r dbgen.ListBillingRunsRow) RunListItem {
-				return RunListItem{r.ID, r.Month, r.Title, r.IssueOn, r.DueOn, r.Status, r.Bills, r.TotalMinor, r.PaidMinor, r.CreatedAt}
+				return RunListItem{r.ID, r.Month, r.Title, r.IssueOn, r.DueOn, r.Status, r.Bills, r.TotalMinor, r.PaidMinor, r.CreditedMinor, r.CreatedAt}
 			})
 		return err
 	})
@@ -85,7 +89,7 @@ func (s *Service) Run(ctx context.Context, p *authorization.Principal, id uuid.U
 		}
 		r := row.FinanceBillingRun
 		out = Run{
-			RunListItem: RunListItem{r.ID, r.Month, r.Title, r.IssueOn, r.DueOn, r.Status, row.Bills, row.TotalMinor, row.PaidMinor, r.CreatedAt},
+			RunListItem: RunListItem{r.ID, r.Month, r.Title, r.IssueOn, r.DueOn, r.Status, row.Bills, row.TotalMinor, row.PaidMinor, row.CreditedMinor, r.CreatedAt},
 			Currency:    b.Currency, CreatedBy: row.CreatedByName, PublishedAt: r.PublishedAt,
 		}
 		if err := json.Unmarshal(r.Problems, &out.Problems); err != nil {
@@ -105,7 +109,9 @@ type RunInvoice struct {
 	TotalMinor   int64     `json:"total_minor"`
 	LateFeeMinor int64     `json:"late_fee_minor"`
 	PaidMinor    int64     `json:"paid_minor"`
-	Status       string    `json:"status"`
+	// CreditedMinor was taken off after the bill went out.
+	CreditedMinor int64  `json:"credited_minor"`
+	Status        string `json:"status"`
 }
 
 func (s *Service) getRunInvoices(rec endpoint.Record) httpx.HandlerFunc {
@@ -135,7 +141,7 @@ func (s *Service) RunInvoices(ctx context.Context, p *authorization.Principal, i
 		page = httpx.NewNamePage(rows, c,
 			func(r dbgen.ListInvoicesOfRunRow) (string, uuid.UUID) { return r.UnitCode, r.ID },
 			func(r dbgen.ListInvoicesOfRunRow) RunInvoice {
-				return RunInvoice{r.ID, r.Number, r.UnitCode, r.BillTo, r.TotalMinor, r.LateFeeMinor, r.PaidMinor, r.Status}
+				return RunInvoice{r.ID, r.Number, r.UnitCode, r.BillTo, r.TotalMinor, r.LateFeeMinor, r.PaidMinor, r.CreditedMinor, r.Status}
 			})
 		return err
 	})
@@ -210,23 +216,38 @@ func (s *Service) PrepareRun(ctx context.Context, p *authorization.Principal, bo
 			if err := in.check(ctx, q, b); err != nil {
 				return uuid.Nil, err
 			}
-			r, err := q.CreateBillingRun(ctx, dbgen.CreateBillingRunParams{
-				TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Month: in.Month, Title: in.Title, IssueOn: in.IssueOn, DueOn: in.DueOn, CreatedBy: p.UserID,
-			})
-			if database.Violated(err) == "billing_runs_one_per_month" {
-				return uuid.Nil, accounting.Field("month", "There are bills for this month already.")
-			}
-			if err != nil {
-				return uuid.Nil, err
-			}
-			if err := prepare(ctx, q, b, r, in.Extra); err != nil {
-				return uuid.Nil, err
-			}
-			return r.ID, accounting.Record(ctx, q, p, b, "finance.billing.prepare", "billing_run", r.ID, r.Title, nil)
+			return startRun(ctx, q, p, b, in, nil)
 		})
 		return err
 	})
 	return id, err
+}
+
+// move is why a household gets a bill of its own.
+type move struct {
+	occupancy uuid.UUID
+	kind      string
+}
+
+// startRun writes the bills as a draft, for someone at the office or for the application itself.
+func startRun(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b dbgen.FinanceBook, in NewRun, because *move) (uuid.UUID, error) {
+	row := dbgen.CreateBillingRunParams{
+		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Month: in.Month, Title: in.Title, IssueOn: in.IssueOn, DueOn: in.DueOn, CreatedBy: p.UserID,
+	}
+	if because != nil {
+		row.OccupancyID, row.Moved = &because.occupancy, &because.kind
+	}
+	r, err := q.CreateBillingRun(ctx, row)
+	if database.Violated(err) == "billing_runs_one_per_month" {
+		return uuid.Nil, accounting.Field("month", "There are bills for this month already.")
+	}
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if err := prepare(ctx, q, b, r, in.Extra); err != nil {
+		return uuid.Nil, err
+	}
+	return r.ID, accounting.Record(ctx, q, p, b, "finance.billing.prepare", "billing_run", r.ID, r.Title, nil)
 }
 
 // prepare works out the bills of a run and what someone should look at.
@@ -324,9 +345,17 @@ func monthly(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, r dbgen
 	if err != nil {
 		return nil, err
 	}
+	counted := meters{}
+	for _, c := range due {
+		if c.MeterID != nil && counted[*c.MeterID] == nil {
+			if counted[*c.MeterID], err = used(ctx, q, *c.MeterID, r.IssueOn); err != nil {
+				return nil, err
+			}
+		}
+	}
 	problems := []Problem{}
 	for _, u := range units {
-		found, wrong := bill(u, due, rates)
+		found, wrong := bill(u, due, rates, counted)
 		if fee := lateFee(b, overdue[u.ID]); fee > 0 {
 			found = append(found, invoiceLine{Kind: lineLateFee, AccountID: account, Description: "Late fee", AmountMinor: fee})
 		}

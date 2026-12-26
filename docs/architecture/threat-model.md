@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phases 1 to 13. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 to 15. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -118,12 +118,18 @@ Scope: Phases 1 to 13. Extend it in each phase. "Tested" names where the control
 | Someone makes a role to get more rights | Only rights that the maker holds at that moment, none about access, checked again by the service and kept apart by row security | `tests/start_test.go` |
 | A notice or document for some reaches others | Readers are asked at each request, also for messages; anything else does not exist | `tests/start_test.go`, `start.spec.ts` |
 | Later residents read what was about earlier ones | Documents of a unit open only to people whose time there had begun when they were added | `tests/start_test.go` |
+| Someone puts their own UPI address on the bills | Two-step verification, only who manages the books, and everyone who decides on corrections is told at once | `tests/money_test.go` |
+| An owner claims a payment that never came | A report changes no bill. The office finds the money first; the same number is refused twice | `tests/money_test.go`, `finance.spec.ts` |
+| Large discounts or expenses are split or slipped through | The limit counts all that was taken off one bill; above it a second person approves | `tests/money_test.go` |
+| Deposits are used up as income | A liability of its own; paying back or keeping needs two people, and never more than was taken | `tests/money_test.go` |
+| A statement file fools the books | Lines only suggest. A person confirms each, and money going out has to be an entry that is there | `tests/money_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
 ## Accepted for now
 
 - Whoever brings in a list confirms all its owners at once, without a proof for each. The audit trail names them and how many (ADR-0043).
+- Someone in the office who works with the bank account can still confirm money that did not come. The comparison with the bank shows it.
 - The translations were not read by native speakers yet. Fixed messages about security are translated too.
 - Anyone with a database owner login can alter the audit rows of the last day before anybody notices. Older days have a copy that nobody can change (ADR-0034).
 - A targeted attacker can lock one account for 15 minutes by failing often enough from many addresses.

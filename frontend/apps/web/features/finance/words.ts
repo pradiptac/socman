@@ -7,9 +7,11 @@ import type {
   Charge,
   Correction,
   CorrectionListItem,
+  Deposit,
   Entry,
   MoneyAccount,
   Payment,
+  PaymentClaim,
 } from "@/lib/api/client";
 import { formatMoney } from "@/lib/format";
 import { t } from "@/lib/language";
@@ -82,6 +84,12 @@ export const sources: Record<Entry["source"], string> = {
   get correction() {
     return t("Correction");
   },
+  get deposit() {
+    return t("Deposit");
+  },
+  vendor_bill: "Bill of a vendor",
+  vendor_bill_cancelled: "Bill of a vendor, cancelled",
+  vendor_payment: "Payment to a vendor",
   get club_bill() {
     return t("Bill of the club");
   },
@@ -118,6 +126,7 @@ export const chargeMethods: Record<Charge["method"], string> = {
   get by_unit() {
     return t("An amount for each unit that you choose");
   },
+  by_meter: "By use, from the readings of a meter",
 };
 
 export function chargeAmount(charge: Charge, currency: string): string {
@@ -129,6 +138,8 @@ export function chargeAmount(charge: Charge, currency: string): string {
       return t("{amount} for each square foot", { amount });
     case "per_sq_m":
       return t("{amount} for each square metre", { amount });
+    case "by_meter":
+      return `${amount} for each ${charge.measure}, by the readings of “${charge.meter}”`;
     case "by_unit": {
       const count = charge.units?.length ?? 0;
       return t("Set for {value}", {
@@ -143,6 +154,8 @@ export const problems: Record<BillingProblem["kind"], (problem: BillingProblem) 
     t("“{charge}” goes by area, but no area is recorded. Nothing is charged for it.", {
       charge: problem.charge,
     }),
+  no_reading: (problem) =>
+    `“${problem.charge}” goes by use, but there are not two readings to compare. Nothing is charged for it.`,
   no_owner: () => t("No owner is recorded, so the bill names nobody."),
   nothing_to_pay: () => t("There is nothing to charge, so this unit gets no bill."),
   too_much: () => t("The amount is too large. Check the area of the unit and the charges."),
@@ -176,6 +189,11 @@ const asked: Record<Correction["kind"], string> = {
   get journal() {
     return t("Undo entry");
   },
+  credit_note: "Credit note for bill",
+  discount: "Discount on bill",
+  deposit: "Undo deposit",
+  deposit_return: "Pay back deposit",
+  deposit_keep: "Keep from deposit",
 };
 export const correctionTitle = (c: Pick<CorrectionListItem, "kind" | "subject_number">) =>
   `${asked[c.kind]} ${c.subject_number}`;
@@ -197,11 +215,13 @@ export const correctionStatus: Record<Correction["status"], string> = {
 
 /** What to call a bill in one word, and whether someone should look at it. */
 export function billStatus(
-  bill: Pick<BillListItem, "status" | "overdue" | "paid_minor" | "total_minor">,
+  bill: Pick<BillListItem, "status" | "overdue" | "paid_minor" | "open_minor">,
 ): [words: string, attention: boolean] {
   if (bill.status === "cancelled") return [t("Cancelled"), false];
   if (bill.status === "draft") return [t("Not sent yet"), false];
-  if (bill.paid_minor >= bill.total_minor) return [t("Paid"), false];
+  if (bill.open_minor <= 0) {
+    return [bill.paid_minor > 0 ? t("Paid") : t("Nothing to pay"), false];
+  }
   if (bill.overdue) return [t("Late"), true];
   return [bill.paid_minor > 0 ? t("Partly paid") : t("Not paid yet"), false];
 }
@@ -229,3 +249,29 @@ export const billable = (accounts: BookAccount[]): [string, string][] =>
     )
     .sort((a, b) => Number(b.type === "income") - Number(a.type === "income"))
     .map((account) => [account.id, account.name]);
+
+export const claimStatus: Record<PaymentClaim["status"], string> = {
+  get reported() {
+    return t("The office is checking it");
+  },
+  get confirmed() {
+    return t("Arrived");
+  },
+  get declined() {
+    return t("Not found");
+  },
+  get withdrawn() {
+    return t("Taken back");
+  },
+};
+
+/** What is left of a deposit, in words. */
+export const depositStatus = (
+  deposit: Pick<Deposit, "status" | "held_minor" | "amount_minor" | "kept_minor">,
+): string => {
+  if (deposit.status === "reversed") return t("Undone");
+  if (deposit.held_minor === deposit.amount_minor) return t("Held");
+  if (deposit.held_minor > 0) return t("Partly paid back or kept");
+  if (deposit.kept_minor === deposit.amount_minor) return t("Kept by the society");
+  return deposit.kept_minor > 0 ? t("Partly paid back, the rest kept") : t("Paid back");
+};

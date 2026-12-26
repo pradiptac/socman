@@ -356,7 +356,7 @@ func (q *Queries) ReportAttendance(ctx context.Context, arg ReportAttendancePara
 const reportCollection = `-- name: ReportCollection :many
 SELECT m.month::date AS month, b.bills, b.billed_minor, p.payments, p.bank_minor, p.upi_minor, p.cheque_minor, p.cash_minor, p.other_minor
 FROM generate_series(date_trunc('month', $1::date), $2::date, interval '1 month') AS m (month),
-    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor), 0)::bigint AS billed_minor FROM finance.invoices i
+    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor - i.credited_minor), 0)::bigint AS billed_minor FROM finance.invoices i
         WHERE i.book_id = $3 AND i.status = 'published' AND date_trunc('month', i.issue_on) = m.month AND i.issue_on BETWEEN $1 AND $2) b,
     LATERAL (SELECT count(*) AS payments,
             COALESCE(sum(p.amount_minor - p.refunded_minor) FILTER (WHERE p.method = 'transfer'), 0)::bigint AS bank_minor,
@@ -490,12 +490,12 @@ SELECT u.code, COALESCE((SELECT string_agg(o.display_name, ', ' ORDER BY o.displ
     i.not_due_minor, i.month_minor, i.two_months_minor, i.three_months_minor, i.older_minor, p.credit_minor
 FROM property.units u,
     LATERAL (SELECT
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE i.due_on >= $1::date), 0)::bigint AS not_due_minor,
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE $1::date - i.due_on BETWEEN 1 AND 30), 0)::bigint AS month_minor,
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE $1::date - i.due_on BETWEEN 31 AND 60), 0)::bigint AS two_months_minor,
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE $1::date - i.due_on BETWEEN 61 AND 90), 0)::bigint AS three_months_minor,
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE $1::date - i.due_on > 90), 0)::bigint AS older_minor
-        FROM finance.invoices i WHERE i.book_id = $2 AND i.unit_id = u.id AND i.status = 'published' AND i.paid_minor < i.total_minor) i,
+            COALESCE(sum(i.open_minor) FILTER (WHERE i.due_on >= $1::date), 0)::bigint AS not_due_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE $1::date - i.due_on BETWEEN 1 AND 30), 0)::bigint AS month_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE $1::date - i.due_on BETWEEN 31 AND 60), 0)::bigint AS two_months_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE $1::date - i.due_on BETWEEN 61 AND 90), 0)::bigint AS three_months_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE $1::date - i.due_on > 90), 0)::bigint AS older_minor
+        FROM finance.invoices i WHERE i.book_id = $2 AND i.unit_id = u.id AND i.status = 'published' AND i.open_minor > 0) i,
     LATERAL (SELECT COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor), 0)::bigint AS credit_minor
         FROM finance.payments p WHERE p.book_id = $2 AND p.unit_id = u.id AND p.status = 'received') p
 WHERE u.society_id = $3 AND (i.not_due_minor + i.month_minor + i.two_months_minor + i.three_months_minor + i.older_minor > 0 OR p.credit_minor > 0)
@@ -539,6 +539,66 @@ func (q *Queries) ReportDues(ctx context.Context, arg ReportDuesParams) ([]Repor
 			&i.ThreeMonthsMinor,
 			&i.OlderMinor,
 			&i.CreditMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reportTaxOnBills = `-- name: ReportTaxOnBills :many
+WITH moved AS (
+    SELECT i.issue_on AS day, l.tax_id, l.description, l.amount_minor AS added, 0::bigint AS taken, i.id AS invoice_id
+    FROM finance.invoices i JOIN finance.invoice_lines l ON l.invoice_id = i.id AND l.kind = 'tax'
+    WHERE i.book_id = $1 AND i.status = 'published'
+    UNION ALL
+    SELECT j.posted_on, l.tax_id, l.description, 0, r.amount_minor, NULL
+    FROM finance.corrections c JOIN finance.correction_lines r ON r.correction_id = c.id
+    JOIN finance.invoice_lines l ON l.id = r.invoice_line_id AND l.kind = 'tax'
+    JOIN finance.journals j ON j.source_type = 'correction' AND j.source_id = c.id
+    WHERE c.book_id = $1 AND c.status = 'approved'
+)
+SELECT date_trunc('month', m.day)::date AS month, COALESCE(t.name, m.description)::text AS tax, count(DISTINCT m.invoice_id) AS bills,
+    sum(m.added)::bigint AS added_minor, sum(m.taken)::bigint AS taken_off_minor
+FROM moved m LEFT JOIN finance.taxes t ON t.id = m.tax_id
+WHERE m.day BETWEEN $2::date AND $3::date
+GROUP BY 1, 2 ORDER BY 1, 2
+`
+
+type ReportTaxOnBillsParams struct {
+	BookID   uuid.UUID
+	FromDay  pgtype.Date
+	UntilDay pgtype.Date
+}
+
+type ReportTaxOnBillsRow struct {
+	Month         pgtype.Date
+	Tax           string
+	Bills         int64
+	AddedMinor    int64
+	TakenOffMinor int64
+}
+
+// Month by month, the tax that was added to bills, and what reductions took off again. Not a tax return.
+func (q *Queries) ReportTaxOnBills(ctx context.Context, arg ReportTaxOnBillsParams) ([]ReportTaxOnBillsRow, error) {
+	rows, err := q.db.Query(ctx, reportTaxOnBills, arg.BookID, arg.FromDay, arg.UntilDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ReportTaxOnBillsRow{}
+	for rows.Next() {
+		var i ReportTaxOnBillsRow
+		if err := rows.Scan(
+			&i.Month,
+			&i.Tax,
+			&i.Bills,
+			&i.AddedMinor,
+			&i.TakenOffMinor,
 		); err != nil {
 			return nil, err
 		}
@@ -674,6 +734,63 @@ func (q *Queries) ReportVisitors(ctx context.Context, arg ReportVisitorsParams) 
 			&i.People,
 			&i.Refused,
 			&i.WithoutAnswer,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reportWithheldTax = `-- name: ReportWithheldTax :many
+SELECT p.paid_on, v.name AS vendor, v.tax_number, i.vendor_number, t.name AS tax, t.rate_basis_points,
+    (CASE p.kind WHEN 'undo' THEN -p.amount_minor ELSE p.amount_minor END)::bigint AS amount_minor,
+    (CASE p.kind WHEN 'undo' THEN -p.withheld_minor ELSE p.withheld_minor END)::bigint AS withheld_minor
+FROM procurement.vendor_payments p JOIN finance.taxes t ON t.id = p.withheld_tax_id
+JOIN procurement.vendor_invoices i ON i.id = p.invoice_id JOIN procurement.vendors v ON v.id = i.vendor_id
+WHERE p.book_id = $1 AND p.paid_on BETWEEN $2 AND $3
+ORDER BY p.paid_on, p.created_at
+`
+
+type ReportWithheldTaxParams struct {
+	BookID   uuid.UUID
+	FromDay  pgtype.Date
+	UntilDay pgtype.Date
+}
+
+type ReportWithheldTaxRow struct {
+	PaidOn          pgtype.Date
+	Vendor          string
+	TaxNumber       *string
+	VendorNumber    string
+	Tax             string
+	RateBasisPoints int32
+	AmountMinor     int64
+	WithheldMinor   int64
+}
+
+// What was kept back from vendors for the tax office. A payment that was undone stands below zero.
+func (q *Queries) ReportWithheldTax(ctx context.Context, arg ReportWithheldTaxParams) ([]ReportWithheldTaxRow, error) {
+	rows, err := q.db.Query(ctx, reportWithheldTax, arg.BookID, arg.FromDay, arg.UntilDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ReportWithheldTaxRow{}
+	for rows.Next() {
+		var i ReportWithheldTaxRow
+		if err := rows.Scan(
+			&i.PaidOn,
+			&i.Vendor,
+			&i.TaxNumber,
+			&i.VendorNumber,
+			&i.Tax,
+			&i.RateBasisPoints,
+			&i.AmountMinor,
+			&i.WithheldMinor,
 		); err != nil {
 			return nil, err
 		}

@@ -47,6 +47,20 @@ func Invalid(details ...Detail) *Error {
 	}
 }
 
+// Under puts what is wrong with one part of a request below the name of that part.
+func Under(err error, prefix string) error {
+	var e *Error
+	if !errors.As(err, &e) || len(e.Details) == 0 {
+		return err
+	}
+	out := *e
+	out.Details = make([]Detail, len(e.Details))
+	for i, d := range e.Details {
+		out.Details[i] = Detail{prefix + d.Field, d.Message}
+	}
+	return &out
+}
+
 func BadRequest(message string) *Error {
 	return New(http.StatusBadRequest, "BAD_REQUEST", message)
 }

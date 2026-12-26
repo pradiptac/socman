@@ -12,7 +12,9 @@
 | Hear when my child leaves alone | Safety, add a child. Only for a parent or guardian. The guard tells you and does not hold the child back |
 | Have a guest for the night | Tick "Stays the night" in the invitation, or later in the visit |
 | Report a problem | Maintenance, Requests. Add photos. You see who works on it and by when. When it is done, say how it was |
-| See what I owe | Your bills. Pay as the society says there, and give the bill number. The payment shows after the office has recorded it |
+| See what I owe | Your bills. Scan the UPI code on the bill, or pay as the society says there |
+| Say that I have paid | Open the bill, "I have paid this", and enter the number of the transfer. It counts once the office has found the money. You then get a receipt |
+| See my deposit | Your bills, Deposits |
 | Change something about my household | Household requests: someone moves in or out, a tenant, a correction. The office checks it |
 | Register a vehicle | Vehicles. The gate then knows it. Your parking places are there too |
 | Read a notice or document | Notices, Documents. Papers for your unit only are there too |

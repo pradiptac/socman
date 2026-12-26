@@ -82,7 +82,7 @@ func TestBill(t *testing.T) {
 		{shed, "charge Same 1003|charge Parking 700|tax GST 18% 181|", "[no_area By foot no_area By metre]"},
 	} {
 		for range 3 {
-			lines, problems := bill(tc.unit, all, rates)
+			lines, problems := bill(tc.unit, all, rates, nil)
 			got, wrong := "", []string{}
 			for _, l := range lines {
 				got += fmt.Sprintf("%s %s %d|", l.Kind, l.Description, l.AmountMinor)

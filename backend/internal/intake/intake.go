@@ -86,7 +86,7 @@ func (s *Service) Routes() []httpx.Route {
 
 // job is one upload while it is looked at.
 type job struct {
-	*sheet
+	*table
 	q       *dbgen.Queries
 	p       *authorization.Principal
 	society dbgen.PlatformSociety
@@ -160,7 +160,7 @@ func (s *Service) take(kind string, columns []column, fn func(context.Context, *
 // checkOnly is true when nothing is to be saved. It is so unless the caller says otherwise.
 func checkOnly(r *http.Request) bool { return r.URL.Query().Get("save") != "true" }
 
-func receive(w http.ResponseWriter, r *http.Request, columns []column) ([]byte, *sheet, error) {
+func receive(w http.ResponseWriter, r *http.Request, columns []column) ([]byte, *table, error) {
 	_, body, err := document.ReceiveBytes(w, r, maxFile, "Choose a file of at most 5 MB.")
 	if err != nil {
 		return nil, nil, err

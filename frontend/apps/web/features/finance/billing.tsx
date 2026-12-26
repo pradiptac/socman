@@ -41,14 +41,21 @@ export function Billing() {
             title="Monthly bills"
             intro="Prepare the bills of a month from the charges below, look through them, and ask someone else to approve them. Only then do owners get them."
             action={
-              creates && (
-                <div className="flex flex-wrap gap-3">
-                  <Button onClick={() => show({ name: "extra" })}>Prepare extra bills</Button>
-                  <Button variant="primary" onClick={() => show({ name: "month" })}>
-                    Prepare a month
-                  </Button>
-                </div>
-              )
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                {may("finance.meter.record") && (
+                  <Link href="/meters" className="link">
+                    Meters
+                  </Link>
+                )}
+                {creates && (
+                  <div className="flex flex-wrap gap-3">
+                    <Button onClick={() => show({ name: "extra" })}>Prepare extra bills</Button>
+                    <Button variant="primary" onClick={() => show({ name: "month" })}>
+                      Prepare a month
+                    </Button>
+                  </div>
+                )}
+              </div>
             }
           />
           <Done message={done} />

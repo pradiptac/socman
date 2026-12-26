@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { Big } from "@/components/figures";
 import { FileDialog } from "@/components/file-dialog";
-import { Done, FormDialog, Input, Select } from "@/components/forms";
+import { ActionDialog, Done, FormDialog, Input, ReasonDialog, Select } from "@/components/forms";
 import { OpenFile } from "@/components/open-file";
 import {
   Badge,
@@ -31,6 +31,7 @@ import { usePages } from "@/lib/use-pages";
 
 import { AskToUndo } from "./ask-correction";
 import { useAccounts, useBooks, useMoneyAccounts } from "./data";
+import { Decisions } from "./corrections";
 import { AccountsTabs, InBook } from "./frame";
 import { methods } from "./words";
 
@@ -112,8 +113,12 @@ function Found({ book, search }: { book: Book; search: string }) {
                       <Link href={`/expenses/${expense.id}`} className="link">
                         {expense.description}
                       </Link>{" "}
-                      {expense.status === "reversed" && <Badge>Undone</Badge>}
-                      {!expense.has_receipt && expense.status === "paid" && (
+                      {statusWords[expense.status] && (
+                        <Badge attention={expense.status === "waiting"}>
+                          {statusWords[expense.status]}
+                        </Badge>
+                      )}
+                      {!expense.has_receipt && ["paid", "waiting"].includes(expense.status) && (
                         <p className="text-sm text-muted-foreground">No receipt yet</p>
                       )}
                     </td>
@@ -134,6 +139,15 @@ function Found({ book, search }: { book: Book; search: string }) {
     </Loaded>
   );
 }
+
+/** An expense that simply counts needs no word. */
+const statusWords: Record<Expense["status"], string | null> = {
+  waiting: "Waiting for approval",
+  paid: null,
+  reversed: "Undone",
+  rejected: "Turned down",
+  withdrawn: "Taken back",
+};
 
 const expenseForm = (currency: string) =>
   z.object({
@@ -229,7 +243,9 @@ function RecordExpense({
             <Input form={form} name="reference" label="Reference (optional)" />
           </div>
           <p className="text-sm text-muted-foreground">
-            You can add the receipt on the next screen.
+            You can add the receipt on the next screen. Above{" "}
+            {formatMoney(book.own_entry_limit_minor, book.currency)}, the expense counts once
+            someone else has approved it.
           </p>
         </>
       )}
@@ -238,94 +254,180 @@ function RecordExpense({
 }
 
 export function ExpenseDetails({ id }: { id: string }) {
-  const { open, done, show, close, finish } = useDialogs<{ name: "undo" | "receipt" }>();
+  const { open, done, show, close, finish } = useDialogs<{
+    name: "undo" | "receipt" | "approve" | "reject" | "withdraw";
+  }>();
   const query = useQuery({
     queryKey: ["expense", id],
     queryFn: async () =>
       (await call(api.GET("/expenses/{expenseId}", { params: { path: { expenseId: id } } }))).data,
   });
-  const { can, may } = useBooks(query.data?.book_id);
+  const { can, may, place } = useBooks(query.data?.book_id);
   return (
     <>
       <AccountsTabs bookId={query.data?.book_id} />
       <Loaded query={query}>
-        {(expense) => (
-          <>
-            <p className="mb-4">
-              <Link href="/expenses" className="link">
-                All expenses
-              </Link>
-            </p>
-            <PageHeader
-              title={expense.description}
-              intro={`Expense ${expense.number}, paid to ${expense.payee}.`}
-              action={
-                expense.status === "paid" && (
-                  <div className="flex flex-wrap gap-3">
-                    {may("finance.correction.request") && !expense.correction_id && (
-                      <Button onClick={() => show({ name: "undo" })}>Undo this expense</Button>
-                    )}
-                    {may("finance.expense.record") && !expense.has_receipt && (
-                      <Button variant="primary" onClick={() => show({ name: "receipt" })}>
-                        <Plus aria-hidden />
-                        Add the receipt
-                      </Button>
-                    )}
-                  </div>
-                )
-              }
-            />
-            <Done message={done} />
-            {expense.correction_id && can("finance.correction.view") && (
-              <div className="mb-6">
-                <Notice tone="warning">
-                  Someone asked to undo this expense.{" "}
-                  <Link href={`/corrections/${expense.correction_id}`} className="link">
-                    See the request
-                  </Link>
-                </Notice>
-              </div>
-            )}
-            <Panel className="space-y-5 p-6">
-              <p className="flex flex-wrap items-center gap-x-4">
-                <Big className="text-4xl">
-                  {formatMoney(expense.amount_minor, expense.currency)}
-                </Big>
-                {expense.status === "reversed" && <Badge attention>Undone</Badge>}
+        {(expense) => {
+          const waiting = expense.status === "waiting";
+          const own = !!expense.decisions.find((decision) => decision.requested_by_you);
+          const decides = waiting && may("finance.correction.approve");
+          const params = { path: { expenseId: expense.id } };
+          return (
+            <>
+              <p className="mb-4">
+                <Link href="/expenses" className="link">
+                  All expenses
+                </Link>
               </p>
-              <Facts
-                items={[
-                  ["Paid on", formatDay(expense.paid_on)],
-                  ["Account", expense.account_name],
-                  ["Paid from", expense.money_account],
-                  ["How", [methods[expense.method], expense.reference].filter(Boolean).join(", ")],
-                  ["Recorded by", expense.recorded_by],
-                ]}
+              <PageHeader
+                title={expense.description}
+                intro={`Expense ${expense.number}, paid to ${expense.payee}.`}
+                action={
+                  (waiting || expense.status === "paid") && (
+                    <div className="flex flex-wrap gap-3">
+                      {waiting && own && may("finance.expense.record") && (
+                        <Button onClick={() => show({ name: "withdraw" })}>Take back</Button>
+                      )}
+                      {!waiting && may("finance.correction.request") && !expense.correction_id && (
+                        <Button onClick={() => show({ name: "undo" })}>Undo this expense</Button>
+                      )}
+                      {may("finance.expense.record") && !expense.has_receipt && (
+                        <Button
+                          variant={decides && !own ? "secondary" : "primary"}
+                          onClick={() => show({ name: "receipt" })}
+                        >
+                          <Plus aria-hidden />
+                          Add the receipt
+                        </Button>
+                      )}
+                      {decides && !own && (
+                        <>
+                          <Button onClick={() => show({ name: "reject" })}>Turn down</Button>
+                          <Button variant="primary" onClick={() => show({ name: "approve" })}>
+                            Approve
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  )
+                }
               />
-              <p className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                {expense.has_receipt ? <OpenReceipt expense={expense} /> : "No receipt yet."}
-                {expense.entry_id && can("finance.journal.view") && (
-                  <Link href={`/entries/${expense.entry_id}`} className="link">
-                    Its entry in the books
-                  </Link>
+              <Done message={done} />
+              {decides && own && (
+                <div className="mb-6">
+                  <Notice tone="warning">
+                    You recorded this, so someone else has to approve it.
+                  </Notice>
+                </div>
+              )}
+              {expense.correction_id && can("finance.correction.view") && (
+                <div className="mb-6">
+                  <Notice tone="warning">
+                    Someone asked to undo this expense.{" "}
+                    <Link href={`/corrections/${expense.correction_id}`} className="link">
+                      See the request
+                    </Link>
+                  </Notice>
+                </div>
+              )}
+              <Panel className="space-y-5 p-6">
+                <p className="flex flex-wrap items-center gap-x-4">
+                  <Big className="text-4xl">
+                    {formatMoney(expense.amount_minor, expense.currency)}
+                  </Big>
+                  {statusWords[expense.status] && (
+                    <Badge attention>{statusWords[expense.status]}</Badge>
+                  )}
+                </p>
+                {waiting && (
+                  <p>
+                    It is above the limit of the {place}, so it counts in the books once someone
+                    else has approved it.
+                  </p>
                 )}
-              </p>
-            </Panel>
-            {open?.name === "undo" && (
-              <AskToUndo
-                bookId={expense.book_id}
-                kind="expense"
-                subjectId={expense.id}
-                title={`Undo expense ${expense.number}?`}
-                onClose={close}
-                onDone={finish}
-              />
-            )}
-            {open?.name === "receipt" && (
-              <AddReceipt expense={expense} onClose={close} onDone={finish} />
-            )}
-          </>
-        )}
+                <Facts
+                  items={[
+                    ["Paid on", formatDay(expense.paid_on)],
+                    ["Account", expense.account_name],
+                    ["Paid from", expense.money_account],
+                    [
+                      "How",
+                      [methods[expense.method], expense.reference].filter(Boolean).join(", "),
+                    ],
+                    ["Recorded by", expense.recorded_by],
+                  ]}
+                />
+                <p className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                  {expense.has_receipt ? <OpenReceipt expense={expense} /> : "No receipt yet."}
+                  {expense.entry_id && can("finance.journal.view") && (
+                    <Link href={`/entries/${expense.entry_id}`} className="link">
+                      Its entry in the books
+                    </Link>
+                  )}
+                </p>
+              </Panel>
+              <div className="mt-10">
+                <Decisions decisions={expense.decisions} turnedDown="turned it down" />
+              </div>
+              {open?.name === "approve" && (
+                <ActionDialog
+                  title="Approve this expense?"
+                  confirm="Approve"
+                  tone="primary"
+                  onClose={close}
+                  onSave={async () => {
+                    await call(api.POST("/expenses/{expenseId}/approve", { params }));
+                    await finish("It was approved and is in the books.");
+                  }}
+                >
+                  <p>
+                    {formatMoney(expense.amount_minor, expense.currency)} to {expense.payee} counts
+                    in the books from then on.{!expense.has_receipt && " There is no receipt yet."}
+                  </p>
+                </ActionDialog>
+              )}
+              {open?.name === "reject" && (
+                <ReasonDialog
+                  title="Turn this expense down?"
+                  confirm="Turn down"
+                  onClose={close}
+                  onSave={async (reason) => {
+                    await call(
+                      api.POST("/expenses/{expenseId}/reject", { params, body: { reason } }),
+                    );
+                    await finish("It was turned down and does not count in the books.");
+                  }}
+                />
+              )}
+              {open?.name === "withdraw" && (
+                <ActionDialog
+                  title="Take this expense back?"
+                  confirm="Take back"
+                  onClose={close}
+                  onSave={async () => {
+                    await call(api.POST("/expenses/{expenseId}/withdraw", { params }));
+                    await finish("The expense was taken back.");
+                  }}
+                >
+                  <p>It never counted in the books. It stays on the list as taken back.</p>
+                </ActionDialog>
+              )}
+              {open?.name === "undo" && (
+                <AskToUndo
+                  bookId={expense.book_id}
+                  kind="expense"
+                  subjectId={expense.id}
+                  title={`Undo expense ${expense.number}?`}
+                  onClose={close}
+                  onDone={finish}
+                />
+              )}
+              {open?.name === "receipt" && (
+                <AddReceipt expense={expense} onClose={close} onDone={finish} />
+              )}
+            </>
+          );
+        }}
       </Loaded>
     </>
   );

@@ -21,10 +21,13 @@ import { formatDay, formatMoney } from "@/lib/format";
 import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
+import { useOpenNew } from "@/lib/use-open-new";
 
 import { BillTable, PaymentTable } from "./bill-table";
 import { useDues } from "./data";
 import { InBook, Sums } from "./frame";
+import { ClaimTable, ReportPayment, ReportsWaiting, useClaims } from "./claims";
+import { DepositTable, useDeposits } from "./deposits";
 import { useBills, usePayments } from "./lists";
 import { RecordPayment } from "./record-payment";
 
@@ -58,6 +61,7 @@ export function Dues() {
             }
           />
           <Done message={done} />
+          <ReportsWaiting bookId={book.id} />
           <Loaded query={dues}>
             {(all) => (
               <>
@@ -297,6 +301,9 @@ function History({
 
 /** For an owner: only their own units, also when they work in the office. */
 export function MyBills() {
+  const { may } = useCurrent();
+  const openNew = useOpenNew();
+  const { open, show, close } = useDialogs<{ name: "report" }>();
   const dues = useDues({ mine: true });
   return (
     <Loaded query={dues}>
@@ -318,7 +325,17 @@ export function MyBills() {
         const units = mine.units.map((unit) => unit.unit_code).join(", ");
         return (
           <>
-            <PageHeader title={t("Your bills")} intro={t("For {units}.", { units })} />
+            <PageHeader
+              title={t("Your bills")}
+              intro={t("For {units}.", { units })}
+              action={
+                may("finance.payment.report") && (
+                  <Button variant="primary" onClick={() => show({ name: "report" })}>
+                    {t("Report a payment")}
+                  </Button>
+                )
+              }
+            />
             <DueSums dues={mine} />
             {mine.due_minor > 0 && mine.payment_details && (
               <Panel className="mb-10 px-5 py-4">
@@ -326,7 +343,7 @@ export function MyBills() {
                 <Prose>{mine.payment_details}</Prose>
                 <p className="mt-2 text-sm text-muted-foreground">
                   {t(
-                    "The office records your payment when it arrives. It settles the oldest bill first, unless you name another.",
+                    "Open a bill to see everything you need to pay it. The office records your payment when it arrives. It settles the oldest bill first, unless you name another.",
                   )}
                 </p>
               </Panel>
@@ -337,9 +354,49 @@ export function MyBills() {
               units={mine.units.length > 1}
               filter={{ mine: true }}
             />
+            <Own bookId={mine.book_id} currency={mine.currency} />
+            {open && (
+              <ReportPayment
+                bookId={mine.book_id}
+                currency={mine.currency}
+                units={mine.units.map((unit) => ({ id: unit.unit_id, code: unit.unit_code }))}
+                onClose={close}
+                onDone={(id) => openNew(`/payment-reports/${id}`)}
+              />
+            )}
           </>
         );
       }}
     </Loaded>
+  );
+}
+
+/** What owners told the office, and what the society holds for them. Most have neither. */
+function Own({ bookId, currency }: { bookId: string; currency: string }) {
+  const claims = useClaims(bookId, { mine: true });
+  const deposits = useDeposits(bookId, { mine: true });
+  return (
+    <>
+      {!!claims.data?.length && (
+        <div className="mt-10">
+          <Section title={t("Payments you reported")}>
+            <Panel>
+              <ClaimTable rows={claims.data} currency={currency} empty="" />
+              <LoadMore query={claims} words={t("Show earlier ones")} />
+            </Panel>
+          </Section>
+        </div>
+      )}
+      {!!deposits.data?.length && (
+        <div className="mt-10">
+          <Section title={t("Deposits")}>
+            <Panel>
+              <DepositTable rows={deposits.data} currency={currency} empty="" />
+              <LoadMore query={deposits} words={t("Show earlier ones")} />
+            </Panel>
+          </Section>
+        </div>
+      )}
+    </>
   );
 }

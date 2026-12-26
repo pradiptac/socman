@@ -5531,6 +5531,525 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/books/{bookId}/bill-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** Show what the society decided about its bills */
+    get: operations["getBillSettings"];
+    /**
+     * Change what the society decided about its bills
+     * @description A new UPI address is announced to everyone who approves money.
+     */
+    put: operations["updateBillSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/logo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to the logo
+     * @description The link works for one minute.
+     */
+    get: operations["openBillLogo"];
+    /** Set the logo on the bills */
+    put: operations["setBillLogo"];
+    post?: never;
+    /** Remove the logo */
+    delete: operations["removeBillLogo"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/deposits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List deposits
+     * @description Newest first. Owners get those of their units.
+     */
+    get: operations["listDeposits"];
+    put?: never;
+    /**
+     * Record a deposit that came in
+     * @description It is owed back and never counts as income.
+     */
+    post: operations["takeDeposit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/deposits/{depositId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        depositId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a deposit and what became of it */
+    get: operations["getDeposit"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/payment-claims": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List payments that owners reported
+     * @description Newest first. Owners get those of their units.
+     */
+    get: operations["listPaymentClaims"];
+    put?: never;
+    /**
+     * Report a payment to the society
+     * @description It counts only after the office has seen the money.
+     */
+    post: operations["reportPayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payment-claims/{paymentClaimId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentClaimId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a reported payment */
+    get: operations["getPaymentClaim"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payment-claims/{paymentClaimId}/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentClaimId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm that the money arrived
+     * @description Records the payment. The office may correct the day and the amount.
+     */
+    post: operations["confirmPaymentClaim"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payment-claims/{paymentClaimId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentClaimId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Say that the money did not arrive */
+    post: operations["declinePaymentClaim"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payment-claims/{paymentClaimId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentClaimId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take back a report */
+    post: operations["withdrawPaymentClaim"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payment-claims/{paymentClaimId}/photo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentClaimId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to the photo
+     * @description The link works for one minute.
+     */
+    get: operations["openPaymentClaimPhoto"];
+    /** Add a photo of the payment */
+    put: operations["addPaymentClaimPhoto"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/meters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** List what is measured */
+    get: operations["listMeters"];
+    put?: never;
+    /** Add something that is measured */
+    post: operations["createMeter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meters/{meterId}/readings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meterId: string;
+      };
+      cookie?: never;
+    };
+    /** Show the last reading of every unit */
+    get: operations["listMeterReadings"];
+    put?: never;
+    /**
+     * Enter what the meters show
+     * @description The first reading of a unit is where counting begins.
+     */
+    post: operations["addMeterReadings"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meter-readings/{meterReadingId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meterReadingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove the last reading of a unit
+     * @description Not once a bill has used it.
+     */
+    delete: operations["removeMeterReading"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/expenses/{expenseId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        expenseId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve an expense above the limit
+     * @description Not by whoever entered it.
+     */
+    post: operations["approveExpense"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/expenses/{expenseId}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        expenseId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reject an expense */
+    post: operations["rejectExpense"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/expenses/{expenseId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        expenseId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take back an expense that waits */
+    post: operations["withdrawExpense"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/money-accounts/{moneyAccountId}/bank-statements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moneyAccountId: string;
+      };
+      cookie?: never;
+    };
+    /** List the statements of a bank account */
+    get: operations["listBankStatements"];
+    put?: never;
+    /**
+     * Read a statement from Excel or CSV
+     * @description Lines that are here already are left out.
+     */
+    post: operations["addBankStatement"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bank-statements/{bankStatementId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankStatementId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a statement
+     * @description Only while nobody has dealt with one of its lines.
+     */
+    delete: operations["removeBankStatement"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/money-accounts/{moneyAccountId}/bank-lines": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moneyAccountId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List what the bank says
+     * @description Newest first. Lines that are new come with suggestions.
+     */
+    get: operations["listBankLines"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bank-lines/{bankLineId}/match": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankLineId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Match a line with entries of the books
+     * @description Together the entries have to be what the bank says.
+     */
+    post: operations["matchBankLine"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bank-lines/{bankLineId}/record": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankLineId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record money that came in as payments
+     * @description Needs the permission to record payments as well.
+     */
+    post: operations["recordBankLine"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bank-lines/{bankLineId}/set-aside": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankLineId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Set a line aside */
+    post: operations["setBankLineAside"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bank-lines/{bankLineId}/reopen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankLineId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Undo what was decided about a line
+     * @description Payments that were recorded from it stay.
+     */
+    post: operations["reopenBankLine"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/tally": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Download all postings of some days for Tally
+     * @description The download is recorded in the activity log.
+     */
+    get: operations["exportTally"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/corrections/{correctionId}": {
     parameters: {
       query?: never;
@@ -11291,6 +11810,7 @@ export interface components {
         | "move_request"
         | "billing_run"
         | "correction"
+        | "expense"
         | "vendor"
         | "vendor_bank"
         | "contract"
@@ -14109,7 +14629,8 @@ export interface components {
         | "booking"
         | "event"
         | "restaurant"
-        | null;
+        | null
+        | "deposits";
       /** @enum {string} */
       status: "active" | "closed";
       /**
@@ -14198,7 +14719,11 @@ export interface components {
         | "expense"
         | "correction"
         | "club_bill"
-        | "club_entry";
+        | "club_entry"
+        | "vendor_bill"
+        | "vendor_bill_cancelled"
+        | "vendor_payment"
+        | "deposit";
       /** Format: int64 */
       total_minor: number;
       /** Format: date-time */
@@ -14251,7 +14776,11 @@ export interface components {
         | "expense"
         | "correction"
         | "club_bill"
-        | "club_entry";
+        | "club_entry"
+        | "vendor_bill"
+        | "vendor_bill_cancelled"
+        | "vendor_payment"
+        | "deposit";
       /** Format: int64 */
       total_minor: number;
       /** Format: date-time */
@@ -14466,6 +14995,11 @@ export interface components {
       /** @enum {string} */
       status: "active" | "closed";
       version: number;
+      /**
+       * @description Added to bills, or kept back from payments to vendors
+       * @enum {string}
+       */
+      kind: "added" | "withheld";
     };
     NewTax: {
       name: string;
@@ -14475,6 +15009,11 @@ export interface components {
       account_id: string;
       /** @description Who confirmed the rate */
       basis: string;
+      /**
+       * @description Added to bills, or kept back from payments to vendors
+       * @enum {string}
+       */
+      kind?: "added" | "withheld";
     };
     TaxChange: {
       name: string;
@@ -14487,6 +15026,11 @@ export interface components {
       /** @enum {string} */
       status: "active" | "closed";
       version: number;
+      /**
+       * @description Added to bills, or kept back from payments to vendors
+       * @enum {string}
+       */
+      kind?: "added" | "withheld";
     };
     UnitAmount: {
       /** Format: uuid */
@@ -14502,10 +15046,10 @@ export interface components {
       /** Format: uuid */
       account_id: string;
       /** @enum {string} */
-      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit";
+      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit" | "by_meter";
       /**
        * Format: int64
-       * @description For one unit, square metre or square foot
+       * @description For one unit, square metre, square foot or whole one of what a meter counts
        */
       amount_minor: number | null;
       /** @description For method by_unit */
@@ -14525,16 +15069,23 @@ export interface components {
       last_month: string | null;
       account_name: string;
       version: number;
+      /**
+       * Format: uuid
+       * @description For method by_meter
+       */
+      meter_id: string | null;
+      meter: string | null;
+      measure: string | null;
     };
     NewCharge: {
       name: string;
       /** Format: uuid */
       account_id: string;
       /** @enum {string} */
-      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit";
+      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit" | "by_meter";
       /**
        * Format: int64
-       * @description For one unit, square metre or square foot
+       * @description For one unit, square metre, square foot or whole one of what a meter counts
        */
       amount_minor?: number | null;
       /** @description For method by_unit */
@@ -14552,16 +15103,21 @@ export interface components {
        * @description The first day of the last month
        */
       last_month?: string | null;
+      /**
+       * Format: uuid
+       * @description For method by_meter
+       */
+      meter_id?: string | null;
     };
     ChargeChange: {
       name: string;
       /** Format: uuid */
       account_id: string;
       /** @enum {string} */
-      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit";
+      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit" | "by_meter";
       /**
        * Format: int64
-       * @description For one unit, square metre or square foot
+       * @description For one unit, square metre, square foot or whole one of what a meter counts
        */
       amount_minor?: number | null;
       /** @description For method by_unit */
@@ -14580,6 +15136,11 @@ export interface components {
        */
       last_month?: string | null;
       version: number;
+      /**
+       * Format: uuid
+       * @description For method by_meter
+       */
+      meter_id?: string | null;
     };
     ChargeEnd: {
       /** Format: date */
@@ -14608,13 +15169,15 @@ export interface components {
       paid_minor: number;
       /** Format: date-time */
       created_at: string;
+      /** Format: int64 */
+      credited_minor: number;
     };
     BillingProblem: {
       /** Format: uuid */
       unit_id: string;
       unit_code: string;
       /** @enum {string} */
-      kind: "no_area" | "no_owner" | "nothing_to_pay" | "too_much";
+      kind: "no_area" | "no_owner" | "nothing_to_pay" | "too_much" | "no_reading";
       /** @description What could not be worked out */
       charge?: string;
     };
@@ -14646,6 +15209,8 @@ export interface components {
       /** Format: date-time */
       published_at: string | null;
       decisions: components["schemas"]["Decision"][];
+      /** Format: int64 */
+      credited_minor: number;
     };
     RunBill: {
       /** Format: uuid */
@@ -14661,6 +15226,8 @@ export interface components {
       paid_minor: number;
       /** @enum {string} */
       status: "draft" | "published" | "cancelled";
+      /** Format: int64 */
+      credited_minor: number;
     };
     ExtraCharge: {
       description: string;
@@ -14737,6 +15304,16 @@ export interface components {
       /** @enum {string} */
       status: "draft" | "published" | "cancelled";
       overdue: boolean;
+      /**
+       * Format: int64
+       * @description Taken off again
+       */
+      credited_minor: number;
+      /**
+       * Format: int64
+       * @description What is left to pay
+       */
+      open_minor: number;
     };
     BillLine: {
       /** @enum {string} */
@@ -14744,6 +15321,10 @@ export interface components {
       description: string;
       /** Format: int64 */
       amount_minor: number;
+      /** Format: uuid */
+      id: string;
+      /** Format: int64 */
+      credited_minor: number;
     };
     /** @description What one payment pays of one bill */
     Allocation: {
@@ -14803,6 +15384,20 @@ export interface components {
        * @description For the office
        */
       correction_id: string | null;
+      /**
+       * Format: int64
+       * @description Taken off again
+       */
+      credited_minor: number;
+      /**
+       * Format: int64
+       * @description What is left to pay
+       */
+      open_minor: number;
+      reductions: components["schemas"]["BillReduction"][];
+      /** @description Null when there is nothing to pay that way */
+      upi: components["schemas"]["UPI"] | null;
+      look: components["schemas"]["BillLook"];
     };
     PaymentListItem: {
       /** Format: uuid */
@@ -14909,7 +15504,7 @@ export interface components {
       amount_minor: number;
       has_receipt: boolean;
       /** @enum {string} */
-      status: "paid" | "reversed";
+      status: "waiting" | "paid" | "reversed" | "rejected" | "withdrawn";
     };
     Expense: {
       /** Format: uuid */
@@ -14924,7 +15519,7 @@ export interface components {
       amount_minor: number;
       has_receipt: boolean;
       /** @enum {string} */
-      status: "paid" | "reversed";
+      status: "waiting" | "paid" | "reversed" | "rejected" | "withdrawn";
       /** Format: uuid */
       book_id: string;
       currency: string;
@@ -14938,6 +15533,7 @@ export interface components {
       entry_id: string | null;
       /** Format: uuid */
       correction_id: string | null;
+      decisions: components["schemas"]["Decision"][];
     };
     NewExpense: {
       /** Format: date */
@@ -14957,6 +15553,406 @@ export interface components {
       /** Format: int64 */
       amount_minor: number;
     };
+    BillSettings: {
+      upi_id: string | null;
+      /** @description The name that the bank has for the address */
+      upi_name: string | null;
+      /** @description From 1 to 28. Null leaves it to the office */
+      auto_bill_day: number | null;
+      /** Format: int64 */
+      move_in_minor: number | null;
+      /** Format: int64 */
+      move_out_minor: number | null;
+      /**
+       * Format: uuid
+       * @description Which income the charge for moving is
+       */
+      move_account_id: string | null;
+      /** @description Like #0f766e */
+      colour: string | null;
+      footer: string | null;
+      version: number;
+      has_logo: boolean;
+    };
+    BillSettingsChange: {
+      upi_id?: string | null;
+      /** @description The name that the bank has for the address */
+      upi_name?: string | null;
+      /** @description From 1 to 28. Null leaves it to the office */
+      auto_bill_day?: number | null;
+      /** Format: int64 */
+      move_in_minor?: number | null;
+      /** Format: int64 */
+      move_out_minor?: number | null;
+      /**
+       * Format: uuid
+       * @description Which income the charge for moving is
+       */
+      move_account_id?: string | null;
+      /** @description Like #0f766e */
+      colour?: string | null;
+      footer?: string | null;
+      version: number;
+    };
+    UPI: {
+      id: string;
+      name: string;
+      /** @description Opens a payment application, also as a QR code */
+      link: string;
+    };
+    BillLook: {
+      colour: string | null;
+      footer: string | null;
+      has_logo: boolean;
+    };
+    BillReduction: {
+      /** @enum {string} */
+      kind: "credit_note" | "discount";
+      number: number;
+      /** Format: int64 */
+      amount_minor: number;
+      reason: string;
+      /** Format: date-time */
+      at: string;
+    };
+    LineReduction: {
+      /** Format: uuid */
+      line_id: string;
+      /** Format: int64 */
+      amount_minor: number;
+    };
+    CorrectionLine: {
+      description: string;
+      /** Format: int64 */
+      amount_minor: number;
+    };
+    DepositListItem: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      purpose: string;
+      payer: string;
+      /** Format: date */
+      received_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      /**
+       * Format: int64
+       * @description What is left
+       */
+      held_minor: number;
+      /** Format: int64 */
+      returned_minor: number;
+      /** Format: int64 */
+      kept_minor: number;
+      /** @enum {string} */
+      status: "received" | "reversed";
+    };
+    Deposit: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      purpose: string;
+      payer: string;
+      /** Format: date */
+      received_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      /**
+       * Format: int64
+       * @description What is left
+       */
+      held_minor: number;
+      /** Format: int64 */
+      returned_minor: number;
+      /** Format: int64 */
+      kept_minor: number;
+      /** @enum {string} */
+      status: "received" | "reversed";
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      issuer: components["schemas"]["LegalEntity"];
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      reference: string | null;
+      uses: components["schemas"]["DepositUse"][];
+      /** @description For the office */
+      money_account: string | null;
+      /** @description For the office */
+      recorded_by: string | null;
+      /**
+       * Format: uuid
+       * @description For the office
+       */
+      entry_id: string | null;
+      /**
+       * Format: uuid
+       * @description For the office
+       */
+      correction_id: string | null;
+    };
+    DepositUse: {
+      /** @enum {string} */
+      kind: "deposit_return" | "deposit_keep";
+      /** Format: int64 */
+      amount_minor: number;
+      reason: string;
+      /** @enum {string|null} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other" | null;
+      reference: string | null;
+      /** Format: date-time */
+      at: string;
+    };
+    NewDeposit: {
+      /** Format: uuid */
+      unit_id: string;
+      /** @description Such as interior work */
+      purpose: string;
+      payer: string;
+      /** Format: uuid */
+      money_account_id: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      reference?: string | null;
+      /** Format: date */
+      received_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+    };
+    PaymentClaimListItem: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque";
+      reference: string;
+      /** Format: date */
+      paid_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      has_photo: boolean;
+      /** @enum {string} */
+      status: "reported" | "confirmed" | "declined" | "withdrawn";
+      reported_by: string;
+      /** Format: date-time */
+      reported_at: string;
+    };
+    PaymentClaim: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque";
+      reference: string;
+      /** Format: date */
+      paid_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      has_photo: boolean;
+      /** @enum {string} */
+      status: "reported" | "confirmed" | "declined" | "withdrawn";
+      reported_by: string;
+      /** Format: date-time */
+      reported_at: string;
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      /** Format: uuid */
+      invoice_id: string | null;
+      invoice_number: number | null;
+      note: string | null;
+      /** @description The caller reported it */
+      mine: boolean;
+      /**
+       * Format: uuid
+       * @description The payment that it became
+       */
+      payment_id: string | null;
+      reason: string | null;
+      decided_by: string | null;
+      /** Format: date-time */
+      decided_at: string | null;
+    };
+    NewPaymentClaim: {
+      /** Format: uuid */
+      unit_id: string;
+      /**
+       * Format: uuid
+       * @description The bill to pay before older ones
+       */
+      invoice_id?: string | null;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque";
+      /** @description The number that the bank gave the payment */
+      reference: string;
+      /** Format: date */
+      paid_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      note?: string | null;
+    };
+    MoneyArrived: {
+      /** Format: uuid */
+      money_account_id: string;
+      /** Format: date */
+      received_on: string;
+      /**
+       * Format: int64
+       * @description What arrived, when it is not what was reported
+       */
+      amount_minor?: number | null;
+    };
+    Meter: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description What it counts in, such as kL */
+      measure: string;
+      /** Format: date */
+      last_read_on: string | null;
+    };
+    NewMeter: {
+      name: string;
+      measure: string;
+    };
+    MeterReading: {
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /** Format: uuid */
+      reading_id: string | null;
+      /** Format: date */
+      read_on: string | null;
+      /**
+       * Format: int64
+       * @description In thousandths of what it counts in
+       */
+      reading_milli: number | null;
+      /**
+       * Format: int64
+       * @description Since the reading before
+       */
+      used_milli: number | null;
+      can_remove: boolean;
+    };
+    NewMeterReadings: {
+      /** Format: date */
+      read_on: string;
+      readings: components["schemas"]["NewMeterReading"][];
+    };
+    NewMeterReading: {
+      /** Format: uuid */
+      unit_id: string;
+      /**
+       * Format: int64
+       * @description In thousandths of what it counts in
+       */
+      reading_milli: number;
+      /** @description A new meter begins here */
+      starts?: boolean;
+    };
+    BankStatement: {
+      /** Format: uuid */
+      id: string;
+      file_name: string;
+      /** Format: date */
+      first_day: string;
+      /** Format: date */
+      last_day: string;
+      lines: number;
+      new_lines: number;
+      created_by: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    BankStatementRead: {
+      /** Format: uuid */
+      id: string;
+      lines: number;
+      /** @description Lines that were here already */
+      known: number;
+    };
+    StatementLine: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date */
+      happened_on: string;
+      description: string;
+      reference: string | null;
+      /**
+       * Format: int64
+       * @description Above zero for money that came in
+       */
+      amount_minor: number;
+      /** @enum {string} */
+      status: "new" | "matched" | "set_aside";
+      reason: string | null;
+      handled_by: string | null;
+      /** Format: date-time */
+      handled_at: string | null;
+      entries: components["schemas"]["BankLineEntry"][];
+      suggestions: components["schemas"]["BankLineSuggestion"][];
+    };
+    BankLineEntry: {
+      /** Format: uuid */
+      journal_id: string;
+      number: number;
+      narration: string;
+    };
+    BankLineSuggestion: {
+      /** @enum {string} */
+      kind: "entry" | "claim" | "bill";
+      /**
+       * Format: uuid
+       * @description Of the line in the books, the report or the bill
+       */
+      id: string;
+      text: string;
+      number: number | null;
+      /** Format: uuid */
+      unit_id: string | null;
+      unit_code: string | null;
+      payer: string | null;
+      /** Format: int64 */
+      amount_minor: number;
+      because: ("reference" | "amount" | "unit" | "day")[];
+    };
+    BankLineMatch: {
+      journal_line_ids: string[];
+    };
+    IncomingMoney: {
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      payments: components["schemas"]["IncomingPart"][];
+    };
+    IncomingPart: {
+      /** Format: uuid */
+      unit_id: string;
+      payer?: string;
+      /** Format: int64 */
+      amount_minor: number;
+      /**
+       * Format: uuid
+       * @description The bill to pay before older ones
+       */
+      invoice_id?: string | null;
+      /**
+       * Format: uuid
+       * @description A report that this money confirms
+       */
+      payment_claim_id?: string | null;
+    };
     CorrectionListItem: {
       /** Format: uuid */
       id: string;
@@ -14965,7 +15961,17 @@ export interface components {
        * @description What is undone, or that it is a refund
        * @enum {string}
        */
-      kind: "invoice" | "payment" | "refund" | "expense" | "journal";
+      kind:
+        | "invoice"
+        | "payment"
+        | "refund"
+        | "expense"
+        | "journal"
+        | "credit_note"
+        | "discount"
+        | "deposit"
+        | "deposit_return"
+        | "deposit_keep";
       subject_number: number;
       unit_code: string | null;
       /** Format: int64 */
@@ -14985,7 +15991,17 @@ export interface components {
        * @description What is undone, or that it is a refund
        * @enum {string}
        */
-      kind: "invoice" | "payment" | "refund" | "expense" | "journal";
+      kind:
+        | "invoice"
+        | "payment"
+        | "refund"
+        | "expense"
+        | "journal"
+        | "credit_note"
+        | "discount"
+        | "deposit"
+        | "deposit_return"
+        | "deposit_keep";
       subject_number: number;
       unit_code: string | null;
       /** Format: int64 */
@@ -15009,19 +16025,34 @@ export interface components {
       entry_id: string | null;
       entry_number: number | null;
       decisions: components["schemas"]["Decision"][];
+      /** @description The income that a kept deposit became */
+      account: string | null;
+      lines: components["schemas"]["CorrectionLine"][];
+      /** @description So small that nobody else had to approve it */
+      within_limit: boolean;
     };
     NewCorrection: {
       /**
        * @description What is undone, or that it is a refund
        * @enum {string}
        */
-      kind: "invoice" | "payment" | "refund" | "expense" | "journal";
+      kind:
+        | "invoice"
+        | "payment"
+        | "refund"
+        | "expense"
+        | "journal"
+        | "credit_note"
+        | "discount"
+        | "deposit"
+        | "deposit_return"
+        | "deposit_keep";
       /** Format: uuid */
       subject_id: string;
       reason: string;
       /**
        * Format: int64
-       * @description For a refund
+       * @description For a refund or a deposit
        */
       amount_minor?: number;
       /** Format: uuid */
@@ -15029,6 +16060,13 @@ export interface components {
       /** @enum {string|null} */
       method?: "transfer" | "upi" | "cheque" | "cash" | "other" | null;
       reference?: string | null;
+      /** @description For a credit note or discount */
+      lines?: components["schemas"]["LineReduction"][];
+      /**
+       * Format: uuid
+       * @description The income that a kept deposit becomes
+       */
+      account_id?: string | null;
     };
     MyClubMembership: {
       /** Format: uuid */
@@ -16570,6 +17608,13 @@ export interface components {
       reference?: string | null;
       /** Format: uuid */
       money_account_id: string;
+      /**
+       * Format: int64
+       * @description The part that goes to the tax office
+       */
+      withheld_minor?: number;
+      /** Format: uuid */
+      withheld_tax_id?: string | null;
     };
     OrderRating: {
       rating: number;
@@ -17329,6 +18374,8 @@ export interface components {
       undone: boolean;
       /** @description Keeps the reader from undoing their own entry */
       by_you: boolean;
+      /** Format: int64 */
+      withheld_minor: number;
     };
     VendorPerformance: {
       orders_received: number;
@@ -28459,6 +29506,1014 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  getBillSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BillSettings"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateBillSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BillSettingsChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openBillLogo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setBillLogo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  removeBillLogo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listDeposits: {
+    parameters: {
+      query?: {
+        /** @description Only those of which something is left */
+        held?: boolean;
+        /** @description Part of the unit, payer, purpose or number */
+        search?: string;
+        /** @description Only what belongs to units that the caller owns */
+        mine?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DepositListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  takeDeposit: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewDeposit"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getDeposit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        depositId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Deposit"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listPaymentClaims: {
+    parameters: {
+      query?: {
+        /** @description Only those that wait for the office */
+        waiting?: boolean;
+        /** @description Only what belongs to units that the caller owns */
+        mine?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PaymentClaimListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  reportPayment: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPaymentClaim"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPaymentClaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentClaimId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PaymentClaim"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  confirmPaymentClaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentClaimId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MoneyArrived"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  declinePaymentClaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentClaimId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawPaymentClaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentClaimId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  openPaymentClaimPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentClaimId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addPaymentClaimPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentClaimId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  listMeters: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Meter"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createMeter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewMeter"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listMeterReadings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meterId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MeterReading"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addMeterReadings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meterId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewMeterReadings"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeMeterReading: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meterReadingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  approveExpense: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        expenseId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  rejectExpense: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        expenseId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawExpense: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        expenseId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listBankStatements: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moneyAccountId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BankStatement"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addBankStatement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        moneyAccountId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description Excel or CSV, at most 5 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BankStatementRead"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  removeBankStatement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankStatementId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listBankLines: {
+    parameters: {
+      query?: {
+        status?: "new" | "matched" | "set_aside";
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        moneyAccountId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["StatementLine"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  matchBankLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankLineId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BankLineMatch"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  recordBankLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankLineId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IncomingMoney"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  setBankLineAside: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankLineId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  reopenBankLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bankLineId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  exportTally: {
+    parameters: {
+      query: {
+        /** @description The first day */
+        from: string;
+        /** @description The last day */
+        until: string;
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/xml": string;
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
   getCorrection: {

@@ -20,6 +20,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/sheet"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
 )
 
@@ -188,7 +189,7 @@ func saveUnits(ctx context.Context, j *job) (func() error, error) {
 	}, nil
 }
 
-func (s *sheet) floor(r row) (int32, bool) {
+func (s *table) floor(r row) (int32, bool) {
 	switch same(r.cells["Floor"]) {
 	case "":
 		return 0, false
@@ -203,7 +204,7 @@ func (s *sheet) floor(r row) (int32, bool) {
 	return int32(n / 100), ok //nolint:gosec // Within the limits above.
 }
 
-func (s *sheet) area(r row) *int64 {
+func (s *table) area(r row) *int64 {
 	metres, ok := s.number(r, "Area sq m")
 	feet, inFeet := s.number(r, "Area sq ft")
 	name := "Area sq m"
@@ -238,7 +239,7 @@ func unitsByCode(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID, tod
 }
 
 // unit finds the unit that a row names.
-func (s *sheet) unit(r row, known map[string]dbgen.ListUnitsForUploadRow) (dbgen.ListUnitsForUploadRow, bool) {
+func (s *table) unit(r row, known map[string]dbgen.ListUnitsForUploadRow) (dbgen.ListUnitsForUploadRow, bool) {
 	code := s.text(r, "Unit", 30, true)
 	if code == "" {
 		return dbgen.ListUnitsForUploadRow{}, false
@@ -525,7 +526,7 @@ func savePeople(ctx context.Context, j *job) (func() error, error) {
 }
 
 // share reads a part of the unit in hundredths of a percent. Nothing written means that it is not known.
-func (s *sheet) share(r row, owns bool) *int64 {
+func (s *table) share(r row, owns bool) *int64 {
 	value := r.cells["Share %"]
 	if value == "" {
 		return nil
@@ -635,7 +636,7 @@ func saveVehicles(ctx context.Context, j *job) (func() error, error) {
 }
 
 // keeper finds who a vehicle belongs to: the one named, or the main contact of the unit.
-func (s *sheet) keeper(r row, code, name string, links []dbgen.ListLinksForUploadRow) (uuid.UUID, bool) {
+func (s *table) keeper(r row, code, name string, links []dbgen.ListLinksForUploadRow) (uuid.UUID, bool) {
 	if len(links) == 0 {
 		s.wrong(r.number, "Unit", "Nobody owns or lives in "+code+" yet. Bring in the people first.")
 		return uuid.Nil, false
@@ -736,7 +737,7 @@ func (s *Service) postDues(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 		if len(extra.Units) == 0 && table.ProblemCount == 0 {
-			return unreadable("Nothing is unpaid in this file, so there is nothing to save.")
+			return sheet.Unreadable("Nothing is unpaid in this file, so there is nothing to save.")
 		}
 		return nil
 	}); err != nil {

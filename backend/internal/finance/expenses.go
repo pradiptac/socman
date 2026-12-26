@@ -11,14 +11,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/pradiptac/socman/backend/internal/accounting"
+	"github.com/pradiptac/socman/backend/internal/approval"
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/document"
 	"github.com/pradiptac/socman/backend/internal/endpoint"
-	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
+)
+
+// An expense above the limit of the book waits until a second person approves it. Until then, and after a
+// rejection, it is a request and no part of the books. See ADR-0046.
+const (
+	expenseWaiting   = "waiting"
+	expensePaid      = "paid"
+	expenseRejected  = "rejected"
+	expenseWithdrawn = "withdrawn"
 )
 
 type ExpenseListItem struct {
@@ -109,29 +118,105 @@ func spend(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b 
 	if err != nil {
 		return uuid.Nil, err
 	}
+	status := expensePaid
+	if in.AmountMinor > b.OwnEntryLimitMinor {
+		status = expenseWaiting
+	}
 	e, err := q.CreateExpense(ctx, dbgen.CreateExpenseParams{
 		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Number: number, PaidOn: in.PaidOn, Payee: in.Payee, Description: in.Description,
-		AccountID: in.AccountID, MoneyAccountID: in.MoneyAccountID, Method: in.Method, Reference: in.Reference, AmountMinor: in.AmountMinor, CreatedBy: p.UserID,
+		AccountID: in.AccountID, MoneyAccountID: in.MoneyAccountID, Method: in.Method, Reference: in.Reference, AmountMinor: in.AmountMinor, Status: status, CreatedBy: p.UserID,
 	})
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if _, err := accounting.Post(ctx, q, b, accounting.Entry{
-		On: in.PaidOn, Source: accounting.FromExpense, SourceID: e.ID, Narration: fmt.Sprintf("Expense %d to %s: %s", number, in.Payee, in.Description), By: p.UserID,
-		Lines: []accounting.Line{accounting.Debit(in.AccountID, in.AmountMinor), accounting.CreditTo(money, in.AmountMinor)},
-	}); err != nil {
-		return uuid.Nil, err
-	}
-	// The money has left, so the record cannot wait for anybody. But one person must not be the only one who knows.
-	if in.AmountMinor > b.OwnEntryLimitMinor {
-		if err := accounting.TellDeciders(ctx, q, p, b, notification.Announcement{
-			Title: fmt.Sprintf("Expense %d was recorded without an order. Have a look at it", number), Path: "/expenses/" + e.ID.String(), SubjectType: "expense", SubjectID: e.ID,
-		}); err != nil {
+	if status == expenseWaiting {
+		// Nobody waits for something that could never be posted.
+		if err := accounting.OpenOn(ctx, q, b.ID, in.PaidOn); err != nil {
 			return uuid.Nil, err
 		}
+		if err := approval.Open(ctx, q, p, spending(b, e)); err != nil {
+			return uuid.Nil, err
+		}
+	} else if err := postExpense(ctx, q, b, e, money, p.UserID); err != nil {
+		return uuid.Nil, err
 	}
 	return e.ID, accounting.Record(ctx, q, p, b, "finance.expense.record", "expense", e.ID, fmt.Sprintf("Expense %d to %s", number, in.Payee),
-		map[string]any{"amount_minor": in.AmountMinor, "paid_on": in.PaidOn, "method": in.Method})
+		map[string]any{"amount_minor": in.AmountMinor, "paid_on": in.PaidOn, "method": in.Method, "status": status})
+}
+
+func postExpense(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, e dbgen.FinanceExpense, money, by uuid.UUID) error {
+	_, err := accounting.Post(ctx, q, b, accounting.Entry{
+		On: e.PaidOn, Source: accounting.FromExpense, SourceID: e.ID, Narration: fmt.Sprintf("Expense %d to %s: %s", e.Number, e.Payee, e.Description), By: by,
+		Lines: []accounting.Line{accounting.Debit(e.AccountID, e.AmountMinor), accounting.CreditTo(money, e.AmountMinor)},
+	})
+	return err
+}
+
+func spending(b dbgen.FinanceBook, e dbgen.FinanceExpense) approval.Subject {
+	permission := authorization.CorrectionApprove
+	if b.ClubID != nil {
+		permission = accounting.InClub(permission)
+	}
+	return approval.Subject{
+		Kind: approval.Expense, ID: e.ID, TenantID: e.TenantID, SocietyID: e.SocietyID, ClubID: b.ClubID, Summary: fmt.Sprintf("Expense %d: %s", e.Number, e.Description),
+		Permission: permission, Path: "/expenses/" + e.ID.String(),
+	}
+}
+
+// decideExpense ends the wait of an expense.
+func (s *Service) decideExpense(ctx context.Context, p *authorization.Principal, id uuid.UUID, permission, outcome string, why *accounting.Reason) error {
+	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		_, b, err := loadExpense(ctx, q, p, id, permission)
+		if err != nil {
+			return err
+		}
+		if _, err := q.LockBook(ctx, b.ID); err != nil {
+			return err
+		}
+		r, err := q.GetExpense(ctx, id)
+		if err != nil {
+			return err
+		}
+		e, meta := r.FinanceExpense, map[string]any{"amount_minor": r.FinanceExpense.AmountMinor}
+		var reason *string
+		if why != nil {
+			if err := why.Check(); err != nil {
+				return err
+			}
+			reason, meta["reason"] = &why.Reason, why.Reason
+		}
+		if _, err := approval.Close(ctx, q, p, spending(b, e), outcome, reason); err != nil {
+			return err
+		}
+		status := map[string]string{approval.Approved: expensePaid, approval.Rejected: expenseRejected, approval.Withdrawn: expenseWithdrawn}[outcome]
+		n, err := q.DecideExpense(ctx, dbgen.DecideExpenseParams{Status: status, ID: id})
+		if err := moved(n, err, "This expense was already decided."); err != nil {
+			return err
+		}
+		if status == expensePaid {
+			money, err := accounting.UsableMoney(ctx, q, b.ID, e.MoneyAccountID)
+			if err != nil {
+				return err
+			}
+			if err := postExpense(ctx, q, b, e, money, p.UserID); err != nil {
+				return err
+			}
+		}
+		action := map[string]string{approval.Approved: "approve", approval.Rejected: "reject", approval.Withdrawn: "withdraw"}[outcome]
+		return accounting.Record(ctx, q, p, b, "finance.expense."+action, "expense", id, fmt.Sprintf("Expense %d to %s", e.Number, e.Payee), meta)
+	})
+}
+
+func (s *Service) ApproveExpense(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
+	return s.decideExpense(ctx, p, id, authorization.CorrectionApprove, approval.Approved, nil)
+}
+
+func (s *Service) RejectExpense(ctx context.Context, p *authorization.Principal, id uuid.UUID, in accounting.Reason) error {
+	return s.decideExpense(ctx, p, id, authorization.CorrectionApprove, approval.Rejected, &in)
+}
+
+func (s *Service) WithdrawExpense(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
+	return s.decideExpense(ctx, p, id, authorization.ExpenseRecord, approval.Withdrawn, nil)
 }
 
 type Expense struct {
@@ -145,6 +230,8 @@ type Expense struct {
 	FileName     *string    `json:"file_name"`
 	EntryID      *uuid.UUID `json:"entry_id"`
 	CorrectionID *uuid.UUID `json:"correction_id"`
+	// Decisions are about an expense above the limit.
+	Decisions []approval.Decision `json:"decisions"`
 }
 
 func loadExpense(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.GetExpenseRow, dbgen.FinanceBook, error) {
@@ -167,7 +254,10 @@ func (s *Service) Expense(ctx context.Context, p *authorization.Principal, id uu
 			ExpenseListItem: ExpenseListItem{e.ID, e.Number, e.PaidOn, e.Payee, e.Description, r.AccountName, e.AmountMinor, e.FileID != nil, e.Status},
 			BookID:          b.ID, Currency: b.Currency, Method: e.Method, Reference: e.Reference, MoneyAccount: r.MoneyAccountName, RecordedBy: r.CreatedByName, FileName: r.FileName,
 		}
-		out.EntryID, out.CorrectionID, err = office(ctx, q, accounting.FromExpense, id)
+		if out.EntryID, out.CorrectionID, err = office(ctx, q, accounting.FromExpense, id); err != nil {
+			return err
+		}
+		out.Decisions, err = approval.History(ctx, q, p, approval.Expense, id)
 		return err
 	})
 	return out, err

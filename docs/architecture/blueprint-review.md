@@ -324,5 +324,20 @@ tenants or chosen units; and documents of a unit are seen by the office and its 
 | Proof for each owner | One confirmation for the whole list | Nobody uploads 500 deeds on the first day |
 | Any role for anybody | No rights about access, and none that the maker lacks | Otherwise a role is a way around two people (ADR-0044) |
 
+## 18. What Phase 15 built differently
+
+It comes from the same comparison. The owner approved on 2026-12-26: UPI codes with the society's own address; owners report transfers, which count after the office confirms them; statements from Excel or CSV with
+suggestions; discounts and credit notes, and expenses, above the limit only with a second person; deposits apart from income; charges by meter; bills prepared on a chosen day and still approved by a person; a charge for
+moving, without blocking a move for dues; own logo, colour and footer; and GST, TDS and the file for Tally only prepared.
+
+| Expected | Built | Why |
+|---|---|---|
+| Payments matched by themselves | A person confirms every line | A wrong match closes the bill of somebody else (ADR-0050) |
+| Expenses above the limit only announced (Phase 6) | They wait | The owner decided (ADR-0046) |
+| Tax worked out | Typed in, with who confirmed it | We know no tax rules (ADR-0051) |
+| Prices in steps for water and power | One price | It waits until a society needs it (ADR-0049) |
+| Tally | A file, **not tried in Tally** | We have no Tally (ADR-0051) |
+| Free layout of bills | Logo, one colour, footer | Every bill must show what it has to (ADR-0048) |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

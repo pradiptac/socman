@@ -69,7 +69,9 @@ UPDATE finance.periods SET status = 'open', closed_by = NULL, closed_at = NULL W
 SELECT EXISTS (SELECT 1 FROM finance.periods e WHERE e.book_id = p.book_id AND e.starts_on < p.starts_on AND e.status = 'open') AS earlier_open,
     EXISTS (SELECT 1 FROM finance.periods l WHERE l.book_id = p.book_id AND l.starts_on > p.starts_on AND l.status = 'closed') AS later_closed,
     (SELECT count(*) FROM finance.journals j WHERE j.book_id = p.book_id AND j.status = 'draft'
-        AND j.posted_on BETWEEN p.starts_on AND p.ends_on) AS drafts
+        AND j.posted_on BETWEEN p.starts_on AND p.ends_on) AS drafts,
+    (SELECT count(*) FROM finance.expenses e WHERE e.book_id = p.book_id AND e.status = 'waiting'
+        AND e.paid_on BETWEEN p.starts_on AND p.ends_on) AS waiting_expenses
 FROM finance.periods p WHERE p.id = @id;
 
 -- name: CreateAccount :one
@@ -255,6 +257,14 @@ SELECT l.id, @reconciliation_id, l.tenant_id, l.society_id, l.book_id FROM finan
 WHERE l.id = ANY(@line_ids::uuid[]) AND l.account_id = @account_id AND l.posted_on <= @ends_on::date
 ON CONFLICT (journal_line_id) DO NOTHING;
 
+-- name: AddBankFoundLines :execrows
+-- What lines of the bank were matched with is on the statement, so nobody has to tick it again.
+INSERT INTO finance.reconciled_lines (journal_line_id, reconciliation_id, tenant_id, society_id, book_id)
+SELECT g.id, @reconciliation_id, g.tenant_id, g.society_id, g.book_id FROM finance.bank_lines b
+JOIN finance.bank_line_entries e ON e.bank_line_id = b.id JOIN finance.ledger g ON g.id = e.journal_line_id
+WHERE b.money_account_id = @money_account_id AND b.status = 'matched' AND b.happened_on <= @ends_on::date AND g.posted_on <= @ends_on::date
+ON CONFLICT (journal_line_id) DO NOTHING;
+
 -- name: RemoveReconciledLines :exec
 DELETE FROM finance.reconciled_lines WHERE reconciliation_id = @reconciliation_id
     AND (@everything::boolean OR journal_line_id = ANY(@line_ids::uuid[]));
@@ -292,3 +302,15 @@ ON CONFLICT (fiscal_year_id, account_id) DO UPDATE SET amount_minor = EXCLUDED.a
 
 -- name: ClearBudget :exec
 DELETE FROM finance.budgets WHERE fiscal_year_id = @fiscal_year_id AND account_id = @account_id;
+
+-- name: ExportEntries :many
+-- Every posted entry of some days with its lines, for another program.
+SELECT j.id, j.number::integer AS number, j.posted_on, j.source_type, j.narration, a.code AS account_code, a.name AS account_name, a.type AS account_type, a.purpose,
+    m.kind AS money_kind, l.debit_minor, l.credit_minor
+FROM finance.journals j JOIN finance.journal_lines l ON l.journal_id = j.id JOIN finance.accounts a ON a.id = l.account_id
+LEFT JOIN finance.money_accounts m ON m.account_id = a.id
+WHERE j.book_id = @book_id AND j.status = 'posted' AND j.posted_on BETWEEN @from_day AND @until_day
+ORDER BY j.number, l.position;
+
+-- name: PeriodStatusOn :one
+SELECT status FROM finance.periods WHERE book_id = @book_id AND @day::date BETWEEN starts_on AND ends_on;

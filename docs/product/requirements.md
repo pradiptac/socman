@@ -25,7 +25,7 @@ The short version. The [blueprint](../master-development-blueprint.md) has the f
 | Gate | A pass lets in once if it is for once; the gate works without internet and without a paid plan |
 | Safety | An alarm reaches guards on duty, tells the person who comes, and never claims to have called the police or an ambulance |
 | Maintenance | Each request has someone who works on it and a time by which it is done |
-| Accounts | Both sides of every entry agree; nothing posted can be changed; no payment counts twice |
+| Accounts | Both sides of every entry agree; nothing posted can be changed; no payment counts twice; what an owner or a file says counts only after a person confirmed it |
 | Clubs | A place is never given twice; money of a club stays apart from that of the society |
 | Purchasing and staff | Nobody approves what they asked for, or anything about themselves |
 | Languages | Residents, guards and technicians never need English for a screen, a message or an error |

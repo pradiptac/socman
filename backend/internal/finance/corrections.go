@@ -2,6 +2,7 @@ package finance
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -28,7 +29,16 @@ const (
 	refund      = "refund"
 	undoExpense = "expense"
 	undoJournal = "journal"
+	// These take something off a bill: because it was wrong, or because the society lets it go.
+	creditNote = "credit_note"
+	discount   = "discount"
+	// These end a deposit, in part or as a whole.
+	undoDeposit   = "deposit"
+	returnDeposit = "deposit_return"
+	keepDeposit   = "deposit_keep"
 )
+
+func reduces(kind string) bool { return kind == creditNote || kind == discount }
 
 type CorrectionListItem struct {
 	ID     uuid.UUID `json:"id"`
@@ -61,19 +71,29 @@ type Correction struct {
 	CorrectionListItem
 	BookID   uuid.UUID `json:"book_id"`
 	Currency string    `json:"currency"`
-	// SubjectID is the bill, payment, expense or entry it is about.
+	// SubjectID is the bill, payment, expense, entry or deposit it is about.
 	SubjectID uuid.UUID `json:"subject_id"`
-	// How a refund is paid.
-	MoneyAccount *string             `json:"money_account"`
-	Method       *string             `json:"method"`
-	Reference    *string             `json:"reference"`
-	EntryID      *uuid.UUID          `json:"entry_id"`
-	EntryNumber  *int32              `json:"entry_number"`
-	Decisions    []approval.Decision `json:"decisions"`
+	// How money is paid back.
+	MoneyAccount *string `json:"money_account"`
+	Method       *string `json:"method"`
+	Reference    *string `json:"reference"`
+	// Account is what a deposit becomes that the society keeps.
+	Account *string `json:"account"`
+	// Lines are what is taken off a bill, and WithinLimit says that this needed nobody else.
+	Lines       []CorrectionLine    `json:"lines"`
+	WithinLimit bool                `json:"within_limit"`
+	EntryID     *uuid.UUID          `json:"entry_id"`
+	EntryNumber *int32              `json:"entry_number"`
+	Decisions   []approval.Decision `json:"decisions"`
+}
+
+type CorrectionLine struct {
+	Description string `json:"description"`
+	AmountMinor int64  `json:"amount_minor"`
 }
 
 func subjectOf(c dbgen.FinanceCorrection) uuid.UUID {
-	for _, id := range []*uuid.UUID{c.InvoiceID, c.PaymentID, c.ExpenseID, c.JournalID} {
+	for _, id := range []*uuid.UUID{c.InvoiceID, c.PaymentID, c.ExpenseID, c.JournalID, c.DepositID} {
 		if id != nil {
 			return *id
 		}
@@ -95,38 +115,78 @@ func (s *Service) Correction(ctx context.Context, p *authorization.Principal, id
 		out = Correction{
 			CorrectionListItem: CorrectionListItem{c.ID, c.Number, c.Kind, r.SubjectNumber, r.UnitCode, c.AmountMinor, c.Reason, c.Status, r.RequestedByName, c.RequestedAt},
 			BookID:             b.ID, Currency: b.Currency, SubjectID: subjectOf(c), MoneyAccount: r.MoneyAccountName, Method: c.Method, Reference: c.Reference, EntryID: r.EntryID, EntryNumber: r.EntryNumber,
+			Account: r.AccountName, WithinLimit: c.WithinLimit,
 		}
+		lines, err := q.ListCorrectionLines(ctx, id)
+		if err != nil {
+			return err
+		}
+		out.Lines = httpx.Convert(lines, func(l dbgen.ListCorrectionLinesRow) CorrectionLine {
+			return CorrectionLine{l.Description, l.AmountMinor}
+		})
 		out.Decisions, err = approval.History(ctx, q, p, approval.Correction, id)
 		return err
 	})
 	return out, err
 }
 
-// NewCorrection asks to undo something as a whole, or to pay back part of a payment that no bill used.
+// NewCorrection asks to undo something as a whole, to take something off a bill, or to pay money back.
 type NewCorrection struct {
 	Kind      string    `json:"kind"`
 	SubjectID uuid.UUID `json:"subject_id"`
 	Reason    string    `json:"reason"`
-	// The rest is for a refund.
-	AmountMinor    int64      `json:"amount_minor"`
+	// Lines are for a credit note or a discount: how much comes off which lines of the bill.
+	Lines []LineReduction `json:"lines"`
+	// AmountMinor is for a refund, and for a deposit that is paid back or kept.
+	AmountMinor int64 `json:"amount_minor"`
+	// How the money is paid back.
 	MoneyAccountID *uuid.UUID `json:"money_account_id"`
 	Method         *string    `json:"method"`
 	Reference      *string    `json:"reference"`
+	// AccountID is the income that a deposit becomes which the society keeps.
+	AccountID *uuid.UUID `json:"account_id"`
+}
+
+type LineReduction struct {
+	LineID      uuid.UUID `json:"line_id"`
+	AmountMinor int64     `json:"amount_minor"`
 }
 
 func (in *NewCorrection) check() error {
 	in.Reason = strings.TrimSpace(in.Reason)
 	var v validate.Validator
-	v.OneOf("kind", in.Kind, undoInvoice, undoPayment, refund, undoExpense, undoJournal)
+	v.OneOf("kind", in.Kind, undoInvoice, undoPayment, refund, undoExpense, undoJournal, creditNote, discount, undoDeposit, returnDeposit, keepDeposit)
 	v.Text("reason", in.Reason, 500)
-	if in.Kind == refund {
+	if !reduces(in.Kind) {
+		in.Lines = nil
+	}
+	if in.Kind != keepDeposit {
+		in.AccountID = nil
+	}
+	switch in.Kind {
+	case refund, returnDeposit:
 		v.Check(in.MoneyAccountID != nil, "money_account_id", "Choose where the money comes from.")
 		method := ""
 		if in.Method != nil {
 			method = *in.Method
 		}
 		in.Reference = accounting.MoneyMoved(&v, method, in.Reference, in.AmountMinor)
-	} else {
+	case creditNote, discount:
+		in.AmountMinor, in.MoneyAccountID, in.Method, in.Reference = 0, nil, nil, nil
+		v.Check(len(in.Lines) > 0 && len(in.Lines) <= 200, "lines", "Say what to take off.")
+		seen := map[uuid.UUID]bool{}
+		for _, l := range in.Lines {
+			v.Check(l.AmountMinor > 0 && l.AmountMinor <= accounting.MaxAmount, "lines", "Enter amounts above zero.")
+			v.Check(!seen[l.LineID], "lines", "Enter each line only once.")
+			seen[l.LineID] = true
+			in.AmountMinor += min(max(l.AmountMinor, 0), accounting.MaxAmount)
+		}
+	case keepDeposit:
+		in.MoneyAccountID, in.Method, in.Reference = nil, nil, nil
+		v.Check(in.AccountID != nil, "account_id", "Choose which income this becomes.")
+		v.Check(in.AmountMinor > 0, "amount_minor", "Enter more than zero.")
+		v.Check(in.AmountMinor <= accounting.MaxAmount, "amount_minor", "This is too much.")
+	default:
 		in.AmountMinor, in.MoneyAccountID, in.Method, in.Reference = 0, nil, nil, nil
 	}
 	return v.Err()
@@ -147,7 +207,7 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 		return uuid.Nil, err
 	}
 	row := dbgen.CreateCorrectionParams{
-		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Kind: in.Kind, AmountMinor: in.AmountMinor, MoneyAccountID: in.MoneyAccountID,
+		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Kind: in.Kind, AmountMinor: in.AmountMinor, MoneyAccountID: in.MoneyAccountID, AccountID: in.AccountID,
 		Method: in.Method, Reference: in.Reference, Reason: in.Reason, RequestedBy: p.UserID,
 	}
 	belongs := func(err error, bookID uuid.UUID, what string) error {
@@ -164,7 +224,32 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 			return uuid.Nil, err
 		}
 		row.InvoiceID, row.AmountMinor = &in.SubjectID, r.FinanceInvoice.TotalMinor
+		if r.FinanceInvoice.CreditedMinor > 0 {
+			return uuid.Nil, apperr.Conflict("REDUCED", "Something was already taken off this bill, so it cannot be cancelled. Take off the rest with a credit note.")
+		}
 		possible = r.FinanceInvoice.Status == published
+	case creditNote, discount:
+		r, err := q.GetInvoice(ctx, in.SubjectID)
+		if err := belongs(err, r.FinanceInvoice.BookID, "bill"); err != nil {
+			return uuid.Nil, err
+		}
+		row.InvoiceID = &in.SubjectID
+		if possible = r.FinanceInvoice.Status == published; possible {
+			if err := reducible(ctx, q, in); err != nil {
+				return uuid.Nil, err
+			}
+		}
+		// Many small steps on one bill count together, so that they do not get around the limit.
+		row.WithinLimit = r.FinanceInvoice.CreditedMinor+in.AmountMinor <= b.OwnEntryLimitMinor
+	case undoDeposit, returnDeposit, keepDeposit:
+		r, err := q.GetDeposit(ctx, in.SubjectID)
+		if err := belongs(err, r.FinanceDeposit.BookID, "deposit"); err != nil {
+			return uuid.Nil, err
+		}
+		row.DepositID = &in.SubjectID
+		if possible, err = endsDeposit(ctx, q, b, r.FinanceDeposit, in, &row); err != nil {
+			return uuid.Nil, err
+		}
 	case undoPayment, refund:
 		r, err := q.GetPayment(ctx, in.SubjectID)
 		if err := belongs(err, r.FinancePayment.BookID, "payment"); err != nil {
@@ -225,9 +310,23 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 	if err != nil {
 		return uuid.Nil, err
 	}
+	if len(in.Lines) > 0 {
+		raw, err := json.Marshal(in.Lines)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		if n, err := q.AddCorrectionLines(ctx, dbgen.AddCorrectionLinesParams{Lines: raw, CorrectionID: id}); err != nil {
+			return uuid.Nil, err
+		} else if int(n) != len(in.Lines) {
+			return uuid.Nil, accounting.Field("lines", "Choose lines of this bill.")
+		}
+	}
 	c, err := q.GetCorrection(ctx, id)
 	if err != nil {
 		return uuid.Nil, err
+	}
+	if row.WithinLimit {
+		return id, reduceNow(ctx, q, p, b, c)
 	}
 	if err := approval.Open(ctx, q, p, deciding(c)); err != nil {
 		return uuid.Nil, err
@@ -239,6 +338,8 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 func nameOf(c dbgen.GetCorrectionRow) string {
 	what := map[string]string{
 		undoInvoice: "Cancel bill %d", undoPayment: "Undo payment %d", refund: "Refund from payment %d", undoExpense: "Undo expense %d", undoJournal: "Undo entry %d",
+		creditNote: "Credit note for bill %d", discount: "Discount on bill %d",
+		undoDeposit: "Undo deposit %d", returnDeposit: "Pay back deposit %d", keepDeposit: "Keep deposit %d",
 	}[c.FinanceCorrection.Kind]
 	return fmt.Sprintf(what, c.SubjectNumber)
 }
@@ -327,6 +428,10 @@ func (s *Service) ApproveCorrection(ctx context.Context, p *authorization.Princi
 			switch f := c.FinanceCorrection; f.Kind {
 			case undoInvoice:
 				return d.cancelInvoice(ctx, q, f, today)
+			case creditNote, discount:
+				return d.reduce(ctx, q, f, today)
+			case undoDeposit, returnDeposit, keepDeposit:
+				return d.endDeposit(ctx, q, f, today)
 			case undoPayment:
 				return d.undoPayment(ctx, q, f, today)
 			case refund:
@@ -396,6 +501,9 @@ func (d desk) undoPayment(ctx context.Context, q *dbgen.Queries, c dbgen.Finance
 		return err
 	}
 	if err := d.reverse(ctx, q, c, accounting.FromPayment, pay.ID, today, fmt.Sprintf("Payment %d from %s undone: %s", pay.Number, r.UnitCode, c.Reason)); err != nil {
+		return err
+	}
+	if _, err := q.UndoPaymentClaim(ctx, dbgen.UndoPaymentClaimParams{Reason: &c.Reason, DecidedBy: &d.by, PaymentID: &pay.ID}); err != nil {
 		return err
 	}
 	n, err := q.ReversePayment(ctx, pay.ID)

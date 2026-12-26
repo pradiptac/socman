@@ -52,6 +52,8 @@ var reports = []report{
 	{"expenses", "Expenses", "What was spent, by account.", forSpan, []string{authorization.ReportView}, true, true, true, expenses},
 	{"budget", "Budget", "What may be spent this financial year, and what was.", forYear, []string{authorization.ReportView}, true, true, true, budget},
 	{"vendor_payments", "Vendor payments", "What was paid to vendors.", forSpan, []string{authorization.VendorView, authorization.ReportView}, true, true, true, vendorPayments},
+	{"tax_on_bills", "Tax on bills", "The tax that was added to bills, month by month. It is no tax return.", forSpan, []string{authorization.CorrectionView}, true, true, false, taxOnBills},
+	{"withheld_tax", "Tax withheld from vendors", "What was kept back from payments to vendors. It is no tax return.", forSpan, []string{authorization.VendorView, authorization.ReportView}, true, true, true, withheldTax},
 	{"visitors", "Visitors", "How many people came in at the gates, day by day.", forSpan, []string{authorization.GateEventView}, false, true, false, visitors},
 	{"deadlines", "Maintenance deadlines", "How many requests were answered and done in time.", forSpan, []string{authorization.TicketView}, false, true, false, deadlines},
 	{"attendance", "Staff attendance", "Days, hours and leave of the staff.", forSpan, []string{authorization.EmployeeView}, false, true, true, attendance},

@@ -29,6 +29,7 @@ const (
 	MoveRequest = "move_request"
 	BillingRun  = "billing_run"
 	Correction  = "correction"
+	Expense     = "expense"
 	Vendor      = "vendor"
 	VendorBank  = "vendor_bank"
 	Contract    = "contract"

@@ -59,13 +59,13 @@ func (d desk) settle(ctx context.Context, q *dbgen.Queries, unitID uuid.UUID, un
 		left := pay.AmountMinor - pay.AllocatedMinor - pay.RefundedMinor
 		for left > 0 && len(bills) > 0 {
 			inv := &bills[0]
-			part := min(left, inv.TotalMinor-inv.PaidMinor)
+			part := min(left, inv.OpenMinor)
 			if err := d.move(ctx, q, pay.ID, inv.ID, unitID, part, latest(on, pay.ReceivedOn, inv.IssueOn),
 				fmt.Sprintf("Payment %d used for bill %d of %s", pay.Number, *inv.Number, unitCode)); err != nil {
 				return err
 			}
 			left -= part
-			if inv.PaidMinor += part; inv.PaidMinor == inv.TotalMinor {
+			if inv.OpenMinor -= part; inv.OpenMinor == 0 {
 				bills = bills[1:]
 			}
 		}
@@ -228,7 +228,7 @@ func record(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b
 		if err != nil && !database.IsNoRows(err) {
 			return uuid.Nil, err
 		}
-		if f := inv.FinanceInvoice; err != nil || f.BookID != b.ID || f.UnitID != in.UnitID || f.Status != published || f.PaidMinor == f.TotalMinor {
+		if f := inv.FinanceInvoice; err != nil || f.BookID != b.ID || f.UnitID != in.UnitID || f.Status != published || f.OpenMinor == 0 {
 			return uuid.Nil, accounting.Field("invoice_id", "Choose an open bill of this unit.")
 		}
 		first = []uuid.UUID{*in.InvoiceID}

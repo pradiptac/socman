@@ -68,6 +68,15 @@ function StatementScreen({ book }: { book: Book }) {
                   Download all entries for a spreadsheet
                 </a>
               )}
+              {can("finance.report.export") && (
+                <a
+                  href={`/api/v1/books/${book.id}/tally?from=${from}&until=${until}`}
+                  download
+                  className="link"
+                >
+                  Download them for Tally
+                </a>
+              )}
               <PrintButton />
             </div>
           }

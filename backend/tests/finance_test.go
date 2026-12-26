@@ -84,16 +84,21 @@ func (h *till) agrees() {
 			WHERE j.status = 'posted' GROUP BY j.id HAVING sum(debit_minor) <> sum(credit_minor)) x`,
 		"units whose dues differ from their bills": `SELECT count(*) FROM property.units u WHERE
 			(SELECT COALESCE(sum(l.change_minor), 0) FROM finance.ledger l JOIN finance.accounts a ON a.id = l.account_id AND a.purpose = 'dues' WHERE l.unit_id = u.id)
-			<> (SELECT COALESCE(sum(total_minor - paid_minor), 0) FROM finance.invoices i WHERE i.unit_id = u.id AND i.status = 'published')`,
+			<> (SELECT COALESCE(sum(open_minor), 0) FROM finance.invoices i WHERE i.unit_id = u.id AND i.status = 'published')`,
 		"units whose credit differs from their payments": `SELECT count(*) FROM property.units u WHERE
 			(SELECT COALESCE(-sum(l.change_minor), 0) FROM finance.ledger l JOIN finance.accounts a ON a.id = l.account_id AND a.purpose = 'credit' WHERE l.unit_id = u.id)
 			<> (SELECT COALESCE(sum(amount_minor - allocated_minor - refunded_minor), 0) FROM finance.payments p WHERE p.unit_id = u.id AND p.status = 'received')`,
 		"dues and credit without a unit": `SELECT count(*) FROM finance.ledger l JOIN finance.accounts a ON a.id = l.account_id AND a.purpose IN ('dues', 'credit') WHERE l.unit_id IS NULL`,
 		"units with credit and open bills": `SELECT count(*) FROM finance.payments p JOIN finance.invoices i USING (unit_id) WHERE p.status = 'received' AND i.status = 'published'
-			AND p.amount_minor > p.allocated_minor + p.refunded_minor AND i.total_minor > i.paid_minor
+			AND p.amount_minor > p.allocated_minor + p.refunded_minor AND i.open_minor > 0
 			AND NOT EXISTS (SELECT 1 FROM finance.corrections c WHERE c.payment_id = p.id AND c.status = 'pending')`,
 		"sums that differ from the allocations": `SELECT (SELECT count(*) FROM finance.payments p WHERE allocated_minor <> (SELECT COALESCE(sum(amount_minor), 0) FROM finance.allocations WHERE payment_id = p.id))
 			+ (SELECT count(*) FROM finance.invoices i WHERE paid_minor <> (SELECT COALESCE(sum(amount_minor), 0) FROM finance.allocations WHERE invoice_id = i.id))`,
+		"units whose deposits differ from the books": `SELECT count(*) FROM property.units u WHERE
+			(SELECT COALESCE(-sum(l.change_minor), 0) FROM finance.ledger l JOIN finance.accounts a ON a.id = l.account_id AND a.purpose = 'deposits' WHERE l.unit_id = u.id)
+			<> (SELECT COALESCE(sum(amount_minor - returned_minor - kept_minor), 0) FROM finance.deposits d WHERE d.unit_id = u.id AND d.status = 'received')`,
+		"bank lines that differ from their entries": `SELECT count(*) FROM finance.bank_lines l WHERE status = 'matched' AND amount_minor <>
+			(SELECT COALESCE(sum(g.change_minor), 0) FROM finance.bank_line_entries e JOIN finance.ledger g ON g.id = e.journal_line_id WHERE e.bank_line_id = l.id)`,
 		"missing entry numbers":           `SELECT COALESCE(max(number), 0) - count(number) FROM finance.journals`,
 		"missing bill numbers":            `SELECT COALESCE(max(number), 0) - count(number) FROM finance.invoices`,
 		"bills whose lines do not add up": `SELECT count(*) FROM finance.invoices i WHERE total_minor <> (SELECT sum(amount_minor) FROM finance.invoice_lines WHERE invoice_id = i.id)`,
@@ -257,6 +262,11 @@ func TestOpeningAndClosingBooks(t *testing.T) {
 	h.treasurer.do("POST", on(0, "close"), nil).wantCode(409, "DRAFTS_LEFT")
 	h.accountant.do("POST", journal(waiting, "discard"), nil).want(204)
 	late := h.entry(h.accountant, "5600", "4300", 100, h.start.AddDate(0, 1, 3))
+	spent := data[created](h.accountant.do("POST", h.of("expenses"), object{
+		"paid_on": iso(h.start), "payee": "Shop", "description": "Bulbs", "account_id": h.account["5300"], "money_account_id": h.cash, "method": "cash", "amount_minor": 500,
+	}).want(201)).ID
+	h.treasurer.do("POST", on(0, "close"), nil).wantCode(409, "EXPENSES_WAITING")
+	h.accountant.do("POST", "/expenses/"+spent.String()+"/withdraw", nil).want(204)
 	h.treasurer.do("POST", on(0, "close"), nil).want(204)
 	h.treasurer.do("POST", on(0, "close"), nil).wantCode(409, "INVALID_TRANSITION")
 
@@ -664,9 +674,36 @@ func TestExpenses(t *testing.T) {
 	h.accountant.do("POST", h.of("expenses"), with(body, object{"account_id": h.account["1100"]})).want(422)
 	id := data[created](h.accountant.do("POST", h.of("expenses"), body).want(201)).ID
 	path := "/expenses/" + id.String()
+	status := func(path string) string {
+		t.Helper()
+		return data[struct{ Status string }](h.president.do("GET", path, nil).want(200)).Status
+	}
+	// Above the limit it counts only once a second person agrees. Until then its month stays open.
+	if status(path) != "waiting" || h.on("5300") != 0 {
+		t.Errorf("the expense is %s, and %d counts", status(path), h.on("5300"))
+	}
+	h.accountant.do("POST", path+"/approve", nil).want(403)
+	h.accountant.do("POST", h.of("corrections"), object{"kind": "expense", "subject_id": id, "reason": "x"}).wantCode(409, "NOT_POSSIBLE")
 	h.work()
-	if inbox := string(h.president.do("GET", "/notifications", nil).want(200).body); !strings.Contains(inbox, "was recorded without an order") {
+	if inbox := string(h.president.do("GET", "/notifications", nil).want(200).body); !strings.Contains(inbox, "Expense 1") {
 		t.Errorf("nobody else heard of the expense: %s", inbox)
+	}
+	approve := func(c *client) func() response { return func() response { return c.do("POST", path+"/approve", nil) } }
+	if got := atOnce(approve(h.president), approve(h.treasurer)); got[204] != 1 || got[409] != 1 {
+		t.Errorf("approving twice at once: %v", got)
+	}
+	if status(path) != "paid" || h.on("5300") != 45050 {
+		t.Errorf("after the approval the expense is %s, and %d counts", status(path), h.on("5300"))
+	}
+	own := "/expenses/" + data[created](h.treasurer.do("POST", h.of("expenses"), body).want(201)).ID.String()
+	h.treasurer.do("POST", own+"/approve", nil).wantCode(403, "SELF_APPROVAL")
+	h.president.do("POST", own+"/reject", object{"reason": " "}).want(422)
+	h.president.do("POST", own+"/reject", object{"reason": "Not ours"}).want(204)
+	h.president.do("POST", own+"/approve", nil).want(409)
+	taken := "/expenses/" + data[created](h.accountant.do("POST", h.of("expenses"), body).want(201)).ID.String()
+	h.accountant.do("POST", taken+"/withdraw", nil).want(204)
+	if h.on("5300") != 45050 || status(own) != "rejected" || status(taken) != "withdrawn" {
+		t.Errorf("%d counts, though one is %s and one %s", h.on("5300"), status(own), status(taken))
 	}
 	h.accountant.do("GET", path+"/receipt", nil).want(404)
 	h.accountant.upload("PUT", path+"/receipt", "bill.pdf", []byte("no picture")).want(422)
@@ -694,6 +731,7 @@ type group struct {
 func TestReportsAgree(t *testing.T) {
 	t.Parallel()
 	h := newTill(t)
+	h.limit(90_000)
 	h.charge("Maintenance", 123457)
 	h.exec(`UPDATE property.units SET area_sq_m = 87.65`)
 	h.charge("Sinking fund", 1999, object{"method": "per_sq_m", "account_id": h.account["3200"]})
@@ -799,6 +837,7 @@ func TestReportsAgree(t *testing.T) {
 func TestComparingWithTheBank(t *testing.T) {
 	t.Parallel()
 	h := newTill(t)
+	h.limit(100)
 	h.pay(h.a1, 10000, h.start.AddDate(0, 0, 2))
 	h.pay(h.a2, 7000, h.start.AddDate(0, 0, 28), object{"payer": "Ned", "method": "cheque", "reference": "9"}) // Reaches the bank in the next month.
 	list := "/money-accounts/" + h.bank.String() + "/reconciliations"

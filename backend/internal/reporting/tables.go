@@ -144,6 +144,26 @@ func budget(ctx context.Context, q *dbgen.Queries, at place, d Days) (Table, err
 
 var methods = map[string]string{"transfer": "Bank transfer", "upi": "UPI", "cheque": "Cheque", "cash": "Cash", "other": "Other"}
 
+func taxOnBills(ctx context.Context, q *dbgen.Queries, at place, d Days) (Table, error) {
+	rows, err := q.ReportTaxOnBills(ctx, dbgen.ReportTaxOnBillsParams{BookID: at.book.ID, FromDay: accounting.Day(d.From), UntilDay: accounting.Day(d.Until)})
+	return table([]Column{{"Month", month}, {"Tax", text}, {"Bills", count}, {"Added", money}, {"Taken off again", money}, {"Left", money}}, rows,
+		func(r dbgen.ReportTaxOnBillsRow) []any {
+			return []any{onDay(r.Month.Time), r.Tax, r.Bills, r.AddedMinor, r.TakenOffMinor, r.AddedMinor - r.TakenOffMinor}
+		}, 3, 4, 5), err
+}
+
+func withheldTax(ctx context.Context, q *dbgen.Queries, at place, d Days) (Table, error) {
+	rows, err := q.ReportWithheldTax(ctx, dbgen.ReportWithheldTaxParams{BookID: at.book.ID, FromDay: accounting.Day(d.From), UntilDay: accounting.Day(d.Until)})
+	return table([]Column{{"Paid on", date}, {"Vendor", text}, {"Tax number", text}, {"Their bill", text}, {"Tax", text}, {"Paid in all", money}, {"Withheld", money}}, rows,
+		func(r dbgen.ReportWithheldTaxRow) []any {
+			var number any
+			if r.TaxNumber != nil {
+				number = *r.TaxNumber
+			}
+			return []any{onDay(r.PaidOn.Time), r.Vendor, number, r.VendorNumber, r.Tax, r.AmountMinor, r.WithheldMinor}
+		}, 5, 6), err
+}
+
 func vendorPayments(ctx context.Context, q *dbgen.Queries, at place, d Days) (Table, error) {
 	rows, err := q.ReportVendorPayments(ctx, dbgen.ReportVendorPaymentsParams{BookID: at.book.ID, FromDay: accounting.Day(d.From), UntilDay: accounting.Day(d.Until)})
 	return table([]Column{

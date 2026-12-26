@@ -29,7 +29,15 @@ const inClub: Record<string, string> = {
 };
 
 /** Bills for units exist only in the books of the society. */
-const societyOnly = ["/dues", "/bills", "/billing", "/payments"];
+const societyOnly = [
+  "/dues",
+  "/bills",
+  "/billing",
+  "/meters",
+  "/payments",
+  "/payment-reports",
+  "/deposits",
+];
 
 // The choice belongs to a tab of the browser, so that two of them can show different books.
 const changed = "accounts-chosen";

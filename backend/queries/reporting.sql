@@ -6,12 +6,12 @@ SELECT u.code, COALESCE((SELECT string_agg(o.display_name, ', ' ORDER BY o.displ
     i.not_due_minor, i.month_minor, i.two_months_minor, i.three_months_minor, i.older_minor, p.credit_minor
 FROM property.units u,
     LATERAL (SELECT
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE i.due_on >= @today::date), 0)::bigint AS not_due_minor,
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE @today::date - i.due_on BETWEEN 1 AND 30), 0)::bigint AS month_minor,
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE @today::date - i.due_on BETWEEN 31 AND 60), 0)::bigint AS two_months_minor,
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE @today::date - i.due_on BETWEEN 61 AND 90), 0)::bigint AS three_months_minor,
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE @today::date - i.due_on > 90), 0)::bigint AS older_minor
-        FROM finance.invoices i WHERE i.book_id = @book_id AND i.unit_id = u.id AND i.status = 'published' AND i.paid_minor < i.total_minor) i,
+            COALESCE(sum(i.open_minor) FILTER (WHERE i.due_on >= @today::date), 0)::bigint AS not_due_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE @today::date - i.due_on BETWEEN 1 AND 30), 0)::bigint AS month_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE @today::date - i.due_on BETWEEN 31 AND 60), 0)::bigint AS two_months_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE @today::date - i.due_on BETWEEN 61 AND 90), 0)::bigint AS three_months_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE @today::date - i.due_on > 90), 0)::bigint AS older_minor
+        FROM finance.invoices i WHERE i.book_id = @book_id AND i.unit_id = u.id AND i.status = 'published' AND i.open_minor > 0) i,
     LATERAL (SELECT COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor), 0)::bigint AS credit_minor
         FROM finance.payments p WHERE p.book_id = @book_id AND p.unit_id = u.id AND p.status = 'received') p
 WHERE u.society_id = @society_id AND (i.not_due_minor + i.month_minor + i.two_months_minor + i.three_months_minor + i.older_minor > 0 OR p.credit_minor > 0)
@@ -21,7 +21,7 @@ ORDER BY u.code;
 -- Month by month, what was billed and what came in.
 SELECT m.month::date AS month, b.bills, b.billed_minor, p.payments, p.bank_minor, p.upi_minor, p.cheque_minor, p.cash_minor, p.other_minor
 FROM generate_series(date_trunc('month', @from_day::date), @until_day::date, interval '1 month') AS m (month),
-    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor), 0)::bigint AS billed_minor FROM finance.invoices i
+    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor - i.credited_minor), 0)::bigint AS billed_minor FROM finance.invoices i
         WHERE i.book_id = @book_id AND i.status = 'published' AND date_trunc('month', i.issue_on) = m.month AND i.issue_on BETWEEN @from_day AND @until_day) b,
     LATERAL (SELECT count(*) AS payments,
             COALESCE(sum(p.amount_minor - p.refunded_minor) FILTER (WHERE p.method = 'transfer'), 0)::bigint AS bank_minor,
@@ -143,3 +143,32 @@ SELECT EXISTS (SELECT 1 FROM iam.user_contexts c JOIN identity.users u ON u.id =
 
 -- name: ListClubNames :many
 SELECT id, name FROM club.clubs WHERE society_id = @society_id ORDER BY lower(name);
+
+-- name: ReportTaxOnBills :many
+-- Month by month, the tax that was added to bills, and what reductions took off again. Not a tax return.
+WITH moved AS (
+    SELECT i.issue_on AS day, l.tax_id, l.description, l.amount_minor AS added, 0::bigint AS taken, i.id AS invoice_id
+    FROM finance.invoices i JOIN finance.invoice_lines l ON l.invoice_id = i.id AND l.kind = 'tax'
+    WHERE i.book_id = @book_id AND i.status = 'published'
+    UNION ALL
+    SELECT j.posted_on, l.tax_id, l.description, 0, r.amount_minor, NULL
+    FROM finance.corrections c JOIN finance.correction_lines r ON r.correction_id = c.id
+    JOIN finance.invoice_lines l ON l.id = r.invoice_line_id AND l.kind = 'tax'
+    JOIN finance.journals j ON j.source_type = 'correction' AND j.source_id = c.id
+    WHERE c.book_id = @book_id AND c.status = 'approved'
+)
+SELECT date_trunc('month', m.day)::date AS month, COALESCE(t.name, m.description)::text AS tax, count(DISTINCT m.invoice_id) AS bills,
+    sum(m.added)::bigint AS added_minor, sum(m.taken)::bigint AS taken_off_minor
+FROM moved m LEFT JOIN finance.taxes t ON t.id = m.tax_id
+WHERE m.day BETWEEN @from_day::date AND @until_day::date
+GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- name: ReportWithheldTax :many
+-- What was kept back from vendors for the tax office. A payment that was undone stands below zero.
+SELECT p.paid_on, v.name AS vendor, v.tax_number, i.vendor_number, t.name AS tax, t.rate_basis_points,
+    (CASE p.kind WHEN 'undo' THEN -p.amount_minor ELSE p.amount_minor END)::bigint AS amount_minor,
+    (CASE p.kind WHEN 'undo' THEN -p.withheld_minor ELSE p.withheld_minor END)::bigint AS withheld_minor
+FROM procurement.vendor_payments p JOIN finance.taxes t ON t.id = p.withheld_tax_id
+JOIN procurement.vendor_invoices i ON i.id = p.invoice_id JOIN procurement.vendors v ON v.id = i.vendor_id
+WHERE p.book_id = @book_id AND p.paid_on BETWEEN @from_day AND @until_day
+ORDER BY p.paid_on, p.created_at;

@@ -214,14 +214,16 @@ func billedFor(ctx context.Context, q *dbgen.Queries, in NewBill) (account uuid.
 }
 
 type Payment struct {
-	ID           uuid.UUID   `json:"id"`
-	Kind         string      `json:"kind"`
-	PaidOn       pgtype.Date `json:"paid_on"`
-	AmountMinor  int64       `json:"amount_minor"`
-	Method       string      `json:"method"`
-	Reference    *string     `json:"reference"`
-	Reason       *string     `json:"reason"`
-	MoneyAccount string      `json:"money_account"`
+	ID          uuid.UUID   `json:"id"`
+	Kind        string      `json:"kind"`
+	PaidOn      pgtype.Date `json:"paid_on"`
+	AmountMinor int64       `json:"amount_minor"`
+	// WithheldMinor is the part that went to the tax office.
+	WithheldMinor int64   `json:"withheld_minor"`
+	Method        string  `json:"method"`
+	Reference     *string `json:"reference"`
+	Reason        *string `json:"reason"`
+	MoneyAccount  string  `json:"money_account"`
 	// BankEnding is the end of the account number that a transfer went to.
 	BankEnding *string `json:"bank_ending"`
 	RecordedBy *string `json:"recorded_by"`
@@ -343,7 +345,7 @@ func (s *Service) Bill(ctx context.Context, p *authorization.Principal, id uuid.
 			Resolution: resolutionOf(r.ResolutionNumber, r.ResolutionTitle), MismatchReason: i.MismatchReason, Status: i.Status, Reason: i.Reason,
 			CreatedBy: r.CreatedByName, CreatedByYou: i.CreatedBy == p.UserID, Can: can(p, b),
 			Payments: httpx.Convert(payments, func(y dbgen.ListVendorPaymentsRow) Payment {
-				return Payment{y.ID, y.Kind, y.PaidOn, y.AmountMinor, y.Method, y.Reference, y.Reason, y.MoneyAccountName, y.BankEnding, y.CreatedByName, y.Undone, y.CreatedBy == p.UserID}
+				return Payment{y.ID, y.Kind, y.PaidOn, y.AmountMinor, y.WithheldMinor, y.Method, y.Reference, y.Reason, y.MoneyAccountName, y.BankEnding, y.CreatedByName, y.Undone, y.CreatedBy == p.UserID}
 			}),
 		}
 		steps, err := billing(ctx, q, i, r.VendorName)
@@ -546,6 +548,10 @@ type NewPayment struct {
 	Method         string      `json:"method"`
 	Reference      *string     `json:"reference"`
 	MoneyAccountID uuid.UUID   `json:"money_account_id"`
+	// WithheldMinor is the part of the amount that goes to the tax office and not to the vendor. Which tax and
+	// how much is up to the society and its adviser.
+	WithheldMinor int64      `json:"withheld_minor"`
+	WithheldTaxID *uuid.UUID `json:"withheld_tax_id"`
 }
 
 // Pay notes that money went to the vendor. Nothing is paid while the bank details are being changed.
@@ -570,8 +576,21 @@ func pay(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b db
 	in.Reference = accounting.MoneyMoved(&v, in.Method, in.Reference, in.AmountMinor)
 	accounting.NotInFuture(&v, "paid_on", in.PaidOn, today)
 	v.Check(in.AmountMinor <= i.TotalMinor-i.PaidMinor, "amount_minor", "This is more than is still owed.")
+	v.Check(in.WithheldMinor >= 0 && in.WithheldMinor < max(in.AmountMinor, 1), "withheld_minor", "Enter less than the amount.")
+	v.Check((in.WithheldMinor > 0) == (in.WithheldTaxID != nil), "withheld_tax_id", "Choose the tax and enter how much is withheld.")
 	if err := v.Err(); err != nil {
 		return id, err
+	}
+	var taxAccount uuid.UUID
+	if in.WithheldTaxID != nil {
+		t, err := q.GetTax(ctx, *in.WithheldTaxID)
+		if err != nil && !database.IsNoRows(err) {
+			return id, err
+		}
+		if err != nil || t.BookID != b.ID || t.Kind != "withheld" || t.Status != "active" {
+			return id, accounting.Field("withheld_tax_id", "Choose a tax from the list.")
+		}
+		taxAccount = t.AccountID
 	}
 	money, err := accounting.UsableMoney(ctx, q, b.ID, in.MoneyAccountID)
 	if err != nil {
@@ -587,6 +606,7 @@ func pay(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b db
 	row := dbgen.AddVendorPaymentParams{
 		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, InvoiceID: i.ID, Kind: "payment", PaidOn: in.PaidOn, AmountMinor: in.AmountMinor,
 		Method: in.Method, Reference: in.Reference, MoneyAccountID: in.MoneyAccountID, CreatedBy: p.UserID,
+		WithheldMinor: in.WithheldMinor, WithheldTaxID: in.WithheldTaxID,
 	}
 	if in.Method == "transfer" {
 		if bank == nil {
@@ -601,9 +621,13 @@ func pay(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b db
 	if err != nil {
 		return id, err
 	}
+	lines := []accounting.Line{accounting.Debit(owed, in.AmountMinor), accounting.CreditTo(money, in.AmountMinor-in.WithheldMinor)}
+	if in.WithheldMinor > 0 {
+		lines = append(lines, accounting.CreditTo(taxAccount, in.WithheldMinor))
+	}
 	if _, err := accounting.Post(ctx, q, b, accounting.Entry{
 		On: in.PaidOn, Source: accounting.FromVendorPayment, SourceID: id, Narration: "Paid: " + billName(i, r.VendorName), By: p.UserID,
-		Lines: []accounting.Line{accounting.Debit(owed, in.AmountMinor), accounting.CreditTo(money, in.AmountMinor)},
+		Lines: lines,
 	}); err != nil {
 		return id, err
 	}
@@ -611,7 +635,7 @@ func pay(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b db
 		return id, err
 	}
 	return id, accounting.Record(ctx, q, p, b, "procurement.bill.pay", "vendor_bill", i.ID, billName(i, r.VendorName), map[string]any{
-		"amount_minor": in.AmountMinor, "method": in.Method, "paid_on": in.PaidOn,
+		"amount_minor": in.AmountMinor, "method": in.Method, "paid_on": in.PaidOn, "withheld_minor": in.WithheldMinor,
 	})
 }
 
@@ -643,6 +667,7 @@ func (s *Service) UndoPayment(ctx context.Context, p *authorization.Principal, i
 		undo, err := q.AddVendorPayment(ctx, dbgen.AddVendorPaymentParams{
 			TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, InvoiceID: y.InvoiceID, Kind: "undo", PaidOn: today, AmountMinor: y.AmountMinor,
 			Method: y.Method, Reference: y.Reference, MoneyAccountID: y.MoneyAccountID, BankDetailsID: y.BankDetailsID, UndoesID: &id, Reason: &in.Reason, CreatedBy: p.UserID,
+			WithheldMinor: y.WithheldMinor, WithheldTaxID: y.WithheldTaxID,
 		})
 		if database.IsUniqueViolation(err) {
 			return apperr.Conflict("NOT_POSSIBLE", "This payment was undone already.")

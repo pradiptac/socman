@@ -9,16 +9,34 @@
 
 ## Every month
 
-1. **Monthly bills**: prepare. Look at the sum and at a few units. Submit.
-2. The **treasurer** approves. The bills go out. Nobody approves their own.
-3. **Payments**: enter each with its reference from the bank. It pays the oldest bill first. The same reference twice is refused.
-4. **Expenses**: add the receipt. Above the limit in Settings, the treasurer and the president get a message.
-5. **Bank and cash**: compare with the statement. What is left over is a mistake or on its way.
-6. **Statements**: trial balance, income and expenses, who owes. Then close the month.
+1. **Meters** (under Monthly bills), if you charge by use: enter the readings.
+2. **Monthly bills**: prepare, or let the app prepare them on a day that you choose in Settings. Look at the sum and at a few units. Submit.
+3. The **treasurer** approves. The bills go out. Nobody approves their own.
+4. **Bank and cash**, the account, "Bring in a statement": choose the file of your bank, Excel or CSV. For each line the app says what it could be. You confirm it, record it as a payment, or set it aside. Without a file, enter payments under **Payments**. A payment goes to the oldest bill first.
+5. **Payments that owners reported**: look for the number at the bank. "It arrived" records it. A photo alone proves nothing.
+6. **Expenses**: add the receipt. Above the limit in Settings, it counts once a second person has approved it.
+7. **Bank and cash**: compare with the statement. What is left over is a mistake or on its way.
+8. **Statements**: trial balance, income and expenses, who owes. Then close the month.
+
+## Less to pay
+
+Open the bill, "Take something off": a discount or a credit note, with a reason that the owner reads. Above the limit a second person approves.
+
+## Deposits
+
+Payments, then Deposits. A deposit is not income and pays no bill. "Pay back" and "Keep a part" always need a second person.
+
+## How the bills look and are paid
+
+Settings, **Bills**: the UPI address, logo, colour, footer, the day on which bills are prepared, and what moving in or out costs. Scan the code on one bill yourself before the others go out, and check that the name is right.
+
+## Taxes and Tally
+
+Add a tax only after the tax adviser has confirmed it, and name them. When you pay a vendor, you can enter what is kept back. Reports lists both. The file for Tally is under Statements: **let the accountant try it in a copy first**, and read each month in only once.
 
 ## A mistake
 
-Nothing is deleted. **Corrections** takes back a bill, payment or entry with an entry of its own, and you enter the right one. In a closed month it goes into the open one.
+Nothing is deleted. **Corrections** takes back a bill, payment or entry with an entry of its own, and you enter the right one. In a closed month it goes into the open one. If you cancel a bill with water or gas by meter, bill that use again by hand: the next bill starts at the reading of the cancelled one.
 
 ## The auditor
 

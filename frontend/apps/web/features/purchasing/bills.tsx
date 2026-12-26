@@ -31,6 +31,7 @@ import {
   Section,
 } from "@/components/ui";
 import { useMoneyAccounts } from "@/features/finance/data";
+import { useTaxes } from "@/features/finance/taxes";
 import { methods } from "@/features/finance/words";
 import {
   api,
@@ -41,8 +42,9 @@ import {
   type VendorBillListItem,
   type VendorContract,
 } from "@/lib/api/client";
-import { chosen, day, minorUnits, money, optionalText, text } from "@/lib/forms";
-import { formatDay, formatMoney, today, typedMoney } from "@/lib/format";
+import { chosen, day, minorUnits, money, optionalMoney, optionalText, text } from "@/lib/forms";
+import { formatDay, formatMoney, formatShare, today, typedMoney } from "@/lib/format";
+import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 
@@ -638,6 +640,12 @@ function Payments({
               <td data-label="Amount" className="amount">
                 {payment.kind === "undo" && "−"}
                 {formatMoney(payment.amount_minor, bill.currency)}
+                {payment.withheld_minor > 0 && (
+                  <span className="text-sm text-muted-foreground sm:block">
+                    {" "}
+                    of which {formatMoney(payment.withheld_minor, bill.currency)} tax kept back
+                  </span>
+                )}
               </td>
               {undo && (
                 <td>
@@ -711,23 +719,46 @@ function Pay({ bill, onClose, onDone }: { bill: VendorBill; onClose: () => void;
   const usable = (accounts.data ?? []).filter((account) => account.status === "active");
   const left = bill.total_minor - bill.paid_minor;
   const to = bill.bank_details;
-  if (!accounts.data) return null;
+  // Only the society keeps taxes in its books, and only for those who read them.
+  const { can } = useCurrent();
+  const { place } = usePlaces(bill.book_id);
+  const taxes = useTaxes(bill.book_id, place?.club_id === null && can("finance.report.view"));
+  if (!accounts.data || taxes.isLoading) return null;
+  const withheld = (taxes.data ?? []).filter(
+    (tax) => tax.kind === "withheld" && tax.status === "active",
+  );
   return (
     <FormDialog
       // An account that was approved a moment ago changes how one pays, so the form starts again.
       key={to ? to.ending : "none"}
       title="Record a payment"
-      schema={z.object({
-        amount_minor: money(bill.currency).refine(
-          (amount) => amount <= left,
-          "This is more than what is left to pay.",
-        ),
-        paid_on: day,
-        method: z.enum(["transfer", "upi", "cheque", "cash", "other"]),
-        money_account_id: chosen("Choose where the money came from."),
-        reference: optionalText(80),
-      })}
+      schema={z
+        .object({
+          amount_minor: money(bill.currency).refine(
+            (amount) => amount <= left,
+            "This is more than what is left to pay.",
+          ),
+          paid_on: day,
+          method: z.enum(["transfer", "upi", "cheque", "cash", "other"]),
+          money_account_id: chosen("Choose where the money came from."),
+          reference: optionalText(80),
+          withheld_tax_id: z.string(),
+          withheld_minor: optionalMoney(bill.currency),
+        })
+        .refine((values) => !values.withheld_tax_id || values.withheld_minor, {
+          path: ["withheld_minor"],
+          message: "Enter how much was kept back.",
+        })
+        .refine(
+          (values) =>
+            !values.withheld_tax_id ||
+            !values.withheld_minor ||
+            values.withheld_minor < values.amount_minor,
+          { path: ["withheld_minor"], message: "This is as much as the whole payment." },
+        )}
       defaults={{
+        withheld_tax_id: "",
+        withheld_minor: "",
         amount_minor: typedMoney(left, bill.currency),
         paid_on: today(),
         method: to ? "transfer" : "cheque",
@@ -736,7 +767,10 @@ function Pay({ bill, onClose, onDone }: { bill: VendorBill; onClose: () => void;
       }}
       save="Save payment"
       onClose={onClose}
-      onSave={async (body, key) => {
+      onSave={async ({ withheld_tax_id, withheld_minor, ...payment }, key) => {
+        const body = withheld_tax_id
+          ? { ...payment, withheld_tax_id, withheld_minor: withheld_minor ?? 0 }
+          : payment;
         await call(
           api.POST("/vendor-bills/{billId}/payments", {
             params: { path: { billId: bill.id }, header: { "Idempotency-Key": key } },
@@ -782,6 +816,35 @@ function Pay({ bill, onClose, onDone }: { bill: VendorBill; onClose: () => void;
             />
           </div>
           <Input form={form} name="reference" label="Reference (optional)" />
+          {withheld.length > 0 && (
+            <div className="grid items-end gap-4 sm:grid-cols-2">
+              <Select
+                form={form}
+                name="withheld_tax_id"
+                label="Tax kept back"
+                empty="None"
+                options={withheld.map((tax) => [
+                  tax.id,
+                  `${tax.name}, ${formatShare(tax.rate_basis_points)}`,
+                ])}
+              />
+              {form.watch("withheld_tax_id") && (
+                <Input
+                  form={form}
+                  name="withheld_minor"
+                  inputMode="decimal"
+                  label={`Kept back in ${bill.currency}`}
+                />
+              )}
+            </div>
+          )}
+          {form.watch("withheld_tax_id") && (
+            <p className="text-sm text-muted-foreground">
+              The amount above settles the bill. The vendor gets it without the part kept back,
+              which the society owes to the tax office. Your tax adviser says on which amount it is
+              worked out.
+            </p>
+          )}
         </>
       )}
     </FormDialog>

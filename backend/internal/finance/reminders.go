@@ -8,6 +8,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
+	"github.com/pradiptac/socman/backend/internal/property"
 )
 
 const eventBills = "finance.bills"
@@ -31,7 +32,11 @@ type billsEvent struct {
 
 // Handlers returns the background jobs of this package.
 func Handlers() map[string]outbox.Handler {
-	return map[string]outbox.Handler{eventBills: {Part: "accounts", Run: tellAboutBills}}
+	return map[string]outbox.Handler{
+		eventBills:          {Part: "accounts", Run: tellAboutBills},
+		eventAutoBill:       {Part: "accounts", Run: prepareMonth},
+		property.EventMoved: {Part: "accounts", Run: chargeForMove},
+	}
 }
 
 // scheduleReminders tells the owners at once, and those who have not paid shortly before the bills are due,

@@ -89,10 +89,11 @@ func (Jobs) Watch(ctx context.Context, q *dbgen.Queries) error {
 	return errors.Join(err, integration.Watch(ctx, q), security.Watch(ctx, q))
 }
 
-// Sweep deletes what has expired, and queues the daily work of each account where a new day has begun.
+// Sweep deletes what has expired, and queues the daily work of each account where a new day has begun and the
+// bills of the societies whose day has come.
 func (j Jobs) Sweep(ctx context.Context, q *dbgen.Queries) error {
 	_, keysErr := q.PurgeExpiredIdempotencyKeys(ctx)
 	_, throttleErr := q.PurgeExpiredThrottles(ctx)
 	_, devicesErr := q.PurgePushDevices(ctx)
-	return errors.Join(keysErr, throttleErr, devicesErr, reporting.RemoveExpired(ctx, q, j.files), subscription.NewDays(ctx, q))
+	return errors.Join(keysErr, throttleErr, devicesErr, reporting.RemoveExpired(ctx, q, j.files), subscription.NewDays(ctx, q), finance.PrepareDue(ctx, q))
 }

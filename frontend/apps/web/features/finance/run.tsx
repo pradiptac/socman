@@ -95,7 +95,12 @@ export function RunDetails({ id }: { id: string }) {
                 items={[
                   [run.bills === 1 ? "On 1 bill" : `On ${run.bills} bills`, run.total_minor],
                   ...(status === "published"
-                    ? [["Paid so far", run.paid_minor] as [string, number]]
+                    ? ([
+                        ["Paid so far", run.paid_minor],
+                        ...(run.credited_minor > 0
+                          ? [["Taken off again", run.credited_minor]]
+                          : []),
+                      ] as [string, number][])
                     : []),
                 ]}
               />
@@ -156,7 +161,7 @@ export function RunDetails({ id }: { id: string }) {
                       ? "1 bill gets its number"
                       : `${run.bills} bills get their numbers`}
                     , and the owners get a message. {money(run.total_minor)} is added to what units
-                    owe. After this, a bill can only be cancelled.
+                    owe. After this, a bill can only be cancelled or lowered.
                   </p>
                 </ActionDialog>
               )}

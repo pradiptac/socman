@@ -42,10 +42,53 @@ func (q *Queries) AddAllocation(ctx context.Context, arg AddAllocationParams) er
 	return err
 }
 
+const addBankLineEntries = `-- name: AddBankLineEntries :execrows
+INSERT INTO finance.bank_line_entries (journal_line_id, bank_line_id, tenant_id, society_id, book_id)
+SELECT g.id, b.id, b.tenant_id, b.society_id, b.book_id FROM finance.bank_lines b JOIN finance.money_accounts m ON m.id = b.money_account_id
+JOIN finance.ledger g ON g.account_id = m.account_id
+WHERE b.id = $1 AND (g.id = ANY($2::uuid[]) OR g.journal_id = ANY($3::uuid[]))
+`
+
+type AddBankLineEntriesParams struct {
+	BankLineID     uuid.UUID
+	JournalLineIds []uuid.UUID
+	JournalIds     []uuid.UUID
+}
+
+func (q *Queries) AddBankLineEntries(ctx context.Context, arg AddBankLineEntriesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addBankLineEntries, arg.BankLineID, arg.JournalLineIds, arg.JournalIds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const addBankLines = `-- name: AddBankLines :execrows
+INSERT INTO finance.bank_lines (tenant_id, society_id, book_id, statement_id, money_account_id, position, happened_on, description, reference, amount_minor, occurrence)
+SELECT s.tenant_id, s.society_id, s.book_id, s.id, s.money_account_id, x.position, x.happened_on, x.description, x.reference, x.amount_minor, x.occurrence
+FROM finance.bank_statements s, jsonb_to_recordset($1::jsonb)
+    AS x (position integer, happened_on date, description text, reference text, amount_minor bigint, occurrence integer)
+WHERE s.id = $2
+ON CONFLICT (money_account_id, happened_on, amount_minor, md5(lower(description) || '|' || lower(COALESCE(reference, ''))), occurrence) DO NOTHING
+`
+
+type AddBankLinesParams struct {
+	Lines       json.RawMessage
+	StatementID uuid.UUID
+}
+
+func (q *Queries) AddBankLines(ctx context.Context, arg AddBankLinesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addBankLines, arg.Lines, arg.StatementID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const addChargeTaxes = `-- name: AddChargeTaxes :execrows
 INSERT INTO finance.charge_taxes (charge_id, tax_id, tenant_id, book_id)
 SELECT c.id, t.id, c.tenant_id, c.book_id FROM finance.charges c JOIN finance.taxes t ON t.book_id = c.book_id
-WHERE c.id = $1 AND t.id = ANY($2::uuid[]) AND t.status = 'active'
+WHERE c.id = $1 AND t.id = ANY($2::uuid[]) AND t.status = 'active' AND t.kind = 'added'
 `
 
 type AddChargeTaxesParams struct {
@@ -81,11 +124,32 @@ func (q *Queries) AddChargeUnits(ctx context.Context, arg AddChargeUnitsParams) 
 	return result.RowsAffected(), nil
 }
 
+const addCorrectionLines = `-- name: AddCorrectionLines :execrows
+INSERT INTO finance.correction_lines (correction_id, invoice_line_id, tenant_id, society_id, book_id, amount_minor)
+SELECT c.id, l.id, c.tenant_id, c.society_id, c.book_id, x.amount_minor
+FROM finance.corrections c, jsonb_to_recordset($1::jsonb) AS x (line_id uuid, amount_minor bigint), finance.invoice_lines l
+WHERE c.id = $2 AND l.id = x.line_id AND l.invoice_id = c.invoice_id
+`
+
+type AddCorrectionLinesParams struct {
+	Lines        json.RawMessage
+	CorrectionID uuid.UUID
+}
+
+// Only lines of the bill that the correction is about.
+func (q *Queries) AddCorrectionLines(ctx context.Context, arg AddCorrectionLinesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addCorrectionLines, arg.Lines, arg.CorrectionID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const addInvoiceLines = `-- name: AddInvoiceLines :exec
-INSERT INTO finance.invoice_lines (tenant_id, society_id, book_id, invoice_id, position, kind, charge_id, account_id, description, amount_minor)
-SELECT i.tenant_id, i.society_id, i.book_id, i.id, l.position, l.kind, l.charge_id, l.account_id, l.description, l.amount_minor
+INSERT INTO finance.invoice_lines (tenant_id, society_id, book_id, invoice_id, position, kind, charge_id, account_id, description, amount_minor, reading_id, tax_id)
+SELECT i.tenant_id, i.society_id, i.book_id, i.id, l.position, l.kind, l.charge_id, l.account_id, l.description, l.amount_minor, l.reading_id, l.tax_id
 FROM finance.invoices i, jsonb_to_recordset($1::jsonb)
-    AS l (position integer, kind text, charge_id uuid, account_id uuid, description text, amount_minor bigint)
+    AS l (position integer, kind text, charge_id uuid, account_id uuid, description text, amount_minor bigint, reading_id uuid, tax_id uuid)
 WHERE i.id = $2
 `
 
@@ -97,6 +161,53 @@ type AddInvoiceLinesParams struct {
 func (q *Queries) AddInvoiceLines(ctx context.Context, arg AddInvoiceLinesParams) error {
 	_, err := q.db.Exec(ctx, addInvoiceLines, arg.Lines, arg.InvoiceID)
 	return err
+}
+
+const addMeterReading = `-- name: AddMeterReading :one
+INSERT INTO finance.meter_readings (tenant_id, society_id, book_id, meter_id, unit_id, read_on, reading_milli, starts, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id
+`
+
+type AddMeterReadingParams struct {
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	BookID       uuid.UUID
+	MeterID      uuid.UUID
+	UnitID       uuid.UUID
+	ReadOn       pgtype.Date
+	ReadingMilli int64
+	Starts       bool
+	CreatedBy    uuid.UUID
+}
+
+func (q *Queries) AddMeterReading(ctx context.Context, arg AddMeterReadingParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addMeterReading,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.MeterID,
+		arg.UnitID,
+		arg.ReadOn,
+		arg.ReadingMilli,
+		arg.Starts,
+		arg.CreatedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const bankLineIsCompared = `-- name: BankLineIsCompared :one
+SELECT EXISTS (SELECT 1 FROM finance.bank_line_entries e JOIN finance.reconciled_lines r ON r.journal_line_id = e.journal_line_id
+    JOIN finance.reconciliations c ON c.id = r.reconciliation_id AND c.status = 'finished' WHERE e.bank_line_id = $1)
+`
+
+// Whether a finished comparison relies on what a line of the bank was matched with.
+func (q *Queries) BankLineIsCompared(ctx context.Context, bankLineID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, bankLineIsCompared, bankLineID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const cancelInvoice = `-- name: CancelInvoice :execrows
@@ -123,6 +234,15 @@ func (q *Queries) ChargeBilledUntil(ctx context.Context, chargeID *uuid.UUID) (p
 	var column_1 pgtype.Date
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const clearBankLineEntries = `-- name: ClearBankLineEntries :exec
+DELETE FROM finance.bank_line_entries WHERE bank_line_id = $1
+`
+
+func (q *Queries) ClearBankLineEntries(ctx context.Context, bankLineID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearBankLineEntries, bankLineID)
+	return err
 }
 
 const clearChargeTaxes = `-- name: ClearChargeTaxes :exec
@@ -161,20 +281,65 @@ func (q *Queries) CloseCorrection(ctx context.Context, arg CloseCorrectionParams
 	return result.RowsAffected(), nil
 }
 
+const countOpenClaims = `-- name: CountOpenClaims :one
+SELECT count(*) FROM finance.payment_claims WHERE reported_by = $1 AND status = 'reported'
+`
+
+func (q *Queries) CountOpenClaims(ctx context.Context, reportedBy uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countOpenClaims, reportedBy)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const createBankStatement = `-- name: CreateBankStatement :one
+INSERT INTO finance.bank_statements (tenant_id, society_id, book_id, money_account_id, file_name, first_day, last_day, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
+`
+
+type CreateBankStatementParams struct {
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	MoneyAccountID uuid.UUID
+	FileName       string
+	FirstDay       pgtype.Date
+	LastDay        pgtype.Date
+	CreatedBy      uuid.UUID
+}
+
+func (q *Queries) CreateBankStatement(ctx context.Context, arg CreateBankStatementParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createBankStatement,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.MoneyAccountID,
+		arg.FileName,
+		arg.FirstDay,
+		arg.LastDay,
+		arg.CreatedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createBillingRun = `-- name: CreateBillingRun :one
-INSERT INTO finance.billing_runs (tenant_id, society_id, book_id, month, title, issue_on, due_on, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, tenant_id, society_id, book_id, month, title, issue_on, due_on, problems, status, created_by, created_at, published_by, published_at
+INSERT INTO finance.billing_runs (tenant_id, society_id, book_id, month, title, issue_on, due_on, occupancy_id, moved, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, tenant_id, society_id, book_id, month, title, issue_on, due_on, problems, status, created_by, created_at, published_by, published_at, occupancy_id, moved
 `
 
 type CreateBillingRunParams struct {
-	TenantID  uuid.UUID
-	SocietyID uuid.UUID
-	BookID    uuid.UUID
-	Month     pgtype.Date
-	Title     string
-	IssueOn   pgtype.Date
-	DueOn     pgtype.Date
-	CreatedBy uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	Month       pgtype.Date
+	Title       string
+	IssueOn     pgtype.Date
+	DueOn       pgtype.Date
+	OccupancyID *uuid.UUID
+	Moved       *string
+	CreatedBy   uuid.UUID
 }
 
 func (q *Queries) CreateBillingRun(ctx context.Context, arg CreateBillingRunParams) (FinanceBillingRun, error) {
@@ -186,6 +351,8 @@ func (q *Queries) CreateBillingRun(ctx context.Context, arg CreateBillingRunPara
 		arg.Title,
 		arg.IssueOn,
 		arg.DueOn,
+		arg.OccupancyID,
+		arg.Moved,
 		arg.CreatedBy,
 	)
 	var i FinanceBillingRun
@@ -204,13 +371,15 @@ func (q *Queries) CreateBillingRun(ctx context.Context, arg CreateBillingRunPara
 		&i.CreatedAt,
 		&i.PublishedBy,
 		&i.PublishedAt,
+		&i.OccupancyID,
+		&i.Moved,
 	)
 	return i, err
 }
 
 const createCharge = `-- name: CreateCharge :one
-INSERT INTO finance.charges (tenant_id, society_id, book_id, name, account_id, method, amount_minor, unit_types, first_month, last_month)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id
+INSERT INTO finance.charges (tenant_id, society_id, book_id, name, account_id, method, amount_minor, unit_types, first_month, last_month, meter_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
 `
 
 type CreateChargeParams struct {
@@ -224,6 +393,7 @@ type CreateChargeParams struct {
 	UnitTypes   []string
 	FirstMonth  pgtype.Date
 	LastMonth   pgtype.Date
+	MeterID     *uuid.UUID
 }
 
 func (q *Queries) CreateCharge(ctx context.Context, arg CreateChargeParams) (uuid.UUID, error) {
@@ -238,6 +408,7 @@ func (q *Queries) CreateCharge(ctx context.Context, arg CreateChargeParams) (uui
 		arg.UnitTypes,
 		arg.FirstMonth,
 		arg.LastMonth,
+		arg.MeterID,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -246,9 +417,9 @@ func (q *Queries) CreateCharge(ctx context.Context, arg CreateChargeParams) (uui
 
 const createCorrection = `-- name: CreateCorrection :one
 INSERT INTO finance.corrections (tenant_id, society_id, book_id, number, kind, invoice_id, payment_id, expense_id, journal_id,
-    amount_minor, money_account_id, method, reference, reason, requested_by)
+    deposit_id, account_id, within_limit, amount_minor, money_account_id, method, reference, reason, requested_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-    $10, $11, $12, $13, $14, $15) RETURNING id
+    $10, $11, $12, $13, $14, $15, $16, $17, $18) RETURNING id
 `
 
 type CreateCorrectionParams struct {
@@ -261,6 +432,9 @@ type CreateCorrectionParams struct {
 	PaymentID      *uuid.UUID
 	ExpenseID      *uuid.UUID
 	JournalID      *uuid.UUID
+	DepositID      *uuid.UUID
+	AccountID      *uuid.UUID
+	WithinLimit    bool
 	AmountMinor    int64
 	MoneyAccountID *uuid.UUID
 	Method         *string
@@ -280,6 +454,9 @@ func (q *Queries) CreateCorrection(ctx context.Context, arg CreateCorrectionPara
 		arg.PaymentID,
 		arg.ExpenseID,
 		arg.JournalID,
+		arg.DepositID,
+		arg.AccountID,
+		arg.WithinLimit,
 		arg.AmountMinor,
 		arg.MoneyAccountID,
 		arg.Method,
@@ -292,11 +469,55 @@ func (q *Queries) CreateCorrection(ctx context.Context, arg CreateCorrectionPara
 	return id, err
 }
 
+const createDeposit = `-- name: CreateDeposit :one
+INSERT INTO finance.deposits (tenant_id, society_id, book_id, number, unit_id, purpose, payer, money_account_id, method, reference,
+    received_on, amount_minor, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+    $11, $12, $13) RETURNING id
+`
+
+type CreateDepositParams struct {
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	Number         int32
+	UnitID         uuid.UUID
+	Purpose        string
+	Payer          string
+	MoneyAccountID uuid.UUID
+	Method         string
+	Reference      *string
+	ReceivedOn     pgtype.Date
+	AmountMinor    int64
+	CreatedBy      uuid.UUID
+}
+
+func (q *Queries) CreateDeposit(ctx context.Context, arg CreateDepositParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createDeposit,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.Number,
+		arg.UnitID,
+		arg.Purpose,
+		arg.Payer,
+		arg.MoneyAccountID,
+		arg.Method,
+		arg.Reference,
+		arg.ReceivedOn,
+		arg.AmountMinor,
+		arg.CreatedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createExpense = `-- name: CreateExpense :one
 INSERT INTO finance.expenses (tenant_id, society_id, book_id, number, paid_on, payee, description, account_id, money_account_id,
-    method, reference, amount_minor, created_by)
+    method, reference, amount_minor, status, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-    $10, $11, $12, $13) RETURNING id, tenant_id, society_id, book_id, number, paid_on, payee, description, account_id, money_account_id, method, reference, amount_minor, file_id, status, created_by, created_at
+    $10, $11, $12, $13, $14) RETURNING id, tenant_id, society_id, book_id, number, paid_on, payee, description, account_id, money_account_id, method, reference, amount_minor, file_id, status, created_by, created_at
 `
 
 type CreateExpenseParams struct {
@@ -312,6 +533,7 @@ type CreateExpenseParams struct {
 	Method         string
 	Reference      *string
 	AmountMinor    int64
+	Status         string
 	CreatedBy      uuid.UUID
 }
 
@@ -329,6 +551,7 @@ func (q *Queries) CreateExpense(ctx context.Context, arg CreateExpenseParams) (F
 		arg.Method,
 		arg.Reference,
 		arg.AmountMinor,
+		arg.Status,
 		arg.CreatedBy,
 	)
 	var i FinanceExpense
@@ -378,6 +601,31 @@ func (q *Queries) CreateInvoice(ctx context.Context, arg CreateInvoiceParams) (u
 		arg.TotalMinor,
 		arg.LateFeeMinor,
 		arg.RunID,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createMeter = `-- name: CreateMeter :one
+INSERT INTO finance.meters (tenant_id, society_id, book_id, name, measure) VALUES ($1, $2, $3, $4, $5) RETURNING id
+`
+
+type CreateMeterParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookID    uuid.UUID
+	Name      string
+	Measure   string
+}
+
+func (q *Queries) CreateMeter(ctx context.Context, arg CreateMeterParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createMeter,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.Name,
+		arg.Measure,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -447,9 +695,47 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (F
 	return i, err
 }
 
+const createPaymentClaim = `-- name: CreatePaymentClaim :one
+INSERT INTO finance.payment_claims (tenant_id, society_id, book_id, unit_id, invoice_id, method, reference, paid_on, amount_minor, note, reported_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
+`
+
+type CreatePaymentClaimParams struct {
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	UnitID      uuid.UUID
+	InvoiceID   *uuid.UUID
+	Method      string
+	Reference   string
+	PaidOn      pgtype.Date
+	AmountMinor int64
+	Note        *string
+	ReportedBy  uuid.UUID
+}
+
+func (q *Queries) CreatePaymentClaim(ctx context.Context, arg CreatePaymentClaimParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createPaymentClaim,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.UnitID,
+		arg.InvoiceID,
+		arg.Method,
+		arg.Reference,
+		arg.PaidOn,
+		arg.AmountMinor,
+		arg.Note,
+		arg.ReportedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createTax = `-- name: CreateTax :one
-INSERT INTO finance.taxes (tenant_id, society_id, book_id, name, rate_basis_points, account_id, basis)
-VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
+INSERT INTO finance.taxes (tenant_id, society_id, book_id, name, rate_basis_points, account_id, basis, kind)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
 `
 
 type CreateTaxParams struct {
@@ -460,6 +746,7 @@ type CreateTaxParams struct {
 	RateBasisPoints int32
 	AccountID       uuid.UUID
 	Basis           string
+	Kind            string
 }
 
 func (q *Queries) CreateTax(ctx context.Context, arg CreateTaxParams) (uuid.UUID, error) {
@@ -471,10 +758,82 @@ func (q *Queries) CreateTax(ctx context.Context, arg CreateTaxParams) (uuid.UUID
 		arg.RateBasisPoints,
 		arg.AccountID,
 		arg.Basis,
+		arg.Kind,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const decideExpense = `-- name: DecideExpense :execrows
+UPDATE finance.expenses SET status = $1 WHERE id = $2 AND status = 'waiting'
+`
+
+type DecideExpenseParams struct {
+	Status string
+	ID     uuid.UUID
+}
+
+func (q *Queries) DecideExpense(ctx context.Context, arg DecideExpenseParams) (int64, error) {
+	result, err := q.db.Exec(ctx, decideExpense, arg.Status, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const decidePaymentClaim = `-- name: DecidePaymentClaim :execrows
+UPDATE finance.payment_claims SET status = $1, payment_id = $2, reason = $3, decided_by = $4, decided_at = now()
+WHERE id = $5 AND status = 'reported'
+`
+
+type DecidePaymentClaimParams struct {
+	Status    string
+	PaymentID *uuid.UUID
+	Reason    *string
+	DecidedBy *uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) DecidePaymentClaim(ctx context.Context, arg DecidePaymentClaimParams) (int64, error) {
+	result, err := q.db.Exec(ctx, decidePaymentClaim,
+		arg.Status,
+		arg.PaymentID,
+		arg.Reason,
+		arg.DecidedBy,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteBankLines = `-- name: DeleteBankLines :exec
+DELETE FROM finance.bank_lines WHERE statement_id = $1
+`
+
+func (q *Queries) DeleteBankLines(ctx context.Context, statementID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteBankLines, statementID)
+	return err
+}
+
+const deleteBankStatement = `-- name: DeleteBankStatement :exec
+DELETE FROM finance.bank_statements WHERE id = $1
+`
+
+func (q *Queries) DeleteBankStatement(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteBankStatement, id)
+	return err
+}
+
+const deleteMeterReading = `-- name: DeleteMeterReading :exec
+DELETE FROM finance.meter_readings WHERE id = $1
+`
+
+func (q *Queries) DeleteMeterReading(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteMeterReading, id)
+	return err
 }
 
 const deleteRunInvoices = `-- name: DeleteRunInvoices :exec
@@ -495,6 +854,23 @@ func (q *Queries) DeleteRunLines(ctx context.Context, runID uuid.UUID) error {
 	return err
 }
 
+const depositsHeld = `-- name: DepositsHeld :one
+SELECT count(*) AS deposits, COALESCE(sum(amount_minor - returned_minor - kept_minor), 0)::bigint AS held_minor
+FROM finance.deposits WHERE book_id = $1 AND status = 'received' AND returned_minor + kept_minor < amount_minor
+`
+
+type DepositsHeldRow struct {
+	Deposits  int64
+	HeldMinor int64
+}
+
+func (q *Queries) DepositsHeld(ctx context.Context, bookID uuid.UUID) (DepositsHeldRow, error) {
+	row := q.db.QueryRow(ctx, depositsHeld, bookID)
+	var i DepositsHeldRow
+	err := row.Scan(&i.Deposits, &i.HeldMinor)
+	return i, err
+}
+
 const endCharge = `-- name: EndCharge :execrows
 UPDATE finance.charges SET last_month = $1, version = version + 1 WHERE id = $2 AND version = $3
 `
@@ -513,10 +889,77 @@ func (q *Queries) EndCharge(ctx context.Context, arg EndChargeParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const getBankLine = `-- name: GetBankLine :one
+SELECT id, tenant_id, society_id, book_id, statement_id, money_account_id, position, happened_on, description, reference, amount_minor, occurrence, status, reason, handled_by, handled_at FROM finance.bank_lines WHERE id = $1
+`
+
+func (q *Queries) GetBankLine(ctx context.Context, id uuid.UUID) (FinanceBankLine, error) {
+	row := q.db.QueryRow(ctx, getBankLine, id)
+	var i FinanceBankLine
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.BookID,
+		&i.StatementID,
+		&i.MoneyAccountID,
+		&i.Position,
+		&i.HappenedOn,
+		&i.Description,
+		&i.Reference,
+		&i.AmountMinor,
+		&i.Occurrence,
+		&i.Status,
+		&i.Reason,
+		&i.HandledBy,
+		&i.HandledAt,
+	)
+	return i, err
+}
+
+const getBankStatement = `-- name: GetBankStatement :one
+SELECT s.id, s.tenant_id, s.society_id, s.book_id, s.money_account_id, s.file_name, s.first_day, s.last_day, s.created_by, s.created_at, EXISTS (SELECT 1 FROM finance.bank_lines l WHERE l.statement_id = s.id AND l.status <> 'new') AS used
+FROM finance.bank_statements s WHERE s.id = $1
+`
+
+type GetBankStatementRow struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	MoneyAccountID uuid.UUID
+	FileName       string
+	FirstDay       pgtype.Date
+	LastDay        pgtype.Date
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	Used           bool
+}
+
+func (q *Queries) GetBankStatement(ctx context.Context, id uuid.UUID) (GetBankStatementRow, error) {
+	row := q.db.QueryRow(ctx, getBankStatement, id)
+	var i GetBankStatementRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.BookID,
+		&i.MoneyAccountID,
+		&i.FileName,
+		&i.FirstDay,
+		&i.LastDay,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.Used,
+	)
+	return i, err
+}
+
 const getBillingRun = `-- name: GetBillingRun :one
-SELECT r.id, r.tenant_id, r.society_id, r.book_id, r.month, r.title, r.issue_on, r.due_on, r.problems, r.status, r.created_by, r.created_at, r.published_by, r.published_at, c.display_name AS created_by_name, t.bills, t.total_minor, t.paid_minor
+SELECT r.id, r.tenant_id, r.society_id, r.book_id, r.month, r.title, r.issue_on, r.due_on, r.problems, r.status, r.created_by, r.created_at, r.published_by, r.published_at, r.occupancy_id, r.moved, c.display_name AS created_by_name, t.bills, t.total_minor, t.paid_minor, t.credited_minor
 FROM finance.billing_runs r JOIN identity.users c ON c.id = r.created_by,
-    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor), 0)::bigint AS total_minor, COALESCE(sum(i.paid_minor), 0)::bigint AS paid_minor
+    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor), 0)::bigint AS total_minor, COALESCE(sum(i.paid_minor), 0)::bigint AS paid_minor,
+            COALESCE(sum(i.credited_minor), 0)::bigint AS credited_minor
         FROM finance.invoices i WHERE i.run_id = r.id AND i.status <> 'cancelled') t
 WHERE r.id = $1
 `
@@ -527,6 +970,7 @@ type GetBillingRunRow struct {
 	Bills             int64
 	TotalMinor        int64
 	PaidMinor         int64
+	CreditedMinor     int64
 }
 
 func (q *Queries) GetBillingRun(ctx context.Context, id uuid.UUID) (GetBillingRunRow, error) {
@@ -547,16 +991,19 @@ func (q *Queries) GetBillingRun(ctx context.Context, id uuid.UUID) (GetBillingRu
 		&i.FinanceBillingRun.CreatedAt,
 		&i.FinanceBillingRun.PublishedBy,
 		&i.FinanceBillingRun.PublishedAt,
+		&i.FinanceBillingRun.OccupancyID,
+		&i.FinanceBillingRun.Moved,
 		&i.CreatedByName,
 		&i.Bills,
 		&i.TotalMinor,
 		&i.PaidMinor,
+		&i.CreditedMinor,
 	)
 	return i, err
 }
 
 const getCharge = `-- name: GetCharge :one
-SELECT id, tenant_id, society_id, book_id, name, account_id, method, amount_minor, unit_types, first_month, last_month, version, created_at FROM finance.charges WHERE id = $1
+SELECT id, tenant_id, society_id, book_id, name, account_id, method, amount_minor, unit_types, first_month, last_month, version, created_at, meter_id FROM finance.charges WHERE id = $1
 `
 
 func (q *Queries) GetCharge(ctx context.Context, id uuid.UUID) (FinanceCharge, error) {
@@ -576,13 +1023,14 @@ func (q *Queries) GetCharge(ctx context.Context, id uuid.UUID) (FinanceCharge, e
 		&i.LastMonth,
 		&i.Version,
 		&i.CreatedAt,
+		&i.MeterID,
 	)
 	return i, err
 }
 
 const getCorrection = `-- name: GetCorrection :one
-SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.number, c.kind, c.invoice_id, c.payment_id, c.expense_id, c.journal_id, c.amount_minor, c.money_account_id, c.method, c.reference, c.reason, c.status, c.requested_by, c.requested_at, c.decided_by, c.decided_at, book.club_id, u.display_name AS requested_by_name, a.name AS money_account_name,
-    COALESCE(i.number, p.number, e.number, j.number)::integer AS subject_number, ut.code AS unit_code,
+SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.number, c.kind, c.invoice_id, c.payment_id, c.expense_id, c.journal_id, c.amount_minor, c.money_account_id, c.method, c.reference, c.reason, c.status, c.requested_by, c.requested_at, c.decided_by, c.decided_at, c.deposit_id, c.account_id, c.within_limit, book.club_id, u.display_name AS requested_by_name, a.name AS money_account_name, kept.name AS account_name,
+    COALESCE(i.number, p.number, e.number, j.number, d.number)::integer AS subject_number, ut.code AS unit_code,
     entry.id AS entry_id, entry.number AS entry_number
 FROM finance.corrections c JOIN identity.users u ON u.id = c.requested_by JOIN finance.books book ON book.id = c.book_id
 LEFT JOIN finance.journals entry ON entry.source_type = 'correction' AND entry.source_id = c.id
@@ -590,8 +1038,10 @@ LEFT JOIN finance.invoices i ON i.id = c.invoice_id
 LEFT JOIN finance.payments p ON p.id = c.payment_id
 LEFT JOIN finance.expenses e ON e.id = c.expense_id
 LEFT JOIN finance.journals j ON j.id = c.journal_id
-LEFT JOIN property.units ut ON ut.id = COALESCE(i.unit_id, p.unit_id)
+LEFT JOIN finance.deposits d ON d.id = c.deposit_id
+LEFT JOIN property.units ut ON ut.id = COALESCE(i.unit_id, p.unit_id, d.unit_id)
 LEFT JOIN finance.money_accounts m ON m.id = c.money_account_id LEFT JOIN finance.accounts a ON a.id = m.account_id
+LEFT JOIN finance.accounts kept ON kept.id = c.account_id
 WHERE c.id = $1
 `
 
@@ -600,6 +1050,7 @@ type GetCorrectionRow struct {
 	ClubID            *uuid.UUID
 	RequestedByName   string
 	MoneyAccountName  *string
+	AccountName       *string
 	SubjectNumber     int32
 	UnitCode          *string
 	EntryID           *uuid.UUID
@@ -630,13 +1081,64 @@ func (q *Queries) GetCorrection(ctx context.Context, id uuid.UUID) (GetCorrectio
 		&i.FinanceCorrection.RequestedAt,
 		&i.FinanceCorrection.DecidedBy,
 		&i.FinanceCorrection.DecidedAt,
+		&i.FinanceCorrection.DepositID,
+		&i.FinanceCorrection.AccountID,
+		&i.FinanceCorrection.WithinLimit,
 		&i.ClubID,
 		&i.RequestedByName,
 		&i.MoneyAccountName,
+		&i.AccountName,
 		&i.SubjectNumber,
 		&i.UnitCode,
 		&i.EntryID,
 		&i.EntryNumber,
+	)
+	return i, err
+}
+
+const getDeposit = `-- name: GetDeposit :one
+SELECT d.id, d.tenant_id, d.society_id, d.book_id, d.number, d.unit_id, d.purpose, d.payer, d.money_account_id, d.method, d.reference, d.received_on, d.amount_minor, d.returned_minor, d.kept_minor, d.status, d.created_by, d.created_at, u.code AS unit_code, a.name AS money_account_name, c.display_name AS created_by_name,
+    ARRAY(SELECT x.user_id FROM finance.deposit_readers x WHERE x.deposit_id = d.id)::uuid[] AS readers
+FROM finance.deposits d JOIN property.units u ON u.id = d.unit_id
+JOIN finance.money_accounts m ON m.id = d.money_account_id JOIN finance.accounts a ON a.id = m.account_id
+JOIN identity.users c ON c.id = d.created_by
+WHERE d.id = $1
+`
+
+type GetDepositRow struct {
+	FinanceDeposit   FinanceDeposit
+	UnitCode         string
+	MoneyAccountName string
+	CreatedByName    string
+	Readers          []uuid.UUID
+}
+
+func (q *Queries) GetDeposit(ctx context.Context, id uuid.UUID) (GetDepositRow, error) {
+	row := q.db.QueryRow(ctx, getDeposit, id)
+	var i GetDepositRow
+	err := row.Scan(
+		&i.FinanceDeposit.ID,
+		&i.FinanceDeposit.TenantID,
+		&i.FinanceDeposit.SocietyID,
+		&i.FinanceDeposit.BookID,
+		&i.FinanceDeposit.Number,
+		&i.FinanceDeposit.UnitID,
+		&i.FinanceDeposit.Purpose,
+		&i.FinanceDeposit.Payer,
+		&i.FinanceDeposit.MoneyAccountID,
+		&i.FinanceDeposit.Method,
+		&i.FinanceDeposit.Reference,
+		&i.FinanceDeposit.ReceivedOn,
+		&i.FinanceDeposit.AmountMinor,
+		&i.FinanceDeposit.ReturnedMinor,
+		&i.FinanceDeposit.KeptMinor,
+		&i.FinanceDeposit.Status,
+		&i.FinanceDeposit.CreatedBy,
+		&i.FinanceDeposit.CreatedAt,
+		&i.UnitCode,
+		&i.MoneyAccountName,
+		&i.CreatedByName,
+		&i.Readers,
 	)
 	return i, err
 }
@@ -687,7 +1189,7 @@ func (q *Queries) GetExpense(ctx context.Context, id uuid.UUID) (GetExpenseRow, 
 }
 
 const getInvoice = `-- name: GetInvoice :one
-SELECT i.id, i.tenant_id, i.society_id, i.book_id, i.run_id, i.unit_id, i.number, i.resident_id, i.bill_to, i.issue_on, i.due_on, i.total_minor, i.late_fee_minor, i.paid_minor, i.status, i.created_at, u.code AS unit_code, r.title AS run_title, r.month,
+SELECT i.id, i.tenant_id, i.society_id, i.book_id, i.run_id, i.unit_id, i.number, i.resident_id, i.bill_to, i.issue_on, i.due_on, i.total_minor, i.late_fee_minor, i.paid_minor, i.status, i.created_at, i.credited_minor, i.credited_late_fee_minor, i.open_minor, u.code AS unit_code, r.title AS run_title, r.month,
     ARRAY(SELECT x.user_id FROM finance.invoice_readers x WHERE x.invoice_id = i.id)::uuid[] AS readers
 FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id JOIN finance.billing_runs r ON r.id = i.run_id
 WHERE i.id = $1
@@ -721,10 +1223,80 @@ func (q *Queries) GetInvoice(ctx context.Context, id uuid.UUID) (GetInvoiceRow, 
 		&i.FinanceInvoice.PaidMinor,
 		&i.FinanceInvoice.Status,
 		&i.FinanceInvoice.CreatedAt,
+		&i.FinanceInvoice.CreditedMinor,
+		&i.FinanceInvoice.CreditedLateFeeMinor,
+		&i.FinanceInvoice.OpenMinor,
 		&i.UnitCode,
 		&i.RunTitle,
 		&i.Month,
 		&i.Readers,
+	)
+	return i, err
+}
+
+const getMeter = `-- name: GetMeter :one
+SELECT id, tenant_id, society_id, book_id, name, measure, created_at FROM finance.meters WHERE id = $1
+`
+
+func (q *Queries) GetMeter(ctx context.Context, id uuid.UUID) (FinanceMeter, error) {
+	row := q.db.QueryRow(ctx, getMeter, id)
+	var i FinanceMeter
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.BookID,
+		&i.Name,
+		&i.Measure,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getMeterReading = `-- name: GetMeterReading :one
+SELECT r.id, r.tenant_id, r.society_id, r.book_id, r.meter_id, r.unit_id, r.read_on, r.reading_milli, r.starts, r.created_by, r.created_at, m.name AS meter_name, u.code AS unit_code,
+    EXISTS (SELECT 1 FROM finance.invoice_lines l WHERE l.reading_id = r.id) AS billed,
+    EXISTS (SELECT 1 FROM finance.meter_readings x WHERE x.meter_id = r.meter_id AND x.unit_id = r.unit_id AND (x.read_on, x.created_at) > (r.read_on, r.created_at)) AS later
+FROM finance.meter_readings r JOIN finance.meters m ON m.id = r.meter_id JOIN property.units u ON u.id = r.unit_id WHERE r.id = $1
+`
+
+type GetMeterReadingRow struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	BookID       uuid.UUID
+	MeterID      uuid.UUID
+	UnitID       uuid.UUID
+	ReadOn       pgtype.Date
+	ReadingMilli int64
+	Starts       bool
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	MeterName    string
+	UnitCode     string
+	Billed       bool
+	Later        bool
+}
+
+func (q *Queries) GetMeterReading(ctx context.Context, id uuid.UUID) (GetMeterReadingRow, error) {
+	row := q.db.QueryRow(ctx, getMeterReading, id)
+	var i GetMeterReadingRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.BookID,
+		&i.MeterID,
+		&i.UnitID,
+		&i.ReadOn,
+		&i.ReadingMilli,
+		&i.Starts,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.MeterName,
+		&i.UnitCode,
+		&i.Billed,
+		&i.Later,
 	)
 	return i, err
 }
@@ -776,8 +1348,54 @@ func (q *Queries) GetPayment(ctx context.Context, id uuid.UUID) (GetPaymentRow, 
 	return i, err
 }
 
+const getPaymentClaim = `-- name: GetPaymentClaim :one
+SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.unit_id, c.invoice_id, c.method, c.reference, c.paid_on, c.amount_minor, c.note, c.photo_file_id, c.status, c.payment_id, c.reason, c.reported_by, c.created_at, c.decided_by, c.decided_at, u.code AS unit_code, r.display_name AS reported_by_name, d.display_name AS decided_by_name, i.number AS invoice_number
+FROM finance.payment_claims c JOIN property.units u ON u.id = c.unit_id JOIN identity.users r ON r.id = c.reported_by
+LEFT JOIN identity.users d ON d.id = c.decided_by LEFT JOIN finance.invoices i ON i.id = c.invoice_id
+WHERE c.id = $1
+`
+
+type GetPaymentClaimRow struct {
+	FinancePaymentClaim FinancePaymentClaim
+	UnitCode            string
+	ReportedByName      string
+	DecidedByName       *string
+	InvoiceNumber       *int32
+}
+
+func (q *Queries) GetPaymentClaim(ctx context.Context, id uuid.UUID) (GetPaymentClaimRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentClaim, id)
+	var i GetPaymentClaimRow
+	err := row.Scan(
+		&i.FinancePaymentClaim.ID,
+		&i.FinancePaymentClaim.TenantID,
+		&i.FinancePaymentClaim.SocietyID,
+		&i.FinancePaymentClaim.BookID,
+		&i.FinancePaymentClaim.UnitID,
+		&i.FinancePaymentClaim.InvoiceID,
+		&i.FinancePaymentClaim.Method,
+		&i.FinancePaymentClaim.Reference,
+		&i.FinancePaymentClaim.PaidOn,
+		&i.FinancePaymentClaim.AmountMinor,
+		&i.FinancePaymentClaim.Note,
+		&i.FinancePaymentClaim.PhotoFileID,
+		&i.FinancePaymentClaim.Status,
+		&i.FinancePaymentClaim.PaymentID,
+		&i.FinancePaymentClaim.Reason,
+		&i.FinancePaymentClaim.ReportedBy,
+		&i.FinancePaymentClaim.CreatedAt,
+		&i.FinancePaymentClaim.DecidedBy,
+		&i.FinancePaymentClaim.DecidedAt,
+		&i.UnitCode,
+		&i.ReportedByName,
+		&i.DecidedByName,
+		&i.InvoiceNumber,
+	)
+	return i, err
+}
+
 const getTax = `-- name: GetTax :one
-SELECT id, tenant_id, society_id, book_id, name, rate_basis_points, account_id, basis, status, version, created_at FROM finance.taxes WHERE id = $1
+SELECT id, tenant_id, society_id, book_id, name, rate_basis_points, account_id, basis, status, version, created_at, kind FROM finance.taxes WHERE id = $1
 `
 
 func (q *Queries) GetTax(ctx context.Context, id uuid.UUID) (FinanceTax, error) {
@@ -795,6 +1413,7 @@ func (q *Queries) GetTax(ctx context.Context, id uuid.UUID) (FinanceTax, error) 
 		&i.Status,
 		&i.Version,
 		&i.CreatedAt,
+		&i.Kind,
 	)
 	return i, err
 }
@@ -857,10 +1476,141 @@ func (q *Queries) ListAllocations(ctx context.Context, arg ListAllocationsParams
 	return items, nil
 }
 
+const listBankLines = `-- name: ListBankLines :many
+SELECT l.id, l.tenant_id, l.society_id, l.book_id, l.statement_id, l.money_account_id, l.position, l.happened_on, l.description, l.reference, l.amount_minor, l.occurrence, l.status, l.reason, l.handled_by, l.handled_at, u.display_name AS handled_by_name,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('journal_id', g.journal_id, 'number', g.number, 'narration', g.narration) ORDER BY g.number)
+        FROM finance.bank_line_entries e JOIN finance.ledger g ON g.id = e.journal_line_id WHERE e.bank_line_id = l.id), '[]')::jsonb AS entries
+FROM finance.bank_lines l LEFT JOIN identity.users u ON u.id = l.handled_by
+WHERE l.money_account_id = $1 AND ($2::text = '' OR l.status = $2::text)
+    AND (l.happened_on, l.id) < ($3::date, $4::uuid)
+ORDER BY l.happened_on DESC, l.id DESC LIMIT $5
+`
+
+type ListBankLinesParams struct {
+	MoneyAccountID uuid.UUID
+	Status         string
+	BeforeDay      pgtype.Date
+	BeforeID       uuid.UUID
+	RowLimit       int32
+}
+
+type ListBankLinesRow struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	StatementID    uuid.UUID
+	MoneyAccountID uuid.UUID
+	Position       int32
+	HappenedOn     pgtype.Date
+	Description    string
+	Reference      *string
+	AmountMinor    int64
+	Occurrence     int32
+	Status         string
+	Reason         *string
+	HandledBy      *uuid.UUID
+	HandledAt      *time.Time
+	HandledByName  *string
+	Entries        json.RawMessage
+}
+
+func (q *Queries) ListBankLines(ctx context.Context, arg ListBankLinesParams) ([]ListBankLinesRow, error) {
+	rows, err := q.db.Query(ctx, listBankLines,
+		arg.MoneyAccountID,
+		arg.Status,
+		arg.BeforeDay,
+		arg.BeforeID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBankLinesRow{}
+	for rows.Next() {
+		var i ListBankLinesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.BookID,
+			&i.StatementID,
+			&i.MoneyAccountID,
+			&i.Position,
+			&i.HappenedOn,
+			&i.Description,
+			&i.Reference,
+			&i.AmountMinor,
+			&i.Occurrence,
+			&i.Status,
+			&i.Reason,
+			&i.HandledBy,
+			&i.HandledAt,
+			&i.HandledByName,
+			&i.Entries,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBankStatements = `-- name: ListBankStatements :many
+SELECT s.id, s.file_name, s.first_day, s.last_day, s.created_at, u.display_name AS created_by_name,
+    count(l.id) AS lines, count(l.id) FILTER (WHERE l.status = 'new') AS new_lines
+FROM finance.bank_statements s JOIN identity.users u ON u.id = s.created_by LEFT JOIN finance.bank_lines l ON l.statement_id = s.id
+WHERE s.money_account_id = $1 GROUP BY s.id, u.id ORDER BY s.created_at DESC LIMIT 100
+`
+
+type ListBankStatementsRow struct {
+	ID            uuid.UUID
+	FileName      string
+	FirstDay      pgtype.Date
+	LastDay       pgtype.Date
+	CreatedAt     time.Time
+	CreatedByName string
+	Lines         int64
+	NewLines      int64
+}
+
+func (q *Queries) ListBankStatements(ctx context.Context, moneyAccountID uuid.UUID) ([]ListBankStatementsRow, error) {
+	rows, err := q.db.Query(ctx, listBankStatements, moneyAccountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBankStatementsRow{}
+	for rows.Next() {
+		var i ListBankStatementsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.FileName,
+			&i.FirstDay,
+			&i.LastDay,
+			&i.CreatedAt,
+			&i.CreatedByName,
+			&i.Lines,
+			&i.NewLines,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listBillReaders = `-- name: ListBillReaders :many
 SELECT i.id AS invoice_id, x.user_id::uuid AS user_id, u.code AS unit_code
 FROM finance.invoices i JOIN finance.invoice_readers x ON x.invoice_id = i.id JOIN property.units u ON u.id = i.unit_id
-WHERE i.run_id = $1 AND i.status = 'published' AND ($2::boolean = false OR i.paid_minor < i.total_minor)
+WHERE i.run_id = $1 AND i.status = 'published' AND ($2::boolean = false OR i.open_minor > 0)
 ORDER BY u.code, x.user_id
 `
 
@@ -897,9 +1647,10 @@ func (q *Queries) ListBillReaders(ctx context.Context, arg ListBillReadersParams
 }
 
 const listBillingRuns = `-- name: ListBillingRuns :many
-SELECT r.id, r.month, r.title, r.issue_on, r.due_on, r.status, r.created_at, t.bills, t.total_minor, t.paid_minor
+SELECT r.id, r.month, r.title, r.issue_on, r.due_on, r.status, r.created_at, t.bills, t.total_minor, t.paid_minor, t.credited_minor
 FROM finance.billing_runs r,
-    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor), 0)::bigint AS total_minor, COALESCE(sum(i.paid_minor), 0)::bigint AS paid_minor
+    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor), 0)::bigint AS total_minor, COALESCE(sum(i.paid_minor), 0)::bigint AS paid_minor,
+            COALESCE(sum(i.credited_minor), 0)::bigint AS credited_minor
         FROM finance.invoices i WHERE i.run_id = r.id AND i.status <> 'cancelled') t
 WHERE r.book_id = $1 AND r.status <> 'discarded' AND (r.created_at, r.id) < ($2, $3::uuid)
 ORDER BY r.created_at DESC, r.id DESC LIMIT $4
@@ -913,16 +1664,17 @@ type ListBillingRunsParams struct {
 }
 
 type ListBillingRunsRow struct {
-	ID         uuid.UUID
-	Month      pgtype.Date
-	Title      string
-	IssueOn    pgtype.Date
-	DueOn      pgtype.Date
-	Status     string
-	CreatedAt  time.Time
-	Bills      int64
-	TotalMinor int64
-	PaidMinor  int64
+	ID            uuid.UUID
+	Month         pgtype.Date
+	Title         string
+	IssueOn       pgtype.Date
+	DueOn         pgtype.Date
+	Status        string
+	CreatedAt     time.Time
+	Bills         int64
+	TotalMinor    int64
+	PaidMinor     int64
+	CreditedMinor int64
 }
 
 func (q *Queries) ListBillingRuns(ctx context.Context, arg ListBillingRunsParams) ([]ListBillingRunsRow, error) {
@@ -950,6 +1702,49 @@ func (q *Queries) ListBillingRuns(ctx context.Context, arg ListBillingRunsParams
 			&i.Bills,
 			&i.TotalMinor,
 			&i.PaidMinor,
+			&i.CreditedMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBooksToBill = `-- name: ListBooksToBill :many
+SELECT b.id, b.tenant_id, b.society_id, (date_trunc('month', t.day))::date AS month
+FROM finance.books b JOIN platform.societies s ON s.id = b.society_id AND s.status NOT IN ('suspended', 'archived')
+JOIN platform.tenants n ON n.id = b.tenant_id AND n.status NOT IN ('suspended', 'closed'),
+    LATERAL (SELECT (now() AT TIME ZONE s.timezone)::date AS day) t
+WHERE b.auto_bill_day IS NOT NULL AND b.club_id IS NULL AND extract(day FROM t.day) >= b.auto_bill_day
+    AND b.auto_billed_month IS DISTINCT FROM date_trunc('month', t.day)::date
+`
+
+type ListBooksToBillRow struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Month     pgtype.Date
+}
+
+// Societies whose day has come. A month that was tried is not tried again.
+func (q *Queries) ListBooksToBill(ctx context.Context) ([]ListBooksToBillRow, error) {
+	rows, err := q.db.Query(ctx, listBooksToBill)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBooksToBillRow{}
+	for rows.Next() {
+		var i ListBooksToBillRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.Month,
 		); err != nil {
 			return nil, err
 		}
@@ -962,17 +1757,19 @@ func (q *Queries) ListBillingRuns(ctx context.Context, arg ListBillingRunsParams
 }
 
 const listCharges = `-- name: ListCharges :many
-SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.name, c.account_id, c.method, c.amount_minor, c.unit_types, c.first_month, c.last_month, c.version, c.created_at, a.name AS account_name,
+SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.name, c.account_id, c.method, c.amount_minor, c.unit_types, c.first_month, c.last_month, c.version, c.created_at, c.meter_id, a.name AS account_name, m.name AS meter_name, m.measure AS meter_measure,
     ARRAY(SELECT x.tax_id FROM finance.charge_taxes x WHERE x.charge_id = c.id)::uuid[] AS tax_ids,
     COALESCE((SELECT jsonb_agg(jsonb_build_object('unit_id', x.unit_id, 'unit_code', u.code, 'amount_minor', x.amount_minor) ORDER BY u.code)
         FROM finance.charge_units x JOIN property.units u ON u.id = x.unit_id WHERE x.charge_id = c.id), '[]')::jsonb AS units
-FROM finance.charges c JOIN finance.accounts a ON a.id = c.account_id
+FROM finance.charges c JOIN finance.accounts a ON a.id = c.account_id LEFT JOIN finance.meters m ON m.id = c.meter_id
 WHERE c.book_id = $1 ORDER BY c.last_month DESC NULLS FIRST, lower(c.name), c.first_month DESC
 `
 
 type ListChargesRow struct {
 	FinanceCharge FinanceCharge
 	AccountName   string
+	MeterName     *string
+	MeterMeasure  *string
 	TaxIds        []uuid.UUID
 	Units         json.RawMessage
 }
@@ -1000,7 +1797,10 @@ func (q *Queries) ListCharges(ctx context.Context, bookID uuid.UUID) ([]ListChar
 			&i.FinanceCharge.LastMonth,
 			&i.FinanceCharge.Version,
 			&i.FinanceCharge.CreatedAt,
+			&i.FinanceCharge.MeterID,
 			&i.AccountName,
+			&i.MeterName,
+			&i.MeterMeasure,
 			&i.TaxIds,
 			&i.Units,
 		); err != nil {
@@ -1014,15 +1814,55 @@ func (q *Queries) ListCharges(ctx context.Context, bookID uuid.UUID) ([]ListChar
 	return items, nil
 }
 
+const listCorrectionLines = `-- name: ListCorrectionLines :many
+SELECT l.id, l.kind, l.description, l.account_id, r.amount_minor FROM finance.correction_lines r
+JOIN finance.invoice_lines l ON l.id = r.invoice_line_id WHERE r.correction_id = $1 ORDER BY l.position
+`
+
+type ListCorrectionLinesRow struct {
+	ID          uuid.UUID
+	Kind        string
+	Description string
+	AccountID   uuid.UUID
+	AmountMinor int64
+}
+
+func (q *Queries) ListCorrectionLines(ctx context.Context, correctionID uuid.UUID) ([]ListCorrectionLinesRow, error) {
+	rows, err := q.db.Query(ctx, listCorrectionLines, correctionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCorrectionLinesRow{}
+	for rows.Next() {
+		var i ListCorrectionLinesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Description,
+			&i.AccountID,
+			&i.AmountMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCorrections = `-- name: ListCorrections :many
 SELECT c.id, c.number, c.kind, c.amount_minor, c.reason, c.status, c.requested_at, u.display_name AS requested_by_name,
-    COALESCE(i.number, p.number, e.number, j.number)::integer AS subject_number, ut.code AS unit_code
+    COALESCE(i.number, p.number, e.number, j.number, d.number)::integer AS subject_number, ut.code AS unit_code
 FROM finance.corrections c JOIN identity.users u ON u.id = c.requested_by
 LEFT JOIN finance.invoices i ON i.id = c.invoice_id
 LEFT JOIN finance.payments p ON p.id = c.payment_id
 LEFT JOIN finance.expenses e ON e.id = c.expense_id
 LEFT JOIN finance.journals j ON j.id = c.journal_id
-LEFT JOIN property.units ut ON ut.id = COALESCE(i.unit_id, p.unit_id)
+LEFT JOIN finance.deposits d ON d.id = c.deposit_id
+LEFT JOIN property.units ut ON ut.id = COALESCE(i.unit_id, p.unit_id, d.unit_id)
 WHERE c.book_id = $1 AND (c.requested_at, c.id) < ($2, $3::uuid)
 ORDER BY c.requested_at DESC, c.id DESC LIMIT $4
 `
@@ -1071,6 +1911,143 @@ func (q *Queries) ListCorrections(ctx context.Context, arg ListCorrectionsParams
 			&i.RequestedAt,
 			&i.RequestedByName,
 			&i.SubjectNumber,
+			&i.UnitCode,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDepositUses = `-- name: ListDepositUses :many
+SELECT c.id, c.kind, c.number, c.amount_minor, c.reason, c.method, c.reference, c.decided_at::timestamptz AS decided_at
+FROM finance.corrections c WHERE c.deposit_id = $1 AND c.status = 'approved' ORDER BY c.number
+`
+
+type ListDepositUsesRow struct {
+	ID          uuid.UUID
+	Kind        string
+	Number      int32
+	AmountMinor int64
+	Reason      string
+	Method      *string
+	Reference   *string
+	DecidedAt   time.Time
+}
+
+func (q *Queries) ListDepositUses(ctx context.Context, depositID *uuid.UUID) ([]ListDepositUsesRow, error) {
+	rows, err := q.db.Query(ctx, listDepositUses, depositID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDepositUsesRow{}
+	for rows.Next() {
+		var i ListDepositUsesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Number,
+			&i.AmountMinor,
+			&i.Reason,
+			&i.Method,
+			&i.Reference,
+			&i.DecidedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDeposits = `-- name: ListDeposits :many
+SELECT d.id, d.tenant_id, d.society_id, d.book_id, d.number, d.unit_id, d.purpose, d.payer, d.money_account_id, d.method, d.reference, d.received_on, d.amount_minor, d.returned_minor, d.kept_minor, d.status, d.created_by, d.created_at, u.code AS unit_code FROM finance.deposits d JOIN property.units u ON u.id = d.unit_id
+WHERE d.book_id = $1 AND (d.created_at, d.id) < ($2, $3::uuid)
+    AND (NOT $4::boolean OR d.status = 'received' AND d.returned_minor + d.kept_minor < d.amount_minor)
+    AND ($5::text = '' OR strpos(lower(u.code), lower($5::text)) > 0 OR d.number::text = $5::text
+        OR strpos(lower(d.payer), lower($5::text)) > 0 OR strpos(lower(d.purpose), lower($5::text)) > 0)
+    AND ($6::uuid IS NULL OR d.unit_id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = $6::uuid)))
+    AND ($6::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM finance.deposit_readers x WHERE x.deposit_id = d.id AND x.user_id = $6::uuid))
+ORDER BY d.created_at DESC, d.id DESC LIMIT $7
+`
+
+type ListDepositsParams struct {
+	BookID   uuid.UUID
+	BeforeAt time.Time
+	BeforeID uuid.UUID
+	HeldOnly bool
+	Search   string
+	OnlyFor  *uuid.UUID
+	RowLimit int32
+}
+
+type ListDepositsRow struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	Number         int32
+	UnitID         uuid.UUID
+	Purpose        string
+	Payer          string
+	MoneyAccountID uuid.UUID
+	Method         string
+	Reference      *string
+	ReceivedOn     pgtype.Date
+	AmountMinor    int64
+	ReturnedMinor  int64
+	KeptMinor      int64
+	Status         string
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	UnitCode       string
+}
+
+func (q *Queries) ListDeposits(ctx context.Context, arg ListDepositsParams) ([]ListDepositsRow, error) {
+	rows, err := q.db.Query(ctx, listDeposits,
+		arg.BookID,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.HeldOnly,
+		arg.Search,
+		arg.OnlyFor,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDepositsRow{}
+	for rows.Next() {
+		var i ListDepositsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.BookID,
+			&i.Number,
+			&i.UnitID,
+			&i.Purpose,
+			&i.Payer,
+			&i.MoneyAccountID,
+			&i.Method,
+			&i.Reference,
+			&i.ReceivedOn,
+			&i.AmountMinor,
+			&i.ReturnedMinor,
+			&i.KeptMinor,
+			&i.Status,
+			&i.CreatedBy,
+			&i.CreatedAt,
 			&i.UnitCode,
 		); err != nil {
 			return nil, err
@@ -1166,18 +2143,37 @@ func (q *Queries) ListExpenses(ctx context.Context, arg ListExpensesParams) ([]L
 }
 
 const listInvoiceLines = `-- name: ListInvoiceLines :many
-SELECT id, tenant_id, society_id, book_id, invoice_id, position, kind, charge_id, account_id, description, amount_minor FROM finance.invoice_lines WHERE invoice_id = $1 ORDER BY position
+SELECT l.id, l.tenant_id, l.society_id, l.book_id, l.invoice_id, l.position, l.kind, l.charge_id, l.account_id, l.description, l.amount_minor, l.reading_id, l.tax_id, COALESCE((SELECT sum(r.amount_minor) FROM finance.correction_lines r JOIN finance.corrections c ON c.id = r.correction_id
+    WHERE r.invoice_line_id = l.id AND c.status = 'approved'), 0)::bigint AS credited_minor
+FROM finance.invoice_lines l WHERE l.invoice_id = $1 ORDER BY l.position
 `
 
-func (q *Queries) ListInvoiceLines(ctx context.Context, invoiceID uuid.UUID) ([]FinanceInvoiceLine, error) {
+type ListInvoiceLinesRow struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	BookID        uuid.UUID
+	InvoiceID     uuid.UUID
+	Position      int32
+	Kind          string
+	ChargeID      *uuid.UUID
+	AccountID     uuid.UUID
+	Description   string
+	AmountMinor   int64
+	ReadingID     *uuid.UUID
+	TaxID         *uuid.UUID
+	CreditedMinor int64
+}
+
+func (q *Queries) ListInvoiceLines(ctx context.Context, invoiceID uuid.UUID) ([]ListInvoiceLinesRow, error) {
 	rows, err := q.db.Query(ctx, listInvoiceLines, invoiceID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []FinanceInvoiceLine{}
+	items := []ListInvoiceLinesRow{}
 	for rows.Next() {
-		var i FinanceInvoiceLine
+		var i ListInvoiceLinesRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.TenantID,
@@ -1190,6 +2186,9 @@ func (q *Queries) ListInvoiceLines(ctx context.Context, invoiceID uuid.UUID) ([]
 			&i.AccountID,
 			&i.Description,
 			&i.AmountMinor,
+			&i.ReadingID,
+			&i.TaxID,
+			&i.CreditedMinor,
 		); err != nil {
 			return nil, err
 		}
@@ -1234,14 +2233,14 @@ func (q *Queries) ListInvoiceLinesOfRun(ctx context.Context, runID uuid.UUID) ([
 }
 
 const listInvoices = `-- name: ListInvoices :many
-SELECT i.id, i.tenant_id, i.society_id, i.book_id, i.run_id, i.unit_id, i.number, i.resident_id, i.bill_to, i.issue_on, i.due_on, i.total_minor, i.late_fee_minor, i.paid_minor, i.status, i.created_at, u.code AS unit_code, r.title AS run_title
+SELECT i.id, i.tenant_id, i.society_id, i.book_id, i.run_id, i.unit_id, i.number, i.resident_id, i.bill_to, i.issue_on, i.due_on, i.total_minor, i.late_fee_minor, i.paid_minor, i.status, i.created_at, i.credited_minor, i.credited_late_fee_minor, i.open_minor, u.code AS unit_code, r.title AS run_title
 FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id JOIN finance.billing_runs r ON r.id = i.run_id
 WHERE i.book_id = $1 AND i.status <> 'draft' AND (i.created_at, i.id) < ($2, $3::uuid)
     AND ($4::uuid IS NULL OR i.unit_id = $4::uuid)
     AND ($5::text = '' OR CASE $5::text
-        WHEN 'open' THEN i.status = 'published' AND i.paid_minor < i.total_minor
-        WHEN 'overdue' THEN i.status = 'published' AND i.paid_minor < i.total_minor AND i.due_on < $6::date
-        WHEN 'paid' THEN i.status = 'published' AND i.paid_minor = i.total_minor
+        WHEN 'open' THEN i.status = 'published' AND i.open_minor > 0
+        WHEN 'overdue' THEN i.status = 'published' AND i.open_minor > 0 AND i.due_on < $6::date
+        WHEN 'paid' THEN i.status = 'published' AND i.open_minor = 0
         ELSE i.status = 'cancelled' END)
     AND ($7::text = '' OR strpos(lower(u.code), lower($7::text)) > 0 OR i.number::text = $7::text
         OR strpos(lower(COALESCE(i.bill_to, '')), lower($7::text)) > 0)
@@ -1264,24 +2263,27 @@ type ListInvoicesParams struct {
 }
 
 type ListInvoicesRow struct {
-	ID           uuid.UUID
-	TenantID     uuid.UUID
-	SocietyID    uuid.UUID
-	BookID       uuid.UUID
-	RunID        uuid.UUID
-	UnitID       uuid.UUID
-	Number       *int32
-	ResidentID   *uuid.UUID
-	BillTo       *string
-	IssueOn      pgtype.Date
-	DueOn        pgtype.Date
-	TotalMinor   int64
-	LateFeeMinor int64
-	PaidMinor    int64
-	Status       string
-	CreatedAt    time.Time
-	UnitCode     string
-	RunTitle     string
+	ID                   uuid.UUID
+	TenantID             uuid.UUID
+	SocietyID            uuid.UUID
+	BookID               uuid.UUID
+	RunID                uuid.UUID
+	UnitID               uuid.UUID
+	Number               *int32
+	ResidentID           *uuid.UUID
+	BillTo               *string
+	IssueOn              pgtype.Date
+	DueOn                pgtype.Date
+	TotalMinor           int64
+	LateFeeMinor         int64
+	PaidMinor            int64
+	Status               string
+	CreatedAt            time.Time
+	CreditedMinor        int64
+	CreditedLateFeeMinor int64
+	OpenMinor            int64
+	UnitCode             string
+	RunTitle             string
 }
 
 // With only_for, just the bills that this login may read as their own.
@@ -1321,6 +2323,9 @@ func (q *Queries) ListInvoices(ctx context.Context, arg ListInvoicesParams) ([]L
 			&i.PaidMinor,
 			&i.Status,
 			&i.CreatedAt,
+			&i.CreditedMinor,
+			&i.CreditedLateFeeMinor,
+			&i.OpenMinor,
 			&i.UnitCode,
 			&i.RunTitle,
 		); err != nil {
@@ -1335,7 +2340,7 @@ func (q *Queries) ListInvoices(ctx context.Context, arg ListInvoicesParams) ([]L
 }
 
 const listInvoicesOfRun = `-- name: ListInvoicesOfRun :many
-SELECT i.id, i.tenant_id, i.society_id, i.book_id, i.run_id, i.unit_id, i.number, i.resident_id, i.bill_to, i.issue_on, i.due_on, i.total_minor, i.late_fee_minor, i.paid_minor, i.status, i.created_at, u.code AS unit_code FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id
+SELECT i.id, i.tenant_id, i.society_id, i.book_id, i.run_id, i.unit_id, i.number, i.resident_id, i.bill_to, i.issue_on, i.due_on, i.total_minor, i.late_fee_minor, i.paid_minor, i.status, i.created_at, i.credited_minor, i.credited_late_fee_minor, i.open_minor, u.code AS unit_code FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id
 WHERE i.run_id = $1 AND u.code > $2::text ORDER BY u.code LIMIT $3
 `
 
@@ -1346,23 +2351,26 @@ type ListInvoicesOfRunParams struct {
 }
 
 type ListInvoicesOfRunRow struct {
-	ID           uuid.UUID
-	TenantID     uuid.UUID
-	SocietyID    uuid.UUID
-	BookID       uuid.UUID
-	RunID        uuid.UUID
-	UnitID       uuid.UUID
-	Number       *int32
-	ResidentID   *uuid.UUID
-	BillTo       *string
-	IssueOn      pgtype.Date
-	DueOn        pgtype.Date
-	TotalMinor   int64
-	LateFeeMinor int64
-	PaidMinor    int64
-	Status       string
-	CreatedAt    time.Time
-	UnitCode     string
+	ID                   uuid.UUID
+	TenantID             uuid.UUID
+	SocietyID            uuid.UUID
+	BookID               uuid.UUID
+	RunID                uuid.UUID
+	UnitID               uuid.UUID
+	Number               *int32
+	ResidentID           *uuid.UUID
+	BillTo               *string
+	IssueOn              pgtype.Date
+	DueOn                pgtype.Date
+	TotalMinor           int64
+	LateFeeMinor         int64
+	PaidMinor            int64
+	Status               string
+	CreatedAt            time.Time
+	CreditedMinor        int64
+	CreditedLateFeeMinor int64
+	OpenMinor            int64
+	UnitCode             string
 }
 
 func (q *Queries) ListInvoicesOfRun(ctx context.Context, arg ListInvoicesOfRunParams) ([]ListInvoicesOfRunRow, error) {
@@ -1391,6 +2399,9 @@ func (q *Queries) ListInvoicesOfRun(ctx context.Context, arg ListInvoicesOfRunPa
 			&i.PaidMinor,
 			&i.Status,
 			&i.CreatedAt,
+			&i.CreditedMinor,
+			&i.CreditedLateFeeMinor,
+			&i.OpenMinor,
 			&i.UnitCode,
 		); err != nil {
 			return nil, err
@@ -1404,28 +2415,31 @@ func (q *Queries) ListInvoicesOfRun(ctx context.Context, arg ListInvoicesOfRunPa
 }
 
 const listInvoicesToPublish = `-- name: ListInvoicesToPublish :many
-SELECT i.id, i.tenant_id, i.society_id, i.book_id, i.run_id, i.unit_id, i.number, i.resident_id, i.bill_to, i.issue_on, i.due_on, i.total_minor, i.late_fee_minor, i.paid_minor, i.status, i.created_at, u.code AS unit_code FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id
+SELECT i.id, i.tenant_id, i.society_id, i.book_id, i.run_id, i.unit_id, i.number, i.resident_id, i.bill_to, i.issue_on, i.due_on, i.total_minor, i.late_fee_minor, i.paid_minor, i.status, i.created_at, i.credited_minor, i.credited_late_fee_minor, i.open_minor, u.code AS unit_code FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id
 WHERE i.run_id = $1 AND i.status = 'draft' ORDER BY u.code
 `
 
 type ListInvoicesToPublishRow struct {
-	ID           uuid.UUID
-	TenantID     uuid.UUID
-	SocietyID    uuid.UUID
-	BookID       uuid.UUID
-	RunID        uuid.UUID
-	UnitID       uuid.UUID
-	Number       *int32
-	ResidentID   *uuid.UUID
-	BillTo       *string
-	IssueOn      pgtype.Date
-	DueOn        pgtype.Date
-	TotalMinor   int64
-	LateFeeMinor int64
-	PaidMinor    int64
-	Status       string
-	CreatedAt    time.Time
-	UnitCode     string
+	ID                   uuid.UUID
+	TenantID             uuid.UUID
+	SocietyID            uuid.UUID
+	BookID               uuid.UUID
+	RunID                uuid.UUID
+	UnitID               uuid.UUID
+	Number               *int32
+	ResidentID           *uuid.UUID
+	BillTo               *string
+	IssueOn              pgtype.Date
+	DueOn                pgtype.Date
+	TotalMinor           int64
+	LateFeeMinor         int64
+	PaidMinor            int64
+	Status               string
+	CreatedAt            time.Time
+	CreditedMinor        int64
+	CreditedLateFeeMinor int64
+	OpenMinor            int64
+	UnitCode             string
 }
 
 func (q *Queries) ListInvoicesToPublish(ctx context.Context, runID uuid.UUID) ([]ListInvoicesToPublishRow, error) {
@@ -1454,6 +2468,9 @@ func (q *Queries) ListInvoicesToPublish(ctx context.Context, runID uuid.UUID) ([
 			&i.PaidMinor,
 			&i.Status,
 			&i.CreatedAt,
+			&i.CreditedMinor,
+			&i.CreditedLateFeeMinor,
+			&i.OpenMinor,
 			&i.UnitCode,
 		); err != nil {
 			return nil, err
@@ -1466,8 +2483,217 @@ func (q *Queries) ListInvoicesToPublish(ctx context.Context, runID uuid.UUID) ([
 	return items, nil
 }
 
+const listLastReadings = `-- name: ListLastReadings :many
+SELECT r.unit_id, r.id, r.read_on, r.reading_milli, r.starts,
+    EXISTS (SELECT 1 FROM finance.invoice_lines l WHERE l.reading_id = r.id) AS billed,
+    COALESCE(lag(r.reading_milli) OVER (PARTITION BY r.unit_id ORDER BY r.read_on, r.created_at), 0)::bigint AS before_milli,
+    row_number() OVER (PARTITION BY r.unit_id ORDER BY r.read_on DESC, r.created_at DESC) AS place
+FROM finance.meter_readings r WHERE r.meter_id = $1
+ORDER BY place, r.unit_id LIMIT 5000
+`
+
+type ListLastReadingsRow struct {
+	UnitID       uuid.UUID
+	ID           uuid.UUID
+	ReadOn       pgtype.Date
+	ReadingMilli int64
+	Starts       bool
+	Billed       bool
+	BeforeMilli  int64
+	Place        int64
+}
+
+// The last reading of each unit, and the one before it if use was counted between them.
+func (q *Queries) ListLastReadings(ctx context.Context, meterID uuid.UUID) ([]ListLastReadingsRow, error) {
+	rows, err := q.db.Query(ctx, listLastReadings, meterID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLastReadingsRow{}
+	for rows.Next() {
+		var i ListLastReadingsRow
+		if err := rows.Scan(
+			&i.UnitID,
+			&i.ID,
+			&i.ReadOn,
+			&i.ReadingMilli,
+			&i.Starts,
+			&i.Billed,
+			&i.BeforeMilli,
+			&i.Place,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMeters = `-- name: ListMeters :many
+SELECT m.id, m.tenant_id, m.society_id, m.book_id, m.name, m.measure, m.created_at, (SELECT max(r.read_on) FROM finance.meter_readings r WHERE r.meter_id = m.id)::date AS last_read_on
+FROM finance.meters m WHERE m.book_id = $1 ORDER BY lower(m.name)
+`
+
+type ListMetersRow struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	BookID     uuid.UUID
+	Name       string
+	Measure    string
+	CreatedAt  time.Time
+	LastReadOn pgtype.Date
+}
+
+func (q *Queries) ListMeters(ctx context.Context, bookID uuid.UUID) ([]ListMetersRow, error) {
+	rows, err := q.db.Query(ctx, listMeters, bookID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMetersRow{}
+	for rows.Next() {
+		var i ListMetersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.BookID,
+			&i.Name,
+			&i.Measure,
+			&i.CreatedAt,
+			&i.LastReadOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenBillsOfBook = `-- name: ListOpenBillsOfBook :many
+SELECT i.id, i.number::integer AS number, i.unit_id, u.code AS unit_code, COALESCE(i.bill_to, '')::text AS bill_to, i.open_minor::bigint AS open_minor
+FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id
+WHERE i.book_id = $1 AND i.status = 'published' AND i.open_minor > 0 ORDER BY i.issue_on, i.number LIMIT 20000
+`
+
+type ListOpenBillsOfBookRow struct {
+	ID        uuid.UUID
+	Number    int32
+	UnitID    uuid.UUID
+	UnitCode  string
+	BillTo    string
+	OpenMinor int64
+}
+
+func (q *Queries) ListOpenBillsOfBook(ctx context.Context, bookID uuid.UUID) ([]ListOpenBillsOfBookRow, error) {
+	rows, err := q.db.Query(ctx, listOpenBillsOfBook, bookID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOpenBillsOfBookRow{}
+	for rows.Next() {
+		var i ListOpenBillsOfBookRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.UnitID,
+			&i.UnitCode,
+			&i.BillTo,
+			&i.OpenMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenClaims = `-- name: ListOpenClaims :many
+SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.unit_id, c.invoice_id, c.method, c.reference, c.paid_on, c.amount_minor, c.note, c.photo_file_id, c.status, c.payment_id, c.reason, c.reported_by, c.created_at, c.decided_by, c.decided_at, u.code AS unit_code, r.display_name AS reported_by_name FROM finance.payment_claims c
+JOIN property.units u ON u.id = c.unit_id JOIN identity.users r ON r.id = c.reported_by
+WHERE c.book_id = $1 AND c.status = 'reported' ORDER BY c.created_at LIMIT 5000
+`
+
+type ListOpenClaimsRow struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	UnitID         uuid.UUID
+	InvoiceID      *uuid.UUID
+	Method         string
+	Reference      string
+	PaidOn         pgtype.Date
+	AmountMinor    int64
+	Note           *string
+	PhotoFileID    *uuid.UUID
+	Status         string
+	PaymentID      *uuid.UUID
+	Reason         *string
+	ReportedBy     uuid.UUID
+	CreatedAt      time.Time
+	DecidedBy      *uuid.UUID
+	DecidedAt      *time.Time
+	UnitCode       string
+	ReportedByName string
+}
+
+func (q *Queries) ListOpenClaims(ctx context.Context, bookID uuid.UUID) ([]ListOpenClaimsRow, error) {
+	rows, err := q.db.Query(ctx, listOpenClaims, bookID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOpenClaimsRow{}
+	for rows.Next() {
+		var i ListOpenClaimsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.BookID,
+			&i.UnitID,
+			&i.InvoiceID,
+			&i.Method,
+			&i.Reference,
+			&i.PaidOn,
+			&i.AmountMinor,
+			&i.Note,
+			&i.PhotoFileID,
+			&i.Status,
+			&i.PaymentID,
+			&i.Reason,
+			&i.ReportedBy,
+			&i.CreatedAt,
+			&i.DecidedBy,
+			&i.DecidedAt,
+			&i.UnitCode,
+			&i.ReportedByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOpenInvoices = `-- name: ListOpenInvoices :many
-SELECT id, tenant_id, society_id, book_id, run_id, unit_id, number, resident_id, bill_to, issue_on, due_on, total_minor, late_fee_minor, paid_minor, status, created_at FROM finance.invoices WHERE book_id = $1 AND unit_id = $2 AND status = 'published' AND paid_minor < total_minor
+SELECT id, tenant_id, society_id, book_id, run_id, unit_id, number, resident_id, bill_to, issue_on, due_on, total_minor, late_fee_minor, paid_minor, status, created_at, credited_minor, credited_late_fee_minor, open_minor FROM finance.invoices WHERE book_id = $1 AND unit_id = $2 AND status = 'published' AND open_minor > 0
 ORDER BY issue_on, number
 `
 
@@ -1503,6 +2729,9 @@ func (q *Queries) ListOpenInvoices(ctx context.Context, arg ListOpenInvoicesPara
 			&i.PaidMinor,
 			&i.Status,
 			&i.CreatedAt,
+			&i.CreditedMinor,
+			&i.CreditedLateFeeMinor,
+			&i.OpenMinor,
 		); err != nil {
 			return nil, err
 		}
@@ -1515,9 +2744,9 @@ func (q *Queries) ListOpenInvoices(ctx context.Context, arg ListOpenInvoicesPara
 }
 
 const listOverdueByUnit = `-- name: ListOverdueByUnit :many
-SELECT i.unit_id, sum(i.total_minor - i.late_fee_minor - i.paid_minor)::bigint AS overdue_minor
+SELECT i.unit_id, sum(i.open_minor - i.late_fee_minor + i.credited_late_fee_minor)::bigint AS overdue_minor
 FROM finance.invoices i
-WHERE i.book_id = $1 AND i.status = 'published' AND i.due_on < $2::date AND i.paid_minor < i.total_minor - i.late_fee_minor
+WHERE i.book_id = $1 AND i.status = 'published' AND i.due_on < $2::date AND i.open_minor > i.late_fee_minor - i.credited_late_fee_minor
 GROUP BY i.unit_id
 `
 
@@ -1542,6 +2771,97 @@ func (q *Queries) ListOverdueByUnit(ctx context.Context, arg ListOverdueByUnitPa
 	for rows.Next() {
 		var i ListOverdueByUnitRow
 		if err := rows.Scan(&i.UnitID, &i.OverdueMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPaymentClaims = `-- name: ListPaymentClaims :many
+SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.unit_id, c.invoice_id, c.method, c.reference, c.paid_on, c.amount_minor, c.note, c.photo_file_id, c.status, c.payment_id, c.reason, c.reported_by, c.created_at, c.decided_by, c.decided_at, u.code AS unit_code, r.display_name AS reported_by_name
+FROM finance.payment_claims c JOIN property.units u ON u.id = c.unit_id JOIN identity.users r ON r.id = c.reported_by
+WHERE c.book_id = $1 AND (c.created_at, c.id) < ($2, $3::uuid)
+    AND (NOT $4::boolean OR c.status = 'reported')
+    AND ($5::uuid IS NULL OR c.reported_by = $5::uuid)
+ORDER BY c.created_at DESC, c.id DESC LIMIT $6
+`
+
+type ListPaymentClaimsParams struct {
+	BookID      uuid.UUID
+	BeforeAt    time.Time
+	BeforeID    uuid.UUID
+	WaitingOnly bool
+	OnlyFor     *uuid.UUID
+	RowLimit    int32
+}
+
+type ListPaymentClaimsRow struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	UnitID         uuid.UUID
+	InvoiceID      *uuid.UUID
+	Method         string
+	Reference      string
+	PaidOn         pgtype.Date
+	AmountMinor    int64
+	Note           *string
+	PhotoFileID    *uuid.UUID
+	Status         string
+	PaymentID      *uuid.UUID
+	Reason         *string
+	ReportedBy     uuid.UUID
+	CreatedAt      time.Time
+	DecidedBy      *uuid.UUID
+	DecidedAt      *time.Time
+	UnitCode       string
+	ReportedByName string
+}
+
+func (q *Queries) ListPaymentClaims(ctx context.Context, arg ListPaymentClaimsParams) ([]ListPaymentClaimsRow, error) {
+	rows, err := q.db.Query(ctx, listPaymentClaims,
+		arg.BookID,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.WaitingOnly,
+		arg.OnlyFor,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPaymentClaimsRow{}
+	for rows.Next() {
+		var i ListPaymentClaimsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.BookID,
+			&i.UnitID,
+			&i.InvoiceID,
+			&i.Method,
+			&i.Reference,
+			&i.PaidOn,
+			&i.AmountMinor,
+			&i.Note,
+			&i.PhotoFileID,
+			&i.Status,
+			&i.PaymentID,
+			&i.Reason,
+			&i.ReportedBy,
+			&i.CreatedAt,
+			&i.DecidedBy,
+			&i.DecidedAt,
+			&i.UnitCode,
+			&i.ReportedByName,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1644,8 +2964,105 @@ func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]L
 	return items, nil
 }
 
+const listReadingsToBill = `-- name: ListReadingsToBill :many
+WITH billed AS (
+    SELECT DISTINCT ON (r.unit_id) r.unit_id, r.read_on, r.created_at
+    FROM finance.meter_readings r JOIN finance.invoice_lines l ON l.reading_id = r.id
+    WHERE r.meter_id = $1 ORDER BY r.unit_id, r.read_on DESC, r.created_at DESC
+)
+SELECT r.id, r.unit_id, r.read_on, r.reading_milli, r.starts
+FROM finance.meter_readings r LEFT JOIN billed b ON b.unit_id = r.unit_id
+WHERE r.meter_id = $1 AND r.read_on <= $2::date
+    AND (b.unit_id IS NULL OR (r.read_on, r.created_at) >= (b.read_on, b.created_at))
+ORDER BY r.unit_id, r.read_on, r.created_at
+`
+
+type ListReadingsToBillParams struct {
+	MeterID  uuid.UUID
+	UntilDay pgtype.Date
+}
+
+type ListReadingsToBillRow struct {
+	ID           uuid.UUID
+	UnitID       uuid.UUID
+	ReadOn       pgtype.Date
+	ReadingMilli int64
+	Starts       bool
+}
+
+// For each unit the reading up to which its bills count already, or its first one, and all later ones until a day.
+// A cancelled bill counts too: what it charged is billed again by hand, or it would be charged twice (ADR-0049).
+func (q *Queries) ListReadingsToBill(ctx context.Context, arg ListReadingsToBillParams) ([]ListReadingsToBillRow, error) {
+	rows, err := q.db.Query(ctx, listReadingsToBill, arg.MeterID, arg.UntilDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListReadingsToBillRow{}
+	for rows.Next() {
+		var i ListReadingsToBillRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UnitID,
+			&i.ReadOn,
+			&i.ReadingMilli,
+			&i.Starts,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listReductions = `-- name: ListReductions :many
+SELECT c.id, c.kind, c.number, c.amount_minor, c.reason, c.decided_at::timestamptz AS decided_at
+FROM finance.corrections c WHERE c.invoice_id = $1 AND c.kind IN ('credit_note', 'discount') AND c.status = 'approved'
+ORDER BY c.number
+`
+
+type ListReductionsRow struct {
+	ID          uuid.UUID
+	Kind        string
+	Number      int32
+	AmountMinor int64
+	Reason      string
+	DecidedAt   time.Time
+}
+
+// What took something off a bill, for whoever reads it.
+func (q *Queries) ListReductions(ctx context.Context, invoiceID *uuid.UUID) ([]ListReductionsRow, error) {
+	rows, err := q.db.Query(ctx, listReductions, invoiceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListReductionsRow{}
+	for rows.Next() {
+		var i ListReductionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Number,
+			&i.AmountMinor,
+			&i.Reason,
+			&i.DecidedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTaxes = `-- name: ListTaxes :many
-SELECT t.id, t.tenant_id, t.society_id, t.book_id, t.name, t.rate_basis_points, t.account_id, t.basis, t.status, t.version, t.created_at, a.name AS account_name FROM finance.taxes t JOIN finance.accounts a ON a.id = t.account_id
+SELECT t.id, t.tenant_id, t.society_id, t.book_id, t.name, t.rate_basis_points, t.account_id, t.basis, t.status, t.version, t.created_at, t.kind, a.name AS account_name FROM finance.taxes t JOIN finance.accounts a ON a.id = t.account_id
 WHERE t.book_id = $1 ORDER BY t.status, lower(t.name)
 `
 
@@ -1661,6 +3078,7 @@ type ListTaxesRow struct {
 	Status          string
 	Version         int32
 	CreatedAt       time.Time
+	Kind            string
 	AccountName     string
 }
 
@@ -1685,6 +3103,7 @@ func (q *Queries) ListTaxes(ctx context.Context, bookID uuid.UUID) ([]ListTaxesR
 			&i.Status,
 			&i.Version,
 			&i.CreatedAt,
+			&i.Kind,
 			&i.AccountName,
 		); err != nil {
 			return nil, err
@@ -1700,10 +3119,10 @@ func (q *Queries) ListTaxes(ctx context.Context, bookID uuid.UUID) ([]ListTaxesR
 const listUnitBalances = `-- name: ListUnitBalances :many
 SELECT u.id, u.code, i.due_minor, i.overdue_minor, i.oldest_due_on, p.credit_minor
 FROM property.units u,
-    LATERAL (SELECT COALESCE(sum(i.total_minor - i.paid_minor), 0)::bigint AS due_minor,
-            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE i.due_on < $1::date), 0)::bigint AS overdue_minor,
+    LATERAL (SELECT COALESCE(sum(i.open_minor), 0)::bigint AS due_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE i.due_on < $1::date), 0)::bigint AS overdue_minor,
             min(i.due_on)::date AS oldest_due_on
-        FROM finance.invoices i WHERE i.book_id = $2 AND i.unit_id = u.id AND i.status = 'published' AND i.paid_minor < i.total_minor) i,
+        FROM finance.invoices i WHERE i.book_id = $2 AND i.unit_id = u.id AND i.status = 'published' AND i.open_minor > 0) i,
     LATERAL (SELECT COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor), 0)::bigint AS credit_minor
         FROM finance.payments p WHERE p.book_id = $2 AND p.unit_id = u.id AND p.status = 'received') p
 WHERE u.society_id = $3
@@ -1789,6 +3208,35 @@ func (q *Queries) ListUnitOwnerLogins(ctx context.Context, unitID uuid.UUID) ([]
 	return items, nil
 }
 
+const listUnitsInUse = `-- name: ListUnitsInUse :many
+SELECT id, code FROM property.units WHERE society_id = $1 AND status = 'active' ORDER BY code
+`
+
+type ListUnitsInUseRow struct {
+	ID   uuid.UUID
+	Code string
+}
+
+func (q *Queries) ListUnitsInUse(ctx context.Context, societyID uuid.UUID) ([]ListUnitsInUseRow, error) {
+	rows, err := q.db.Query(ctx, listUnitsInUse, societyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUnitsInUseRow{}
+	for rows.Next() {
+		var i ListUnitsInUseRow
+		if err := rows.Scan(&i.ID, &i.Code); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUnitsToBill = `-- name: ListUnitsToBill :many
 SELECT u.id, u.code, u.unit_type, u.area_sq_m, main.id AS resident_id, COALESCE(o.names, '')::text AS names
 FROM property.units u
@@ -1833,6 +3281,67 @@ func (q *Queries) ListUnitsToBill(ctx context.Context, arg ListUnitsToBillParams
 			&i.AreaSqM,
 			&i.ResidentID,
 			&i.Names,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnmatchedEntries = `-- name: ListUnmatchedEntries :many
+SELECT g.id, g.journal_id, g.number::integer AS number, g.posted_on, g.narration, g.change_minor,
+    COALESCE(p.reference, e.reference, d.reference, v.reference, c.reference) AS reference
+FROM finance.ledger g JOIN finance.money_accounts m ON m.account_id = g.account_id
+LEFT JOIN finance.payments p ON g.source_type = 'payment' AND p.id = g.source_id
+LEFT JOIN finance.expenses e ON g.source_type = 'expense' AND e.id = g.source_id
+LEFT JOIN finance.deposits d ON g.source_type = 'deposit' AND d.id = g.source_id
+LEFT JOIN finance.corrections c ON g.source_type = 'correction' AND c.id = g.source_id
+LEFT JOIN procurement.vendor_payments v ON g.source_type = 'vendor_payment' AND v.id = g.source_id
+WHERE m.id = $1 AND g.posted_on BETWEEN $2::date AND $3::date
+    AND NOT EXISTS (SELECT 1 FROM finance.bank_line_entries x WHERE x.journal_line_id = g.id)
+    AND NOT EXISTS (SELECT 1 FROM finance.reconciled_lines r JOIN finance.reconciliations f ON f.id = r.reconciliation_id
+        WHERE r.journal_line_id = g.id AND f.status = 'finished')
+ORDER BY g.posted_on, g.number, g.id LIMIT 5000
+`
+
+type ListUnmatchedEntriesParams struct {
+	MoneyAccountID uuid.UUID
+	FromDay        pgtype.Date
+	UntilDay       pgtype.Date
+}
+
+type ListUnmatchedEntriesRow struct {
+	ID          uuid.UUID
+	JournalID   uuid.UUID
+	Number      int32
+	PostedOn    pgtype.Date
+	Narration   string
+	ChangeMinor int64
+	Reference   *string
+}
+
+// Entries on a bank account between two days that no line of the bank stands for yet.
+func (q *Queries) ListUnmatchedEntries(ctx context.Context, arg ListUnmatchedEntriesParams) ([]ListUnmatchedEntriesRow, error) {
+	rows, err := q.db.Query(ctx, listUnmatchedEntries, arg.MoneyAccountID, arg.FromDay, arg.UntilDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUnmatchedEntriesRow{}
+	for rows.Next() {
+		var i ListUnmatchedEntriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.JournalID,
+			&i.Number,
+			&i.PostedOn,
+			&i.Narration,
+			&i.ChangeMinor,
+			&i.Reference,
 		); err != nil {
 			return nil, err
 		}
@@ -1896,6 +3405,36 @@ func (q *Queries) ListUsablePayments(ctx context.Context, arg ListUsablePayments
 	return items, nil
 }
 
+const markAutoBilled = `-- name: MarkAutoBilled :exec
+UPDATE finance.books SET auto_billed_month = $1 WHERE id = $2
+`
+
+type MarkAutoBilledParams struct {
+	Month pgtype.Date
+	ID    uuid.UUID
+}
+
+func (q *Queries) MarkAutoBilled(ctx context.Context, arg MarkAutoBilledParams) error {
+	_, err := q.db.Exec(ctx, markAutoBilled, arg.Month, arg.ID)
+	return err
+}
+
+const monthHasRun = `-- name: MonthHasRun :one
+SELECT EXISTS (SELECT 1 FROM finance.billing_runs WHERE book_id = $1 AND month = $2::date AND status <> 'discarded')
+`
+
+type MonthHasRunParams struct {
+	BookID uuid.UUID
+	Month  pgtype.Date
+}
+
+func (q *Queries) MonthHasRun(ctx context.Context, arg MonthHasRunParams) (bool, error) {
+	row := q.db.QueryRow(ctx, monthHasRun, arg.BookID, arg.Month)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const moveBillingRun = `-- name: MoveBillingRun :execrows
 UPDATE finance.billing_runs SET status = $1,
     published_by = CASE WHEN $1 = 'published' THEN $2::uuid END,
@@ -1923,8 +3462,24 @@ func (q *Queries) MoveBillingRun(ctx context.Context, arg MoveBillingRunParams) 
 	return result.RowsAffected(), nil
 }
 
+const moveHasRun = `-- name: MoveHasRun :one
+SELECT EXISTS (SELECT 1 FROM finance.billing_runs WHERE occupancy_id = $1::uuid AND moved = $2::text)
+`
+
+type MoveHasRunParams struct {
+	OccupancyID uuid.UUID
+	Moved       string
+}
+
+func (q *Queries) MoveHasRun(ctx context.Context, arg MoveHasRunParams) (bool, error) {
+	row := q.db.QueryRow(ctx, moveHasRun, arg.OccupancyID, arg.Moved)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const openCorrectionOf = `-- name: OpenCorrectionOf :one
-SELECT id FROM finance.corrections WHERE COALESCE(invoice_id, payment_id, expense_id, journal_id) = $1 AND status = 'pending'
+SELECT id FROM finance.corrections WHERE COALESCE(invoice_id, payment_id, expense_id, journal_id, deposit_id) = $1 AND status = 'pending'
 `
 
 func (q *Queries) OpenCorrectionOf(ctx context.Context, subjectID *uuid.UUID) (uuid.UUID, error) {
@@ -1948,6 +3503,22 @@ func (q *Queries) PublishInvoice(ctx context.Context, arg PublishInvoiceParams) 
 	return err
 }
 
+const reduceInvoice = `-- name: ReduceInvoice :exec
+UPDATE finance.invoices SET credited_minor = credited_minor + $1, credited_late_fee_minor = credited_late_fee_minor + $2
+WHERE id = $3 AND status = 'published'
+`
+
+type ReduceInvoiceParams struct {
+	AmountMinor  int64
+	LateFeeMinor int64
+	ID           uuid.UUID
+}
+
+func (q *Queries) ReduceInvoice(ctx context.Context, arg ReduceInvoiceParams) error {
+	_, err := q.db.Exec(ctx, reduceInvoice, arg.AmountMinor, arg.LateFeeMinor, arg.ID)
+	return err
+}
+
 const refundPayment = `-- name: RefundPayment :exec
 UPDATE finance.payments SET refunded_minor = refunded_minor + $1 WHERE id = $2
 `
@@ -1960,6 +3531,18 @@ type RefundPaymentParams struct {
 func (q *Queries) RefundPayment(ctx context.Context, arg RefundPaymentParams) error {
 	_, err := q.db.Exec(ctx, refundPayment, arg.AmountMinor, arg.ID)
 	return err
+}
+
+const reverseDeposit = `-- name: ReverseDeposit :execrows
+UPDATE finance.deposits SET status = 'reversed' WHERE id = $1 AND status = 'received'
+`
+
+func (q *Queries) ReverseDeposit(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, reverseDeposit, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const reverseExpense = `-- name: ReverseExpense :execrows
@@ -1986,6 +3569,34 @@ func (q *Queries) ReversePayment(ctx context.Context, id uuid.UUID) (int64, erro
 	return result.RowsAffected(), nil
 }
 
+const setBankLine = `-- name: SetBankLine :execrows
+UPDATE finance.bank_lines SET status = $1, reason = $2, handled_by = $3,
+    handled_at = CASE WHEN $1::text = 'new' THEN NULL ELSE now() END
+WHERE id = $4 AND status = ANY($5::text[])
+`
+
+type SetBankLineParams struct {
+	Status       string
+	Reason       *string
+	HandledBy    *uuid.UUID
+	ID           uuid.UUID
+	FromStatuses []string
+}
+
+func (q *Queries) SetBankLine(ctx context.Context, arg SetBankLineParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setBankLine,
+		arg.Status,
+		arg.Reason,
+		arg.HandledBy,
+		arg.ID,
+		arg.FromStatuses,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setBillingProblems = `-- name: SetBillingProblems :exec
 UPDATE finance.billing_runs SET problems = $1 WHERE id = $2
 `
@@ -1998,6 +3609,37 @@ type SetBillingProblemsParams struct {
 func (q *Queries) SetBillingProblems(ctx context.Context, arg SetBillingProblemsParams) error {
 	_, err := q.db.Exec(ctx, setBillingProblems, arg.Problems, arg.ID)
 	return err
+}
+
+const setBookLogo = `-- name: SetBookLogo :exec
+UPDATE finance.books SET logo_file_id = $1, version = version + 1 WHERE id = $2
+`
+
+type SetBookLogoParams struct {
+	FileID *uuid.UUID
+	ID     uuid.UUID
+}
+
+func (q *Queries) SetBookLogo(ctx context.Context, arg SetBookLogoParams) error {
+	_, err := q.db.Exec(ctx, setBookLogo, arg.FileID, arg.ID)
+	return err
+}
+
+const setClaimPhoto = `-- name: SetClaimPhoto :execrows
+UPDATE finance.payment_claims SET photo_file_id = $1 WHERE id = $2 AND photo_file_id IS NULL AND status = 'reported'
+`
+
+type SetClaimPhotoParams struct {
+	FileID *uuid.UUID
+	ID     uuid.UUID
+}
+
+func (q *Queries) SetClaimPhoto(ctx context.Context, arg SetClaimPhotoParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setClaimPhoto, arg.FileID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setExpenseFile = `-- name: SetExpenseFile :exec
@@ -2014,10 +3656,113 @@ func (q *Queries) SetExpenseFile(ctx context.Context, arg SetExpenseFileParams) 
 	return err
 }
 
+const sumBankLineEntries = `-- name: SumBankLineEntries :one
+SELECT COALESCE(sum(g.change_minor), 0)::bigint FROM finance.bank_line_entries e JOIN finance.ledger g ON g.id = e.journal_line_id
+WHERE e.bank_line_id = $1
+`
+
+func (q *Queries) SumBankLineEntries(ctx context.Context, bankLineID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, sumBankLineEntries, bankLineID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const undoPaymentClaim = `-- name: UndoPaymentClaim :many
+UPDATE finance.payment_claims SET status = 'declined', payment_id = NULL, reason = $1, decided_by = $2, decided_at = now()
+WHERE payment_id = $3 RETURNING id
+`
+
+type UndoPaymentClaimParams struct {
+	Reason    *string
+	DecidedBy *uuid.UUID
+	PaymentID *uuid.UUID
+}
+
+// The payment of a report was undone, so the same transfer or cheque can be reported again.
+func (q *Queries) UndoPaymentClaim(ctx context.Context, arg UndoPaymentClaimParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, undoPaymentClaim, arg.Reason, arg.DecidedBy, arg.PaymentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unitOwnedBy = `-- name: UnitOwnedBy :one
+SELECT EXISTS (SELECT 1 FROM property.unit_owners WHERE unit_id = $1 AND user_id = $2::uuid)
+`
+
+type UnitOwnedByParams struct {
+	UnitID uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) UnitOwnedBy(ctx context.Context, arg UnitOwnedByParams) (bool, error) {
+	row := q.db.QueryRow(ctx, unitOwnedBy, arg.UnitID, arg.UserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const updateBillSettings = `-- name: UpdateBillSettings :execrows
+UPDATE finance.books SET upi_id = $1, upi_name = $2, auto_bill_day = $3,
+    auto_bill_by = $4, auto_billed_month = $5, move_in_minor = $6,
+    move_out_minor = $7, move_account_id = $8, bill_colour = $9, bill_footer = $10, version = version + 1
+WHERE id = $11 AND version = $12
+`
+
+type UpdateBillSettingsParams struct {
+	UpiID           *string
+	UpiName         *string
+	AutoBillDay     *int16
+	AutoBillBy      *uuid.UUID
+	AutoBilledMonth pgtype.Date
+	MoveInMinor     *int64
+	MoveOutMinor    *int64
+	MoveAccountID   *uuid.UUID
+	BillColour      *string
+	BillFooter      *string
+	ID              uuid.UUID
+	Version         int32
+}
+
+func (q *Queries) UpdateBillSettings(ctx context.Context, arg UpdateBillSettingsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateBillSettings,
+		arg.UpiID,
+		arg.UpiName,
+		arg.AutoBillDay,
+		arg.AutoBillBy,
+		arg.AutoBilledMonth,
+		arg.MoveInMinor,
+		arg.MoveOutMinor,
+		arg.MoveAccountID,
+		arg.BillColour,
+		arg.BillFooter,
+		arg.ID,
+		arg.Version,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateCharge = `-- name: UpdateCharge :execrows
 UPDATE finance.charges SET name = $1, account_id = $2, method = $3, amount_minor = $4,
-    unit_types = $5, last_month = $6, version = version + 1
-WHERE id = $7 AND version = $8
+    unit_types = $5, last_month = $6, meter_id = $7, version = version + 1
+WHERE id = $8 AND version = $9
 `
 
 type UpdateChargeParams struct {
@@ -2027,6 +3772,7 @@ type UpdateChargeParams struct {
 	AmountMinor *int64
 	UnitTypes   []string
 	LastMonth   pgtype.Date
+	MeterID     *uuid.UUID
 	ID          uuid.UUID
 	Version     int32
 }
@@ -2039,6 +3785,7 @@ func (q *Queries) UpdateCharge(ctx context.Context, arg UpdateChargeParams) (int
 		arg.AmountMinor,
 		arg.UnitTypes,
 		arg.LastMonth,
+		arg.MeterID,
 		arg.ID,
 		arg.Version,
 	)
@@ -2078,4 +3825,19 @@ func (q *Queries) UpdateTax(ctx context.Context, arg UpdateTaxParams) (int64, er
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const useDeposit = `-- name: UseDeposit :exec
+UPDATE finance.deposits SET returned_minor = returned_minor + $1, kept_minor = kept_minor + $2 WHERE id = $3
+`
+
+type UseDepositParams struct {
+	ReturnedMinor int64
+	KeptMinor     int64
+	ID            uuid.UUID
+}
+
+func (q *Queries) UseDeposit(ctx context.Context, arg UseDepositParams) error {
+	_, err := q.db.Exec(ctx, useDeposit, arg.ReturnedMinor, arg.KeptMinor, arg.ID)
+	return err
 }

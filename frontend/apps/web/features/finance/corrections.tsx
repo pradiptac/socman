@@ -33,7 +33,7 @@ export function Corrections() {
         <>
           <PageHeader
             title="Corrections"
-            intro="Requests to undo a bill, payment, expense or entry, or to pay money back. You ask for one on the page of what is wrong."
+            intro="Requests to undo or lower a bill, to undo a payment, expense or entry, or to pay money back. You ask for one on the page of what is wrong."
           />
           <CorrectionList bookId={book.id} currency={book.currency} />
         </>
@@ -109,6 +109,11 @@ const subjects: Record<Correction["kind"], (id: string) => [path: string, words:
   payment: (id) => [`/payments/${id}`, "Open the payment"],
   refund: (id) => [`/payments/${id}`, "Open the payment"],
   expense: (id) => [`/expenses/${id}`, "Open the expense"],
+  credit_note: (id) => [`/bills/${id}`, "Open the bill"],
+  discount: (id) => [`/bills/${id}`, "Open the bill"],
+  deposit: (id) => [`/deposits/${id}`, "Open the deposit"],
+  deposit_return: (id) => [`/deposits/${id}`, "Open the deposit"],
+  deposit_keep: (id) => [`/deposits/${id}`, "Open the deposit"],
   journal: (id) => [`/entries/${id}`, "Open the entry"],
 };
 
@@ -117,6 +122,14 @@ const results: Record<Correction["kind"], string> = {
   payment: "The payment is undone, and the bills it settled are open again.",
   refund: "The books record that the money was paid back. Send it to the unit after that.",
   expense: "The expense is undone, as if the money had never left.",
+  credit_note:
+    "The bill is lower, and the owner gets a message. What was paid beyond it counts for other bills.",
+  discount:
+    "The bill is lower, and the owner gets a message. What was paid beyond it counts for other bills.",
+  deposit: "The deposit is undone, as if the money had never arrived.",
+  deposit_return: "The books record that the money was paid back. Send it to the unit after that.",
+  deposit_keep:
+    "This part of the deposit becomes income of the society, and the owner gets a message.",
   journal: "An entry with the opposite amounts is posted today.",
 };
 
@@ -178,6 +191,9 @@ export function CorrectionDetails({ id }: { id: string }) {
                       ...(correction.money_account
                         ? [["Paid from", correction.money_account] as [string, string]]
                         : []),
+                      ...(correction.account
+                        ? [["Becomes", correction.account] as [string, string]]
+                        : []),
                       ...(correction.method
                         ? [
                             [
@@ -190,7 +206,22 @@ export function CorrectionDetails({ id }: { id: string }) {
                         : []),
                     ]}
                   />
+                  {correction.lines.length > 0 && (
+                    <ul className="space-y-1">
+                      {correction.lines.map((line, i) => (
+                        <li key={i}>
+                          {formatMoney(line.amount_minor, correction.currency)} off{" "}
+                          {line.description}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   <Prose>{correction.reason}</Prose>
+                  {correction.within_limit && (
+                    <p className="text-sm text-muted-foreground">
+                      It is below the limit of the society, so nobody else had to approve it.
+                    </p>
+                  )}
                   <p className="flex flex-wrap gap-x-6 gap-y-2">
                     {opens && (
                       <Link href={path} className="link">

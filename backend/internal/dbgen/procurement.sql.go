@@ -242,9 +242,9 @@ func (q *Queries) AddVendorDocument(ctx context.Context, arg AddVendorDocumentPa
 
 const addVendorPayment = `-- name: AddVendorPayment :one
 INSERT INTO procurement.vendor_payments (tenant_id, society_id, book_id, invoice_id, kind, paid_on, amount_minor, method, reference, money_account_id,
-    bank_details_id, undoes_id, reason, created_by)
+    bank_details_id, undoes_id, reason, withheld_minor, withheld_tax_id, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-    $11, $12, $13, $14) RETURNING id
+    $11, $12, $13, $14, $15, $16) RETURNING id
 `
 
 type AddVendorPaymentParams struct {
@@ -261,6 +261,8 @@ type AddVendorPaymentParams struct {
 	BankDetailsID  *uuid.UUID
 	UndoesID       *uuid.UUID
 	Reason         *string
+	WithheldMinor  int64
+	WithheldTaxID  *uuid.UUID
 	CreatedBy      uuid.UUID
 }
 
@@ -279,6 +281,8 @@ func (q *Queries) AddVendorPayment(ctx context.Context, arg AddVendorPaymentPara
 		arg.BankDetailsID,
 		arg.UndoesID,
 		arg.Reason,
+		arg.WithheldMinor,
+		arg.WithheldTaxID,
 		arg.CreatedBy,
 	)
 	var id uuid.UUID
@@ -1330,7 +1334,7 @@ func (q *Queries) GetVendorDocument(ctx context.Context, id uuid.UUID) (Procurem
 }
 
 const getVendorPayment = `-- name: GetVendorPayment :one
-SELECT id, tenant_id, society_id, book_id, invoice_id, kind, paid_on, amount_minor, method, reference, money_account_id, bank_details_id, undoes_id, reason, created_by, created_at FROM procurement.vendor_payments WHERE id = $1
+SELECT id, tenant_id, society_id, book_id, invoice_id, kind, paid_on, amount_minor, method, reference, money_account_id, bank_details_id, undoes_id, reason, created_by, created_at, withheld_minor, withheld_tax_id FROM procurement.vendor_payments WHERE id = $1
 `
 
 func (q *Queries) GetVendorPayment(ctx context.Context, id uuid.UUID) (ProcurementVendorPayment, error) {
@@ -1353,6 +1357,8 @@ func (q *Queries) GetVendorPayment(ctx context.Context, id uuid.UUID) (Procureme
 		&i.Reason,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.WithheldMinor,
+		&i.WithheldTaxID,
 	)
 	return i, err
 }
@@ -2294,7 +2300,7 @@ func (q *Queries) ListVendorDocuments(ctx context.Context, vendorID uuid.UUID) (
 }
 
 const listVendorPayments = `-- name: ListVendorPayments :many
-SELECT p.id, p.kind, p.paid_on, p.amount_minor, p.method, p.reference, p.reason, p.undoes_id, p.created_by, u.display_name AS created_by_name, a.name AS money_account_name,
+SELECT p.id, p.kind, p.paid_on, p.amount_minor, p.withheld_minor, p.method, p.reference, p.reason, p.undoes_id, p.created_by, u.display_name AS created_by_name, a.name AS money_account_name,
     d.ending AS bank_ending, EXISTS (SELECT 1 FROM procurement.vendor_payments x WHERE x.undoes_id = p.id) AS undone
 FROM procurement.vendor_payments p
 JOIN finance.money_accounts m ON m.id = p.money_account_id
@@ -2309,6 +2315,7 @@ type ListVendorPaymentsRow struct {
 	Kind             string
 	PaidOn           pgtype.Date
 	AmountMinor      int64
+	WithheldMinor    int64
 	Method           string
 	Reference        *string
 	Reason           *string
@@ -2334,6 +2341,7 @@ func (q *Queries) ListVendorPayments(ctx context.Context, invoiceID uuid.UUID) (
 			&i.Kind,
 			&i.PaidOn,
 			&i.AmountMinor,
+			&i.WithheldMinor,
 			&i.Method,
 			&i.Reference,
 			&i.Reason,

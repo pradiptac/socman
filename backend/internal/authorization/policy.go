@@ -88,6 +88,8 @@ const (
 	InvoiceCreate     = "finance.invoice.create"
 	InvoiceApprove    = "finance.invoice.approve"
 	PaymentRecord     = "finance.payment.record"
+	PaymentReport     = "finance.payment.report"
+	MeterRecord       = "finance.meter.record"
 	ExpenseRecord     = "finance.expense.record"
 	JournalView       = "finance.journal.view"
 	JournalCreate     = "finance.journal.create"

@@ -191,6 +191,8 @@ const (
 	Event      = "event"
 	Restaurant = "restaurant"
 	Vendors    = "vendors"
+	// Deposits are what the society holds for others. A club has none.
+	Deposits = "deposits"
 )
 
 type starting struct{ code, name, kind, purpose string }
@@ -229,7 +231,7 @@ var chart = []starting{
 	{"2100", "Paid ahead by units", "liability", Credit},
 	{"2200", "Bills to pay", "liability", ""},
 	{"2250", "Owed to vendors", "liability", Vendors},
-	{"2300", "Deposits held", "liability", ""},
+	{"2300", "Deposits held", "liability", Deposits},
 	{"2400", "Taxes to pay", "liability", ""},
 	{"3100", "Opening balances", "equity", Opening},
 	{"3200", "Reserve fund", "equity", ""},
@@ -488,6 +490,8 @@ func (s *Service) ClosePeriod(ctx context.Context, p *authorization.Principal, i
 			return apperr.Conflict("TOO_EARLY", "This month is not over yet.")
 		case around.EarlierOpen:
 			return apperr.Conflict("EARLIER_OPEN", "Close the months before this one first.")
+		case around.WaitingExpenses > 0:
+			return apperr.Conflict("EXPENSES_WAITING", "There are expenses in this month that nobody has decided about. Approve or reject them first.")
 		case around.Drafts > 0:
 			return apperr.Conflict("DRAFTS_LEFT", "There are entries in this month that nobody has posted. Post or discard them first.")
 		}

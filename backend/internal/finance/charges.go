@@ -35,13 +35,26 @@ type NewTax struct {
 	AccountID       uuid.UUID `json:"account_id"`
 	// Basis says who confirmed the rate.
 	Basis string `json:"basis"`
+	// Kind says whether it is added to bills, or withheld from what vendors get. It never changes.
+	Kind string `json:"kind"`
 }
+
+// Kinds of tax.
+const (
+	taxAdded    = "added"
+	taxWithheld = "withheld"
+)
 
 func (in *NewTax) check(ctx context.Context, q *dbgen.Queries, bookID uuid.UUID) error {
 	in.Name, in.Basis = strings.TrimSpace(in.Name), strings.TrimSpace(in.Basis)
 	var v validate.Validator
 	v.Text("name", in.Name, 40)
 	v.Text("basis", in.Basis, 300)
+	if in.Kind == "" {
+		in.Kind = taxAdded
+	}
+	v.OneOf("kind", in.Kind, taxAdded, taxWithheld)
+	v.Check(in.Kind != taxWithheld || in.RateBasisPoints < 10000, "rate_basis_points", "Enter less than 100%.")
 	v.Check(in.RateBasisPoints >= 1 && in.RateBasisPoints <= 10000, "rate_basis_points", "Enter more than 0% and at most 100%.")
 	if err := v.Err(); err != nil {
 		return err
@@ -53,7 +66,7 @@ func (in *NewTax) check(ctx context.Context, q *dbgen.Queries, bookID uuid.UUID)
 // agree with the bills and payments.
 func postable(ctx context.Context, q *dbgen.Queries, bookID, id uuid.UUID, field string, types ...string) error {
 	a, err := accounting.Usable(ctx, q, bookID, id, field, types...)
-	if err == nil && a.Purpose != nil && slices.Contains([]string{accounting.Dues, accounting.Credit, accounting.Money, accounting.Vendors}, *a.Purpose) {
+	if err == nil && a.Purpose != nil && slices.Contains([]string{accounting.Dues, accounting.Credit, accounting.Money, accounting.Vendors, accounting.Deposits}, *a.Purpose) {
 		err = accounting.Field(field, "Choose an account from the list.")
 	}
 	return err
@@ -63,7 +76,7 @@ func (s *Service) Taxes(ctx context.Context, p *authorization.Principal, bookID 
 	err = accounting.InBook(ctx, s.db, p, bookID, authorization.ReportView, func(q *dbgen.Queries, _ dbgen.FinanceBook) error {
 		rows, err := q.ListTaxes(ctx, bookID)
 		out = httpx.Convert(rows, func(t dbgen.ListTaxesRow) Tax {
-			return Tax{t.ID, NewTax{t.Name, t.RateBasisPoints, t.AccountID, t.Basis}, t.AccountName, t.Status, t.Version}
+			return Tax{t.ID, NewTax{t.Name, t.RateBasisPoints, t.AccountID, t.Basis, t.Kind}, t.AccountName, t.Status, t.Version}
 		})
 		return err
 	})
@@ -79,12 +92,12 @@ func (s *Service) AddTax(ctx context.Context, p *authorization.Principal, bookID
 			return err
 		}
 		id, err = q.CreateTax(ctx, dbgen.CreateTaxParams{
-			TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Name: in.Name, RateBasisPoints: in.RateBasisPoints, AccountID: in.AccountID, Basis: in.Basis,
+			TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Name: in.Name, RateBasisPoints: in.RateBasisPoints, AccountID: in.AccountID, Basis: in.Basis, Kind: in.Kind,
 		})
 		if err != nil {
 			return explainTax(err)
 		}
-		return accounting.Record(ctx, q, p, b, "finance.tax.create", "tax", id, in.Name, map[string]any{"rate_basis_points": in.RateBasisPoints, "basis": in.Basis})
+		return accounting.Record(ctx, q, p, b, "finance.tax.create", "tax", id, in.Name, map[string]any{"rate_basis_points": in.RateBasisPoints, "basis": in.Basis, "kind": in.Kind})
 	})
 	return id, err
 }
@@ -116,6 +129,7 @@ func (s *Service) UpdateTax(ctx context.Context, p *authorization.Principal, id 
 		if in.Status != "active" && in.Status != "closed" {
 			return accounting.Field("status", "Choose one of: active, closed.")
 		}
+		in.Kind = t.Kind
 		if err := in.check(ctx, q, b.ID); err != nil {
 			return err
 		}
@@ -136,6 +150,7 @@ const (
 	perSqMetre = "per_sq_m"
 	perSqFoot  = "per_sq_ft"
 	byUnit     = "by_unit"
+	byMeter    = "by_meter"
 )
 
 // NewCharge is what units pay every month from FirstMonth on.
@@ -146,6 +161,8 @@ type NewCharge struct {
 	// AmountMinor is for one unit, square metre or square foot. Method by_unit has an amount for each unit.
 	AmountMinor *int64       `json:"amount_minor"`
 	Units       []UnitAmount `json:"units"`
+	// MeterID is what method by_meter counts, and the amount is then the price of one of its units.
+	MeterID *uuid.UUID `json:"meter_id"`
 	// UnitTypes are the kinds of units that pay it. Null means all.
 	UnitTypes []string    `json:"unit_types"`
 	TaxIDs    []uuid.UUID `json:"tax_ids"`
@@ -164,7 +181,10 @@ type Charge struct {
 	ID uuid.UUID `json:"id"`
 	NewCharge
 	AccountName string `json:"account_name"`
-	Version     int32  `json:"version"`
+	// Meter and Measure are the names of what a meter counts, such as Water and kL.
+	Meter   *string `json:"meter"`
+	Measure *string `json:"measure"`
+	Version int32   `json:"version"`
 }
 
 func (s *Service) Charges(ctx context.Context, p *authorization.Principal, bookID uuid.UUID) (out []Charge, err error) {
@@ -183,9 +203,9 @@ func charges(ctx context.Context, q *dbgen.Queries, bookID uuid.UUID) ([]Charge,
 	out := make([]Charge, len(rows))
 	for i, r := range rows {
 		c := r.FinanceCharge
-		out[i] = Charge{ID: c.ID, AccountName: r.AccountName, Version: c.Version, NewCharge: NewCharge{
+		out[i] = Charge{ID: c.ID, AccountName: r.AccountName, Meter: r.MeterName, Measure: r.MeterMeasure, Version: c.Version, NewCharge: NewCharge{
 			Name: c.Name, AccountID: c.AccountID, Method: c.Method, AmountMinor: c.AmountMinor, UnitTypes: c.UnitTypes, TaxIDs: r.TaxIds,
-			FirstMonth: c.FirstMonth, LastMonth: c.LastMonth,
+			FirstMonth: c.FirstMonth, LastMonth: c.LastMonth, MeterID: c.MeterID,
 		}}
 		if err := json.Unmarshal(r.Units, &out[i].Units); err != nil {
 			return nil, err
@@ -203,7 +223,11 @@ func (in *NewCharge) check(ctx context.Context, q *dbgen.Queries, bookID uuid.UU
 	in.Name = strings.TrimSpace(in.Name)
 	var v validate.Validator
 	v.Text("name", in.Name, 80)
-	v.OneOf("method", in.Method, perUnit, perSqMetre, perSqFoot, byUnit)
+	v.OneOf("method", in.Method, perUnit, perSqMetre, perSqFoot, byUnit, byMeter)
+	if in.Method != byMeter {
+		in.MeterID = nil
+	}
+	v.Check(in.Method != byMeter || in.MeterID != nil, "meter_id", "Choose what is counted.")
 	firstDay(&v, "first_month", in.FirstMonth)
 	if in.LastMonth.Valid {
 		firstDay(&v, "last_month", in.LastMonth)
@@ -230,6 +254,15 @@ func (in *NewCharge) check(ctx context.Context, q *dbgen.Queries, bookID uuid.UU
 	}
 	if err := v.Err(); err != nil {
 		return err
+	}
+	if in.MeterID != nil {
+		m, err := q.GetMeter(ctx, *in.MeterID)
+		if database.IsNoRows(err) || err == nil && m.BookID != bookID {
+			return accounting.Field("meter_id", "Choose what is counted.")
+		}
+		if err != nil {
+			return err
+		}
 	}
 	return postable(ctx, q, bookID, in.AccountID, "account_id", accounting.Income, accounting.Equity, accounting.Liability)
 }
@@ -270,7 +303,7 @@ func (in *NewCharge) detail(ctx context.Context, q *dbgen.Queries, id uuid.UUID)
 func (in *NewCharge) create(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook) (uuid.UUID, error) {
 	id, err := q.CreateCharge(ctx, dbgen.CreateChargeParams{
 		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Name: in.Name, AccountID: in.AccountID, Method: in.Method,
-		AmountMinor: in.AmountMinor, UnitTypes: in.UnitTypes, FirstMonth: in.FirstMonth, LastMonth: in.LastMonth,
+		AmountMinor: in.AmountMinor, UnitTypes: in.UnitTypes, FirstMonth: in.FirstMonth, LastMonth: in.LastMonth, MeterID: in.MeterID,
 	})
 	if err != nil {
 		return id, err
@@ -344,7 +377,7 @@ func (s *Service) ChangeCharge(ctx context.Context, p *authorization.Principal, 
 		}
 		if in.FirstMonth.Time.Equal(c.FirstMonth.Time) {
 			if err := accounting.One(q.UpdateCharge(ctx, dbgen.UpdateChargeParams{
-				Name: in.Name, AccountID: in.AccountID, Method: in.Method, AmountMinor: in.AmountMinor, UnitTypes: in.UnitTypes, LastMonth: in.LastMonth, ID: id, Version: in.Version,
+				Name: in.Name, AccountID: in.AccountID, Method: in.Method, AmountMinor: in.AmountMinor, UnitTypes: in.UnitTypes, LastMonth: in.LastMonth, MeterID: in.MeterID, ID: id, Version: in.Version,
 			})); err != nil {
 				return err
 			}

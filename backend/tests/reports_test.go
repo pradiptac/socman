@@ -63,6 +63,7 @@ func TestReportsShowTheBooks(t *testing.T) {
 	t.Parallel()
 	h := newTill(t)
 	last := h.start.AddDate(0, 4, 0)
+	h.limit(100_000)
 	h.charge("Maintenance", 10000)
 	h.send(h.prepare(4))
 	h.pay(h.a2, 12500, last.AddDate(0, 0, 4), object{"payer": "Ned", "method": "upi"})
@@ -111,21 +112,21 @@ func TestEveryReportNeedsItsPermission(t *testing.T) {
 		want string
 	}{
 		"resident":      {h.asha, ""},
-		"president":     {staff("priya", "president"), "dues* collection* expenses* budget* vendor_payments* deadlines"},
-		"accountant":    {staff("anil", "accountant"), "dues collection expenses budget vendor_payments"},
+		"president":     {staff("priya", "president"), "dues* collection* expenses* budget* vendor_payments* tax_on_bills* withheld_tax* deadlines"},
+		"accountant":    {staff("anil", "accountant"), "dues collection expenses budget vendor_payments tax_on_bills withheld_tax"},
 		"employee":      {staff("emma", "employee"), ""},
 		"technician":    {staff("tom", "technician"), ""},
 		"hr":            {staff("hari", "hr_manager"), "attendance"},
-		"club manager":  {h.manager, "expenses@Lake Club budget@Lake Club vendor_payments@Lake Club attendance@Lake Club club_use@Lake Club"},
+		"club manager":  {h.manager, "expenses@Lake Club budget@Lake Club vendor_payments@Lake Club withheld_tax@Lake Club attendance@Lake Club club_use@Lake Club"},
 		"club desk":     {h.desk, "club_use@Lake Club"},
-		"club accounts": {h.keeper, "expenses@Lake Club budget@Lake Club vendor_payments@Lake Club club_use@Lake Club"},
+		"club accounts": {h.keeper, "expenses@Lake Club budget@Lake Club vendor_payments@Lake Club withheld_tax@Lake Club club_use@Lake Club"},
 	} {
 		if got := offers(tc.c, h.society); got != tc.want {
 			t.Errorf("%s: %s\nwant %s", name, got, tc.want)
 		}
 		// What the list leaves out does not open either, neither as a page nor as a file nor each month.
 		for _, club := range []*uuid.UUID{nil, &h.club} {
-			for _, report := range []string{"dues", "collection", "expenses", "budget", "vendor_payments", "visitors", "deadlines", "attendance", "club_use"} {
+			for _, report := range []string{"dues", "collection", "expenses", "budget", "vendor_payments", "tax_on_bills", "withheld_tax", "visitors", "deadlines", "attendance", "club_use"} {
 				full, query := report, ""
 				if club != nil {
 					full, query = report+"@Lake Club", "?club_id="+club.String()
@@ -177,6 +178,7 @@ func TestFilesOfReports(t *testing.T) {
 	h := newTill(t)
 	h.accountant.do("POST", h.of("accounts"), object{"code": "5999", "name": "=SUM(A1)", "type": "expense"}).want(201)
 	odd := scalar[uuid.UUID](h.env, `SELECT id FROM finance.accounts WHERE code = '5999'`)
+	h.exec(`UPDATE finance.books SET own_entry_limit_minor = 100000`) // An expense above the limit would wait.
 	h.accountant.do("POST", h.of("expenses"), object{"paid_on": iso(h.today), "payee": "Shop", "description": "Bulbs", "account_id": odd, "money_account_id": h.cash, "method": "cash", "amount_minor": 45050}).want(201)
 	at := h.in("report-exports")
 	list := func(c *client) []exportView {

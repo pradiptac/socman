@@ -291,6 +291,11 @@ function OneAccount({
               <Link href={`/statements/${account.account_id}`} className="link">
                 Everything that went in and out
               </Link>
+              {account.kind !== "cash" && (
+                <Link href={`/bank/${account.id}/statement`} className="link">
+                  Bring in a statement and match it
+                </Link>
+              )}
               {account.open_reconciliation_id && (
                 <Link href={`/comparisons/${account.open_reconciliation_id}`} className="link">
                   Go on comparing with the statement

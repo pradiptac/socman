@@ -21,11 +21,15 @@ import { t, tx } from "@/lib/language";
 import { seesDues } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
+import { useOpenNew } from "@/lib/use-open-new";
 
 import { BillTable } from "./bill-table";
-import { AskToUndo } from "./ask-correction";
+import { AskToUndo, ReduceBill } from "./ask-correction";
+import { ReportPayment } from "./claims";
+import { useDues } from "./data";
 import { AccountsTabs, InBook } from "./frame";
 import { useBills } from "./lists";
+import { PayByUPI } from "./pay-by-upi";
 import { Amounts, PrintButton, Sheet } from "./sheet";
 import { billName, billStatus, paidBy } from "./words";
 
@@ -105,21 +109,34 @@ function FoundBills({
 
 export function BillDetails({ id }: { id: string }) {
   const { can, may } = useCurrent();
-  const { open, done, show, close, finish } = useDialogs<{ name: "cancel" }>();
+  const openNew = useOpenNew();
+  const { open, done, show, close, finish } = useDialogs<{
+    name: "cancel" | "reduce" | "report";
+  }>();
   const office = seesDues(can);
   const query = useQuery({
     queryKey: ["bill", id],
     queryFn: async () =>
       (await call(api.GET("/invoices/{invoiceId}", { params: { path: { invoiceId: id } } }))).data,
   });
+  // Whoever works in the office sees every bill, and reports payments only for a unit of their own.
+  const mayReport = may("finance.payment.report");
+  const own = useDues({ mine: true }, mayReport);
   return (
     <>
       {office && <AccountsTabs />}
       <Loaded query={query}>
         {(bill) => {
+          const reports =
+            mayReport &&
+            bill.status === "published" &&
+            bill.open_minor > 0 &&
+            !!own.data?.units.some((unit) => unit.unit_id === bill.unit_id);
           const money = (minor: number) => formatMoney(minor, bill.currency);
-          const left = bill.total_minor - bill.paid_minor;
+          const left = bill.open_minor;
           const waits = bill.correction_id;
+          const changes =
+            may("finance.correction.request") && bill.status === "published" && !waits;
           return (
             <>
               <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
@@ -129,12 +146,22 @@ export function BillDetails({ id }: { id: string }) {
                     : t("Your bills")}
                 </Link>
                 <div className="flex flex-wrap gap-3">
-                  {may("finance.correction.request") && bill.status === "published" && !waits && (
+                  {changes && bill.credited_minor < bill.total_minor && (
+                    <Button onClick={() => show({ name: "reduce" })}>
+                      {t("Take something off")}
+                    </Button>
+                  )}
+                  {changes && bill.credited_minor === 0 && (
                     <Button onClick={() => show({ name: "cancel" })}>
                       {t("Cancel this bill")}
                     </Button>
                   )}
                   <PrintButton />
+                  {reports && (
+                    <Button variant="primary" onClick={() => show({ name: "report" })}>
+                      {t("I have paid this")}
+                    </Button>
+                  )}
                 </div>
               </div>
               <div className="print:hidden">
@@ -143,7 +170,7 @@ export function BillDetails({ id }: { id: string }) {
                   <div className="mb-6">
                     <Notice tone="warning">
                       {tx(
-                        "Someone asked to cancel this bill. <1>See the request</1>",
+                        "Someone asked to change this bill. <1>See the request</1>",
                         {},
                         {
                           1: (inner) => (
@@ -159,6 +186,8 @@ export function BillDetails({ id }: { id: string }) {
               </div>
               <Sheet
                 issuer={bill.issuer}
+                bookId={bill.book_id}
+                look={bill.look}
                 name={
                   bill.number === null ? bill.title : t("Bill {number}", { number: bill.number })
                 }
@@ -178,6 +207,19 @@ export function BillDetails({ id }: { id: string }) {
                       amount: money(line.amount_minor),
                     })),
                     { label: t("Total"), amount: money(bill.total_minor), strong: true },
+                    ...bill.reductions.map((reduction) => ({
+                      label: (
+                        <>
+                          {reduction.kind === "discount"
+                            ? t("Discount {number}", { number: reduction.number })
+                            : t("Credit note {number}", { number: reduction.number })}
+                          <span className="block text-sm text-muted-foreground">
+                            {reduction.reason}
+                          </span>
+                        </>
+                      ),
+                      amount: money(-reduction.amount_minor),
+                    })),
                     ...bill.payments.map((payment) => ({
                       label: (
                         <>
@@ -208,9 +250,12 @@ export function BillDetails({ id }: { id: string }) {
                 {bill.status === "cancelled" && (
                   <p className="mt-6">{t("This bill was cancelled. There is nothing to pay.")}</p>
                 )}
+                {bill.upi && <PayByUPI upi={bill.upi} amount={money(left)} />}
                 {bill.status === "published" && left > 0 && bill.payment_details && (
                   <div className="mt-8">
-                    <h2 className="mb-1 text-lg">{t("How to pay")}</h2>
+                    <h2 className="mb-1 text-lg">
+                      {bill.upi ? t("Or pay this way") : t("How to pay")}
+                    </h2>
                     <Prose>{bill.payment_details}</Prose>
                   </div>
                 )}
@@ -237,7 +282,20 @@ export function BillDetails({ id }: { id: string }) {
                   </Section>
                 </div>
               )}
-              {open && (
+              {open?.name === "reduce" && (
+                <ReduceBill bill={bill} onClose={close} onDone={finish} />
+              )}
+              {open?.name === "report" && (
+                <ReportPayment
+                  bookId={bill.book_id}
+                  currency={bill.currency}
+                  units={[{ id: bill.unit_id, code: bill.unit_code }]}
+                  bill={bill}
+                  onClose={close}
+                  onDone={(claim) => openNew(`/payment-reports/${claim}`)}
+                />
+              )}
+              {open?.name === "cancel" && (
                 <AskToUndo
                   bookId={bill.book_id}
                   kind="invoice"

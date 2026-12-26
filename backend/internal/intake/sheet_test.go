@@ -69,7 +69,7 @@ func TestWholeFileRefused(t *testing.T) {
 		"a picture":       "\x89PNG\x00\x00",
 		"other encoding":  "Unit\nCaf\xe9\n",
 		"too many rows":   "Unit\n" + strings.Repeat("A\n", maxRows+1),
-		"many empty rows": "Unit\n" + strings.Repeat("\n", maxLine) + "A\n",
+		"many empty rows": "Unit\n" + strings.Repeat("\n", 20_000) + "A\n",
 		"many columns":    strings.Repeat("Unit,", maxColumns+1),
 	} {
 		if _, err := read([]byte(file), testColumns); err == nil {

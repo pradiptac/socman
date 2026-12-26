@@ -625,19 +625,30 @@ func (e *env) books(tenant, society, unit, file uuid.UUID, by person) map[string
 	e.exec(`INSERT INTO finance.charge_taxes (charge_id, tax_id, tenant_id, book_id) VALUES ($3, $4, $1, $2)`, tenant, book, charge, tax)
 	run := add("billing_runs", "title, issue_on, due_on, created_by", "'January 2026', '2026-01-01', '2026-01-10', $4", by.ID)
 	invoice := add("invoices", "run_id, unit_id, issue_on, due_on, total_minor", "$4, $5, '2026-01-01', '2026-01-10', 100", run, unit)
-	add("invoice_lines", "invoice_id, position, kind, account_id, description, amount_minor", "$4, 1, 'extra', $5, 'Water', 100", invoice, income)
+	billed := add("invoice_lines", "invoice_id, position, kind, account_id, description, amount_minor", "$4, 1, 'extra', $5, 'Water', 100", invoice, income)
 	e.exec(`UPDATE finance.invoices SET status = 'published', number = 1 WHERE id = $1`, invoice)
 	payment := add("payments", "number, unit_id, payer, money_account_id, method, received_on, amount_minor, created_by",
 		"1, $4, 'Someone', $5, 'cash', '2026-01-05', 100, $6", unit, money, by.ID)
 	add("allocations", "payment_id, invoice_id, journal_id, amount_minor", "$4, $5, $6, 40", payment, invoice, entry)
 	expense := add("expenses", "number, paid_on, payee, description, account_id, money_account_id, method, amount_minor, file_id, created_by",
 		"1, '2026-01-05', 'Shop', 'Bulbs', $4, $5, 'cash', 100, $6, $7", dues, money, file, by.ID)
+	deposit := add("deposits", "number, unit_id, purpose, payer, money_account_id, method, received_on, amount_minor, created_by",
+		"1, $4, 'Interior work', 'Someone', $5, 'cash', '2026-01-05', 100, $6", unit, money, by.ID)
+	claim := add("payment_claims", "unit_id, method, reference, paid_on, amount_minor, reported_by", "$4, 'upi', '4417221', '2026-01-05', 100, $5", unit, by.ID)
+	meter := add("meters", "name, measure", "'Water', 'kL'")
+	reading := add("meter_readings", "meter_id, unit_id, read_on, reading_milli, starts, created_by", "$4, $5, '2026-01-05', 1000, true, $6", meter, unit, by.ID)
+	statement := add("bank_statements", "money_account_id, file_name, first_day, last_day, created_by", "$4, 'january.csv', '2026-01-01', '2026-01-31', $5", money, by.ID)
+	bankLine := add("bank_lines", "statement_id, money_account_id, position, happened_on, description, amount_minor, occurrence, status, handled_by, handled_at", "$4, $5, 1, '2026-01-05', 'Interest', 100, 1, 'matched', $6, now()", statement, money, by.ID)
+	e.exec(`INSERT INTO finance.bank_line_entries (journal_line_id, bank_line_id, tenant_id, society_id, book_id) VALUES ($4, $5, $1, $2, $3)`, tenant, society, book, line, bankLine)
+	reduction := add("corrections", "number, kind, invoice_id, amount_minor, reason, requested_by", "2, 'discount', $4, 10, 'Kind', $5", invoice, by.ID)
+	e.exec(`INSERT INTO finance.correction_lines (tenant_id, society_id, book_id, correction_id, invoice_line_id, amount_minor) VALUES ($1, $2, $3, $4, $5, 10)`, tenant, society, book, reduction, billed)
 	correction := add("corrections", "number, kind, expense_id, amount_minor, reason, requested_by", "1, 'expense', $4, 100, 'Twice', $5", expense, by.ID)
 	comparison := add("reconciliations", "money_account_id, ends_on, closing_minor, created_by", "$4, '2026-01-31', 100, $5", money, by.ID)
 	e.exec(`INSERT INTO finance.reconciled_lines (journal_line_id, reconciliation_id, tenant_id, society_id, book_id) VALUES ($4, $5, $1, $2, $3)`, tenant, society, book, line, comparison)
 	return map[string]uuid.UUID{
 		"{bookId}": book, "{periodId}": month, "{accountId}": income, "{moneyAccountId}": money, "{journalId}": entry, "{reconciliationId}": comparison,
 		"{taxId}": tax, "{chargeId}": charge, "{billingRunId}": run, "{invoiceId}": invoice, "{paymentId}": payment, "{expenseId}": expense, "{correctionId}": correction,
+		"{depositId}": deposit, "{paymentClaimId}": claim, "{meterId}": meter, "{meterReadingId}": reading, "{bankStatementId}": statement, "{bankLineId}": bankLine,
 	}
 }
 

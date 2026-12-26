@@ -23,10 +23,11 @@ import (
 type Service struct {
 	db    *database.DB
 	files document.Store
+	shelf document.Shelf
 }
 
 func NewService(db *database.DB, files document.Store) *Service {
-	return &Service{db: db, files: files}
+	return &Service{db: db, files: files, shelf: document.NewShelf(db, files)}
 }
 
 func (s *Service) Routes() []httpx.Route {
@@ -37,6 +38,13 @@ func (s *Service) Routes() []httpx.Route {
 	run := endpoint.Record{Param: "billingRunId", What: "set of bills"}
 	invoice := endpoint.Record{Param: "invoiceId", What: "bill"}
 	payment := endpoint.Record{Param: "paymentId", What: "payment"}
+	deposit := endpoint.Record{Param: "depositId", What: "deposit"}
+	claim := endpoint.Record{Param: "paymentClaimId", What: "reported payment"}
+	meter := endpoint.Record{Param: "meterId", What: "meter"}
+	reading := endpoint.Record{Param: "meterReadingId", What: "reading"}
+	bank := endpoint.Record{Param: "moneyAccountId", What: "bank account"}
+	statement := endpoint.Record{Param: "bankStatementId", What: "statement"}
+	line := endpoint.Record{Param: "bankLineId", What: "line"}
 	expense := endpoint.Record{Param: "expenseId", What: "expense"}
 	correction := endpoint.Record{Param: "correctionId", What: "correction"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
@@ -77,11 +85,48 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/books/{bookId}/payments", authorization.PaymentRecord, endpoint.CreateOnce(book, s.RecordPayment)),
 		route("GET", "/payments/{paymentId}", view, endpoint.Get(payment, s.Payment)),
 
+		route("GET", "/books/{bookId}/bill-settings", authorization.BookManage, endpoint.Get(book, s.BillSettings)),
+		route("PUT", "/books/{bookId}/bill-settings", authorization.BookManage, endpoint.Act(book, s.SetBillSettings)),
+		route("PUT", "/books/{bookId}/logo", authorization.BookManage, s.putLogo(book)),
+		route("DELETE", "/books/{bookId}/logo", authorization.BookManage, endpoint.Do(book, s.RemoveLogo)),
+		route("GET", "/books/{bookId}/logo", view, s.getLogo(book)),
+
+		route("GET", "/books/{bookId}/deposits", view, s.getDeposits(book)),
+		route("POST", "/books/{bookId}/deposits", authorization.PaymentRecord, endpoint.CreateOnce(book, s.TakeDeposit)),
+		route("GET", "/deposits/{depositId}", view, endpoint.Get(deposit, s.Deposit)),
+
+		route("GET", "/books/{bookId}/payment-claims", view, s.getClaims(book)),
+		route("POST", "/books/{bookId}/payment-claims", authorization.PaymentReport, endpoint.CreateOnce(book, s.ReportPayment)),
+		route("GET", "/payment-claims/{paymentClaimId}", view, endpoint.Get(claim, s.Claim)),
+		route("POST", "/payment-claims/{paymentClaimId}/confirm", authorization.PaymentRecord, endpoint.Make(claim, s.ConfirmClaim)),
+		route("POST", "/payment-claims/{paymentClaimId}/decline", authorization.PaymentRecord, endpoint.Act(claim, s.DeclineClaim)),
+		route("POST", "/payment-claims/{paymentClaimId}/withdraw", authorization.PaymentReport, endpoint.Do(claim, s.WithdrawClaim)),
+		route("PUT", "/payment-claims/{paymentClaimId}/photo", authorization.PaymentReport, s.putClaimPhoto(claim)),
+		route("GET", "/payment-claims/{paymentClaimId}/photo", view, s.getClaimPhoto(claim)),
+
+		route("GET", "/books/{bookId}/meters", authorization.MeterRecord, endpoint.Get(book, s.Meters)),
+		route("POST", "/books/{bookId}/meters", setUp, endpoint.Create(book, s.AddMeter)),
+		route("GET", "/meters/{meterId}/readings", authorization.MeterRecord, endpoint.Get(meter, s.Readings)),
+		route("POST", "/meters/{meterId}/readings", authorization.MeterRecord, endpoint.Act(meter, s.AddReadings)),
+		route("DELETE", "/meter-readings/{meterReadingId}", authorization.MeterRecord, endpoint.Do(reading, s.RemoveReading)),
+
 		shared("GET", "/books/{bookId}/expenses", read, s.getExpenses(book)),
 		shared("POST", "/books/{bookId}/expenses", authorization.ExpenseRecord, endpoint.CreateOnce(book, s.RecordExpense)),
 		shared("GET", "/expenses/{expenseId}", read, endpoint.Get(expense, s.Expense)),
+		shared("POST", "/expenses/{expenseId}/approve", authorization.CorrectionApprove, endpoint.Do(expense, s.ApproveExpense)),
+		shared("POST", "/expenses/{expenseId}/reject", authorization.CorrectionApprove, endpoint.Act(expense, s.RejectExpense)),
+		shared("POST", "/expenses/{expenseId}/withdraw", authorization.ExpenseRecord, endpoint.Do(expense, s.WithdrawExpense)),
 		shared("PUT", "/expenses/{expenseId}/receipt", authorization.ExpenseRecord, s.putReceipt(expense)),
 		shared("GET", "/expenses/{expenseId}/receipt", read, endpoint.Get(expense, s.Receipt)),
+
+		shared("GET", "/money-accounts/{moneyAccountId}/bank-statements", read, endpoint.Get(bank, s.Statements)),
+		shared("POST", "/money-accounts/{moneyAccountId}/bank-statements", authorization.BankReconcile, s.postStatement(bank)),
+		shared("DELETE", "/bank-statements/{bankStatementId}", authorization.BankReconcile, endpoint.Do(statement, s.RemoveStatement)),
+		shared("GET", "/money-accounts/{moneyAccountId}/bank-lines", read, s.getStatementLines(bank)),
+		shared("POST", "/bank-lines/{bankLineId}/match", authorization.BankReconcile, endpoint.Act(line, s.MatchLine)),
+		shared("POST", "/bank-lines/{bankLineId}/record", authorization.BankReconcile, endpoint.Act(line, s.RecordLine)),
+		shared("POST", "/bank-lines/{bankLineId}/set-aside", authorization.BankReconcile, endpoint.Act(line, s.SetLineAside)),
+		shared("POST", "/bank-lines/{bankLineId}/reopen", authorization.BankReconcile, endpoint.Do(line, s.ReopenLine)),
 
 		shared("GET", "/books/{bookId}/corrections", authorization.CorrectionView, endpoint.Page(book, s.Corrections)),
 		shared("POST", "/books/{bookId}/corrections", authorization.CorrectionRequest, endpoint.CreateOnce(book, s.RequestCorrection)),

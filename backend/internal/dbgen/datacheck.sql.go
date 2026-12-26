@@ -14,14 +14,14 @@ const checkData = `-- name: CheckData :many
 WITH held AS (
     SELECT a.book_id, a.purpose, COALESCE(sum(l.change_minor), 0)::bigint AS amount
     FROM finance.accounts a LEFT JOIN finance.ledger l ON l.account_id = a.id
-    WHERE a.purpose IN ('dues', 'credit', 'vendors') GROUP BY a.book_id, a.purpose
+    WHERE a.purpose IN ('dues', 'credit', 'vendors', 'deposits') GROUP BY a.book_id, a.purpose
 ), used AS (
     SELECT payment_id, sum(amount_minor) AS amount FROM finance.allocations GROUP BY payment_id
 ), covered AS (
     SELECT invoice_id, sum(amount_minor) AS amount FROM finance.allocations GROUP BY invoice_id
 ), open_dues AS (
     SELECT book_id, sum(amount) AS amount FROM (
-        SELECT book_id, total_minor - paid_minor AS amount FROM finance.invoices WHERE status = 'published'
+        SELECT book_id, open_minor AS amount FROM finance.invoices WHERE status = 'published'
         UNION ALL SELECT book_id, open_minor FROM club.bills) d GROUP BY book_id
 ), unused AS (
     SELECT book_id, sum(amount) AS amount FROM (
@@ -29,6 +29,12 @@ WITH held AS (
         UNION ALL SELECT book_id, owed_back_minor FROM club.bills) c GROUP BY book_id
 ), owed AS (
     SELECT book_id, sum(total_minor - paid_minor) AS amount FROM procurement.vendor_invoices WHERE status = 'approved' GROUP BY book_id
+), kept AS (
+    SELECT book_id, sum(amount_minor - returned_minor - kept_minor) AS amount FROM finance.deposits WHERE status = 'received' GROUP BY book_id
+), reduced AS (
+    SELECT l.invoice_id, sum(r.amount_minor) AS amount FROM finance.correction_lines r
+    JOIN finance.corrections c ON c.id = r.correction_id AND c.status = 'approved'
+    JOIN finance.invoice_lines l ON l.id = r.invoice_line_id GROUP BY l.invoice_id
 )
 SELECT 'Ledger entries whose two sides differ'::text AS problem, count(*) AS found FROM (
     SELECT journal_id FROM finance.ledger GROUP BY journal_id HAVING sum(change_minor) <> 0) x
@@ -45,6 +51,10 @@ UNION ALL SELECT 'Books whose credit is not the sum of unused payments', count(*
     FROM held h LEFT JOIN unused o ON o.book_id = h.book_id WHERE h.purpose = 'credit' AND -h.amount <> COALESCE(o.amount, 0)
 UNION ALL SELECT 'Books whose debt to vendors is not the sum of their open bills', count(*)
     FROM held h LEFT JOIN owed o ON o.book_id = h.book_id WHERE h.purpose = 'vendors' AND -h.amount <> COALESCE(o.amount, 0)
+UNION ALL SELECT 'Books whose deposits are not the sum of what they still hold', count(*)
+    FROM held h LEFT JOIN kept o ON o.book_id = h.book_id WHERE h.purpose = 'deposits' AND -h.amount <> COALESCE(o.amount, 0)
+UNION ALL SELECT 'Bills that were reduced by more or less than was approved', count(*)
+    FROM finance.invoices i LEFT JOIN reduced r ON r.invoice_id = i.id WHERE i.credited_minor <> COALESCE(r.amount, 0)
 UNION ALL SELECT 'Books with a gap in the numbers of their entries, bills or payments', count(*) FROM (
     SELECT book_id FROM finance.journals WHERE number IS NOT NULL GROUP BY book_id HAVING max(number) <> count(*)
     UNION ALL SELECT book_id FROM finance.invoices WHERE number IS NOT NULL GROUP BY book_id HAVING max(number) <> count(*)

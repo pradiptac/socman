@@ -9,12 +9,14 @@ import { Done } from "@/components/forms";
 import { Button, Loaded, LoadMore, Notice, PageHeader, Panel, Section } from "@/components/ui";
 import { api, call, type Payment } from "@/lib/api/client";
 import { formatDay, formatMoney } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { seesDues } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
-import { AskForRefund, AskToUndo } from "./ask-correction";
+import { AskToUndo, PayBack } from "./ask-correction";
 import { PaymentTable } from "./bill-table";
+import { ReportsWaiting } from "./claims";
 import { AccountsTabs, InBook } from "./frame";
 import { usePayments } from "./lists";
 import { RecordPayment } from "./record-payment";
@@ -34,15 +36,24 @@ export function Payments() {
             title="Payments"
             intro="What units have paid. A payment settles the oldest bill first, and the rest counts for the next."
             action={
-              may("finance.payment.record") && (
-                <Button variant="primary" onClick={() => show({ name: "pay" })}>
-                  <Plus aria-hidden />
-                  Record a payment
-                </Button>
-              )
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Link href="/payment-reports" className="link">
+                  Reported payments
+                </Link>
+                <Link href="/deposits" className="link">
+                  Deposits
+                </Link>
+                {may("finance.payment.record") && (
+                  <Button variant="primary" onClick={() => show({ name: "pay" })}>
+                    <Plus aria-hidden />
+                    Record a payment
+                  </Button>
+                )}
+              </div>
             }
           />
           <Done message={done} />
+          <ReportsWaiting bookId={book.id} />
           <input
             type="search"
             aria-label="Search payments"
@@ -102,7 +113,7 @@ export function Receipt({ id }: { id: string }) {
             <>
               <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
                 <Link href={office ? "/payments" : "/my-bills"} className="link">
-                  {office ? "All payments" : "Your bills"}
+                  {office ? "All payments" : t("Your bills")}
                 </Link>
                 <div className="flex flex-wrap gap-3">
                   {asks && payment.refunded_minor === 0 && (
@@ -131,14 +142,14 @@ export function Receipt({ id }: { id: string }) {
               </div>
               <Sheet
                 issuer={payment.issuer}
-                name={`Receipt ${payment.number}`}
-                badge={payment.status === "reversed" ? ["Undone", true] : undefined}
+                name={t("Receipt {number}", { number: payment.number })}
+                badge={payment.status === "reversed" ? [t("Undone"), true] : undefined}
                 facts={[
-                  ["Received from", payment.payer],
-                  ["For unit", payment.unit_code],
-                  ["Date", formatDay(payment.received_on)],
+                  [t("Received from"), payment.payer],
+                  [t("For unit"), payment.unit_code],
+                  [t("Date"), formatDay(payment.received_on)],
                   [
-                    "Paid by",
+                    t("Paid by"),
                     [methods[payment.method], payment.reference].filter(Boolean).join(", "),
                   ],
                 ]}
@@ -148,28 +159,34 @@ export function Receipt({ id }: { id: string }) {
                     ...payment.allocations.map((part) => ({
                       label: (
                         <>
-                          For{" "}
-                          <Link href={`/bills/${part.invoice_id}`} className="link">
-                            bill {part.invoice_number}
-                          </Link>
-                          , {part.invoice_title}
+                          {tx(
+                            "For <1>bill {number}</1>, {title}",
+                            { number: part.invoice_number, title: part.invoice_title },
+                            {
+                              1: (inner) => (
+                                <Link href={`/bills/${part.invoice_id}`} className="link">
+                                  {inner}
+                                </Link>
+                              ),
+                            },
+                          )}
                         </>
                       ),
                       amount: money(part.amount_minor),
                     })),
                     ...(payment.refunded_minor > 0
-                      ? [{ label: "Paid back", amount: money(payment.refunded_minor) }]
+                      ? [{ label: t("Paid back"), amount: money(payment.refunded_minor) }]
                       : []),
                     ...(payment.left_minor > 0
                       ? [
                           {
-                            label: "Paid ahead, counts for the next bills",
+                            label: t("Paid ahead, counts for the next bills"),
                             amount: money(payment.left_minor),
                           },
                         ]
                       : []),
                     {
-                      label: "Amount received",
+                      label: t("Amount received"),
                       amount: money(payment.amount_minor),
                       strong: true,
                     },
@@ -177,8 +194,9 @@ export function Receipt({ id }: { id: string }) {
                 />
                 {payment.status === "reversed" && (
                   <p className="mt-6">
-                    This payment was undone and settles nothing. The bills it had paid are open
-                    again.
+                    {t(
+                      "This payment was undone and settles nothing. The bills it had paid are open again.",
+                    )}
                   </p>
                 )}
               </Sheet>
@@ -217,7 +235,18 @@ export function Receipt({ id }: { id: string }) {
                 </AskToUndo>
               )}
               {open?.name === "refund" && (
-                <AskForRefund payment={open.payment} onClose={close} onDone={finish} />
+                <PayBack
+                  kind="refund"
+                  of={open.payment}
+                  name={`payment ${open.payment.number}`}
+                  onClose={close}
+                  onDone={finish}
+                >
+                  <p>
+                    {money(open.payment.left_minor)} of this payment settled no bill yet. Send the
+                    money only after someone else has approved it.
+                  </p>
+                </PayBack>
               )}
             </>
           );

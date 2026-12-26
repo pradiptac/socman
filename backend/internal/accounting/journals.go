@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -33,6 +34,7 @@ const (
 	FromVendorBill          = "vendor_bill"
 	FromVendorBillCancelled = "vendor_bill_cancelled"
 	FromVendorPayment       = "vendor_payment"
+	FromDeposit             = "deposit"
 	manual                  = "manual"
 )
 
@@ -125,12 +127,29 @@ func Number(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, kind str
 	})
 }
 
+// OpenOn reports why nothing can be posted on a day, before something waits for a decision that posts it.
+func OpenOn(ctx context.Context, q *dbgen.Queries, bookID uuid.UUID, day pgtype.Date) error {
+	status, err := q.PeriodStatusOn(ctx, dbgen.PeriodStatusOnParams{BookID: bookID, Day: day})
+	switch {
+	case database.IsNoRows(err):
+		return errNoPeriod
+	case err == nil && status == "closed":
+		return errPeriodClosed
+	}
+	return err
+}
+
+var (
+	errNoPeriod     = apperr.Conflict("NO_PERIOD", "The books have no financial year for this date. Add the year, or choose another date.")
+	errPeriodClosed = apperr.Conflict("PERIOD_CLOSED", "The books are closed for this month. Choose a date in an open month.")
+)
+
 func explainPosting(err error) error {
 	switch database.Violated(err) {
 	case "journals_no_period":
-		return apperr.Conflict("NO_PERIOD", "The books have no financial year for this date. Add the year, or choose another date.")
+		return errNoPeriod
 	case "journals_period_closed":
-		return apperr.Conflict("PERIOD_CLOSED", "The books are closed for this month. Choose a date in an open month.")
+		return errPeriodClosed
 	case "journals_balance":
 		return apperr.Conflict("NOT_BALANCED", "The debits and credits of this entry are not equal.")
 	case "journals_one_per_source", "journals_reverses_id_key":
@@ -300,8 +319,8 @@ func (in *NewJournal) check(ctx context.Context, q *dbgen.Queries, b dbgen.Finan
 		if err != nil {
 			return err
 		}
-		if purpose := deref(a.Purpose); purpose == Dues || purpose == Credit || purpose == Vendors {
-			return Field(name, "Only bills and payments change this account.")
+		if purpose := deref(a.Purpose); slices.Contains([]string{Dues, Credit, Vendors, Deposits}, purpose) {
+			return Field(name, "Only bills, payments and deposits change this account.")
 		}
 	}
 	return nil

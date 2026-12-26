@@ -86,6 +86,9 @@ func (s *Service) StartReconciliation(ctx context.Context, p *authorization.Prin
 		if err != nil {
 			return err
 		}
+		if _, err := q.AddBankFoundLines(ctx, dbgen.AddBankFoundLinesParams{ReconciliationID: out, MoneyAccountID: id, EndsOn: in.EndsOn}); err != nil {
+			return err
+		}
 		return Record(ctx, q, p, b, "finance.reconciliation.start", "reconciliation", out, m.Name, map[string]any{"ends_on": in.EndsOn, "closing_minor": in.ClosingMinor})
 	})
 	return out, err

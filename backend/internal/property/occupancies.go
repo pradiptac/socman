@@ -11,6 +11,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
 )
 
@@ -111,6 +112,29 @@ func (s *Service) MoveIn(ctx context.Context, p *authorization.Principal, unitID
 	return id, err
 }
 
+// EventMoved tells other modules that a household moves in or out.
+const EventMoved = "property.household_moved"
+
+// Which way a household moves.
+const (
+	MovedIn  = "in"
+	MovedOut = "out"
+)
+
+// Moved is what happened to the occupancy that the event is about.
+type Moved struct {
+	SocietyID uuid.UUID   `json:"society_id"`
+	UnitID    uuid.UUID   `json:"unit_id"`
+	UnitCode  string      `json:"unit_code"`
+	Kind      string      `json:"kind"`
+	On        pgtype.Date `json:"on"`
+	By        uuid.UUID   `json:"by"`
+}
+
+func tellMoved(ctx context.Context, q *dbgen.Queries, tenantID, occupancyID uuid.UUID, m Moved) error {
+	return outbox.Add(ctx, q, outbox.Event{TenantID: &tenantID, Type: EventMoved, AggregateType: "occupancy", AggregateID: occupancyID, Payload: m})
+}
+
 // moveIn, moveOut, join and leave make a change for someone who holds the unit's lock and may make it,
 // whether they thought of it themselves or approve a resident's request.
 func moveIn(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, u dbgen.GetUnitRow, in NewOccupancy) (uuid.UUID, error) {
@@ -144,6 +168,9 @@ func moveIn(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, u
 			return uuid.Nil, err
 		}
 	}
+	if err := tellMoved(ctx, q, u.TenantID, oc.ID, Moved{u.SocietyID, u.ID, u.Code, MovedIn, in.ValidFrom, p.UserID}); err != nil {
+		return uuid.Nil, err
+	}
 	return oc.ID, recordAt(ctx, q, p, "property.occupancy.create", "occupancy", oc.ID, u.SocietyID, u.Code,
 		map[string]any{"type": in.OccupancyType, "from": day(in.ValidFrom), "until": day(in.ValidUntil), "people": len(in.Members)})
 }
@@ -172,6 +199,9 @@ func moveOut(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 	}
 	people, err := q.EndOccupancyMembers(ctx, dbgen.EndOccupancyMembersParams{ValidUntil: until, OccupancyID: oc.ID})
 	if err != nil {
+		return err
+	}
+	if err := tellMoved(ctx, q, oc.TenantID, oc.ID, Moved{oc.SocietyID, oc.UnitID, oc.UnitCode, MovedOut, until, p.UserID}); err != nil {
 		return err
 	}
 	return recordAt(ctx, q, p, "property.occupancy.end", "occupancy", oc.ID, oc.SocietyID, oc.UnitCode,
