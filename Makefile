@@ -11,7 +11,7 @@ TEST_REDIS_URL ?= redis://localhost:6379/9
 LOAD_ENV := set -a; source .env; set +a;
 
 .DEFAULT_GOAL := help
-.PHONY: help setup services dev test test-integration test-e2e smoke lint format migrate-up migrate-down seed generate openapi check-generated build
+.PHONY: help setup services services-scanner dev test test-integration test-e2e smoke lint format migrate-up migrate-down seed generate openapi check-generated build
 
 help: ## Show this list
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 20
@@ -24,6 +24,10 @@ setup: ## Create .env, install tools and dependencies
 
 services: ## Start PostgreSQL, Redis, file storage and the test mailbox
 	docker compose up -d --wait postgres redis storage mail
+
+services-scanner: ## Start the virus scanner too, and test the connection to it
+	docker compose --profile scanner up -d --wait scanner
+	cd backend && TEST_CLAMAV_ADDR=localhost:3310 go test -count=1 -run RealClamAV ./internal/document
 
 dev: services migrate-up ## Run api, worker and web with your local code
 	@$(LOAD_ENV) trap 'kill 0' EXIT; \

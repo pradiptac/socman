@@ -61,7 +61,7 @@ func (u Upload) Photo(ctx context.Context) (Upload, error) {
 	if err := jpeg.Encode(&out, upright(shrink(src), orientation(u.Body)), &jpeg.Options{Quality: 82}); err != nil {
 		return Upload{}, err
 	}
-	return Upload{Name: "photo.jpg", ContentType: "image/jpeg", Body: out.Bytes()}, nil
+	return Upload{Name: "photo.jpg", ContentType: "image/jpeg", Body: out.Bytes(), redrawn: true}, nil
 }
 
 func shrink(src image.Image) *image.RGBA {

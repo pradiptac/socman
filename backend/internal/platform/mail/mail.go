@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"strings"
 	"time"
 )
@@ -20,6 +21,9 @@ import (
 type Message struct {
 	To, Subject, Text string
 }
+
+// ErrRefused means that this recipient cannot be reached, so that trying again is pointless.
+var ErrRefused = errors.New("the recipient was refused")
 
 // Sender is the port. Providers other than SMTP implement it too.
 type Sender interface {
@@ -42,7 +46,7 @@ func (s SMTP) Send(ctx context.Context, m Message) error {
 	}
 	to, err := mail.ParseAddress(m.To)
 	if err != nil {
-		return fmt.Errorf("recipient address: %w", err)
+		return fmt.Errorf("%w: %w", ErrRefused, err)
 	}
 	host, _, err := net.SplitHostPort(s.Addr)
 	if err != nil {
@@ -79,6 +83,10 @@ func (s SMTP) Send(ctx context.Context, m Message) error {
 		return err
 	}
 	if err := c.Rcpt(to.Address); err != nil {
+		var answer *textproto.Error
+		if errors.As(err, &answer) && answer.Code/100 == 5 {
+			return fmt.Errorf("%w: %w", ErrRefused, err)
+		}
 		return err
 	}
 	w, err := c.Data()

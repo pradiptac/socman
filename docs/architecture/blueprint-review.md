@@ -101,7 +101,7 @@ periods (Phase 9), and payment, SMS and WhatsApp providers (Phases 6 and 9).
 | Move-in and move-out *requests* by residents | Phase 3 | They start in the resident's app. Staff record moves today |
 | Emergency contacts, identity checks, vehicles | Phase 3 | They belong to the resident profile |
 | Messages about notices, meetings and approvals | Phase 3 | The notification channels arrive there (P3). Everything is visible on the home screen |
-| Virus scanning of uploads | Phase 9 | Needs a scanning service; see ADR-0009 |
+| Virus scanning of uploads | Phase 9, built | See ADR-0025 |
 
 ## 6. What Phase 3 built differently
 
@@ -130,7 +130,7 @@ check the passes of the day without a connection; and no photographs until a ret
 | `deliveries`, `domestic_help`, `watchlists` | `parcels`, `helpers`, `blocklist` | A delivery that comes in is a visit. Only a parcel that waits is something else |
 | `/visitor-passes/validate`, `/visitor-events/…` | Under `/gates/{gateId}/…` | The path says at which gate it happens, and is checked against the shift |
 | Resident, vehicle and helper photographs | Not built | See above |
-| Calls through the application | The guard's own phone dials, after the resident agreed | Telephony, SMS and push need the providers of Phase 9 (ADR-0014) |
+| Calls through the application | The guard's own phone dials, after the resident agreed | Telephony needs a company, which is not chosen yet (ADR-0014) |
 | Gate barriers and readers | Phase 10 | The core works with a camera or a hand scanner |
 
 ## 8. What Phase 5 built differently
@@ -148,7 +148,7 @@ their location, seen only by the household and those who handle the request.
 | `amc_contracts`, `warranties` | `contracts` with a kind | They differ only in name: a company answers for equipment until a day |
 | States such as "on hold" or "waiting for parts" | A comment | They stop the clock for whoever wants it stopped. Add one when a society needs it |
 | Costs and purchase of parts | Phase 8 | They need vendors and approvals by amount |
-| Reports on deadlines | Phase 9 | `maintenance.sla_events` already keeps every miss |
+| Reports on deadlines | Phase 9, built | `maintenance.sla_events` keeps every miss |
 | "Offline draft support" | The text a technician types stays on the device | See ADR-0016 |
 
 ## 9. What Phase 6 built differently
@@ -212,6 +212,25 @@ is what came in and what was used; and a budget is one amount for each expense a
 | Pay posted to the accounts | A file for the accountant | How to post it depends on the same rules |
 | Attendance machines, QR and GPS | Phone and supervisor | Machines come in Phase 10. The place is not recorded |
 | Kitchen screen | Not built | Left out by the owner until a club asks |
+
+## 12. What Phase 9 built differently
+
+The owner approved on 2026-12-26: whoever adds a document chooses its readers, and sensitive ones record each time they are opened; all
+versions are kept, and the office can open older ones; visits are kept 1 year, incidents and maintenance 3 years and accounts 8 years,
+each society can change this, and nothing is deleted before a lawyer has confirmed it; there is no company for SMS and WhatsApp yet, so the
+connection is built with a simulator; only urgent messages go there, and only to those who agreed; browsers show messages for free; a
+society words its messages about bills, reminders and notices itself, and those about security stay fixed; nine reports on the
+screen and as a file; a monthly message with a link, never an attachment; and a free virus scanner on our own server.
+
+| Blueprint | Built | Why |
+|---|---|---|
+| Retention jobs | Periods and a count of what is older | Deleting needs a lawyer first (ADR-0025) |
+| Provider adapters for SMS and WhatsApp | The port, a simulator, consent and delivery state | No company was chosen (ADR-0026) |
+| Provider webhooks | Not built | They belong to the company that is chosen |
+| `analytics` and stored summaries | Reports read the records themselves | They are always right, and fast enough for a society |
+| Scheduled reports by email | A link each month | An attachment would leave our control |
+| Excel files | CSV that Excel opens | Nothing is missing in it, and no library is needed |
+| Preferences for each kind and channel | Email for each kind; devices everything or only urgent; phones only urgent | Few switches that people understand |
 
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

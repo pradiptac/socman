@@ -268,3 +268,24 @@ works for a vendor or here today, and access follows from them. `procurement.com
 - Editable rows have an integer `version`. Updates that name a stale version fail with `409`.
 - History is kept by dated rows, never by overwriting.
 - Later domains are specified in blueprint §5.3 and corrected by `blueprint-review.md`.
+
+## Phase 9 tables
+
+```mermaid
+erDiagram
+  SOCIETIES ||--o{ DOCUMENTS : shares
+  DOCUMENTS ||--o{ DOCUMENT_VERSIONS : "is kept as"
+  DOCUMENT_VERSIONS ||--|| FILES : stores
+  SOCIETIES ||--o| RETENTION_PERIODS : "keeps records for"
+  NOTIFICATIONS ||--o{ DELIVERIES : "goes out as"
+  SOCIETIES ||--o{ TEMPLATES : words
+  SOCIETIES ||--o| CHANNEL_SETTINGS : "sends SMS by"
+  USERS ||--o{ PHONES : "agrees with"
+  USERS ||--o{ PUSH_DEVICES : "is told on"
+  SOCIETIES ||--o{ EXPORTS : "is reported in"
+  USERS ||--o{ SUBSCRIPTIONS : "hears monthly of"
+```
+
+- `documents.files.scan` says whether a file was checked. A trigger queues the check for every new row.
+- `communications.push_devices` has no tenant: a device belongs to a person and a sign-in. Its policy shows each account only its own people.
+- `reporting.exports` keeps its row after the file was deleted.

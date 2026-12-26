@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { z } from "zod";
 
 import { ActionDialog, Done, FormDialog, Input, ReasonDialog, type Form } from "@/components/forms";
+import { OpenFile } from "@/components/open-file";
 import {
   Badge,
   Button,
@@ -261,26 +262,14 @@ function OwnerTable({
   );
 }
 
-/** The link works for a minute, so it is made when someone asks for it. */
 function OpenProof({ ownership }: { ownership: Ownership }) {
-  const open = useMutation({
-    mutationFn: async () =>
-      (
-        await call(
-          api.GET("/ownerships/{ownershipId}/proof", {
-            params: { path: { ownershipId: ownership.id } },
-          }),
-        )
-      ).data,
-    onSuccess: ({ url }) => window.location.assign(url),
-  });
+  const params = { path: { ownershipId: ownership.id } };
   return (
-    <>
-      <Button variant="quiet" busy={open.isPending} onClick={() => open.mutate()}>
-        Download proof<span className="sr-only"> for {ownership.display_name}</span>
-      </Button>
-      {open.error && <FormError message={errorMessage(open.error)} />}
-    </>
+    <OpenFile
+      words="Download proof"
+      about={`for ${ownership.display_name}`}
+      read={() => call(api.GET("/ownerships/{ownershipId}/proof", { params }))}
+    />
   );
 }
 

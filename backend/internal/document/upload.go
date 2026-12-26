@@ -32,6 +32,8 @@ var extensions = map[string]string{"application/pdf": ".pdf", "image/jpeg": ".jp
 type Upload struct {
 	Name, ContentType string
 	Body              []byte
+	// redrawn means that nothing is left of the bytes that were sent. See Photo.
+	redrawn bool
 }
 
 // Receive reads the single part named "file" of a multipart form.
@@ -86,8 +88,12 @@ func (u Upload) Save(ctx context.Context, store Store, p *authorization.Principa
 	id := uuid.New()
 	sum := sha256.Sum256(u.Body)
 	key := p.TenantID.String() + "/" + societyID.String() + "/" + id.String()
+	scan := scanWaiting
+	if u.redrawn {
+		scan = scanNotNeeded
+	}
 	return dbgen.CreateFileParams{
-		ID: id, TenantID: p.TenantID, SocietyID: societyID, StorageKey: key, FileName: u.Name,
+		Scan: scan, ID: id, TenantID: p.TenantID, SocietyID: societyID, StorageKey: key, FileName: u.Name,
 		ContentType: u.ContentType, SizeBytes: int64(len(u.Body)), Sha256: sum[:], UploadedBy: p.UserID,
 	}, store.Put(ctx, key, u.ContentType, u.Body)
 }
@@ -99,8 +105,15 @@ type Download struct {
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
-// Open makes a link to a stored file. The caller has checked the permission and records the access.
+// Open makes a link to a stored file. The caller has checked the permission and records the access. A file
+// that was not checked for viruses, or that has one, stays closed for everyone.
 func Open(ctx context.Context, store Store, f dbgen.DocumentsFile) (Download, error) {
+	switch f.Scan {
+	case scanWaiting:
+		return Download{}, apperr.Conflict("FILE_WAITING", "This file is still being checked for viruses. Try again in a minute.")
+	case scanInfected:
+		return Download{}, apperr.Conflict("FILE_INFECTED", "This file holds a virus, so nobody can open it.")
+	}
 	expires := time.Now().Add(LinkLifetime).UTC().Truncate(time.Second)
 	link, err := store.Link(ctx, f.StorageKey, f.FileName, f.ContentType)
 	return Download{URL: link, FileName: f.FileName, ExpiresAt: expires}, err

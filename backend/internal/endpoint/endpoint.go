@@ -163,3 +163,14 @@ func MineAct[In any](fn func(context.Context, *authorization.Principal, In) erro
 		return nil
 	}
 }
+
+// MineDo is MineAct for an action that needs no body.
+func MineDo(fn func(context.Context, *authorization.Principal) error) httpx.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		if err := fn(r.Context(), authorization.FromContext(r.Context())); err != nil {
+			return err
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
+}

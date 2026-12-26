@@ -44,6 +44,15 @@ services:
     volumes: ["storage:/data"]
     healthcheck: {test: [CMD, wget, -qO-, "http://127.0.0.1:7070/health"], interval: 2s, retries: 30}
 
+  # Looks for viruses in uploads. It needs over 1 GB of memory, so it starts only with `make services-scanner`.
+  # Without it, development finds only the harmless text by which scanners are tested.
+  scanner:
+    image: clamav/clamav:stable
+    profiles: [scanner]
+    ports: ["127.0.0.1:3310:3310"]
+    volumes: ["scanner:/var/lib/clamav"]
+    healthcheck: {test: [CMD, clamdcheck.sh], interval: 5s, retries: 60, start_period: 60s}
+
   migrate:
     <<: *backend
     command: [migrate, up]
@@ -79,3 +88,4 @@ services:
 volumes:
   postgres:
   storage:
+  scanner:

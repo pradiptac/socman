@@ -1,4 +1,4 @@
-import { expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
+import { emailed, expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
 
 test("a society administrator manages people and roles, in their society only", async ({
   page,
@@ -112,6 +112,61 @@ test("a society administrator manages people and roles, in their society only", 
   await page.getByLabel("Maintenance team").selectOption("Repairs");
   await page.getByRole("button", { name: "Give role" }).click();
   await expect(page.getByText("Gita Guard now has the role Maintenance supervisor.")).toBeVisible();
+
+  // How long records are kept is for the society to say.
+  await page.getByRole("link", { name: "Documents" }).click();
+  await page.getByRole("link", { name: "How long records are kept" }).click();
+  await expect(page.getByRole("row", { name: /Visits at the gates/ })).toContainText("1 year");
+  await expect(page.getByText("Nothing is deleted yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Change the periods" }).click();
+  await page.getByLabel("Visits at the gates").fill("0");
+  await page.getByRole("button", { name: "Save the periods" }).click();
+  await expect(page.getByText("Enter a number of months from 1 to 240.")).toBeVisible();
+  await page.getByLabel("Visits at the gates").fill("18");
+  await inspect(page, "retention-edit");
+  await page.getByRole("button", { name: "Save the periods" }).click();
+  await expect(page.getByRole("row", { name: /Visits at the gates/ })).toContainText(
+    "1 year and 6 months",
+  );
+  await inspect(page, "retention");
+
+  // SMS go out only after the society turned them on, and only to those who then agree.
+  const tanvi = await (
+    await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true })
+  ).newPage();
+  await signIn(tanvi, "palm.resident@example.com");
+  await expect(tanvi.getByRole("heading", { name: /^Hello/ })).toBeVisible();
+  await tanvi.goto("/emails");
+  await expect(tanvi.getByRole("heading", { name: "By email" })).toBeVisible();
+  await expect(tanvi.getByRole("button", { name: "Give a number" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: /Messages/ }).click();
+  await page.getByRole("link", { name: "SMS and WhatsApp" }).click();
+  await page.getByRole("checkbox", { name: "Send SMS messages" }).click();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await inspect(page, "message-channels");
+
+  await tanvi.reload();
+  await tanvi.getByRole("button", { name: "Give a number" }).click();
+  const dialog = tanvi.getByRole("dialog");
+  await expect(dialog.getByRole("option")).toHaveText(["SMS"]);
+  await dialog.getByLabel("Your number").fill("+91 98765 43210");
+  await inspect(tanvi, "phone-give-number");
+  await dialog.getByRole("button", { name: "Send me a code" }).click();
+  await dialog.getByLabel("Code").fill("000000");
+  await dialog.getByRole("button", { name: "Agree to urgent messages" }).click();
+  await expect(dialog.getByRole("alert").first()).toBeVisible();
+  const code = (await emailed("919876543210@sms.example.com")).match(/\b\d{6}\b/)![0];
+  await dialog.getByLabel("Code").fill(code);
+  await inspect(tanvi, "phone-enter-code");
+  await dialog.getByRole("button", { name: "Agree to urgent messages" }).click();
+  await expect(tanvi.getByText("SMS to the number that ends in")).toBeVisible();
+  await inspect(tanvi, "phone-urgent-messages");
+  await page.reload();
+  await expect(page.getByText("1 person agreed to them.")).toBeVisible();
+  await tanvi.getByRole("button", { name: "Stop these messages" }).click();
+  await dialog.getByRole("button", { name: "Stop them" }).click();
+  await expect(tanvi.getByText("Your number was removed.")).toBeVisible();
 
   // Another customer's administrator opens the address of this society.
   await page.getByRole("link", { name: "Society details" }).click();

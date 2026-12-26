@@ -45,19 +45,22 @@ test("a notice is written, published, confirmed and withdrawn", async ({ browser
   await secretary.reload();
   await expect(secretary.getByText("2 people opened it, 1 confirmed it.")).toBeVisible();
 
-  // Emails that failed show here, and can be sent again.
+  // Messages that failed show here, and can be sent again.
   await secretary.route(/\/notices\/[^/]+$/, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    body.data.emails = { sent: 5, waiting: 0, failed: 2 };
+    body.data.deliveries = [
+      { channel: "email", sent: 5, waiting: 0, failed: 2 },
+      { channel: "push", sent: 1, waiting: 1, failed: 0 },
+    ];
     await route.fulfill({ response, json: body });
   });
   await secretary.reload();
-  await expect(secretary.getByText("2 emails could not be sent.")).toBeVisible();
-  await inspect(secretary, "notice-failed-emails");
+  await expect(secretary.getByText("2 messages could not be delivered.")).toBeVisible();
+  await inspect(secretary, "notice-failed-messages");
   await secretary.getByRole("button", { name: "Send again" }).click();
   await dialog.getByRole("button", { name: "Send again" }).click();
-  await expect(dialog.getByText("No email about this notice has failed.")).toBeVisible();
+  await expect(dialog.getByText("No message about this notice has failed.")).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await secretary.unrouteAll();
 

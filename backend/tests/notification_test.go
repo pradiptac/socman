@@ -178,27 +178,30 @@ func TestAFailedEmailRepeatsNothingElse(t *testing.T) {
 		}
 	}
 	type view struct {
-		Emails *struct{ Sent, Waiting, Failed int }
+		Deliveries []struct {
+			Channel               string
+			Sent, Waiting, Failed int
+		}
 	}
 	at := path("notices", id)
-	if got := data[view](h.admin.do("GET", at, nil).want(200)).Emails; got == nil || got.Failed != 1 || got.Sent+got.Waiting != 0 {
+	if got := data[view](h.admin.do("GET", at, nil).want(200)).Deliveries; len(got) != 1 || got[0].Channel != "email" || got[0].Failed != 1 || got[0].Sent+got[0].Waiting != 0 {
 		t.Errorf("the publisher sees %+v", got)
 	}
 	rita := h.signIn(person{Email: "rita@example.com"})
 	if len(inbox(rita)) != 1 {
 		t.Error("the failed email took the message in the app with it")
 	}
-	if got := data[view](rita.do("GET", at, nil).want(200)).Emails; got != nil {
+	if got := data[view](rita.do("GET", at, nil).want(200)).Deliveries; got != nil {
 		t.Errorf("a resident sees %+v", got)
 	}
 
-	rita.do("POST", at+"/emails/retry", nil).wantCode(403, "FORBIDDEN")
+	rita.do("POST", at+"/deliveries/retry", nil).wantCode(403, "FORBIDDEN")
 	h.mail.fail = nil
-	h.admin.do("POST", at+"/emails/retry", nil).want(204)
-	h.admin.do("POST", at+"/emails/retry", nil).wantCode(409, "NOTHING_FAILED")
+	h.admin.do("POST", at+"/deliveries/retry", nil).want(204)
+	h.admin.do("POST", at+"/deliveries/retry", nil).wantCode(409, "NOTHING_FAILED")
 	must(t, h.runner.Handle(ctx, email, false))
 	must(t, h.runner.Handle(ctx, email, false))
-	if got := data[view](h.admin.do("GET", at, nil).want(200)).Emails; got.Sent != 1 || got.Failed != 0 || len(h.sentTo("rita")) != 1 {
+	if got := data[view](h.admin.do("GET", at, nil).want(200)).Deliveries; got[0].Sent != 1 || got[0].Failed != 0 || len(h.sentTo("rita")) != 1 {
 		t.Errorf("after the retry: %+v, sent %v", got, h.sentTo("rita"))
 	}
 	if n := scalar[int](h.env, `SELECT count(*) FROM audit.audit_events WHERE action = 'society.notice.publish' AND outcome = 'success'`); n != 1 {

@@ -122,7 +122,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
             <p className="px-3 text-sm break-words text-muted">{me.user.email}</p>
             <ul className="mt-2">
               {me.permissions.includes("resident.self.view") && link("/my-details", "Your details")}
-              {kind === "society" && link("/emails", "Your emails")}
+              {kind === "society" && link("/emails", "How messages reach you")}
               {link("/security", "Your sign-in")}
               <li>
                 <button

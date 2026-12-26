@@ -1,16 +1,17 @@
 # CommunityOS
 
-Runs housing societies: people, units, owners, committees, notices, gates, visitors, maintenance, accounts, purchasing, staff and
-clubs, and an app for residents. One installation serves many management companies and societies, kept strictly apart.
+Runs housing societies: people, units, owners, committees, notices, gates, visitors, maintenance, accounts, purchasing, staff,
+clubs, documents and reports, and an app for residents. One installation serves many management companies and societies, kept strictly apart.
 
-**Status:** Phases 1 to 8 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
+**Status:** Phases 1 to 9 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
 owners and occupants with their history, committees, meetings, resolutions, notices, and management companies; for
 residents an installable app with messages, neighbours, vehicles and requests to the office; at the gates shifts,
 visitor passes with QR codes, household help, parcels, incidents and work without a connection; for maintenance requests
 with photos and deadlines, teams, equipment, regular work, contracts and spare parts; for the accounts double-entry books, monthly
 bills, payments, expenses, corrections, comparison with the bank and reports; clubs with memberships, member
 cards, bookings, waiting lists, events, classes, a restaurant and books of their own; for purchases vendors with their own login,
-prices, orders, contracts, bills, budgets and approvals by amount; and for staff a roster, attendance, leave and monthly pay records.
+prices, orders, contracts, bills, budgets and approvals by amount; for staff a roster, attendance, leave and monthly pay records; and
+shared documents with a virus check, messages on devices and phones, and reports with files.
 
 - Plan: [master blueprint](docs/master-development-blueprint.md), and
   [what the review changed in it](docs/architecture/blueprint-review.md)
@@ -46,6 +47,7 @@ Every seeded person has the password `communityos-dev`:
 | `maintenance@example.com` | Who runs maintenance: teams, equipment, plans, contracts, parts |
 | `plumbing@example.com`, `electrical@example.com` | The supervisors of two maintenance teams |
 | `technician@example.com` | Who does the work of the plumbing team |
+| `joint.secretary@example.com` | Who shares documents, words messages and sees what did not arrive |
 | `accountant@example.com` | Who prepares bills and records payments and expenses |
 | `treasurer@example.com`, `palm.treasurer@example.com` | Who approves them, and a society whose books are not open yet |
 | `club.manager@example.com`, `arts.manager@example.com` | Who runs the sports club, and who runs the arts circle of the same society |
@@ -62,7 +64,8 @@ Every seeded person has the password `communityos-dev`:
 
 Before real money is recorded, an accountant has to confirm the points in
 [ADR-0003](docs/decisions/ADR-0003-accounting-boundary.md). Pay records contain no legal deductions, see
-[ADR-0024](docs/decisions/ADR-0024-staff.md).
+[ADR-0024](docs/decisions/ADR-0024-staff.md). Nothing is deleted until a lawyer has confirmed the periods in
+[ADR-0025](docs/decisions/ADR-0025-documents.md).
 
 Administrators, treasurers, accountants, and the managers of clubs, purchasing and staff must set up two-step verification before their role works. Any authenticator app will do.
 

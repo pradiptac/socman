@@ -1,0 +1,137 @@
+-- Reports read what other modules wrote, and change nothing of it.
+
+-- name: ReportDues :many
+-- What units owe on a day, by how long it is overdue. Money that was paid ahead stands beside it.
+SELECT u.code, COALESCE((SELECT string_agg(o.display_name, ', ' ORDER BY o.display_name) FROM property.unit_owners o WHERE o.unit_id = u.id), '')::text AS owners,
+    i.not_due_minor, i.month_minor, i.two_months_minor, i.three_months_minor, i.older_minor, p.credit_minor
+FROM property.units u,
+    LATERAL (SELECT
+            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE i.due_on >= @today::date), 0)::bigint AS not_due_minor,
+            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE @today::date - i.due_on BETWEEN 1 AND 30), 0)::bigint AS month_minor,
+            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE @today::date - i.due_on BETWEEN 31 AND 60), 0)::bigint AS two_months_minor,
+            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE @today::date - i.due_on BETWEEN 61 AND 90), 0)::bigint AS three_months_minor,
+            COALESCE(sum(i.total_minor - i.paid_minor) FILTER (WHERE @today::date - i.due_on > 90), 0)::bigint AS older_minor
+        FROM finance.invoices i WHERE i.book_id = @book_id AND i.unit_id = u.id AND i.status = 'published' AND i.paid_minor < i.total_minor) i,
+    LATERAL (SELECT COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor), 0)::bigint AS credit_minor
+        FROM finance.payments p WHERE p.book_id = @book_id AND p.unit_id = u.id AND p.status = 'received') p
+WHERE u.society_id = @society_id AND (i.not_due_minor + i.month_minor + i.two_months_minor + i.three_months_minor + i.older_minor > 0 OR p.credit_minor > 0)
+ORDER BY u.code;
+
+-- name: ReportCollection :many
+-- Month by month, what was billed and what came in.
+SELECT m.month::date AS month, b.bills, b.billed_minor, p.payments, p.bank_minor, p.upi_minor, p.cheque_minor, p.cash_minor, p.other_minor
+FROM generate_series(date_trunc('month', @from_day::date), @until_day::date, interval '1 month') AS m (month),
+    LATERAL (SELECT count(*) AS bills, COALESCE(sum(i.total_minor), 0)::bigint AS billed_minor FROM finance.invoices i
+        WHERE i.book_id = @book_id AND i.status = 'published' AND date_trunc('month', i.issue_on) = m.month AND i.issue_on BETWEEN @from_day AND @until_day) b,
+    LATERAL (SELECT count(*) AS payments,
+            COALESCE(sum(p.amount_minor - p.refunded_minor) FILTER (WHERE p.method = 'transfer'), 0)::bigint AS bank_minor,
+            COALESCE(sum(p.amount_minor - p.refunded_minor) FILTER (WHERE p.method = 'upi'), 0)::bigint AS upi_minor,
+            COALESCE(sum(p.amount_minor - p.refunded_minor) FILTER (WHERE p.method = 'cheque'), 0)::bigint AS cheque_minor,
+            COALESCE(sum(p.amount_minor - p.refunded_minor) FILTER (WHERE p.method = 'cash'), 0)::bigint AS cash_minor,
+            COALESCE(sum(p.amount_minor - p.refunded_minor) FILTER (WHERE p.method = 'other'), 0)::bigint AS other_minor
+        FROM finance.payments p WHERE p.book_id = @book_id AND p.status = 'received' AND date_trunc('month', p.received_on) = m.month
+            AND p.received_on BETWEEN @from_day AND @until_day) p
+ORDER BY m.month;
+
+-- name: ReportVendorPayments :many
+SELECT p.paid_on, v.name AS vendor, i.vendor_number, i.description, a.name AS account, p.method, p.reference,
+    (CASE p.kind WHEN 'undo' THEN -p.amount_minor ELSE p.amount_minor END)::bigint AS amount_minor
+FROM procurement.vendor_payments p
+JOIN procurement.vendor_invoices i ON i.id = p.invoice_id
+JOIN procurement.vendors v ON v.id = i.vendor_id
+JOIN finance.accounts a ON a.id = i.account_id
+WHERE p.book_id = @book_id AND p.paid_on BETWEEN @from_day AND @until_day
+ORDER BY p.paid_on, p.created_at;
+
+-- name: ReportVisitors :many
+-- Day by day, how many came in and for what. It counts, and names nobody.
+SELECT d.day::date AS day, i.guests, i.deliveries, i.services, i.helpers, i.others, i.people, r.refused, i.without_answer
+FROM platform.societies s, generate_series(@from_day::date, @until_day::date, interval '1 day') AS d (day),
+    LATERAL (SELECT count(*) FILTER (WHERE v.purpose = 'guest') AS guests, count(*) FILTER (WHERE v.purpose = 'delivery') AS deliveries,
+            count(*) FILTER (WHERE v.purpose = 'service') AS services, count(*) FILTER (WHERE v.purpose = 'helper') AS helpers,
+            count(*) FILTER (WHERE v.purpose IN ('emergency', 'other')) AS others, COALESCE(sum(v.party_size), 0)::bigint AS people,
+            count(*) FILTER (WHERE v.kind = 'override') AS without_answer
+        FROM security.visits v WHERE v.society_id = s.id AND v.entered_at >= d.day::timestamp AT TIME ZONE s.timezone
+            AND v.entered_at < (d.day + interval '1 day')::timestamp AT TIME ZONE s.timezone) i,
+    LATERAL (SELECT count(*) AS refused FROM security.visits v WHERE v.society_id = s.id AND v.status IN ('denied', 'turned_away')
+            AND v.created_at >= d.day::timestamp AT TIME ZONE s.timezone AND v.created_at < (d.day + interval '1 day')::timestamp AT TIME ZONE s.timezone) r
+WHERE s.id = @society_id
+ORDER BY d.day;
+
+-- name: ReportDeadlines :many
+-- How the requests that came in during some time went, by team. Planned work has no deadlines for an answer.
+SELECT COALESCE(d.name, '')::text AS team, count(*) AS requests,
+    count(*) FILTER (WHERE t.replied_at <= t.reply_due_at) AS answered_in_time,
+    count(*) FILTER (WHERE COALESCE(t.replied_at, t.ended_at, now()) > t.reply_due_at) AS answered_late,
+    count(*) FILTER (WHERE t.done_at <= t.resolve_due_at) AS done_in_time,
+    count(*) FILTER (WHERE t.done_at > t.resolve_due_at) AS done_late,
+    count(*) FILTER (WHERE t.done_at IS NULL AND t.ended_at IS NULL) AS still_open,
+    count(*) FILTER (WHERE t.done_at IS NULL AND t.ended_at IS NULL AND t.resolve_due_at < now()) AS open_late,
+    COALESCE(round(avg(t.rating) * 10), 0)::bigint AS rating_tenths
+FROM maintenance.tickets t
+JOIN platform.societies s ON s.id = t.society_id
+LEFT JOIN organization.departments d ON d.id = t.department_id
+WHERE t.society_id = @society_id AND t.kind = 'request'
+    AND (t.created_at AT TIME ZONE s.timezone)::date BETWEEN @from_day::date AND @until_day::date
+GROUP BY d.name ORDER BY d.name NULLS LAST;
+
+-- name: ReportAttendance :many
+SELECT e.name, e.job_title, a.days, a.minutes, a.unfinished, l.leave_tenths
+FROM hr.employees e,
+    LATERAL (SELECT count(*) AS days, COALESCE(sum(a.minutes), 0)::bigint AS minutes, count(*) FILTER (WHERE a.unfinished) AS unfinished
+        FROM hr.attendance_days a WHERE a.employee_id = e.id AND a.day BETWEEN @from_day::date AND @until_day::date) a,
+    LATERAL (SELECT COALESCE(sum(CASE WHEN l.half_day THEN 5 ELSE 10 END), 0)::bigint AS leave_tenths
+        FROM hr.leave_requests l, generate_series(GREATEST(l.first_day, @from_day::date), LEAST(l.last_day, @until_day::date), interval '1 day') AS x (day)
+        WHERE l.employee_id = e.id AND l.status = 'approved' AND extract(dow FROM x.day)::smallint <> ALL (e.days_off)) l
+WHERE e.society_id = @society_id AND e.club_id IS NOT DISTINCT FROM sqlc.narg('club_id')::uuid
+    AND e.joined_on <= @until_day::date AND (e.left_on IS NULL OR e.left_on >= @from_day::date)
+ORDER BY lower(e.name);
+
+-- name: CreateExport :one
+INSERT INTO reporting.exports (tenant_id, society_id, report, club_id, from_day, until_day, requested_by)
+VALUES (@tenant_id, @society_id, @report, sqlc.narg('club_id'), @from_day, @until_day, @requested_by) RETURNING id;
+
+-- name: GetExport :one
+SELECT * FROM reporting.exports WHERE id = @id;
+
+-- name: ListExports :many
+-- The newest files that a person asked for and can still get.
+SELECT sqlc.embed(x), COALESCE((SELECT bool_or(e.dead_lettered_at IS NOT NULL) FROM integrations.outbox_events e
+    WHERE e.aggregate_id = x.id AND e.event_type = 'reporting.export'), false)::boolean AS given_up
+FROM reporting.exports x
+WHERE x.society_id = @society_id AND x.requested_by = @requested_by AND x.status <> 'removed' AND x.created_at > now() - interval '7 days'
+    AND (sqlc.narg('id')::uuid IS NULL OR x.id = sqlc.narg('id')::uuid)
+ORDER BY x.created_at DESC LIMIT 20;
+
+-- name: FinishExport :exec
+UPDATE reporting.exports SET status = @status, file_name = sqlc.narg('file_name'), storage_key = sqlc.narg('storage_key'),
+    line_count = sqlc.narg('line_count'), expires_at = sqlc.narg('expires_at'), finished_at = now()
+WHERE id = @id;
+
+-- name: LockExpiredExports :many
+SELECT id, storage_key FROM reporting.exports WHERE status = 'ready' AND expires_at < now() ORDER BY expires_at LIMIT 100 FOR UPDATE SKIP LOCKED;
+
+-- name: RemoveExport :exec
+UPDATE reporting.exports SET status = 'removed', storage_key = NULL WHERE id = @id;
+
+-- name: Subscribe :one
+INSERT INTO reporting.subscriptions (tenant_id, society_id, user_id, report, club_id)
+VALUES (@tenant_id, @society_id, @user_id, @report, sqlc.narg('club_id'))
+ON CONFLICT DO NOTHING RETURNING id;
+
+-- name: Unsubscribe :execrows
+DELETE FROM reporting.subscriptions WHERE society_id = @society_id AND user_id = @user_id AND report = @report
+    AND club_id IS NOT DISTINCT FROM sqlc.narg('club_id')::uuid;
+
+-- name: GetSubscription :one
+SELECT * FROM reporting.subscriptions WHERE id = @id;
+
+-- name: ListSubscriptions :many
+SELECT report, club_id FROM reporting.subscriptions WHERE society_id = @society_id AND user_id = @user_id;
+
+-- name: BelongsHere :one
+SELECT EXISTS (SELECT 1 FROM iam.user_contexts c JOIN identity.users u ON u.id = c.user_id AND u.status = 'active'
+    WHERE c.user_id = @user_id::uuid AND c.society_id = @society_id::uuid)::boolean;
+
+-- name: ListClubNames :many
+SELECT id, name FROM club.clubs WHERE society_id = @society_id ORDER BY lower(name);

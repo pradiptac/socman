@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"os"
 	"os/signal"
 	"syscall"
@@ -19,21 +18,13 @@ import (
 	"github.com/hibiken/asynq"
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/pradiptac/socman/backend/internal/approval"
-	"github.com/pradiptac/socman/backend/internal/club"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
-	"github.com/pradiptac/socman/backend/internal/finance"
-	"github.com/pradiptac/socman/backend/internal/hr"
-	"github.com/pradiptac/socman/backend/internal/identity"
-	"github.com/pradiptac/socman/backend/internal/maintenance"
-	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/logging"
 	"github.com/pradiptac/socman/backend/internal/platform/mail"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
-	"github.com/pradiptac/socman/backend/internal/procurement"
 	"github.com/pradiptac/socman/backend/internal/server"
 )
 
@@ -83,24 +74,15 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	box, err := secure.NewBox(cfg.EncryptionKey)
-	if err != nil {
-		return err
-	}
-	people := identity.NewService(db, hasher, box, cfg.PublicURL)
 	sender := mail.SMTP{
 		Addr: cfg.SMTPAddr, User: cfg.SMTPUser,
 		Password: cfg.SMTPPassword, From: cfg.MailFrom, RequireTLS: cfg.Production(),
 	}
-	handlers := people.Handlers(sender)
-	maps.Copy(handlers, notification.Handlers(sender, cfg.PublicURL))
-	maps.Copy(handlers, approval.Handlers())
-	maps.Copy(handlers, maintenance.Handlers())
-	maps.Copy(handlers, finance.Handlers())
-	maps.Copy(handlers, club.Handlers())
-	maps.Copy(handlers, procurement.Handlers())
-	maps.Copy(handlers, hr.Handlers())
-	runner := outbox.NewRunner(db, client, handlers, log)
+	jobs, err := server.NewJobs(cfg, db, hasher, sender)
+	if err != nil {
+		return err
+	}
+	runner := outbox.NewRunner(db, client, jobs.Handlers, log)
 
 	consumer := asynq.NewServer(redis, asynq.Config{Concurrency: 10, Logger: queueLog{log}, ShutdownTimeout: 20 * time.Second})
 	if err := consumer.Start(runner.Mux()); err != nil {
@@ -108,7 +90,7 @@ func run() error {
 	}
 	defer consumer.Shutdown()
 	go runner.Relay(ctx)
-	go sweep(ctx, db, log)
+	go sweep(ctx, db, jobs, log)
 
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(backlog{db})
@@ -116,15 +98,13 @@ func run() error {
 	return server.Run(ctx, cfg.OpsAddr, server.OpsHandler(registry, ready, log), log)
 }
 
-// sweep deletes rows that have expired.
-func sweep(ctx context.Context, db *database.DB, log *slog.Logger) {
+// sweep deletes what has expired, once an hour.
+func sweep(ctx context.Context, db *database.DB, jobs server.Jobs, log *slog.Logger) {
 	tick := time.NewTicker(time.Hour)
 	defer tick.Stop()
 	for {
 		if err := db.SystemTx(ctx, func(q *dbgen.Queries) error {
-			_, keysErr := q.PurgeExpiredIdempotencyKeys(ctx)
-			_, throttleErr := q.PurgeExpiredThrottles(ctx)
-			return errors.Join(keysErr, throttleErr)
+			return jobs.Sweep(ctx, q)
 		}); err != nil && ctx.Err() == nil {
 			log.ErrorContext(ctx, "sweep failed; will retry", "error", err)
 		}

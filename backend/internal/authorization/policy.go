@@ -47,6 +47,13 @@ const (
 	DepartmentManage     = "society.department.manage"
 	ApprovalOversee      = "society.approval.oversee"
 
+	DocumentView     = "documents.document.view"
+	DocumentDownload = "documents.document.download"
+	DocumentManage   = "documents.document.manage"
+	RetentionManage  = "documents.retention.manage"
+	MessageManage    = "communications.message.manage"
+	ChannelManage    = "communications.channel.manage"
+
 	TicketView        = "maintenance.ticket.view"
 	TicketCreate      = "maintenance.ticket.create"
 	TicketAssign      = "maintenance.ticket.assign"

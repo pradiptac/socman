@@ -3,7 +3,7 @@
 ```
 browser ── https ── edge (Caddy) ─┬─ /api/v1/* ── api ──── PostgreSQL
                                   └─ the rest ─── web       │
-                                        worker ─────────────┴── Redis, SMTP
+                                        worker ─────────────┴── Redis, SMTP, ClamAV, push services
    └── https, signed links ── file storage ── api
 ```
 
@@ -20,6 +20,11 @@ comes with Phase 11.
   `X-Forwarded-For`.
 - `TRUSTED_PROXIES` names the networks of the edge, and no wider.
 - Port 9090 of the api and worker (`/livez`, `/readyz`, `/metrics`) stays private.
+- **The virus scanner (`CLAMAV_ADDR`) listens on the private network only.** It has no password. It needs about 1.5 GB of memory and must reach its
+  update server each day. While it is down, new files stay closed and are checked later.
+- **The simulators for SMS, WhatsApp and push are refused in production.** Leave `SMS_PROVIDER` and `WHATSAPP_PROVIDER` empty until a company is chosen.
+- The worker calls the push services of the browsers over https. If outgoing traffic is limited, allow the hosts listed in
+  `backend/internal/platform/push/push.go`.
 - **The bucket is private.** Turn on encryption at rest and block all public access. The API's key may read and write
   objects in this bucket and nothing else. Browsers download through signed links from `S3_PUBLIC_ENDPOINT`.
 - **Give `S3_PUBLIC_ENDPOINT` to the web container as well.** Photos load straight from the storage, and the content security
@@ -47,7 +52,7 @@ The api and worker must never use the owner: row security does not apply to it.
 ## First release
 
 1. Set every variable of `.env.example` from a secret manager. Back up `ENCRYPTION_KEY` separately: without it
-   every authenticator enrolment, the six-digit gate codes and the phone numbers of visitors are lost, and every gate
+   every authenticator enrolment, the six-digit gate codes, the phone numbers of visitors and for urgent messages, and the devices that show messages are lost, and every gate
    device has to be prepared again.
 2. `migrate up`, then start api, worker, web and edge.
 3. `migrate platform-user -email you@example.com -name "Your Name"` emails the first administrator an
@@ -67,10 +72,10 @@ To go back, deploy the previous images. The schema stays.
 | Signal | Meaning |
 | --- | --- |
 | `/readyz` fails | PostgreSQL, or for the worker Redis, is unreachable |
-| The outbox backlog metrics of the worker grow | Emails are late: see [outbox](../runbooks/outbox.md) |
+| The outbox backlog metrics of the worker grow | Emails are late, or new files stay closed because the scanner is down: see [outbox](../runbooks/outbox.md) |
 | Rising `5xx` in the api request metrics | Search the log for the `request_id` shown to the user |
 
 ## Not there yet
 
-Backups with restore drills, alerting and tracing (Phase 12); virus scanning, retention and versions of files (Phase 9).
+Backups with restore drills, alerting and tracing (Phase 12); deleting what is past its period (ADR-0025).
 Until then, back up the bucket together with the database.

@@ -3,7 +3,6 @@ package finance
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"time"
 
 	"github.com/pradiptac/socman/backend/internal/dbgen"
@@ -18,8 +17,11 @@ const (
 	billsNew     = "new"
 	billsDueSoon = "due_soon"
 	billsOverdue = "overdue"
+	// Long overdue is urgent, so it also goes out by SMS or WhatsApp to those who agreed.
+	billsLongOverdue = "long_overdue"
 
-	remindBefore = 3 // days
+	remindBefore = 3  // days
+	remindLast   = 30 // days
 	remindHour   = 9
 )
 
@@ -32,8 +34,8 @@ func Handlers() map[string]outbox.Handler {
 	return map[string]outbox.Handler{eventBills: {Run: tellAboutBills}}
 }
 
-// scheduleReminders tells the owners at once, and those who have not paid shortly before the bills are due and
-// on the day after.
+// scheduleReminders tells the owners at once, and those who have not paid shortly before the bills are due,
+// on the day after, and once more after a month.
 func scheduleReminders(ctx context.Context, q *dbgen.Queries, r dbgen.FinanceBillingRun) error {
 	society, err := q.GetSociety(ctx, r.SocietyID)
 	if err != nil {
@@ -47,7 +49,7 @@ func scheduleReminders(ctx context.Context, q *dbgen.Queries, r dbgen.FinanceBil
 		y, m, d := r.DueOn.Time.Date()
 		return time.Date(y, m, d+days, remindHour, 0, 0, 0, loc)
 	}
-	for kind, when := range map[string]time.Time{billsNew: {}, billsDueSoon: at(-remindBefore), billsOverdue: at(1)} {
+	for kind, when := range map[string]time.Time{billsNew: {}, billsDueSoon: at(-remindBefore), billsOverdue: at(1), billsLongOverdue: at(remindLast)} {
 		if kind != billsNew && when.Before(time.Now()) {
 			continue
 		}
@@ -74,17 +76,17 @@ func tellAboutBills(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsO
 	if err != nil {
 		return err
 	}
+	kind := map[string]string{
+		billsNew: notification.KindBillNew, billsDueSoon: notification.KindBillDueSoon,
+		billsOverdue: notification.KindBillOverdue, billsLongOverdue: notification.KindBillLongOverdue,
+	}[what.Kind]
 	for _, x := range readers {
-		title := fmt.Sprintf("Your bill for %s is here: %s", x.UnitCode, r.Title)
-		switch what.Kind {
-		case billsDueSoon:
-			title = fmt.Sprintf("Your bill for %s is due on %s: %s", x.UnitCode, r.DueOn.Time.Format("2 January"), r.Title)
-		case billsOverdue:
-			title = fmt.Sprintf("Your bill for %s is overdue: %s", x.UnitCode, r.Title)
-		}
 		if err := notification.Announce(ctx, q, r.TenantID, notification.Announcement{
-			SocietyID: r.SocietyID, Topic: notification.Bills, Title: title, Path: "/bills/" + x.InvoiceID.String(),
-			SubjectType: "invoice", SubjectID: x.InvoiceID, UserID: &x.UserID,
+			SocietyID: r.SocietyID, Topic: notification.Bills, Kind: kind, Urgent: what.Kind == billsLongOverdue,
+			Values: map[string]string{
+				notification.PlaceUnit: x.UnitCode, notification.PlaceTitle: r.Title, notification.PlaceDueDate: r.DueOn.Time.Format("2 January"),
+			},
+			Path: "/bills/" + x.InvoiceID.String(), SubjectType: "invoice", SubjectID: x.InvoiceID, UserID: &x.UserID,
 		}); err != nil {
 			return err
 		}

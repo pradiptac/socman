@@ -67,6 +67,12 @@ const monthName = new Intl.DateTimeFormat(undefined, {
 });
 export const formatMonth = (iso: string) => monthName.format(new Date(iso));
 
+/** 1536 becomes "2 KB". */
+export const formatSize = (bytes: number) =>
+  bytes < 1_000_000
+    ? `${Math.max(1, Math.round(bytes / 1000))} KB`
+    : `${(bytes / 1_000_000).toFixed(1)} MB`;
+
 /** 3333 becomes "33.33%". */
 export const formatShare = (basisPoints: number) => `${basisPoints / 100}%`;
 

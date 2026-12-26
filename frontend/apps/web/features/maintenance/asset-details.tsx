@@ -1,15 +1,15 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { FileDialog } from "@/components/file-dialog";
 import { Done, FormDialog, Input, ReasonDialog } from "@/components/forms";
+import { OpenFile } from "@/components/open-file";
 import {
   Button,
   Empty,
   Facts,
-  FormError,
   Loaded,
   LoadMore,
   Notice,
@@ -17,7 +17,7 @@ import {
   Panel,
   Section,
 } from "@/components/ui";
-import { api, call, errorMessage, type Asset, type AssetDocument } from "@/lib/api/client";
+import { api, call, type Asset, type AssetDocument } from "@/lib/api/client";
 import { text } from "@/lib/forms";
 import { formatDate, formatDateTime, formatDay } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
@@ -266,27 +266,18 @@ function AddReading({ asset, onClose, onDone }: Saved) {
 }
 
 function Document({ file }: { file: AssetDocument }) {
-  const open = useMutation({
-    mutationFn: async () =>
-      (
-        await call(
-          api.GET("/asset-documents/{assetDocumentId}", {
-            params: { path: { assetDocumentId: file.id } },
-          }),
-        )
-      ).data,
-    onSuccess: ({ url }) => window.location.assign(url),
-  });
+  const params = { path: { assetDocumentId: file.id } };
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-6 px-4 py-2">
       <span>
         <span className="font-medium break-all">{file.file_name}</span>
         <span className="text-sm text-muted">, {formatDate(file.created_at)}</span>
       </span>
-      <Button variant="quiet" busy={open.isPending} onClick={() => open.mutate()}>
-        Download<span className="sr-only"> {file.file_name}</span>
-      </Button>
-      {open.error && <FormError message={errorMessage(open.error)} />}
+      <OpenFile
+        words="Download"
+        about={file.file_name}
+        read={() => call(api.GET("/asset-documents/{assetDocumentId}", { params }))}
+      />
     </li>
   );
 }

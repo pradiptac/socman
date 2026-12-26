@@ -39,7 +39,7 @@ func TestMigrationsReverse(t *testing.T) {
 	defer pool.Close()
 	var left int
 	must(t, pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_namespace WHERE nspname IN ('platform', 'identity', 'iam', 'integrations', 'audit',
-		'resident', 'property', 'documents', 'organization', 'communications', 'security', 'maintenance', 'finance', 'club', 'procurement', 'hr')`).Scan(&left))
+		'resident', 'property', 'documents', 'organization', 'communications', 'security', 'maintenance', 'finance', 'club', 'procurement', 'hr', 'reporting')`).Scan(&left))
 	if left != 0 {
 		t.Errorf("%d schemas were left behind", left)
 	}

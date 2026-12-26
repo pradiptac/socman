@@ -204,13 +204,13 @@ LEFT JOIN identity.users p ON p.id = n.published_by
 WHERE n.id = @id;
 
 -- name: CreateNotice :one
-INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, expires_on, created_by)
-VALUES (@tenant_id, @society_id, @category, @title, @body, @needs_acknowledgement, @expires_on, @created_by)
+INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, urgent, expires_on, created_by)
+VALUES (@tenant_id, @society_id, @category, @title, @body, @needs_acknowledgement, @urgent, @expires_on, @created_by)
 RETURNING id;
 
 -- name: UpdateNotice :execrows
 UPDATE organization.notices SET category = @category, title = @title, body = @body,
-    needs_acknowledgement = @needs_acknowledgement, expires_on = @expires_on, version = version + 1, updated_at = now()
+    needs_acknowledgement = @needs_acknowledgement, urgent = @urgent, expires_on = @expires_on, version = version + 1, updated_at = now()
 WHERE id = @id AND version = @version AND status = 'draft';
 
 -- name: PublishNotice :execrows

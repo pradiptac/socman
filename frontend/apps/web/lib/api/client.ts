@@ -182,6 +182,15 @@ export type PayrollRecord = Schemas["PayrollRecord"];
 export type Employment = Schemas["Employment"];
 export type Payslip = Schemas["Payslip"];
 export type Download = Schemas["Download"];
+export type SharedDocument = Schemas["Document"];
+export type DocumentListItem = Schemas["DocumentListItem"];
+export type Retention = Schemas["Retention"];
+export type ChannelProgress = Schemas["ChannelProgress"];
+export type MessageTemplate = Schemas["MessageTemplate"];
+export type FailedDelivery = Schemas["FailedDelivery"];
+export type ReportOffer = Schemas["ReportOffer"];
+export type Report = Schemas["Report"];
+export type ReportExport = Schemas["ReportExport"];
 export type FieldError = Schemas["FieldError"];
 
 export const api = createClient<paths>({

@@ -43,4 +43,6 @@ Each module owns its tables. Another module reads them through the owner's Go se
    `maintenance`, which owns the stock. `finance` may read `procurement.commitments`, what is ordered and not billed yet, for the budget.
 9. `hr` may read who has a login and which roles a person holds, and ends them through `authorization` when someone leaves. `iam` reads
    `procurement.current_contacts` and `hr.current_staff`, the views of who works for a vendor or here today.
-10. Whoever changes something says so with `notification.Announce`. Only `notification` decides who is told and how.
+10. Whoever changes something says so with `notification.Announce`. Only `notification` decides who is told and how, and in which words.
+11. `reporting` may read the tables of every module, and writes only its own. No module reads from `reporting`.
+12. A file belongs to the module that stores it, through `document`. Only `document` hands out links, after the virus check.

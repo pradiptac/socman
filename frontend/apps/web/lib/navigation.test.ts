@@ -4,6 +4,7 @@ import type { ContextKind, Me } from "@/lib/api/client";
 
 import {
   financeScreens,
+  messageScreens,
   navigation,
   onlyGuard,
   onlyResident,
@@ -100,13 +101,37 @@ describe("navigation", () => {
     expect(both).toContainEqual({
       href: "/dues",
       label: "Accounts",
-      also: expect.arrayContaining(["/bills", "/payments", "/corrections", "/reports"]),
+      also: expect.arrayContaining(["/bills", "/payments", "/corrections", "/statements"]),
     });
     // Whoever only reads reports is not offered what units owe.
     const secretary = person("society", ["finance.report.view"]);
     expect(financeScreens((code) => secretary.permissions.includes(code))[0]?.href).toBe(
       "/expenses",
     );
+  });
+
+  it("offers reports to those who answer for something, and never to residents", () => {
+    const reads = (permission: string) =>
+      labels(person("society", [permission])).includes("Reports");
+    expect(reads("finance.report.view")).toBe(true);
+    expect(reads("club.booking.checkin")).toBe(true);
+    expect(reads("hr.employee.manage")).toBe(true);
+    expect(reads("maintenance.ticket.work")).toBe(false);
+    const resident = person("society", ["documents.document.view", "club.membership.view"]);
+    expect(labels({ ...resident, roles: ["resident"] })).toEqual(
+      expect.arrayContaining(["Documents"]),
+    );
+    expect(labels({ ...resident, roles: ["resident"] })).not.toContain("Reports");
+  });
+
+  it("shows the office what became of the messages", () => {
+    const allowed = ["communications.message.manage"];
+    expect(messageScreens((code) => allowed.includes(code)).map((item) => item.href)).toEqual([
+      "/messages",
+      "/messages/delivery",
+      "/messages/wording",
+    ]);
+    expect(messageScreens(() => false)).toHaveLength(1);
   });
 
   it("offers the books of a club without those of the society", () => {

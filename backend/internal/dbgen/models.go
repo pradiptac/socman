@@ -388,6 +388,15 @@ type ClubTerm struct {
 	CreatedAt    time.Time
 }
 
+type CommunicationsChannelSetting struct {
+	SocietyID uuid.UUID
+	TenantID  uuid.UUID
+	Sms       bool
+	Whatsapp  bool
+	UpdatedBy uuid.UUID
+	UpdatedAt time.Time
+}
+
 type CommunicationsDelivery struct {
 	ID             uuid.UUID
 	TenantID       uuid.UUID
@@ -398,6 +407,7 @@ type CommunicationsDelivery struct {
 	Status         string
 	CreatedAt      time.Time
 	FinishedAt     *time.Time
+	Reason         *string
 }
 
 type CommunicationsMessagePreference struct {
@@ -414,6 +424,7 @@ type CommunicationsMessagePreference struct {
 	ClubEmails        bool
 	PurchasingEmails  bool
 	StaffEmails       bool
+	PushUrgentOnly    bool
 }
 
 type CommunicationsNotification struct {
@@ -430,6 +441,72 @@ type CommunicationsNotification struct {
 	AlwaysEmail bool
 	CreatedAt   time.Time
 	ReadAt      *time.Time
+	Urgent      bool
+	Body        *string
+}
+
+type CommunicationsPhone struct {
+	SocietyID     uuid.UUID
+	UserID        uuid.UUID
+	TenantID      uuid.UUID
+	Channel       string
+	NumberSealed  []byte
+	Ending        *string
+	CodeHash      []byte
+	CodeExpiresAt *time.Time
+	WrongCodes    int16
+	CodesOn       pgtype.Date
+	CodesSent     int16
+	AgreedAt      *time.Time
+	UpdatedAt     time.Time
+}
+
+type CommunicationsPushDevice struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	SessionID uuid.UUID
+	Endpoint  string
+	P256dh    string
+	Auth      string
+	CreatedAt time.Time
+}
+
+type CommunicationsTemplate struct {
+	SocietyID uuid.UUID
+	Kind      string
+	TenantID  uuid.UUID
+	Title     string
+	Body      *string
+	UpdatedBy uuid.UUID
+	UpdatedAt time.Time
+}
+
+type DocumentsDocument struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	Title           string
+	Category        string
+	Description     *string
+	Audience        string
+	Sensitive       bool
+	Status          string
+	WithdrawnReason *string
+	Version         int32
+	CreatedBy       uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type DocumentsDocumentVersion struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	DocumentID uuid.UUID
+	Number     int32
+	FileID     uuid.UUID
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
 }
 
 type DocumentsFile struct {
@@ -443,6 +520,19 @@ type DocumentsFile struct {
 	Sha256      []byte
 	UploadedBy  uuid.UUID
 	CreatedAt   time.Time
+	Scan        string
+	ScannedAt   *time.Time
+}
+
+type DocumentsRetentionPeriod struct {
+	SocietyID         uuid.UUID
+	TenantID          uuid.UUID
+	VisitorMonths     int16
+	IncidentMonths    int16
+	MaintenanceMonths int16
+	AccountMonths     int16
+	UpdatedBy         uuid.UUID
+	UpdatedAt         time.Time
 }
 
 type FinanceAccount struct {
@@ -1572,6 +1662,7 @@ type OrganizationNotice struct {
 	PublishedBy          *uuid.UUID
 	PublishedAt          *time.Time
 	WithdrawnReason      *string
+	Urgent               bool
 }
 
 type OrganizationNoticeRead struct {
@@ -2130,6 +2221,34 @@ type PropertyUnitOwner struct {
 	UserID      *uuid.UUID
 	DisplayName string
 	Since       any
+}
+
+type ReportingExport struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Report      string
+	ClubID      *uuid.UUID
+	FromDay     pgtype.Date
+	UntilDay    pgtype.Date
+	Status      string
+	FileName    *string
+	StorageKey  *string
+	LineCount   *int32
+	RequestedBy uuid.UUID
+	CreatedAt   time.Time
+	FinishedAt  *time.Time
+	ExpiresAt   *time.Time
+}
+
+type ReportingSubscription struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+	Report    string
+	ClubID    *uuid.UUID
+	CreatedAt time.Time
 }
 
 type ResidentConsent struct {

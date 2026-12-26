@@ -292,5 +292,10 @@ func register(ctx context.Context, q *dbgen.Queries, tenant, lakeview, palm uuid
 	s.by = &authorization.Principal{UserID: *admin, TenantID: tenant}
 	palms := s.building("P", "Palm Court")
 	s.owns(palms["P-101"], "P-101", s.resident("person", "Rohan Resident", ptr("resident@example.com"), rohan), 10000, on(2020, 2, 1), never, true)
+	tanvi, err := login("palm.resident@example.com", "")
+	if err != nil {
+		return err
+	}
+	s.lives(palms["P-202"], "rented", on(2024, 6, 1), never, housemate{s.resident("person", "Tanvi Tenant", ptr("palm.resident@example.com"), tanvi), "primary"})
 	return s.err
 }

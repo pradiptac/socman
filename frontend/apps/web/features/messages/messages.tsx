@@ -19,6 +19,8 @@ import { formatDateTime } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
+import { MessageTabs } from "./frame";
+
 /** How many messages are new. It looks again every minute while the tab is visible. */
 export function useUnread() {
   const { me, societyId } = useCurrent();
@@ -54,13 +56,14 @@ export function Messages() {
   const fresh = messages.data?.some((message) => !message.read_at) && !me.context.read_only;
   return (
     <>
+      <MessageTabs />
       <PageHeader
         title="Messages"
         intro={
           <>
             What {me.context.society_name} told you.{" "}
             <Link href="/emails" className="link">
-              Choose what also comes by email
+              Choose how messages reach you
             </Link>
           </>
         }

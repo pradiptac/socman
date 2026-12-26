@@ -19,4 +19,5 @@
 - It crosses tenants, because staff of a management company belong to another account. So the handlers use system
   transactions, and the audience query is the only place that decides who is told.
 
-SMS, WhatsApp, push messages, templates per society and removing old messages come in Phase 9.
+Messages to devices and phones, urgent messages and the society's own words are in ADR-0026. Removing old messages waits for the
+periods that a lawyer has to confirm (ADR-0025).

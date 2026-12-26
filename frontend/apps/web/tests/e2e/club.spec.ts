@@ -320,7 +320,7 @@ test("the restaurant serves, and the club keeps its own books", async ({ browser
   await go(karan, "Bills");
   await inspect(karan, "club-bills");
   await karan.getByRole("link", { name: "Its accounts" }).click();
-  await expect(heading(karan, "Reports")).toBeVisible();
+  await expect(heading(karan, "Statements")).toBeVisible();
   await expect(karan.getByText(`Accounts of ${clubName}`)).toBeVisible();
   await expect(karan.getByText("Restaurant").first()).toBeVisible();
   await expect(karan.getByText(`${clubName}, part of`)).toBeVisible();

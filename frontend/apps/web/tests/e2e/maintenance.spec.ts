@@ -330,7 +330,7 @@ test("the maintenance manager looks after equipment, plans, contracts, parts and
   await dialog.getByRole("button", { name: "Close" }).click();
   await inspect(page, "maintenance-parts");
 
-  await page.getByRole("link", { name: "Your emails" }).click();
+  await page.getByRole("link", { name: "How messages reach you" }).click();
   const choice = page.getByRole("checkbox", { name: /^Maintenance/ });
   await expect(choice).toBeChecked();
   await choice.click();

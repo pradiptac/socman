@@ -77,7 +77,7 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/notices/{noticeId}/publish", publish, endpoint.Do(notice, s.PublishNotice)),
 		route("POST", "/notices/{noticeId}/withdraw", publish, endpoint.Act(notice, s.WithdrawNotice)),
 		route("POST", "/notices/{noticeId}/read", read, endpoint.Act(notice, s.ReadNotice)),
-		route("POST", "/notices/{noticeId}/emails/retry", publish, endpoint.Do(notice, s.RetryNoticeEmails)),
+		route("POST", "/notices/{noticeId}/deliveries/retry", publish, endpoint.Do(notice, s.RetryNotice)),
 	}
 }
 

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-import { Emails } from "@/features/messages/emails";
+import { MessageChoices } from "@/features/messages/choices";
 
-export const metadata: Metadata = { title: "Your emails" };
+export const metadata: Metadata = { title: "How messages reach you" };
 
 export default function Page() {
-  return <Emails />;
+  return <MessageChoices />;
 }

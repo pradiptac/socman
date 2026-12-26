@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Reports } from "@/features/finance/reports";
+import { Reports } from "@/features/reports/reports";
 
 export const metadata: Metadata = { title: "Reports" };
 

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CommunityOS API
-  version: 0.8.0
+  version: 0.9.0
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
   description: |
     Every operation states who may call it:
@@ -27,6 +27,9 @@ tags:
   - {name: Residents, description: The register of people and organisations}
   - {name: Governance, description: 'Committees, meetings, resolutions, notices and approvals'}
   - {name: Notifications, description: What the signed-in person is told}
+  - {name: Messages, description: 'How a society sends messages: wording, channels and delivery'}
+  - {name: Documents, description: 'Documents that a society shares, and how long records are kept'}
+  - {name: Reports, description: 'Reports, files of them, and monthly reminders'}
   - {name: Visitors, description: 'Passes, visits and household help'}
   - {name: Gate, description: 'Gates, guards, parcels, incidents and work without a connection'}
   - {name: Maintenance, description: 'Requests, equipment, regular work and spare parts'}
@@ -1013,6 +1016,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
     put:
       operationId: attachOwnershipProof
       tags: [Property]
@@ -2530,13 +2534,13 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
-  /notices/{noticeId}/emails/retry:
+  /notices/{noticeId}/deliveries/retry:
     parameters:
       - {name: noticeId, in: path, required: true, schema: {type: string, format: uuid}}
     post:
-      operationId: retryNoticeEmails
+      operationId: retryNotice
       tags: [Governance]
-      summary: Send the emails again that failed
+      summary: Send the messages again that failed
       x-access: permitted
       x-permission: society.notice.publish
       responses:
@@ -5374,6 +5378,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /societies/{societyId}/maintenance-plans:
     parameters:
       - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -7112,6 +7117,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /books/{bookId}/corrections:
     parameters:
       - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -9374,6 +9380,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /vendor-documents/{documentId}:
     parameters:
       - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -9472,6 +9479,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /vendor-bank-details/{bankDetailsId}/approve:
     parameters:
       - {name: bankDetailsId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -9739,6 +9747,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /books/{bookId}/purchase-requisitions:
     parameters:
       - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -10048,6 +10057,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /purchase-requisitions/{requisitionId}/orders:
     parameters:
       - {name: requisitionId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -10411,6 +10421,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /vendor-bills/{billId}/approve:
     parameters:
       - {name: billId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -10680,6 +10691,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /vendor-portal/vendors/{vendorId}/bank-details:
     parameters:
       - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -10902,6 +10914,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /vendor-portal/vendors/{vendorId}/bills:
     parameters:
       - {name: vendorId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -10984,6 +10997,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /books/{bookId}/budget:
     parameters:
       - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -11371,6 +11385,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /employee-documents/{documentId}:
     parameters:
       - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -12126,6 +12141,701 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/documents:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listDocuments
+      tags: [Documents]
+      summary: List the documents that the caller may see
+      description: 'What is for owners, for the committee or for the office shows only to them. Search looks at titles and descriptions.'
+      x-access: permitted
+      x-permission: documents.document.view
+      parameters:
+        - {name: category, in: query, schema: {$ref: '#/components/schemas/DocumentCategory'}}
+        - {name: search, in: query, schema: {type: string}}
+        - {name: withdrawn, in: query, schema: {type: boolean}, description: 'Withdrawn ones instead, for those who manage documents'}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/DocumentListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createDocument
+      tags: [Documents]
+      summary: Describe a new document
+      description: Its file follows with `addDocumentVersion`. Others see the document only after that.
+      x-access: permitted
+      x-permission: documents.document.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewDocument'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /documents/{documentId}:
+    parameters:
+      - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getDocument
+      tags: [Documents]
+      summary: Show a document
+      x-access: permitted
+      x-permission: documents.document.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Document'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateDocument
+      tags: [Documents]
+      summary: Change what is said about a document or who it is for
+      x-access: permitted
+      x-permission: documents.document.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DocumentChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /documents/{documentId}/versions:
+    parameters:
+      - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addDocumentVersion
+      tags: [Documents]
+      summary: Add a new version of the file
+      description: Older versions are kept for those who manage documents. The file opens once it was checked for viruses.
+      x-access: permitted
+      x-permission: documents.document.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /documents/{documentId}/download-url:
+    parameters:
+      - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: openDocument
+      tags: [Documents]
+      summary: Get a link to the file
+      description: 'The link works for one minute. For a sensitive document this is recorded in the activity log. Older versions are for those who manage documents.'
+      x-access: permitted
+      x-permission: documents.document.download
+      parameters:
+        - {name: version, in: query, schema: {type: integer, minimum: 1}, description: The newest one if absent}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /documents/{documentId}/withdraw:
+    parameters:
+      - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawDocument
+      tags: [Documents]
+      summary: Hide a document from those who read
+      x-access: permitted
+      x-permission: documents.document.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DocumentReason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /documents/{documentId}/restore:
+    parameters:
+      - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: restoreDocument
+      tags: [Documents]
+      summary: Show a withdrawn document again
+      x-access: permitted
+      x-permission: documents.document.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/retention:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getRetention
+      tags: [Documents]
+      summary: Show how long records are kept
+      description: Nothing is deleted yet. The answer counts what is older than its period.
+      x-access: permitted
+      x-permission: documents.retention.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Retention'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: setRetention
+      tags: [Documents]
+      summary: Set how long records are kept
+      x-access: permitted
+      x-permission: documents.retention.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RetentionPeriods'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /push-device:
+    get:
+      operationId: getPushDevice
+      tags: [Notifications]
+      summary: Show whether this browser gets messages
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PushDevice'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    put:
+      operationId: addPushDevice
+      tags: [Notifications]
+      summary: Show messages on this device
+      description: For all societies of the caller, until they sign out.
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPushDevice'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    delete:
+      operationId: removePushDevice
+      tags: [Notifications]
+      summary: Stop showing messages on this device
+      x-access: signed_in
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /message-phone:
+    get:
+      operationId: getMessagePhone
+      tags: [Notifications]
+      summary: Show where the caller gets urgent messages of the active society
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/MessagePhone'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    put:
+      operationId: setMessagePhone
+      tags: [Notifications]
+      summary: Give a phone number for urgent messages
+      description: Sends a code to it. Nothing else goes there until `confirmMessagePhone`.
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewMessagePhone'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    delete:
+      operationId: removeMessagePhone
+      tags: [Notifications]
+      summary: Stop urgent messages to the phone
+      x-access: signed_in
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /message-phone/confirm:
+    post:
+      operationId: confirmMessagePhone
+      tags: [Notifications]
+      summary: Enter the code and agree to urgent messages
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PhoneCode'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/message-templates:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listMessageTemplates
+      tags: [Messages]
+      summary: List the messages whose wording the society may change
+      x-access: permitted
+      x-permission: communications.message.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/MessageTemplates'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/message-templates/{kind}:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: kind, in: path, required: true, schema: {type: string}}
+    put:
+      operationId: setMessageTemplate
+      tags: [Messages]
+      summary: Change the wording of a message
+      x-access: permitted
+      x-permission: communications.message.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewWording'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    delete:
+      operationId: clearMessageTemplate
+      tags: [Messages]
+      summary: Go back to the usual wording
+      x-access: permitted
+      x-permission: communications.message.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/message-channels:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getMessageChannels
+      tags: [Messages]
+      summary: Show whether the society sends SMS and WhatsApp
+      x-access: permitted
+      x-permission: communications.channel.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/MessageChannels'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: setMessageChannels
+      tags: [Messages]
+      summary: Turn SMS and WhatsApp on or off
+      x-access: permitted
+      x-permission: communications.channel.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MessageChannelChoice'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/deliveries:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getDeliveries
+      tags: [Messages]
+      summary: Count what was sent in the last 30 days
+      x-access: permitted
+      x-permission: communications.message.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Deliveries'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/deliveries/failed:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listFailedDeliveries
+      tags: [Messages]
+      summary: List what could not be delivered in the last 30 days
+      description: It does not say what the message was about beyond its topic.
+      x-access: permitted
+      x-permission: communications.message.manage
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/FailedDelivery'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/deliveries/retry:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: retryDeliveries
+      tags: [Messages]
+      summary: Send failed messages again
+      x-access: permitted
+      x-permission: communications.message.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeliveryRetry'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/reports:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listReports
+      tags: [Reports]
+      summary: List the reports that the caller may open
+      description: 'Each report asks for the permissions of the records in it, in the society or in the club.'
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Reports'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/reports/{report}:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: report, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getReport
+      tags: [Reports]
+      summary: Show a report
+      description: 'Each report asks for the permissions of the records in it, in the society or in the club.'
+      x-access: signed_in
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date}, description: The first day of this month if absent}
+        - {name: until, in: query, schema: {type: string, format: date}, description: Today if absent}
+        - {name: club_id, in: query, schema: {type: string, format: uuid}, description: A club instead of the society}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Report'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/report-subscriptions:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setReportSubscription
+      tags: [Reports]
+      summary: Start or stop the monthly message about a report
+      description: The message holds a link and nothing of the report.
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReportSubscription'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/report-exports:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listReportExports
+      tags: [Reports]
+      summary: List the files that the caller asked for
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ReportExports'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createReportExport
+      tags: [Reports]
+      summary: Have a report written into a file
+      description: 'It needs the permissions of the report and, where that is about money, also the one to export. The worker checks them again.'
+      x-access: signed_in
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewReportExport'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /report-exports/{exportId}/download-url:
+    parameters:
+      - {name: exportId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: openReportExport
+      tags: [Reports]
+      summary: Get a link to a file of a report
+      description: The link works for one minute. This is recorded in the activity log.
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
 components:
   securitySchemes:
     session: {type: apiKey, in: cookie, name: cos_access}
@@ -12872,7 +13582,7 @@ components:
       required: [id, topic, title, path, created_at, read_at]
       properties:
         id: {type: string, format: uuid}
-        topic: {type: string, enum: [notices, meetings, approvals, requests, gate, maintenance, bills, clubs]}
+        topic: {type: string, enum: [notices, meetings, approvals, requests, gate, maintenance, bills, clubs, purchasing, staff, reports]}
         title: {type: string}
         path: {type: string, description: Where the web app shows more}
         created_at: {type: string, format: date-time}
@@ -12892,7 +13602,7 @@ components:
     NotificationPreferences:
       type: object
       additionalProperties: false
-      required: [notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails, club_emails, purchasing_emails, staff_emails]
+      required: [notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails, club_emails, purchasing_emails, staff_emails, push_urgent_only]
       properties:
         notice_emails: {type: boolean}
         meeting_emails: {type: boolean}
@@ -12903,6 +13613,7 @@ components:
         club_emails: {type: boolean}
         purchasing_emails: {type: boolean}
         staff_emails: {type: boolean}
+        push_urgent_only: {type: boolean, description: Devices show only what is urgent}
     NotificationPreferencesChange:
       type: object
       additionalProperties: false
@@ -12916,6 +13627,7 @@ components:
         club_emails: {type: boolean}
         purchasing_emails: {type: boolean}
         staff_emails: {type: boolean}
+        push_urgent_only: {type: boolean, description: Devices show only what is urgent}
     Approval:
       type: object
       additionalProperties: false
@@ -13115,12 +13827,13 @@ components:
     NoticeListItem:
       type: object
       additionalProperties: false
-      required: [id, category, title, needs_acknowledgement, status, expires_on, created_at, published_at, read_at, acknowledged_at]
+      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at]
       properties:
         id: {type: string, format: uuid}
         category: {type: string, enum: [general, maintenance, meeting, safety, event]}
         title: {type: string}
         needs_acknowledgement: {type: boolean}
+        urgent: {type: boolean, description: 'An emergency: always sent by email, and by SMS or WhatsApp to those who agreed'}
         status: {type: string, enum: [draft, published, withdrawn]}
         expires_on: {type: [string, 'null'], format: date, description: The last day on which it is shown}
         created_at: {type: string, format: date-time}
@@ -13130,12 +13843,13 @@ components:
     Notice:
       type: object
       additionalProperties: false
-      required: [id, category, title, needs_acknowledgement, status, expires_on, created_at, published_at, read_at, acknowledged_at, body, version, published_by, withdrawn_reason, reads, emails]
+      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at, body, version, published_by, withdrawn_reason, reads, deliveries]
       properties:
         id: {type: string, format: uuid}
         category: {type: string, enum: [general, maintenance, meeting, safety, event]}
         title: {type: string}
         needs_acknowledgement: {type: boolean}
+        urgent: {type: boolean, description: 'An emergency: always sent by email, and by SMS or WhatsApp to those who agreed'}
         status: {type: string, enum: [draft, published, withdrawn]}
         expires_on: {type: [string, 'null'], format: date, description: The last day on which it is shown}
         created_at: {type: string, format: date-time}
@@ -13147,7 +13861,7 @@ components:
         published_by: {type: string, description: Empty for a draft}
         withdrawn_reason: {type: [string, 'null']}
         reads: {anyOf: [{$ref: '#/components/schemas/NoticeReads'}, {type: 'null'}]}
-        emails: {anyOf: [{$ref: '#/components/schemas/NoticeEmails'}, {type: 'null'}]}
+        deliveries: {type: [array, 'null'], items: {$ref: '#/components/schemas/ChannelProgress'}, description: Null for those who only read notices}
     NoticeReads:
       type: object
       additionalProperties: false
@@ -13155,14 +13869,6 @@ components:
       properties:
         read: {type: integer}
         acknowledged: {type: integer}
-    NoticeEmails:
-      type: object
-      additionalProperties: false
-      required: [sent, waiting, failed]
-      properties:
-        sent: {type: integer}
-        waiting: {type: integer}
-        failed: {type: integer, description: Given up on after several attempts}
     NewNotice:
       type: object
       additionalProperties: false
@@ -13172,16 +13878,18 @@ components:
         title: {type: string}
         body: {type: string}
         needs_acknowledgement: {type: boolean}
+        urgent: {type: boolean, description: 'An emergency: always sent by email, and by SMS or WhatsApp to those who agreed'}
         expires_on: {type: [string, 'null'], format: date, description: The last day on which it is shown}
     NoticeChange:
       type: object
       additionalProperties: false
-      required: [category, title, body, needs_acknowledgement, expires_on, version]
+      required: [category, title, body, needs_acknowledgement, urgent, expires_on, version]
       properties:
         category: {type: string, enum: [general, maintenance, meeting, safety, event]}
         title: {type: string}
         body: {type: string}
         needs_acknowledgement: {type: boolean}
+        urgent: {type: boolean, description: 'An emergency: always sent by email, and by SMS or WhatsApp to those who agreed'}
         expires_on: {type: [string, 'null'], format: date}
         version: {type: integer}
     NoticeReading:
@@ -17352,3 +18060,315 @@ components:
         currency: {type: string}
         leads: {type: boolean, description: True when the reader is the supervisor of somebody there}
         can: {type: array, items: {type: string}, description: Lists what the reader may do for all staff there}
+    DocumentCategory: {type: string, enum: [rules, minutes, accounts, contracts, plans, forms, other]}
+    DocumentAudience: {type: string, enum: [everyone, owners, committee, office], description: 'From many to few. The committee also sees what is for owners, and the office sees everything'}
+    MessageChannel: {type: string, enum: [email, push, sms, whatsapp]}
+    DocumentFile:
+      type: object
+      additionalProperties: false
+      required: [number, file_name, size_bytes, scan]
+      properties:
+        number: {type: integer}
+        file_name: {type: string}
+        size_bytes: {type: integer}
+        scan: {type: string, enum: [waiting, clean, infected, not_needed], description: The check for viruses. The file opens when it is clean or not needed}
+    DocumentListItem:
+      type: object
+      additionalProperties: false
+      required: [id, title, category, audience, sensitive, status, updated_at, file]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        category: {$ref: '#/components/schemas/DocumentCategory'}
+        audience: {$ref: '#/components/schemas/DocumentAudience'}
+        sensitive: {type: boolean, description: Each time someone opens it is recorded}
+        status: {type: string, enum: [current, withdrawn]}
+        updated_at: {type: string, format: date-time}
+        file: {anyOf: [{$ref: '#/components/schemas/DocumentFile'}, {type: 'null'}], description: The newest version}
+    Document:
+      type: object
+      additionalProperties: false
+      required: [id, title, category, audience, sensitive, status, updated_at, file, description, withdrawn_reason, version, versions, readers]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        category: {$ref: '#/components/schemas/DocumentCategory'}
+        audience: {$ref: '#/components/schemas/DocumentAudience'}
+        sensitive: {type: boolean, description: Each time someone opens it is recorded}
+        status: {type: string, enum: [current, withdrawn]}
+        updated_at: {type: string, format: date-time}
+        file: {anyOf: [{$ref: '#/components/schemas/DocumentFile'}, {type: 'null'}], description: The newest version}
+        description: {type: [string, 'null']}
+        withdrawn_reason: {type: [string, 'null']}
+        version: {type: integer}
+        versions: {type: [array, 'null'], items: {$ref: '#/components/schemas/DocumentVersion'}, description: Null for those who only read}
+        readers: {type: [array, 'null'], items: {$ref: '#/components/schemas/DocumentReader'}, description: 'Who opened a sensitive document, newest first, at most 100. Null for those who only read'}
+    DocumentVersion:
+      type: object
+      additionalProperties: false
+      required: [number, file_name, size_bytes, scan, added_at, added_by]
+      properties:
+        number: {type: integer}
+        file_name: {type: string}
+        size_bytes: {type: integer}
+        scan: {type: string, enum: [waiting, clean, infected, not_needed], description: The check for viruses. The file opens when it is clean or not needed}
+        added_at: {type: string, format: date-time}
+        added_by: {type: string}
+    DocumentReader:
+      type: object
+      additionalProperties: false
+      required: [name, number, opened_at]
+      properties:
+        name: {type: string}
+        number: {type: integer}
+        opened_at: {type: string, format: date-time}
+    NewDocument:
+      type: object
+      additionalProperties: false
+      required: [title, category, audience, sensitive]
+      properties:
+        title: {type: string}
+        category: {$ref: '#/components/schemas/DocumentCategory'}
+        description: {type: [string, 'null']}
+        audience: {$ref: '#/components/schemas/DocumentAudience'}
+        sensitive: {type: boolean}
+    DocumentChange:
+      type: object
+      additionalProperties: false
+      required: [title, category, description, audience, sensitive, version]
+      properties:
+        title: {type: string}
+        category: {$ref: '#/components/schemas/DocumentCategory'}
+        description: {type: [string, 'null']}
+        audience: {$ref: '#/components/schemas/DocumentAudience'}
+        sensitive: {type: boolean}
+        version: {type: integer}
+    DocumentReason:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string}
+    RetentionPeriods:
+      type: object
+      additionalProperties: false
+      required: [visitor_months, incident_months, maintenance_months, account_months]
+      properties:
+        visitor_months: {type: integer, minimum: 1, maximum: 240}
+        incident_months: {type: integer, minimum: 1, maximum: 240}
+        maintenance_months: {type: integer, minimum: 1, maximum: 240}
+        account_months: {type: integer, minimum: 1, maximum: 240}
+    Retention:
+      type: object
+      additionalProperties: false
+      required: [visitor_months, incident_months, maintenance_months, account_months, older, updated_at]
+      properties:
+        visitor_months: {type: integer, minimum: 1, maximum: 240}
+        incident_months: {type: integer, minimum: 1, maximum: 240}
+        maintenance_months: {type: integer, minimum: 1, maximum: 240}
+        account_months: {type: integer, minimum: 1, maximum: 240}
+        older: {$ref: '#/components/schemas/OlderRecords'}
+        updated_at: {type: [string, 'null'], format: date-time, description: Null while the usual periods apply}
+    OlderRecords:
+      type: object
+      additionalProperties: false
+      required: [visits, incidents, tickets, journals]
+      properties:
+        visits: {type: integer}
+        incidents: {type: integer}
+        tickets: {type: integer}
+        journals: {type: integer}
+    PushDevice:
+      type: object
+      additionalProperties: false
+      required: [public_key, on]
+      properties:
+        public_key: {type: string, description: What the browser needs to subscribe}
+        on: {type: boolean}
+    NewPushDevice:
+      type: object
+      additionalProperties: false
+      required: [endpoint, p256dh, auth]
+      properties:
+        endpoint: {type: string}
+        p256dh: {type: string}
+        auth: {type: string}
+    MessagePhone:
+      type: object
+      additionalProperties: false
+      required: [offered, channel, ending, agreed_at]
+      properties:
+        offered: {type: array, items: {type: string, enum: [sms, whatsapp]}, description: What the society has turned on}
+        channel: {type: [string, 'null'], enum: [sms, whatsapp, null]}
+        ending: {type: [string, 'null'], description: The last four digits}
+        agreed_at: {type: [string, 'null'], format: date-time, description: Null until the code was entered}
+    NewMessagePhone:
+      type: object
+      additionalProperties: false
+      required: [channel, number]
+      properties:
+        channel: {type: string, enum: [sms, whatsapp]}
+        number: {type: string, description: With the country code}
+    PhoneCode:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: {type: string}
+    MessageTemplates:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/MessageTemplate'}}
+    MessageTemplate:
+      type: object
+      additionalProperties: false
+      required: [kind, title, body, usual_title, places, updated_at, updated_by]
+      properties:
+        kind: {type: string, enum: [bill_new, bill_due_soon, bill_overdue, bill_long_overdue, notice, urgent_notice]}
+        title: {type: string}
+        body: {type: [string, 'null'], description: Added to emails}
+        usual_title: {type: string}
+        places: {type: array, items: {type: string, enum: [unit, title, due_date]}, description: 'What can be filled in, written as `{unit}`'}
+        updated_at: {type: [string, 'null'], format: date-time}
+        updated_by: {type: [string, 'null']}
+    NewWording:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: {type: string}
+        body: {type: [string, 'null']}
+    MessageChannels:
+      type: object
+      additionalProperties: false
+      required: [sms, whatsapp]
+      properties:
+        sms: {$ref: '#/components/schemas/MessageChannelState'}
+        whatsapp: {$ref: '#/components/schemas/MessageChannelState'}
+    MessageChannelState:
+      type: object
+      additionalProperties: false
+      required: [connected, on, people]
+      properties:
+        connected: {type: boolean, description: The installation has a provider for it}
+        on: {type: boolean}
+        people: {type: integer, description: How many agreed}
+    MessageChannelChoice:
+      type: object
+      additionalProperties: false
+      required: [sms, whatsapp]
+      properties:
+        sms: {type: boolean}
+        whatsapp: {type: boolean}
+    ChannelProgress:
+      type: object
+      additionalProperties: false
+      required: [channel, sent, waiting, failed]
+      properties:
+        channel: {$ref: '#/components/schemas/MessageChannel'}
+        sent: {type: integer}
+        waiting: {type: integer}
+        failed: {type: integer}
+    Deliveries:
+      type: object
+      additionalProperties: false
+      required: [channels]
+      properties:
+        channels: {type: array, items: {$ref: '#/components/schemas/ChannelProgress'}}
+    FailedDelivery:
+      type: object
+      additionalProperties: false
+      required: [id, channel, topic, person, failed_at, reason]
+      properties:
+        id: {type: string, format: uuid}
+        channel: {$ref: '#/components/schemas/MessageChannel'}
+        topic: {type: string, enum: [notices, meetings, approvals, requests, gate, maintenance, bills, clubs, purchasing, staff, reports]}
+        person: {type: string}
+        failed_at: {type: string, format: date-time}
+        reason: {type: string, enum: [refused, not_connected, unavailable]}
+    DeliveryRetry:
+      type: object
+      additionalProperties: false
+      properties:
+        delivery_id: {type: [string, 'null'], format: uuid, description: All that failed if absent}
+    Reports:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ReportOffer'}}
+    ReportOffer:
+      type: object
+      additionalProperties: false
+      required: [report, name, about, period, club_id, club, can_export, monthly]
+      properties:
+        report: {type: string}
+        name: {type: string}
+        about: {type: string}
+        period: {type: string, enum: [now, span, year], description: 'As things are today, from one day until another, or the financial year that the last day is in'}
+        club_id: {type: [string, 'null'], format: uuid}
+        club: {type: [string, 'null']}
+        can_export: {type: boolean}
+        monthly: {type: boolean, description: The caller hears each month that it is there}
+    Report:
+      type: object
+      additionalProperties: false
+      required: [report, name, place, period, from, until, currency, columns, rows, totals]
+      properties:
+        report: {type: string}
+        name: {type: string}
+        place: {type: string}
+        period: {type: string, enum: [now, span, year], description: 'As things are today, from one day until another, or the financial year that the last day is in'}
+        from: {type: string, format: date}
+        until: {type: string, format: date}
+        currency: {type: string}
+        columns: {type: array, items: {$ref: '#/components/schemas/ReportColumn'}}
+        rows: {type: array, items: {type: array, items: {type: [string, integer, 'null']}}}
+        totals: {type: [array, 'null'], items: {type: [string, integer, 'null']}}
+    ReportColumn:
+      type: object
+      additionalProperties: false
+      required: [name, kind]
+      properties:
+        name: {type: string}
+        kind: {type: string, enum: [text, count, money, date, month, minutes, tenths], description: 'Money is in minor units, minutes are shown as hours, and tenths with one digit after the point'}
+    ReportSubscription:
+      type: object
+      additionalProperties: false
+      required: [report, monthly]
+      properties:
+        report: {type: string}
+        club_id: {type: [string, 'null'], format: uuid}
+        monthly: {type: boolean}
+    NewReportExport:
+      type: object
+      additionalProperties: false
+      required: [report]
+      properties:
+        report: {type: string}
+        club_id: {type: [string, 'null'], format: uuid}
+        from: {type: string, format: date}
+        until: {type: string, format: date}
+    ReportExports:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ReportExport'}}
+    ReportExport:
+      type: object
+      additionalProperties: false
+      required: [id, report, name, club_id, from, until, status, lines, created_at, expires_at]
+      properties:
+        id: {type: string, format: uuid}
+        report: {type: string}
+        name: {type: string}
+        club_id: {type: [string, 'null'], format: uuid}
+        from: {type: string, format: date}
+        until: {type: string, format: date}
+        status: {type: string, enum: [waiting, ready, failed, refused], description: Refused when the person lost the permission meanwhile}
+        lines: {type: [integer, 'null']}
+        created_at: {type: string, format: date-time}
+        expires_at: {type: [string, 'null'], format: date-time}

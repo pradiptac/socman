@@ -3,8 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useId } from "react";
 
+import { Days } from "@/components/days";
 import { Badge, Empty, Loaded, Notice, PageHeader, Panel } from "@/components/ui";
 import { api, call, type AccountGroup, type Book } from "@/lib/api/client";
 import { formatDay, formatMoney, today } from "@/lib/format";
@@ -21,7 +21,7 @@ const kinds = {
 } as const;
 type Kind = keyof typeof kinds;
 
-/** The days of a report stay in the address, so that a link shows the same and going back keeps them. */
+/** The days of a statement stay in the address, so that a link shows the same and going back keeps them. */
 function useDays(book: Book) {
   const router = useRouter();
   const path = usePathname();
@@ -32,7 +32,7 @@ function useDays(book: Book) {
     from: query.get("from") || year.starts_on,
     until: query.get("until") || (now < year.ends_on ? now : year.ends_on),
   };
-  const set = (change: Record<string, string>) => {
+  const set = (change: { from?: string; until?: string; report?: string }) => {
     const next = new URLSearchParams(query);
     for (const [name, value] of Object.entries(change)) next.set(name, value);
     router.replace(`${path}?${next}`, { scroll: false });
@@ -40,46 +40,11 @@ function useDays(book: Book) {
   return { ...days, kind: (query.get("report") ?? "result") as Kind, set };
 }
 
-function Days({
-  from,
-  until,
-  set,
-  single = false,
-}: ReturnType<typeof useDays> & { single?: boolean }) {
-  const id = useId();
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      {!single && (
-        <span className="flex items-center gap-2">
-          <label htmlFor={`${id}-from`}>From</label>
-          <input
-            id={`${id}-from`}
-            type="date"
-            className="control w-auto"
-            value={from}
-            onChange={(event) => event.target.value && set({ from: event.target.value })}
-          />
-        </span>
-      )}
-      <span className="flex items-center gap-2">
-        <label htmlFor={`${id}-until`}>{single ? "On" : "until"}</label>
-        <input
-          id={`${id}-until`}
-          type="date"
-          className="control w-auto"
-          value={until}
-          onChange={(event) => event.target.value && set({ until: event.target.value })}
-        />
-      </span>
-    </div>
-  );
+export function Statements() {
+  return <InBook title="Statements">{(book) => <StatementScreen book={book} />}</InBook>;
 }
 
-export function Reports() {
-  return <InBook title="Reports">{(book) => <ReportScreen book={book} />}</InBook>;
-}
-
-function ReportScreen({ book }: { book: Book }) {
+function StatementScreen({ book }: { book: Book }) {
   const { can } = useBooks();
   const days = useDays(book);
   const { from, until, set } = days;
@@ -90,7 +55,7 @@ function ReportScreen({ book }: { book: Book }) {
     <>
       <div className="print:hidden">
         <PageHeader
-          title="Reports"
+          title="Statements"
           intro="Worked out from the posted entries each time you look."
           action={
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -109,7 +74,7 @@ function ReportScreen({ book }: { book: Book }) {
         />
         <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
           <select
-            aria-label="Report"
+            aria-label="Statement"
             className="control w-auto"
             value={kind}
             onChange={(event) => set({ report: event.target.value })}
@@ -141,7 +106,7 @@ const plain = (book: Book) => (minor: number) => formatMoney(minor, book.currenc
 
 /** A link to what is behind an amount, for the same days. */
 const behind = (accountId: string, from: string, until: string) =>
-  `/reports/${accountId}?from=${from}&until=${until}`;
+  `/statements/${accountId}?from=${from}&until=${until}`;
 
 function Group({
   title,

@@ -675,6 +675,7 @@ func TestEquipment(t *testing.T) {
 
 	h.manager.upload("POST", path+"/documents", "Manual (new).pdf", []byte("%PDF-1.7 manual")).want(204)
 	manual := "/asset-documents/" + data[assetView](h.tom.do("GET", path, nil).want(200)).Documents[0].ID.String()
+	h.work() // The check for viruses.
 	h.tom.do("GET", manual, nil).want(200)
 	h.ute.do("GET", manual, nil).want(404)
 

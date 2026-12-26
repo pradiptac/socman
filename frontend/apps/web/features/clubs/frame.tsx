@@ -66,7 +66,7 @@ export function InClub({
             )}
             {club.can.includes("club.accounting.view") && (
               <Link
-                href="/reports"
+                href="/statements"
                 className="link mb-3"
                 onClick={() => chooseBooks(societyId, club.id)}
               >

@@ -251,6 +251,7 @@ func TestStaffSeeOnlyTheirOwn(t *testing.T) {
 	// Pay and papers are for a few.
 	paper := data[created](h.hari.do("POST", at("employees", h.gopalID, "documents"), object{"kind": "contract", "title": "Contract"}).want(201)).ID
 	h.hari.upload("POST", at("employee-documents", paper, "file"), "contract.pdf", []byte("%PDF-1.7 x")).want(204)
+	h.work() // The check for viruses.
 	h.hari.do("GET", at("employee-documents", paper, "file"), nil).want(200)
 	for _, c := range []*client{h.sima, h.gopal} {
 		if got := c.do("GET", at("employee-documents", paper, "file"), nil); got.status != 403 && got.status != 404 {

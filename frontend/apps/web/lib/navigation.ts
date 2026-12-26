@@ -84,6 +84,7 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
       label: "Staff",
       also: ["/staff"],
     },
+    seesReports(can) && { href: "/reports", label: "Reports" },
     can("security.incident.view") && { href: "/incidents", label: "Incidents" },
     can("security.override.review") && { href: "/gate-log", label: "Gate log" },
     can("security.blocklist.manage") && { href: "/blocklist", label: "Not let in" },
@@ -95,6 +96,7 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     },
     decides(can) && { href: "/approvals", label: "Approvals" },
     can("society.notice.view") && { href: "/notices", label: "Notices" },
+    can("documents.document.view") && { href: "/documents", label: "Documents" },
     can("property.unit.view") && {
       href: "/units",
       label: onlyResident(me) ? "Your units" : "Units",
@@ -164,7 +166,7 @@ export function financeScreens(can: (permission: string) => boolean, ofClub = fa
     { href: "/bank", label: "Bank and cash", also: ["/comparisons"] },
     can("finance.journal.view") && { href: "/entries", label: "Entries" },
     seesDues(can) && { href: "/corrections", label: "Corrections" },
-    { href: "/reports", label: "Reports" },
+    { href: "/statements", label: "Statements" },
     { href: "/book-settings", label: "Settings" },
   ];
   return screens.filter((screen) => screen !== false);
@@ -214,6 +216,29 @@ export const decides = (can: (permission: string) => boolean) =>
   can("procurement.bill.approve") ||
   can("hr.payroll.approve") ||
   can("club.accounting.manage");
+
+/** For those who see a whole society or club in some way. Which reports they get, the API says. */
+const seesReports = (can: (permission: string) => boolean) =>
+  can("finance.report.view") ||
+  can("club.accounting.view") ||
+  can("club.booking.checkin") ||
+  can("security.override.review") ||
+  can("maintenance.settings.manage") ||
+  can("hr.employee.manage");
+
+/** What the office sees beside its own messages. */
+export function messageScreens(can: (permission: string) => boolean): NavItem[] {
+  const screens: (NavItem | false)[] = [
+    { href: "/messages", label: "Your messages" },
+    can("communications.message.manage") && { href: "/messages/delivery", label: "Delivery" },
+    can("communications.message.manage") && { href: "/messages/wording", label: "Wording" },
+    can("communications.channel.manage") && {
+      href: "/messages/channels",
+      label: "SMS and WhatsApp",
+    },
+  ];
+  return screens.filter((screen) => screen !== false);
+}
 
 /** For those who do maintenance work or give it to others. */
 export const maintains = (can: (permission: string) => boolean) =>

@@ -56,7 +56,7 @@ test("an owner sees what to pay, a bill and a receipt", async ({ browser }) => {
   await inspect(owner, "phone-receipt");
 
   // The accounts of the society stay closed to them.
-  await owner.goto("/reports");
+  await owner.goto("/statements");
   await expect(owner.getByText(/not allowed|cannot|permission/i).first()).toBeVisible();
   await owner.context().close();
 });
@@ -86,6 +86,7 @@ test("the office records a payment", async ({ browser }) => {
   const form = accountant.getByRole("dialog");
   await form.getByRole("button", { name: "Record payment" }).click();
   await expect(form.getByText("Enter more than zero.")).toBeVisible();
+  await expect(form.getByLabel("Paid by")).toBeFocused(); // It moves there a moment later.
   await form.getByLabel("Unit").fill("a-20");
   await form.getByRole("button", { name: /^A-201/ }).click();
   await form.getByLabel("Paid by").fill("Sara Secretary");
@@ -300,14 +301,14 @@ test("the books are compared with the statement of the bank", async () => {
 });
 
 test("reports lead to what is behind them, and months close in order", async ({ browser }) => {
-  await tab(treasurer, "Reports");
+  await tab(treasurer, "Statements");
   await expect(treasurer.getByRole("cell", { name: "Surplus" })).toBeVisible();
   await inspect(treasurer, "report-result");
-  await treasurer.getByLabel("Report").selectOption("What it owns and owes");
+  await treasurer.getByLabel("Statement", { exact: true }).selectOption("What it owns and owes");
   await expect(treasurer.getByText("Owed and funds together")).toBeVisible();
   await expect(treasurer.getByText("The two sides differ.")).toHaveCount(0);
   await inspect(treasurer, "report-position");
-  await treasurer.getByLabel("Report").selectOption("Balances of all accounts");
+  await treasurer.getByLabel("Statement", { exact: true }).selectOption("Balances of all accounts");
   await expect(treasurer.getByRole("columnheader", { name: "At the end" })).toBeVisible();
   await inspect(treasurer, "report-balances");
   const download = treasurer.waitForEvent("download");
@@ -338,6 +339,28 @@ test("reports lead to what is behind them, and months close in order", async ({ 
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(treasurer.getByText("1.5% each month, 0 days after the due date")).toBeVisible();
 
+  // Reports for the committee, and the file to go with them.
+  await treasurer.getByRole("link", { name: "Reports" }).click();
+  await heading(treasurer, "Reports");
+  await inspect(treasurer, "reports");
+  await treasurer.getByRole("link", { name: "Dues" }).last().click();
+  await expect(treasurer.getByText(/^Lakeview Residency\. As of/)).toBeVisible();
+  await expect(treasurer.getByRole("row", { name: /^Total/ })).toBeVisible();
+  await inspect(treasurer, "report-dues");
+  await treasurer.getByRole("button", { name: "Make a file for Excel" }).click();
+  await expect(treasurer.getByText("Your file is ready.")).toBeVisible({ timeout: 15_000 });
+  const file = treasurer.waitForEvent("download");
+  await treasurer.getByRole("button", { name: /^Download/ }).click();
+  expect((await file).suggestedFilename()).toMatch(/^dues-.*\.csv$/);
+  await treasurer.getByRole("checkbox", { name: /^Tell me each month/ }).click();
+  await expect(treasurer.getByRole("checkbox", { name: /^Tell me each month/ })).toBeChecked();
+  await inspect(treasurer, "report-file");
+  await treasurer.getByRole("link", { name: "All reports" }).click();
+  await expect(treasurer.getByText("Each month", { exact: true })).toBeVisible();
+  await expect(treasurer.getByText(/^Kept until/)).toBeVisible();
+  await inspect(treasurer, "reports-with-file");
+  await treasurer.getByRole("link", { name: "Accounts" }).click();
+
   // The same screens on a phone, for someone who only reads them.
   const secretary = await as(browser, "secretary@example.com", phone);
   await secretary.getByRole("button", { name: "Menu" }).click();
@@ -347,13 +370,21 @@ test("reports lead to what is behind them, and months close in order", async ({ 
   await inspect(secretary, "phone-expenses");
   for (const [name, shot] of [
     ["Bank and cash", "bank"],
-    ["Reports", "reports"],
+    ["Statements", "statements"],
     ["Settings", "settings"],
   ] as const) {
     await tab(secretary, name);
     await expect(secretary.getByText("Loading…")).toHaveCount(0);
     await inspect(secretary, `phone-${shot}`);
   }
+  await secretary.goto("/reports");
+  await secretary
+    .getByRole("link", { name: /^Expenses/ })
+    .last()
+    .click();
+  await expect(secretary.getByLabel("From")).toBeVisible();
+  await expect(secretary.getByRole("button", { name: "Make a file for Excel" })).toHaveCount(0);
+  await inspect(secretary, "phone-report");
   await secretary.context().close();
 
   await treasurer.setViewportSize(phone.viewport);

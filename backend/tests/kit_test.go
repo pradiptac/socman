@@ -33,19 +33,11 @@ import (
 	"github.com/pquerna/otp/totp"
 
 	"github.com/pradiptac/socman/backend/api"
-	"github.com/pradiptac/socman/backend/internal/approval"
-	"github.com/pradiptac/socman/backend/internal/club"
-	"github.com/pradiptac/socman/backend/internal/finance"
-	"github.com/pradiptac/socman/backend/internal/hr"
-	"github.com/pradiptac/socman/backend/internal/identity"
-	"github.com/pradiptac/socman/backend/internal/maintenance"
-	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/mail"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
-	"github.com/pradiptac/socman/backend/internal/procurement"
 	"github.com/pradiptac/socman/backend/internal/schema"
 	"github.com/pradiptac/socman/backend/internal/server"
 )
@@ -163,6 +155,7 @@ type env struct {
 	http   *httptest.Server
 	mail   *mailbox
 	runner *outbox.Runner
+	jobs   server.Jobs
 	log    *bytes.Buffer
 }
 
@@ -181,7 +174,10 @@ func newEnv(t *testing.T) *env {
 	t.Cleanup(db.Close)
 
 	public, _ := url.Parse("http://app.test")
-	cfg := config.Config{Env: "test", PublicURL: public, EncryptionKey: bytes.Repeat([]byte{1}, 32), Storage: storage}
+	cfg := config.Config{
+		Env: "test", PublicURL: public, EncryptionKey: bytes.Repeat([]byte{1}, 32), Storage: storage,
+		SMSProvider: config.Simulator, WhatsAppProvider: config.Simulator, PushProvider: config.Simulator,
+	}
 	buf := &bytes.Buffer{}
 	log := slog.New(slog.NewTextHandler(&lockedWriter{w: buf}, nil))
 	srv, err := server.New(cfg, db, hasher, log)
@@ -191,19 +187,11 @@ func newEnv(t *testing.T) *env {
 	ts := httptest.NewServer(handler)
 	t.Cleanup(ts.Close)
 
-	box, err := secure.NewBox(cfg.EncryptionKey)
-	must(t, err)
 	mb := &mailbox{}
-	handlers := identity.NewService(db, hasher, box, public).Handlers(mb)
-	maps.Copy(handlers, notification.Handlers(mb, public))
-	maps.Copy(handlers, approval.Handlers())
-	maps.Copy(handlers, maintenance.Handlers())
-	maps.Copy(handlers, finance.Handlers())
-	maps.Copy(handlers, club.Handlers())
-	maps.Copy(handlers, procurement.Handlers())
-	maps.Copy(handlers, hr.Handlers())
-	runner := outbox.NewRunner(db, nil, handlers, log)
-	return &env{t: t, owner: owner, db: db, server: srv, http: ts, mail: mb, runner: runner, log: buf}
+	jobs, err := server.NewJobs(cfg, db, hasher, mb)
+	must(t, err)
+	runner := outbox.NewRunner(db, nil, jobs.Handlers, log)
+	return &env{t: t, owner: owner, db: db, jobs: jobs, server: srv, http: ts, mail: mb, runner: runner, log: buf}
 }
 
 type lockedWriter struct {
@@ -397,8 +385,12 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	occupancy, member := e.lives(tenant, society, unit, resident, by)
 	building := scalar[uuid.UUID](e, `SELECT building_id FROM property.units WHERE id = $1`, unit)
 	floor := add("property.floors", "building_id, floor_number", "$3, 1", building)
-	file := add("documents.files", "storage_key, file_name, content_type, size_bytes, sha256, uploaded_by",
-		"gen_random_uuid()::text, 'deed.pdf', 'application/pdf', 1, sha256(''), $3", by.ID)
+	file := add("documents.files", "storage_key, file_name, content_type, size_bytes, sha256, uploaded_by, scan, scanned_at",
+		"gen_random_uuid()::text, 'deed.pdf', 'application/pdf', 1, sha256(''), $3, 'clean', now()", by.ID)
+	shared := add("documents.documents", "title, category, audience, sensitive, created_by", "'By-laws', 'rules', 'everyone', false, $3", by.ID)
+	add("documents.document_versions", "document_id, number, file_id, created_by", "$3, 1, $4, $5", shared, file, by.ID)
+	e.exec(`INSERT INTO documents.retention_periods (tenant_id, society_id, visitor_months, incident_months, maintenance_months, account_months, updated_by)
+		VALUES ($1, $2, 12, 36, 36, 96, $3)`, tenant, society, by.ID)
 	e.exec(`UPDATE property.ownerships SET proof_file_id = $1 WHERE id = $2`, file, ownership)
 	committee := add("organization.committees", "name", "'Managing committee'")
 	term := add("organization.committee_members", "committee_id, resident_id, position, valid_from, created_by", "$3, $4, 'member', '2020-01-01', $5", committee, resident, by.ID)
@@ -420,6 +412,11 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 		"$3, gen_random_uuid(), 'notices', 'Water', '/notices', 'notice', $4", by.ID, notice)
 	add("communications.deliveries", "notification_id, channel, event_id", "$3, 'email', gen_random_uuid()", told)
 	e.exec(`INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails) VALUES ($1, $2, $3, true, true, true)`, tenant, society, by.ID)
+	e.exec(`INSERT INTO communications.phones (tenant_id, society_id, user_id, channel) VALUES ($1, $2, $3, 'sms')`, tenant, society, by.ID)
+	e.exec(`INSERT INTO communications.channel_settings (tenant_id, society_id, sms, whatsapp, updated_by) VALUES ($1, $2, false, false, $3)`, tenant, society, by.ID)
+	e.exec(`INSERT INTO communications.templates (tenant_id, society_id, kind, title, updated_by) VALUES ($1, $2, 'notice', 'News: {title}', $3)`, tenant, society, by.ID)
+	export := add("reporting.exports", "report, from_day, until_day, requested_by", "'visitors', '2026-01-01', '2026-01-31', $3", by.ID)
+	add("reporting.subscriptions", "user_id, report", "$3, 'visitors'", by.ID)
 	manager := scalar[uuid.UUID](e, `INSERT INTO platform.tenants (code, name, tenant_type, status, timezone, default_currency)
 		VALUES ('m-' || gen_random_uuid(), 'Manager', 'management_company', 'active', 'UTC', 'INR') RETURNING id`)
 	link := add("platform.management_links", "manager_tenant_id, offered_by", "$3, $4", manager, by.ID)
@@ -474,7 +471,7 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 		"{gateId}": gate, "{shiftId}": shift, "{passId}": pass, "{visitId}": visit, "{eventId}": event, "{helperId}": helper, "{engagementId}": engagement,
 		"{blocklistEntryId}": blocked, "{parcelId}": parcel, "{incidentId}": incident, "{deviceId}": device,
 		"{departmentId}": team, "{categoryId}": category, "{ticketId}": ticket, "{taskId}": task, "{assetId}": asset, "{assetDocumentId}": manual,
-		"{planId}": plan, "{contractId}": agreement, "{partId}": part,
+		"{planId}": plan, "{contractId}": agreement, "{partId}": part, "/documents/{documentId}": shared, "{exportId}": export,
 	}
 	maps.Copy(ids, books)
 	maps.Copy(ids, e.clubRecords(tenant, society, by))
@@ -841,4 +838,13 @@ func must(t *testing.T, err error) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// sealed encrypts a number for the only person who gave one.
+func (e *env) sealed(number string) []byte {
+	e.t.Helper()
+	box, err := secure.NewBox(bytes.Repeat([]byte{1}, 32))
+	must(e.t, err)
+	society, user := scalar[uuid.UUID](e, `SELECT society_id FROM communications.phones`), scalar[uuid.UUID](e, `SELECT user_id FROM communications.phones`)
+	return box.Seal([]byte(number), append(society[:], user[:]...))
 }

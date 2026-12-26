@@ -9,6 +9,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/document"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
 )
@@ -17,7 +18,7 @@ import (
 const Password = "communityos-dev" //nolint:gosec // Published development data.
 
 // Run does nothing when the data is already there.
-func Run(ctx context.Context, db *database.DB, members *authorization.Service, hasher *secure.Hasher) error {
+func Run(ctx context.Context, db *database.DB, members *authorization.Service, hasher *secure.Hasher, files document.Store) error {
 	hash, err := hasher.Hash(ctx, Password)
 	if err != nil {
 		return err
@@ -85,6 +86,7 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			member(greenfield, lakeview, "treasurer@example.com", "Tara Treasurer", "treasurer"),
 			member(greenfield, lakeview, "accountant@example.com", "Anita Accountant", "accountant"),
 			member(greenfield, lakeview, "secretary@example.com", "Sara Secretary", "secretary"),
+			member(greenfield, lakeview, "joint.secretary@example.com", "Juhi Secretary", "secretary"),
 			member(greenfield, lakeview, "president@example.com", "Prem President", "president"),
 			member(greenfield, lakeview, "joint.treasurer@example.com", "Jaya Treasurer", "treasurer"),
 			member(greenfield, lakeview, "vice.president@example.com", "Vikram President", "president"),
@@ -92,6 +94,8 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			member(greenfield, lakeview, "hr@example.com", "Harish Office", "hr_manager"),
 			member(greenfield, palm, "palm.admin@example.com", "Priya Admin", "society_admin"),
 			member(greenfield, palm, "palm.treasurer@example.com", "Pavan Treasurer", "treasurer"),
+			member(greenfield, palm, "palm.secretary@example.com", "Sudha Secretary", "secretary"),
+			member(greenfield, palm, "palm.resident@example.com", "Tanvi Tenant"),
 			member(sunrise, sunriseSociety, "sunrise.admin@example.com", "Sunil Admin", "society_admin"),
 		); err != nil {
 			return err
@@ -179,5 +183,8 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 	if err := purchasing(ctx, db, members, hash); err != nil {
 		return err
 	}
-	return staff(ctx, db, members, hash)
+	if err := staff(ctx, db, members, hash); err != nil {
+		return err
+	}
+	return library(ctx, db, files)
 }

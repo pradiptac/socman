@@ -1,5 +1,7 @@
-// Package notification tells people what concerns them, in the app and by email. Other modules announce
-// something in the transaction that makes it true; the worker then works out whom to tell. See ADR-0012.
+// Package notification tells people what concerns them: in the app, by email, on their devices and, when it
+// is urgent, by SMS or WhatsApp. Other modules announce
+// something in the transaction that makes it true; the worker then works out whom to tell. See ADR-0012
+// and ADR-0026.
 package notification
 
 import (
@@ -17,12 +19,15 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
+	"github.com/pradiptac/socman/backend/internal/platform/secure"
+	"github.com/pradiptac/socman/backend/internal/tenancy"
 )
 
 // Events that this package handles.
 const (
 	EventAnnounced = "notification.announced"
-	EventEmail     = "notification.email"
+	EventDelivery  = "notification.delivery"
+	EventPhoneCode = "notification.phone_code"
 )
 
 // Topics. People can turn off the emails about all but the last.
@@ -41,6 +46,8 @@ const (
 	Purchasing = "purchasing"
 	// Staff is about shifts, leave and pay of people who work here.
 	Staff = "staff"
+	// Reports are the monthly ones that the person asked for.
+	Reports = "reports"
 	// Requests are answers to what the person asked for.
 	Requests = "requests"
 )
@@ -63,6 +70,12 @@ type Announcement struct {
 	SubjectID   uuid.UUID `json:"subject_id"`
 	// AlwaysEmail overrules what people prefer.
 	AlwaysEmail bool `json:"always_email"`
+	// Urgent also goes by SMS or WhatsApp to those who agreed to it. Each of these costs money.
+	Urgent bool `json:"urgent,omitempty"`
+
+	// Kind takes the title from the words that the society chose, with Values filled in. See wording.go.
+	Kind   string            `json:"kind,omitempty"`
+	Values map[string]string `json:"values,omitempty"`
 
 	// Permission addresses everyone who has it across the society, and AccountWide also those who have
 	// it across the whole account. UserID addresses one person instead.
@@ -90,33 +103,28 @@ func Seen(ctx context.Context, q *dbgen.Queries, userID uuid.UUID, subjectType s
 	return q.ReadNotificationsAbout(ctx, dbgen.ReadNotificationsAboutParams{UserID: userID, SubjectType: subjectType, SubjectID: subjectID})
 }
 
-// Emails says how the emails about a record are getting on.
-type Emails struct {
-	Sent    int64 `json:"sent"`
-	Waiting int64 `json:"waiting"`
-	Failed  int64 `json:"failed"`
+// Service is a person's own inbox and settings in the active society, and what its office sets for all.
+type Service struct {
+	db  *database.DB
+	box *secure.Box
+	// pushKey is what browsers need before they take messages from us.
+	pushKey string
+	// connected lists the channels for which there is a provider.
+	connected map[string]bool
 }
 
-// EmailsAbout counts them for someone who handles the record.
-func EmailsAbout(ctx context.Context, q *dbgen.Queries, subjectType string, subjectID uuid.UUID) (Emails, error) {
-	n, err := q.CountEmailsAbout(ctx, dbgen.CountEmailsAboutParams{SubjectType: subjectType, SubjectID: subjectID})
-	return Emails(n), err
+func NewService(db *database.DB, box *secure.Box, pushKey string, sms, whatsApp bool) *Service {
+	return &Service{db, box, pushKey, map[string]bool{SMS: sms, WhatsApp: whatsApp}}
 }
-
-// Retry sends the failed emails about a record again and returns how many there are.
-func Retry(ctx context.Context, q *dbgen.Queries, subjectType string, subjectID uuid.UUID) (int64, error) {
-	return q.RetryEmailsAbout(ctx, dbgen.RetryEmailsAboutParams{SubjectType: subjectType, SubjectID: subjectID})
-}
-
-// Service is a person's own inbox and settings in the active society.
-type Service struct{ db *database.DB }
-
-func NewService(db *database.DB) *Service { return &Service{db: db} }
 
 func (s *Service) Routes() []httpx.Route {
 	one := endpoint.Record{Param: "notificationId", What: "notification"}
+	society := endpoint.Record{Param: "societyId", What: "society"}
 	route := func(method, path string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.SignedIn, Handler: h}
+	}
+	office := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
+		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
 	}
 	return []httpx.Route{
 		route("GET", "/notifications", s.getInbox),
@@ -125,6 +133,23 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/notifications/{notificationId}/read", endpoint.Do(one, s.Read)),
 		route("GET", "/notification-preferences", endpoint.Mine(s.Preferences)),
 		route("PATCH", "/notification-preferences", endpoint.MineAct(s.SetPreferences)),
+
+		route("GET", "/push-device", endpoint.Mine(s.PushDevice)),
+		route("PUT", "/push-device", endpoint.MineAct(s.AddPushDevice)),
+		route("DELETE", "/push-device", endpoint.MineDo(s.RemovePushDevice)),
+		route("GET", "/message-phone", endpoint.Mine(s.Phone)),
+		route("PUT", "/message-phone", endpoint.MineAct(s.SetPhone)),
+		route("DELETE", "/message-phone", endpoint.MineDo(s.RemovePhone)),
+		route("POST", "/message-phone/confirm", endpoint.MineAct(s.ConfirmPhone)),
+
+		office("GET", "/societies/{societyId}/message-templates", authorization.MessageManage, endpoint.Get(society, s.Templates)),
+		office("PUT", "/societies/{societyId}/message-templates/{kind}", authorization.MessageManage, s.putTemplate),
+		office("DELETE", "/societies/{societyId}/message-templates/{kind}", authorization.MessageManage, s.deleteTemplate),
+		office("GET", "/societies/{societyId}/message-channels", authorization.ChannelManage, endpoint.Get(society, s.ChannelSettings)),
+		office("PUT", "/societies/{societyId}/message-channels", authorization.ChannelManage, endpoint.Act(society, s.SetChannelSettings)),
+		office("GET", "/societies/{societyId}/deliveries", authorization.MessageManage, endpoint.Get(society, s.Deliveries)),
+		office("GET", "/societies/{societyId}/deliveries/failed", authorization.MessageManage, endpoint.Page(society, s.FailedDeliveries)),
+		office("POST", "/societies/{societyId}/deliveries/retry", authorization.MessageManage, endpoint.Act(society, s.RetryDeliveries)),
 	}
 }
 
@@ -197,7 +222,8 @@ func (s *Service) ReadAll(ctx context.Context, p *authorization.Principal, in Re
 	})
 }
 
-// Preferences say which emails a person wants from the active society. The app shows everything either way.
+// Preferences say which emails a person wants from the active society, and whether their devices show only
+// what is urgent. The app shows everything either way.
 type Preferences struct {
 	NoticeEmails      bool `json:"notice_emails"`
 	MeetingEmails     bool `json:"meeting_emails"`
@@ -208,6 +234,7 @@ type Preferences struct {
 	ClubEmails        bool `json:"club_emails"`
 	PurchasingEmails  bool `json:"purchasing_emails"`
 	StaffEmails       bool `json:"staff_emails"`
+	PushUrgentOnly    bool `json:"push_urgent_only"`
 }
 
 func (s *Service) Preferences(ctx context.Context, p *authorization.Principal) (out Preferences, err error) {
@@ -221,9 +248,9 @@ func (s *Service) Preferences(ctx context.Context, p *authorization.Principal) (
 func preferences(ctx context.Context, q *dbgen.Queries, p *authorization.Principal) (Preferences, error) {
 	row, err := q.GetMessagePreferences(ctx, dbgen.GetMessagePreferencesParams{SocietyID: p.SocietyID, UserID: p.UserID})
 	if database.IsNoRows(err) {
-		return Preferences{true, true, true, true, true, true, true, true, true}, nil
+		return Preferences{true, true, true, true, true, true, true, true, true, false}, nil
 	}
-	return Preferences{row.NoticeEmails, row.MeetingEmails, row.ApprovalEmails, row.GateEmails, row.MaintenanceEmails, row.BillEmails, row.ClubEmails, row.PurchasingEmails, row.StaffEmails}, err
+	return Preferences{row.NoticeEmails, row.MeetingEmails, row.ApprovalEmails, row.GateEmails, row.MaintenanceEmails, row.BillEmails, row.ClubEmails, row.PurchasingEmails, row.StaffEmails, row.PushUrgentOnly}, err
 }
 
 // PreferencesChange leaves alone what it does not mention.
@@ -237,6 +264,7 @@ type PreferencesChange struct {
 	ClubEmails        *bool `json:"club_emails"`
 	PurchasingEmails  *bool `json:"purchasing_emails"`
 	StaffEmails       *bool `json:"staff_emails"`
+	PushUrgentOnly    *bool `json:"push_urgent_only"`
 }
 
 func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal, change PreferencesChange) error {
@@ -251,6 +279,7 @@ func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal
 			&in.GateEmails: change.GateEmails, &in.MaintenanceEmails: change.MaintenanceEmails,
 			&in.BillEmails: change.BillEmails, &in.ClubEmails: change.ClubEmails,
 			&in.PurchasingEmails: change.PurchasingEmails, &in.StaffEmails: change.StaffEmails,
+			&in.PushUrgentOnly: change.PushUrgentOnly,
 		} {
 			if from != nil {
 				*to = *from
@@ -263,7 +292,7 @@ func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal
 			TenantID: p.TenantID, SocietyID: p.SocietyID, UserID: p.UserID,
 			NoticeEmails: in.NoticeEmails, MeetingEmails: in.MeetingEmails, ApprovalEmails: in.ApprovalEmails,
 			GateEmails: in.GateEmails, MaintenanceEmails: in.MaintenanceEmails, BillEmails: in.BillEmails, ClubEmails: in.ClubEmails,
-			PurchasingEmails: in.PurchasingEmails, StaffEmails: in.StaffEmails,
+			PurchasingEmails: in.PurchasingEmails, StaffEmails: in.StaffEmails, PushUrgentOnly: in.PushUrgentOnly,
 		}); err != nil {
 			return err
 		}
@@ -273,7 +302,7 @@ func (s *Service) SetPreferences(ctx context.Context, p *authorization.Principal
 			Metadata: map[string]any{
 				"notice_emails": in.NoticeEmails, "meeting_emails": in.MeetingEmails, "approval_emails": in.ApprovalEmails,
 				"gate_emails": in.GateEmails, "maintenance_emails": in.MaintenanceEmails, "bill_emails": in.BillEmails, "club_emails": in.ClubEmails,
-				"purchasing_emails": in.PurchasingEmails, "staff_emails": in.StaffEmails,
+				"purchasing_emails": in.PurchasingEmails, "staff_emails": in.StaffEmails, "push_urgent_only": in.PushUrgentOnly,
 			},
 		})
 	})
@@ -285,4 +314,26 @@ func (s *Service) inSociety(ctx context.Context, p *authorization.Principal, fn 
 		return apperr.Conflict("NO_SOCIETY", "Choose a society first.")
 	}
 	return s.db.TenantTx(ctx, p.TenantID, fn)
+}
+
+// inOffice runs fn for those who handle the messages of a society.
+func (s *Service) inOffice(ctx context.Context, p *authorization.Principal, id uuid.UUID, permission string, fn func(*dbgen.Queries) error) error {
+	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		society, err := tenancy.LoadSociety(ctx, q, p, id)
+		if err != nil {
+			return err
+		}
+		if err := p.Require(permission, tenancy.At(society)); err != nil {
+			return err
+		}
+		return fn(q)
+	})
+}
+
+// record adds to the audit trail what someone set for a society.
+func record(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, societyID uuid.UUID, action, what string, id uuid.UUID, metadata map[string]any) error {
+	return audit.Record(ctx, q, audit.Event{
+		TenantID: &p.TenantID, SocietyID: &societyID, ActorID: &p.UserID, Action: action,
+		ResourceType: what, ResourceID: &id, Outcome: audit.Success, Metadata: metadata,
+	})
 }

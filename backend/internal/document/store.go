@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"mime"
 	"net/url"
 	"time"
@@ -20,6 +21,10 @@ const LinkLifetime = time.Minute
 // Store keeps the bytes of files.
 type Store interface {
 	Put(ctx context.Context, key, contentType string, body []byte) error
+	// Get is for checking a file. People get a Link.
+	Get(ctx context.Context, key string) (io.ReadCloser, error)
+	// Remove deletes the bytes. It is no mistake when there are none.
+	Remove(ctx context.Context, key string) error
 	// Link returns an address that downloads the file under the given name until LinkLifetime passes.
 	Link(ctx context.Context, key, fileName, contentType string) (string, error)
 }
@@ -62,6 +67,21 @@ func (s *s3) Put(ctx context.Context, key, contentType string, body []byte) erro
 		minio.PutObjectOptions{ContentType: contentType})
 	if err != nil {
 		return fmt.Errorf("store file: %w", err)
+	}
+	return nil
+}
+
+func (s *s3) Get(ctx context.Context, key string) (io.ReadCloser, error) {
+	file, err := s.write.GetObject(ctx, s.bucket, key, minio.GetObjectOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("read file: %w", err)
+	}
+	return file, nil
+}
+
+func (s *s3) Remove(ctx context.Context, key string) error {
+	if err := s.write.RemoveObject(ctx, s.bucket, key, minio.RemoveObjectOptions{}); err != nil {
+		return fmt.Errorf("remove file: %w", err)
 	}
 	return nil
 }

@@ -12,32 +12,195 @@ import (
 	"github.com/google/uuid"
 )
 
-const countEmailsAbout = `-- name: CountEmailsAbout :one
-SELECT count(*) FILTER (WHERE d.status = 'sent') AS sent,
+const addPushDevice = `-- name: AddPushDevice :exec
+INSERT INTO communications.push_devices (user_id, session_id, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4, $5)
+`
+
+type AddPushDeviceParams struct {
+	UserID    uuid.UUID
+	SessionID uuid.UUID
+	Endpoint  string
+	P256dh    string
+	Auth      string
+}
+
+func (q *Queries) AddPushDevice(ctx context.Context, arg AddPushDeviceParams) error {
+	_, err := q.db.Exec(ctx, addPushDevice,
+		arg.UserID,
+		arg.SessionID,
+		arg.Endpoint,
+		arg.P256dh,
+		arg.Auth,
+	)
+	return err
+}
+
+const clearMessagePhone = `-- name: ClearMessagePhone :execrows
+UPDATE communications.phones SET agreed_at = NULL, number_sealed = NULL, ending = NULL, code_hash = NULL, code_expires_at = NULL, updated_at = now()
+WHERE society_id = $1 AND user_id = $2 AND number_sealed IS NOT NULL
+`
+
+type ClearMessagePhoneParams struct {
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+}
+
+func (q *Queries) ClearMessagePhone(ctx context.Context, arg ClearMessagePhoneParams) (int64, error) {
+	result, err := q.db.Exec(ctx, clearMessagePhone, arg.SocietyID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const clearTemplate = `-- name: ClearTemplate :execrows
+DELETE FROM communications.templates WHERE society_id = $1 AND kind = $2
+`
+
+type ClearTemplateParams struct {
+	SocietyID uuid.UUID
+	Kind      string
+}
+
+func (q *Queries) ClearTemplate(ctx context.Context, arg ClearTemplateParams) (int64, error) {
+	result, err := q.db.Exec(ctx, clearTemplate, arg.SocietyID, arg.Kind)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const confirmMessagePhone = `-- name: ConfirmMessagePhone :exec
+UPDATE communications.phones SET agreed_at = now(), code_hash = NULL, code_expires_at = NULL, updated_at = now()
+WHERE society_id = $1 AND user_id = $2
+`
+
+type ConfirmMessagePhoneParams struct {
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+}
+
+func (q *Queries) ConfirmMessagePhone(ctx context.Context, arg ConfirmMessagePhoneParams) error {
+	_, err := q.db.Exec(ctx, confirmMessagePhone, arg.SocietyID, arg.UserID)
+	return err
+}
+
+const countDeliveriesAbout = `-- name: CountDeliveriesAbout :many
+SELECT d.channel, count(*) FILTER (WHERE d.status = 'sent') AS sent,
     count(*) FILTER (WHERE d.status = 'waiting' AND e.dead_lettered_at IS NULL) AS waiting,
-    count(*) FILTER (WHERE d.status = 'waiting' AND e.dead_lettered_at IS NOT NULL) AS failed
+    count(*) FILTER (WHERE d.status = 'failed' OR d.status = 'waiting' AND e.dead_lettered_at IS NOT NULL) AS failed
 FROM communications.notifications n
 JOIN communications.deliveries d ON d.notification_id = n.id
 JOIN integrations.outbox_events e ON e.id = d.event_id
 WHERE n.subject_type = $1 AND n.subject_id = $2
+GROUP BY d.channel ORDER BY d.channel
 `
 
-type CountEmailsAboutParams struct {
+type CountDeliveriesAboutParams struct {
 	SubjectType string
 	SubjectID   uuid.UUID
 }
 
-type CountEmailsAboutRow struct {
+type CountDeliveriesAboutRow struct {
+	Channel string
 	Sent    int64
 	Waiting int64
 	Failed  int64
 }
 
-func (q *Queries) CountEmailsAbout(ctx context.Context, arg CountEmailsAboutParams) (CountEmailsAboutRow, error) {
-	row := q.db.QueryRow(ctx, countEmailsAbout, arg.SubjectType, arg.SubjectID)
-	var i CountEmailsAboutRow
-	err := row.Scan(&i.Sent, &i.Waiting, &i.Failed)
-	return i, err
+func (q *Queries) CountDeliveriesAbout(ctx context.Context, arg CountDeliveriesAboutParams) ([]CountDeliveriesAboutRow, error) {
+	rows, err := q.db.Query(ctx, countDeliveriesAbout, arg.SubjectType, arg.SubjectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountDeliveriesAboutRow{}
+	for rows.Next() {
+		var i CountDeliveriesAboutRow
+		if err := rows.Scan(
+			&i.Channel,
+			&i.Sent,
+			&i.Waiting,
+			&i.Failed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countPhones = `-- name: CountPhones :many
+SELECT channel, count(*) AS people FROM communications.phones WHERE society_id = $1 AND agreed_at IS NOT NULL GROUP BY channel
+`
+
+type CountPhonesRow struct {
+	Channel string
+	People  int64
+}
+
+func (q *Queries) CountPhones(ctx context.Context, societyID uuid.UUID) ([]CountPhonesRow, error) {
+	rows, err := q.db.Query(ctx, countPhones, societyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountPhonesRow{}
+	for rows.Next() {
+		var i CountPhonesRow
+		if err := rows.Scan(&i.Channel, &i.People); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countRecentDeliveries = `-- name: CountRecentDeliveries :many
+SELECT d.channel, count(*) FILTER (WHERE d.status = 'sent') AS sent,
+    count(*) FILTER (WHERE d.status = 'waiting' AND e.dead_lettered_at IS NULL) AS waiting,
+    count(*) FILTER (WHERE d.status = 'failed' OR d.status = 'waiting' AND e.dead_lettered_at IS NOT NULL) AS failed
+FROM communications.deliveries d JOIN integrations.outbox_events e ON e.id = d.event_id
+WHERE d.society_id = $1 AND d.created_at > now() - interval '30 days'
+GROUP BY d.channel ORDER BY d.channel
+`
+
+type CountRecentDeliveriesRow struct {
+	Channel string
+	Sent    int64
+	Waiting int64
+	Failed  int64
+}
+
+func (q *Queries) CountRecentDeliveries(ctx context.Context, societyID uuid.UUID) ([]CountRecentDeliveriesRow, error) {
+	rows, err := q.db.Query(ctx, countRecentDeliveries, societyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountRecentDeliveriesRow{}
+	for rows.Next() {
+		var i CountRecentDeliveriesRow
+		if err := rows.Scan(
+			&i.Channel,
+			&i.Sent,
+			&i.Waiting,
+			&i.Failed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const countUnreadNotifications = `-- name: CountUnreadNotifications :one
@@ -58,66 +221,151 @@ func (q *Queries) CountUnreadNotifications(ctx context.Context, arg CountUnreadN
 	return count, err
 }
 
+const countWrongPhoneCode = `-- name: CountWrongPhoneCode :exec
+UPDATE communications.phones SET wrong_codes = wrong_codes + 1 WHERE society_id = $1 AND user_id = $2
+`
+
+type CountWrongPhoneCodeParams struct {
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+}
+
+func (q *Queries) CountWrongPhoneCode(ctx context.Context, arg CountWrongPhoneCodeParams) error {
+	_, err := q.db.Exec(ctx, countWrongPhoneCode, arg.SocietyID, arg.UserID)
+	return err
+}
+
+const dropPushDevice = `-- name: DropPushDevice :exec
+DELETE FROM communications.push_devices WHERE id = $1
+`
+
+func (q *Queries) DropPushDevice(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, dropPushDevice, id)
+	return err
+}
+
 const finishDelivery = `-- name: FinishDelivery :exec
-UPDATE communications.deliveries SET status = $1, finished_at = now() WHERE id = $2
+UPDATE communications.deliveries SET status = $1, reason = $2, finished_at = now() WHERE id = $3
 `
 
 type FinishDeliveryParams struct {
 	Status string
+	Reason *string
 	ID     uuid.UUID
 }
 
 func (q *Queries) FinishDelivery(ctx context.Context, arg FinishDeliveryParams) error {
-	_, err := q.db.Exec(ctx, finishDelivery, arg.Status, arg.ID)
+	_, err := q.db.Exec(ctx, finishDelivery, arg.Status, arg.Reason, arg.ID)
 	return err
 }
 
+const getChannelSettings = `-- name: GetChannelSettings :one
+SELECT sms, whatsapp FROM communications.channel_settings WHERE society_id = $1
+`
+
+type GetChannelSettingsRow struct {
+	Sms      bool
+	Whatsapp bool
+}
+
+func (q *Queries) GetChannelSettings(ctx context.Context, societyID uuid.UUID) (GetChannelSettingsRow, error) {
+	row := q.db.QueryRow(ctx, getChannelSettings, societyID)
+	var i GetChannelSettingsRow
+	err := row.Scan(&i.Sms, &i.Whatsapp)
+	return i, err
+}
+
 const getDelivery = `-- name: GetDelivery :one
-SELECT d.status, n.title, n.path, n.topic, n.always_email, n.society_id, s.name AS society_name,
-    u.display_name, u.primary_email,
+SELECT d.id, d.status, d.channel, n.id AS notification_id, n.title, n.body, n.path, n.topic, n.always_email, n.urgent, n.society_id, n.user_id,
+    s.name AS society_name, u.display_name, u.primary_email, h.number_sealed,
     (u.status = 'active' AND communications.still_matters(n.subject_type, n.subject_id)
-        AND communications.wants_email(n.user_id, n.society_id, n.topic, n.always_email)
+        AND communications.reaches(d.channel, n.user_id, n.society_id, n.topic, n.always_email, n.urgent)
         AND EXISTS (SELECT 1 FROM iam.user_contexts c WHERE c.user_id = n.user_id AND c.society_id = n.society_id))::boolean AS wanted
 FROM communications.deliveries d
 JOIN communications.notifications n ON n.id = d.notification_id
 JOIN platform.societies s ON s.id = n.society_id
 JOIN identity.users u ON u.id = n.user_id
+LEFT JOIN communications.phones h ON h.society_id = n.society_id AND h.user_id = n.user_id AND d.channel IN ('sms', 'whatsapp')
 WHERE d.id = $1
 `
 
 type GetDeliveryRow struct {
-	Status       string
-	Title        string
-	Path         string
-	Topic        string
-	AlwaysEmail  bool
-	SocietyID    uuid.UUID
-	SocietyName  string
-	DisplayName  string
-	PrimaryEmail *string
-	Wanted       bool
+	ID             uuid.UUID
+	Status         string
+	Channel        string
+	NotificationID uuid.UUID
+	Title          string
+	Body           *string
+	Path           string
+	Topic          string
+	AlwaysEmail    bool
+	Urgent         bool
+	SocietyID      uuid.UUID
+	UserID         uuid.UUID
+	SocietyName    string
+	DisplayName    string
+	PrimaryEmail   *string
+	NumberSealed   []byte
+	Wanted         bool
 }
 
 func (q *Queries) GetDelivery(ctx context.Context, id uuid.UUID) (GetDeliveryRow, error) {
 	row := q.db.QueryRow(ctx, getDelivery, id)
 	var i GetDeliveryRow
 	err := row.Scan(
+		&i.ID,
 		&i.Status,
+		&i.Channel,
+		&i.NotificationID,
 		&i.Title,
+		&i.Body,
 		&i.Path,
 		&i.Topic,
 		&i.AlwaysEmail,
+		&i.Urgent,
 		&i.SocietyID,
+		&i.UserID,
 		&i.SocietyName,
 		&i.DisplayName,
 		&i.PrimaryEmail,
+		&i.NumberSealed,
 		&i.Wanted,
 	)
 	return i, err
 }
 
+const getMessagePhone = `-- name: GetMessagePhone :one
+SELECT society_id, user_id, tenant_id, channel, number_sealed, ending, code_hash, code_expires_at, wrong_codes, codes_on, codes_sent, agreed_at, updated_at FROM communications.phones WHERE society_id = $1 AND user_id = $2
+`
+
+type GetMessagePhoneParams struct {
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+}
+
+func (q *Queries) GetMessagePhone(ctx context.Context, arg GetMessagePhoneParams) (CommunicationsPhone, error) {
+	row := q.db.QueryRow(ctx, getMessagePhone, arg.SocietyID, arg.UserID)
+	var i CommunicationsPhone
+	err := row.Scan(
+		&i.SocietyID,
+		&i.UserID,
+		&i.TenantID,
+		&i.Channel,
+		&i.NumberSealed,
+		&i.Ending,
+		&i.CodeHash,
+		&i.CodeExpiresAt,
+		&i.WrongCodes,
+		&i.CodesOn,
+		&i.CodesSent,
+		&i.AgreedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getMessagePreferences = `-- name: GetMessagePreferences :one
-SELECT tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, updated_at, gate_emails, maintenance_emails, bill_emails, club_emails, purchasing_emails, staff_emails FROM communications.message_preferences WHERE society_id = $1 AND user_id = $2
+SELECT tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, updated_at, gate_emails, maintenance_emails, bill_emails, club_emails, purchasing_emails, staff_emails, push_urgent_only FROM communications.message_preferences WHERE society_id = $1 AND user_id = $2
 `
 
 type GetMessagePreferencesParams struct {
@@ -142,8 +390,46 @@ func (q *Queries) GetMessagePreferences(ctx context.Context, arg GetMessagePrefe
 		&i.ClubEmails,
 		&i.PurchasingEmails,
 		&i.StaffEmails,
+		&i.PushUrgentOnly,
 	)
 	return i, err
+}
+
+const getTemplate = `-- name: GetTemplate :one
+SELECT title, body FROM communications.templates WHERE society_id = $1 AND kind = $2
+`
+
+type GetTemplateParams struct {
+	SocietyID uuid.UUID
+	Kind      string
+}
+
+type GetTemplateRow struct {
+	Title string
+	Body  *string
+}
+
+func (q *Queries) GetTemplate(ctx context.Context, arg GetTemplateParams) (GetTemplateRow, error) {
+	row := q.db.QueryRow(ctx, getTemplate, arg.SocietyID, arg.Kind)
+	var i GetTemplateRow
+	err := row.Scan(&i.Title, &i.Body)
+	return i, err
+}
+
+const hasPushDevice = `-- name: HasPushDevice :one
+SELECT EXISTS (SELECT 1 FROM communications.push_devices WHERE user_id = $1 AND session_id = $2)
+`
+
+type HasPushDeviceParams struct {
+	UserID    uuid.UUID
+	SessionID uuid.UUID
+}
+
+func (q *Queries) HasPushDevice(ctx context.Context, arg HasPushDeviceParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasPushDevice, arg.UserID, arg.SessionID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const listAudience = `-- name: ListAudience :many
@@ -208,8 +494,110 @@ func (q *Queries) ListAudience(ctx context.Context, arg ListAudienceParams) ([]u
 	return items, nil
 }
 
+const listFailedDeliveries = `-- name: ListFailedDeliveries :many
+SELECT d.id, d.channel, d.reason, d.created_at, COALESCE(e.dead_lettered_at, d.finished_at)::timestamptz AS failed_at, n.topic, n.user_id, u.display_name
+FROM communications.deliveries d
+JOIN communications.notifications n ON n.id = d.notification_id
+JOIN integrations.outbox_events e ON e.id = d.event_id
+JOIN identity.users u ON u.id = n.user_id
+WHERE d.society_id = $1 AND (d.status = 'failed' OR d.status = 'waiting' AND e.dead_lettered_at IS NOT NULL)
+    AND d.created_at > now() - interval '30 days' AND (d.created_at, d.id) < ($2::timestamptz, $3::uuid)
+ORDER BY d.created_at DESC, d.id DESC
+LIMIT $4
+`
+
+type ListFailedDeliveriesParams struct {
+	SocietyID uuid.UUID
+	BeforeAt  time.Time
+	BeforeID  uuid.UUID
+	RowLimit  int32
+}
+
+type ListFailedDeliveriesRow struct {
+	ID          uuid.UUID
+	Channel     string
+	Reason      *string
+	CreatedAt   time.Time
+	FailedAt    time.Time
+	Topic       string
+	UserID      uuid.UUID
+	DisplayName string
+}
+
+// What could not be delivered lately. It says whom and about what topic, and not what the message says.
+func (q *Queries) ListFailedDeliveries(ctx context.Context, arg ListFailedDeliveriesParams) ([]ListFailedDeliveriesRow, error) {
+	rows, err := q.db.Query(ctx, listFailedDeliveries,
+		arg.SocietyID,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListFailedDeliveriesRow{}
+	for rows.Next() {
+		var i ListFailedDeliveriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Channel,
+			&i.Reason,
+			&i.CreatedAt,
+			&i.FailedAt,
+			&i.Topic,
+			&i.UserID,
+			&i.DisplayName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLivePushDevices = `-- name: ListLivePushDevices :many
+SELECT d.id, d.endpoint, d.p256dh, d.auth FROM communications.push_devices d JOIN identity.sessions s ON s.id = d.session_id
+WHERE d.user_id = $1 AND s.revoked_at IS NULL AND s.expires_at > now()
+`
+
+type ListLivePushDevicesRow struct {
+	ID       uuid.UUID
+	Endpoint string
+	P256dh   string
+	Auth     string
+}
+
+func (q *Queries) ListLivePushDevices(ctx context.Context, userID uuid.UUID) ([]ListLivePushDevicesRow, error) {
+	rows, err := q.db.Query(ctx, listLivePushDevices, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLivePushDevicesRow{}
+	for rows.Next() {
+		var i ListLivePushDevicesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Endpoint,
+			&i.P256dh,
+			&i.Auth,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNotifications = `-- name: ListNotifications :many
-SELECT id, tenant_id, society_id, user_id, event_id, topic, title, path, subject_type, subject_id, always_email, created_at, read_at FROM communications.notifications n
+SELECT id, tenant_id, society_id, user_id, event_id, topic, title, path, subject_type, subject_id, always_email, created_at, read_at, urgent, body FROM communications.notifications n
 WHERE n.society_id = $1 AND n.user_id = $2 AND communications.still_matters(n.subject_type, n.subject_id)
     AND (n.created_at, n.id) < ($3::timestamptz, $4::uuid)
 ORDER BY n.created_at DESC, n.id DESC
@@ -253,6 +641,47 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.AlwaysEmail,
 			&i.CreatedAt,
 			&i.ReadAt,
+			&i.Urgent,
+			&i.Body,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTemplates = `-- name: ListTemplates :many
+SELECT t.kind, t.title, t.body, t.updated_at, u.display_name AS updated_by_name
+FROM communications.templates t LEFT JOIN identity.users u ON u.id = t.updated_by WHERE t.society_id = $1
+`
+
+type ListTemplatesRow struct {
+	Kind          string
+	Title         string
+	Body          *string
+	UpdatedAt     time.Time
+	UpdatedByName *string
+}
+
+func (q *Queries) ListTemplates(ctx context.Context, societyID uuid.UUID) ([]ListTemplatesRow, error) {
+	rows, err := q.db.Query(ctx, listTemplates, societyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTemplatesRow{}
+	for rows.Next() {
+		var i ListTemplatesRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.Title,
+			&i.Body,
+			&i.UpdatedAt,
+			&i.UpdatedByName,
 		); err != nil {
 			return nil, err
 		}
@@ -266,40 +695,44 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 
 const notify = `-- name: Notify :exec
 WITH told AS (
-    INSERT INTO communications.notifications (tenant_id, society_id, user_id, event_id, topic, title, path,
-        subject_type, subject_id, always_email)
-    SELECT $1, $2, person, $3, $4, $5, $6, $7, $8, $9
-    FROM unnest($10::uuid[]) AS person
+    INSERT INTO communications.notifications (tenant_id, society_id, user_id, event_id, topic, title, body, path,
+        subject_type, subject_id, always_email, urgent)
+    SELECT $1, $2, person, $3, $4, $5, $6, $7, $8, $9, $10, $11
+    FROM unnest($12::uuid[]) AS person
     ON CONFLICT (event_id, user_id) DO NOTHING
     RETURNING id, user_id
-), mailed AS (
+), queued AS (
     INSERT INTO communications.deliveries (tenant_id, society_id, notification_id, channel, event_id)
-    SELECT $1, $2, t.id, 'email', gen_random_uuid()
+    SELECT $1, $2, t.id, c.channel, gen_random_uuid()
     FROM told t
-    JOIN identity.users u ON u.id = t.user_id AND u.status = 'active' AND u.primary_email IS NOT NULL
-    WHERE communications.wants_email(t.user_id, $2, $4, $9)
+    JOIN identity.users u ON u.id = t.user_id AND u.status = 'active'
+    CROSS JOIN unnest(ARRAY['email', 'push', 'sms', 'whatsapp']) AS c (channel)
+    WHERE (c.channel <> 'email' OR u.primary_email IS NOT NULL)
+        AND communications.reaches(c.channel, t.user_id, $2, $4, $10, $11)
     RETURNING id, event_id
 )
 INSERT INTO integrations.outbox_events (id, tenant_id, aggregate_type, aggregate_id, event_type)
-SELECT event_id, $1, 'delivery', id, $11 FROM mailed
+SELECT event_id, $1, 'delivery', id, $13 FROM queued
 `
 
 type NotifyParams struct {
-	TenantID       *uuid.UUID
-	SocietyID      uuid.UUID
-	EventID        uuid.UUID
-	Topic          string
-	Title          string
-	Path           string
-	SubjectType    string
-	SubjectID      uuid.UUID
-	AlwaysEmail    bool
-	UserIds        []uuid.UUID
-	EmailEventType string
+	TenantID          *uuid.UUID
+	SocietyID         uuid.UUID
+	EventID           uuid.UUID
+	Topic             string
+	Title             string
+	Body              *string
+	Path              string
+	SubjectType       string
+	SubjectID         uuid.UUID
+	AlwaysEmail       bool
+	Urgent            bool
+	UserIds           []uuid.UUID
+	DeliveryEventType string
 }
 
-// Puts one message in each inbox and queues an email for those who want one. Repeating it for the same
-// event changes nothing.
+// Puts one message in each inbox, and queues it for each channel through which it reaches the person.
+// Repeating it for the same event changes nothing.
 func (q *Queries) Notify(ctx context.Context, arg NotifyParams) error {
 	_, err := q.db.Exec(ctx, notify,
 		arg.TenantID,
@@ -307,14 +740,29 @@ func (q *Queries) Notify(ctx context.Context, arg NotifyParams) error {
 		arg.EventID,
 		arg.Topic,
 		arg.Title,
+		arg.Body,
 		arg.Path,
 		arg.SubjectType,
 		arg.SubjectID,
 		arg.AlwaysEmail,
+		arg.Urgent,
 		arg.UserIds,
-		arg.EmailEventType,
+		arg.DeliveryEventType,
 	)
 	return err
+}
+
+const purgePushDevices = `-- name: PurgePushDevices :execrows
+DELETE FROM communications.push_devices d USING identity.sessions s WHERE s.id = d.session_id AND (s.revoked_at IS NOT NULL OR s.expires_at <= now())
+`
+
+// Devices whose sign-in has ended.
+func (q *Queries) PurgePushDevices(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, purgePushDevices)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const readNotification = `-- name: ReadNotification :execrows
@@ -369,21 +817,122 @@ func (q *Queries) ReadNotificationsAbout(ctx context.Context, arg ReadNotificati
 	return err
 }
 
-const retryEmailsAbout = `-- name: RetryEmailsAbout :execrows
-UPDATE integrations.outbox_events e SET published_at = NULL, dead_lettered_at = NULL, replays = e.replays + 1
-FROM communications.deliveries d
-JOIN communications.notifications n ON n.id = d.notification_id
-WHERE e.id = d.event_id AND e.dead_lettered_at IS NOT NULL AND n.subject_type = $1 AND n.subject_id = $2
+const releasePushDevice = `-- name: ReleasePushDevice :exec
+SELECT communications.release_push_device($1::text)
 `
 
-type RetryEmailsAboutParams struct {
-	SubjectType string
-	SubjectID   uuid.UUID
+func (q *Queries) ReleasePushDevice(ctx context.Context, endpoint string) error {
+	_, err := q.db.Exec(ctx, releasePushDevice, endpoint)
+	return err
 }
 
-// Queues the emails that were given up on.
-func (q *Queries) RetryEmailsAbout(ctx context.Context, arg RetryEmailsAboutParams) (int64, error) {
-	result, err := q.db.Exec(ctx, retryEmailsAbout, arg.SubjectType, arg.SubjectID)
+const removePushDevices = `-- name: RemovePushDevices :exec
+DELETE FROM communications.push_devices WHERE user_id = $1 AND session_id = $2
+`
+
+type RemovePushDevicesParams struct {
+	UserID    uuid.UUID
+	SessionID uuid.UUID
+}
+
+// Those of one sign-in.
+func (q *Queries) RemovePushDevices(ctx context.Context, arg RemovePushDevicesParams) error {
+	_, err := q.db.Exec(ctx, removePushDevices, arg.UserID, arg.SessionID)
+	return err
+}
+
+const retryDeliveries = `-- name: RetryDeliveries :execrows
+WITH failed AS (
+    SELECT d.id, d.event_id FROM communications.deliveries d
+    JOIN communications.notifications n ON n.id = d.notification_id
+    JOIN integrations.outbox_events e ON e.id = d.event_id
+    WHERE d.society_id = $1 AND (d.status = 'failed' OR d.status = 'waiting' AND e.dead_lettered_at IS NOT NULL)
+        AND ($2::uuid IS NULL OR d.id = $2::uuid)
+        AND ($3::uuid IS NULL AND d.created_at > now() - interval '30 days' OR n.subject_id = $3::uuid AND n.subject_type = $4::text)
+    FOR UPDATE OF d, e
+), again AS (
+    UPDATE communications.deliveries d SET status = 'waiting', reason = NULL, finished_at = NULL FROM failed WHERE d.id = failed.id AND d.status = 'failed'
+)
+UPDATE integrations.outbox_events e SET published_at = NULL, processed_at = NULL, dead_lettered_at = NULL, replays = e.replays + 1
+FROM failed WHERE e.id = failed.event_id
+`
+
+type RetryDeliveriesParams struct {
+	SocietyID   uuid.UUID
+	DeliveryID  *uuid.UUID
+	SubjectID   *uuid.UUID
+	SubjectType string
+}
+
+// Queues again what was given up on: one message, those about a record, or all of a society.
+func (q *Queries) RetryDeliveries(ctx context.Context, arg RetryDeliveriesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, retryDeliveries,
+		arg.SocietyID,
+		arg.DeliveryID,
+		arg.SubjectID,
+		arg.SubjectType,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setChannelSettings = `-- name: SetChannelSettings :exec
+INSERT INTO communications.channel_settings (tenant_id, society_id, sms, whatsapp, updated_by)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (society_id) DO UPDATE SET sms = EXCLUDED.sms, whatsapp = EXCLUDED.whatsapp, updated_by = EXCLUDED.updated_by, updated_at = now()
+`
+
+type SetChannelSettingsParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Sms       bool
+	Whatsapp  bool
+	UpdatedBy uuid.UUID
+}
+
+func (q *Queries) SetChannelSettings(ctx context.Context, arg SetChannelSettingsParams) error {
+	_, err := q.db.Exec(ctx, setChannelSettings,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.Sms,
+		arg.Whatsapp,
+		arg.UpdatedBy,
+	)
+	return err
+}
+
+const setMessagePhone = `-- name: SetMessagePhone :execrows
+INSERT INTO communications.phones AS h (tenant_id, society_id, user_id, channel, number_sealed, ending)
+VALUES ($1, $2, $3, $4, $5, $6::text)
+ON CONFLICT (society_id, user_id) DO UPDATE SET channel = EXCLUDED.channel, number_sealed = EXCLUDED.number_sealed, ending = EXCLUDED.ending,
+    code_hash = NULL, code_expires_at = NULL, wrong_codes = 0, agreed_at = NULL, updated_at = now(),
+    codes_on = CURRENT_DATE, codes_sent = CASE WHEN h.codes_on = CURRENT_DATE THEN h.codes_sent + 1 ELSE 1 END
+WHERE h.codes_on <> CURRENT_DATE OR h.codes_sent < $7::smallint
+`
+
+type SetMessagePhoneParams struct {
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	UserID       uuid.UUID
+	Channel      string
+	NumberSealed []byte
+	Ending       string
+	CodesADay    int16
+}
+
+// Starts over with a number that still has to be confirmed. At most so many codes go out on one day.
+func (q *Queries) SetMessagePhone(ctx context.Context, arg SetMessagePhoneParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setMessagePhone,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.UserID,
+		arg.Channel,
+		arg.NumberSealed,
+		arg.Ending,
+		arg.CodesADay,
+	)
 	if err != nil {
 		return 0, err
 	}
@@ -391,12 +940,12 @@ func (q *Queries) RetryEmailsAbout(ctx context.Context, arg RetryEmailsAboutPara
 }
 
 const setMessagePreferences = `-- name: SetMessagePreferences :exec
-INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails, club_emails, purchasing_emails, staff_emails)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+INSERT INTO communications.message_preferences (tenant_id, society_id, user_id, notice_emails, meeting_emails, approval_emails, gate_emails, maintenance_emails, bill_emails, club_emails, purchasing_emails, staff_emails, push_urgent_only)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 ON CONFLICT (society_id, user_id) DO UPDATE SET notice_emails = EXCLUDED.notice_emails,
     meeting_emails = EXCLUDED.meeting_emails, approval_emails = EXCLUDED.approval_emails, gate_emails = EXCLUDED.gate_emails,
     maintenance_emails = EXCLUDED.maintenance_emails, bill_emails = EXCLUDED.bill_emails, club_emails = EXCLUDED.club_emails,
-    purchasing_emails = EXCLUDED.purchasing_emails, staff_emails = EXCLUDED.staff_emails, updated_at = now()
+    purchasing_emails = EXCLUDED.purchasing_emails, staff_emails = EXCLUDED.staff_emails, push_urgent_only = EXCLUDED.push_urgent_only, updated_at = now()
 `
 
 type SetMessagePreferencesParams struct {
@@ -412,6 +961,7 @@ type SetMessagePreferencesParams struct {
 	ClubEmails        bool
 	PurchasingEmails  bool
 	StaffEmails       bool
+	PushUrgentOnly    bool
 }
 
 func (q *Queries) SetMessagePreferences(ctx context.Context, arg SetMessagePreferencesParams) error {
@@ -428,6 +978,56 @@ func (q *Queries) SetMessagePreferences(ctx context.Context, arg SetMessagePrefe
 		arg.ClubEmails,
 		arg.PurchasingEmails,
 		arg.StaffEmails,
+		arg.PushUrgentOnly,
+	)
+	return err
+}
+
+const setPhoneCode = `-- name: SetPhoneCode :exec
+UPDATE communications.phones SET code_hash = $1, code_expires_at = $2, wrong_codes = 0
+WHERE society_id = $3 AND user_id = $4
+`
+
+type SetPhoneCodeParams struct {
+	CodeHash      []byte
+	CodeExpiresAt *time.Time
+	SocietyID     uuid.UUID
+	UserID        uuid.UUID
+}
+
+func (q *Queries) SetPhoneCode(ctx context.Context, arg SetPhoneCodeParams) error {
+	_, err := q.db.Exec(ctx, setPhoneCode,
+		arg.CodeHash,
+		arg.CodeExpiresAt,
+		arg.SocietyID,
+		arg.UserID,
+	)
+	return err
+}
+
+const setTemplate = `-- name: SetTemplate :exec
+INSERT INTO communications.templates (tenant_id, society_id, kind, title, body, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (society_id, kind) DO UPDATE SET title = EXCLUDED.title, body = EXCLUDED.body, updated_by = EXCLUDED.updated_by, updated_at = now()
+`
+
+type SetTemplateParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Kind      string
+	Title     string
+	Body      *string
+	UpdatedBy uuid.UUID
+}
+
+func (q *Queries) SetTemplate(ctx context.Context, arg SetTemplateParams) error {
+	_, err := q.db.Exec(ctx, setTemplate,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.Kind,
+		arg.Title,
+		arg.Body,
+		arg.UpdatedBy,
 	)
 	return err
 }

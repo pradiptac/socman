@@ -1,0 +1,126 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { Toggle } from "@/components/toggle";
+import { Button, FormError, Loaded, Panel } from "@/components/ui";
+import { api, call, errorMessage } from "@/lib/api/client";
+import { useCurrent } from "@/lib/session";
+
+/** Null when this browser cannot show messages. On an iPhone it can only after it was installed. */
+async function worker(): Promise<ServiceWorkerRegistration | null> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window))
+    return null;
+  return (await navigator.serviceWorker.getRegistration()) ?? null;
+}
+
+class Refused extends Error {}
+
+const problem = (error: unknown) =>
+  error instanceof Refused
+    ? error.message
+    : error instanceof DOMException
+      ? "This browser could not turn on messages. Try again, or use another browser."
+      : errorMessage(error);
+
+/** Messages of all societies on the device that the person is using, until they sign out. */
+export function DeviceMessages({
+  urgentOnly,
+  onUrgentOnly,
+}: {
+  urgentOnly: boolean;
+  onUrgentOnly: (next: boolean) => void;
+}) {
+  const { me } = useCurrent();
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: ["push-device"],
+    queryFn: async () => {
+      const { data } = await call(api.GET("/push-device"));
+      const registration = await worker();
+      return {
+        possible: !!registration,
+        key: data.public_key,
+        // The person may have taken the permission back in the browser.
+        on:
+          data.on &&
+          Notification.permission === "granted" &&
+          !!(await registration?.pushManager.getSubscription()),
+      };
+    },
+  });
+  const change = useMutation({
+    mutationFn: async ({ on, key }: { on: boolean; key: string }) => {
+      const registration = await worker();
+      const before = await registration?.pushManager.getSubscription();
+      if (!on) {
+        await call(api.DELETE("/push-device"));
+        await before?.unsubscribe();
+        return;
+      }
+      if ((await Notification.requestPermission()) !== "granted") {
+        throw new Refused(
+          "Your browser does not allow messages from CommunityOS. Allow them in its settings for this site, and try again.",
+        );
+      }
+      // One that another person left behind may have been made with another key.
+      await before?.unsubscribe();
+      const made = await registration!.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: key,
+      });
+      const { endpoint = "", keys = {} } = made.toJSON();
+      await call(
+        api.PUT("/push-device", {
+          body: { endpoint, p256dh: keys.p256dh ?? "", auth: keys.auth ?? "" },
+        }),
+      );
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ["push-device"] }),
+  });
+  return (
+    <Loaded query={query}>
+      {({ possible, on, key }) => (
+        <div className="space-y-3">
+          <FormError message={change.error ? problem(change.error) : undefined} />
+          <Panel className="divide-y divide-line">
+            {!possible ? (
+              <p className="px-4 py-3 text-muted">
+                This browser cannot show messages. On an iPhone or iPad, first add CommunityOS to
+                the home screen and open it from there.
+              </p>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+                  <p>
+                    <span className="block font-medium">
+                      {on ? "Messages show on this device" : "Messages do not show on this device"}
+                    </span>
+                    <span className="block text-sm text-muted">
+                      Also while CommunityOS is closed, for all your societies, until you sign out
+                      here. Do not turn it on for a device that others use.
+                    </span>
+                  </p>
+                  <Button
+                    busy={change.isPending}
+                    disabled={me.context.read_only}
+                    onClick={() => change.mutate({ on: !on, key })}
+                  >
+                    {on ? "Turn off" : "Turn on"}
+                  </Button>
+                </div>
+                <Toggle
+                  label="Only what is urgent"
+                  hint={`From ${me.context.society_name} you then get only visitors who wait, emergencies and bills that are 30 days late, on all your devices.`}
+                  checked={urgentOnly}
+                  disabled={me.context.read_only}
+                  onChange={onUrgentOnly}
+                />
+              </>
+            )}
+          </Panel>
+        </div>
+      )}
+    </Loaded>
+  );
+}

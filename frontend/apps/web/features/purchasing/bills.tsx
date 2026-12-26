@@ -710,6 +710,8 @@ function Pay({ bill, onClose, onDone }: { bill: VendorBill; onClose: () => void;
   if (!accounts.data) return null;
   return (
     <FormDialog
+      // An account that was approved a moment ago changes how one pays, so the form starts again.
+      key={to ? to.ending : "none"}
       title="Record a payment"
       schema={z.object({
         amount_minor: money(bill.currency).refine(

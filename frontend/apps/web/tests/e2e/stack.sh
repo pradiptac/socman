@@ -18,6 +18,8 @@ export DATABASE_URL="postgres://communityos_api:local-api@$host/$name?sslmode=di
 export MIGRATION_DATABASE_URL="postgres://communityos_owner:local-owner@$host/$name?sslmode=disable"
 export REDIS_URL=redis://localhost:6379/8 SMTP_ADDR=localhost:1025
 export S3_ENDPOINT=http://localhost:7070 S3_BUCKET=communityos S3_ACCESS_KEY=local-storage S3_SECRET_KEY=local-storage-secret
+# Messages to phones and devices go to the mailbox for tests.
+export SMS_PROVIDER=simulator WHATSAPP_PROVIDER=simulator PUSH_PROVIDER=simulator
 ENCRYPTION_KEY=$(openssl rand -base64 32)
 export ENCRYPTION_KEY
 

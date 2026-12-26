@@ -27,6 +27,7 @@ import {
   Panel,
   Prose,
 } from "@/components/ui";
+import { Deliveries } from "@/features/messages/deliveries";
 import { choices, codesOf } from "@/features/property/words";
 import { api, call, errorMessage, type Notice, type NoticeListItem } from "@/lib/api/client";
 import { optionalDay, text } from "@/lib/forms";
@@ -57,6 +58,7 @@ const draft = z.object({
   title: text(200),
   body: text(20000),
   needs_acknowledgement: z.boolean(),
+  urgent: z.boolean(),
   expires_on: optionalDay,
 });
 
@@ -87,6 +89,20 @@ function DraftFields({ form }: { form: Form<z.input<typeof draft>> }) {
           </span>
         </span>
       </label>
+      <label className="flex gap-3">
+        <input
+          type="checkbox"
+          className="mt-1 size-4 shrink-0 accent-accent"
+          {...form.register("urgent")}
+        />
+        <span>
+          <span className="block font-medium">This is an emergency</span>
+          <span className="block text-sm text-muted">
+            For danger, and for what cannot wait. Everyone gets an email, and those who agreed also
+            an SMS or WhatsApp message.
+          </span>
+        </span>
+      </label>
     </>
   );
 }
@@ -98,7 +114,8 @@ export function NoticeState({ notice }: { notice: NoticeListItem }) {
   if (notice.needs_acknowledgement && !notice.acknowledged_at) {
     return <Badge attention>Please confirm</Badge>;
   }
-  return notice.read_at ? null : <Badge>New</Badge>;
+  if (notice.read_at) return null;
+  return notice.urgent ? <Badge attention>Emergency</Badge> : <Badge>New</Badge>;
 }
 
 export function NoticeList({ rows }: { rows: NoticeListItem[] }) {
@@ -163,6 +180,7 @@ export function Notices() {
             title: "",
             body: "",
             needs_acknowledgement: false,
+            urgent: false,
             expires_on: "",
           }}
           save="Save draft"
@@ -212,6 +230,7 @@ export function NoticeDetails({ id }: { id: string }) {
       {(notice) => {
         const live = notice.status !== "withdrawn";
         const isDraft = notice.status === "draft";
+        const failed = notice.deliveries?.reduce((sum, channel) => sum + channel.failed, 0) ?? 0;
         return (
           <>
             <PageHeader
@@ -247,6 +266,7 @@ export function NoticeDetails({ id }: { id: string }) {
                   This notice was withdrawn: {notice.withdrawn_reason}
                 </Message>
               )}
+              {live && notice.urgent && <Message tone="error">This is an emergency.</Message>}
               <Panel className="space-y-4 p-6">
                 <Prose>{notice.body}</Prose>
                 {notice.expires_on && (
@@ -271,18 +291,13 @@ export function NoticeDetails({ id }: { id: string }) {
                   {notice.needs_acknowledgement && `, ${notice.reads.acknowledged} confirmed it`}.
                 </p>
               )}
-              {notice.emails && notice.emails.sent + notice.emails.waiting > 0 && (
-                <p className="text-muted">
-                  {notice.emails.sent} {notice.emails.sent === 1 ? "email was" : "emails were"} sent
-                  {notice.emails.waiting > 0 && `, ${notice.emails.waiting} on the way`}.
-                </p>
-              )}
-              {live && notice.emails && notice.emails.failed > 0 && (
+              {notice.deliveries && !isDraft && <Deliveries channels={notice.deliveries} />}
+              {live && failed > 0 && (
                 <Message tone="warning">
                   <p>
-                    {notice.emails.failed === 1
-                      ? "1 email could not be sent."
-                      : `${notice.emails.failed} emails could not be sent.`}{" "}
+                    {failed === 1
+                      ? "1 message could not be delivered."
+                      : `${failed} messages could not be delivered.`}{" "}
                     The notice is in the app all the same.
                   </p>
                   {may("society.notice.publish") && (
@@ -302,6 +317,7 @@ export function NoticeDetails({ id }: { id: string }) {
                   title: open.notice.title,
                   body: open.notice.body,
                   needs_acknowledgement: open.notice.needs_acknowledgement,
+                  urgent: open.notice.urgent,
                   expires_on: open.notice.expires_on ?? "",
                 }}
                 save="Save changes"
@@ -331,23 +347,24 @@ export function NoticeDetails({ id }: { id: string }) {
                 }}
               >
                 <p>
-                  Everyone in {me.context.society_name} can read it at once and is told by email.
-                  The text cannot change afterwards.
+                  Everyone in {me.context.society_name} can read it at once and is told by email
+                  {open.notice.urgent && ", and by SMS or WhatsApp if they agreed to that"}. The
+                  text cannot change afterwards.
                 </p>
               </ActionDialog>
             )}
             {open?.name === "retry" && (
               <ActionDialog
-                title="Send the failed emails again?"
+                title="Send the failed messages again?"
                 confirm="Send again"
                 tone="primary"
                 onClose={close}
                 onSave={async () => {
-                  await call(api.POST("/notices/{noticeId}/emails/retry", { params }));
-                  await finish("The emails are on their way again.");
+                  await call(api.POST("/notices/{noticeId}/deliveries/retry", { params }));
+                  await finish("The messages are on their way again.");
                 }}
               >
-                <p>Only people who did not get the email are written to.</p>
+                <p>Only what did not arrive is sent again.</p>
               </ActionDialog>
             )}
             {open?.name === "withdraw" && (

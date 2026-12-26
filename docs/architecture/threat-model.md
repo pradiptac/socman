@@ -73,6 +73,13 @@ Scope: Phases 1 to 8. Extend it in each phase. "Tested" names where the control 
 | Someone approves their own leave, pay or hours | Refused for one's own record, whatever the role | `tests/staff_test.go` |
 | A text in an export runs as a formula | Neutralised in the file | `accounting` unit tests |
 | Full bank account numbers leak | Of money accounts only the last 2 to 4 digits are stored. Those of vendors are encrypted, and only the last 4 are ever shown | `tests/finance_test.go`, `tests/purchasing_test.go` |
+| Someone opens a document that is not for them, or shares its link | Readers are checked at each request, anything else does not exist, and a link works for one minute | `tests/documents_test.go`, `library.spec.ts` |
+| An upload carries a virus | It opens only after the scanner checked it; without the scanner it stays closed | `tests/documents_test.go`, `document` unit tests |
+| Someone reads in a report what the screens hide | One check for the list, the table, the file and the monthly message, repeated by the worker and at the download | `tests/reports_test.go` |
+| Messages go to a phone of someone else | Nothing but a code goes there until it was entered; few codes, few attempts, and only their hash is stored | `tests/channels_test.go` |
+| Messages show on a device after its person left it | The device ends with the sign-in, and goes to whoever signs in next | `tests/channels_test.go` |
+| A browser names an inner address as its push service | Only the known services are called | `push` unit tests |
+| A failing provider repeats a bill or a message | Each delivery is an event of its own, apart from the change that caused it | `tests/channels_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
@@ -94,21 +101,20 @@ Scope: Phases 1 to 8. Extend it in each phase. "Tested" names where the control 
 - Whoever types in a quotation from paper knows its price before the others arrive.
 - The proof of a bank account shows the full number to whoever may approve it. Each look is audited.
 - Someone can check in on their phone without being there. The place is not recorded; the supervisor sees who is here.
-- Records of staff who left are kept without an end until retention periods are decided (Phase 9).
-- The names of guests stay with a booking until retention periods are decided (Phase 9).
-- Uploads are not scanned for viruses until Phase 9. Only staff who verify ownership can open proofs, and only those who
-  see the equipment or the expenses can open their documents. Photos are written again and need no scan.
+- **Nothing is deleted yet.** The log of visitors, incidents, requests with their photos and contact lines, and the accounts have periods, and records of
+  staff who left, names of guests, messages, emergency contacts and vehicles of former residents have none. All wait for a lawyer (ADR-0025). The
+  contact line is no longer shown once a request has ended.
+- A new virus that the scanner does not know yet gets through. Files are checked once, when they arrive, and always download as an attachment.
+- The title of a message shows on a locked screen, and an SMS on whichever phone has the number. Both hold the title and no more.
+- Someone who gives up a phone number without stopping the messages leaves them to whoever gets it next.
+- A file of a report leaves our control once it is downloaded. Who downloaded it is on record.
 - A society admin can record an owner and verify them alone. Societies with two administrators may want to forbid
   that; it is one flag in `property.verification`.
-- Emergency contacts and vehicles of former residents stay on record until retention periods are decided (Phase 9).
-- The log of visitors is kept without an end until retention periods are decided (Phase 9).
 - The guard's own phone keeps the number of a resident it called, which the resident agreed to (ADR-0014).
 - Devices without a connection cannot see each other: a pass for one visit could be used at two gates. A supervisor sees
   it afterwards.
 - Whoever takes over a guard's unlocked device during a shift can act as that guard until the shift or sign-in is ended.
 - What a technician types stays readable on the phone until it is sent or they sign out (ADR-0016).
 - Residents write free text and send photos, which can show or name other people. The form says who sees them.
-- Requests, their photos and contact lines are kept without an end until retention periods are decided (Phase 9). The
-  contact line is no longer shown once a request has ended.
 - Email carries the title of a notice or meeting. Titles should not name people; nothing enforces that.
 - Support staff have no route into customer data. The approved, time-limited route is Phase 11.

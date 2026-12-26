@@ -28,7 +28,7 @@ import {
 } from "@/components/ui";
 import { Back } from "@/features/purchasing/frame";
 import { api, call, type Employee, type Workplace } from "@/lib/api/client";
-import { day, money, optionalDay, optionalText, text } from "@/lib/forms";
+import { day, money, optionalDay, text } from "@/lib/forms";
 import { formatDate, formatDateTime, formatDay, formatMoney, today } from "@/lib/format";
 import { useDialogs } from "@/lib/use-dialogs";
 

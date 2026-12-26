@@ -221,3 +221,18 @@ team or for the whole society, which is chosen when the role is given.
 
 Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant, club manager,
 purchasing manager, staff manager.
+
+## Added in Phase 9
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `documents.document.view`, `documents.document.download` | Documents of the society. Who may open each one is set on the document | Whoever reads notices: residents, committee, office, accountants, auditor, supervisors, technicians |
+| `documents.document.manage` | Add, change and withdraw documents, open older versions and see who opened sensitive ones | Society admin, secretary |
+| `documents.retention.manage` | Set how long records are kept | Society admin |
+| `communications.message.manage` | Word messages, see what did not arrive and send it again | Society admin, secretary |
+| `communications.channel.manage` | Turn SMS and WhatsApp on, which costs money | Society admin |
+
+- **Reports have no permissions of their own.** Each asks for that of the screens with the same data (ADR-0027). A file about money also needs
+  `finance.report.export`, or the same for the club.
+- "Owners" are verified owners of today, "the committee" is everyone with `society.committee.participate`, and "the office" everyone with
+  `documents.document.manage`.

@@ -10,7 +10,8 @@ flowchart LR
   vendor[Vendors] --> cos
   cos[(CommunityOS)]
   cos --> mail[Email provider]
-  cos -. Phase 9 .-> msg[SMS and WhatsApp]
+  cos --> push[Push services of the browsers]
+  cos -. Provider to be chosen .-> msg[SMS and WhatsApp]
   cos -. Provider to be chosen .-> pay[Payment gateway]
   cos -. Phase 10 .-> hw[Gate hardware, attendance, CCTV references]
 ```

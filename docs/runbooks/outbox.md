@@ -1,7 +1,7 @@
-# Emails do not arrive
+# Messages do not arrive, or files stay closed
 
 Business changes write an event to `integrations.outbox_events` in the same transaction. The worker queues each
-event through Redis and handles it: it sends an email, or puts a message into inboxes and queues the emails. An event is retried with growing pauses, then
+event through Redis and handles it: it sends an email, puts a message into inboxes and queues it for each channel, or has a file checked for viruses. An event is retried with growing pauses, then
 set aside as dead. Nothing is lost while Redis or the mail server is down.
 
 1. Is the worker running, and does its `/readyz` answer 200?
@@ -17,10 +17,10 @@ set aside as dead. Nothing is lost while Redis or the mail server is down.
    FROM integrations.outbox_events WHERE dead_lettered_at IS NOT NULL ORDER BY occurred_at;
    ```
 
-4. Correct the cause, such as an SMTP password, and queue each event again: `worker replay <id>`.
+4. Correct the cause, such as an SMTP password, or a scanner that is down (`document.scan`), and queue each event again: `worker replay <id>`.
 
-Someone who publishes notices can do the same for one notice in the app: it shows how many emails failed and offers to
-send them again.
+The office can do the same in the app, under Messages, Delivery: it shows what did not arrive in the last 30 days and offers to send it
+again. Whoever publishes notices sees it on the notice too.
 
 Someone says they got no email, but nothing failed? They may have turned that kind off. The message is in the app
 either way.

@@ -12,5 +12,4 @@
 - **The row in `documents.files` is written after the upload.** If that fails, unreachable bytes stay behind. They cost
   space and reveal nothing. The opposite order could lose a document that the database says exists.
 
-Not there yet: virus scanning, retention and versions (Phase 9). Until then, treat a downloaded file like an email
-attachment from a stranger.
+Since Phase 9 every upload is checked for viruses before it opens. Versions and how long records are kept are in ADR-0025.

@@ -8,7 +8,7 @@ test("a resident keeps their details and asks the office for a change", async ({
   });
   const page = await phone.newPage();
   const dialog = page.getByRole("dialog");
-  const open = async (name: string) => {
+  const open = async (name: string | RegExp) => {
     await page.getByRole("button", { name: "Menu" }).click();
     await page.locator("#menu").getByRole("link", { name }).click();
     await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute(
@@ -27,7 +27,7 @@ test("a resident keeps their details and asks the office for a change", async ({
   await inspect(page, "phone-messages");
   await page.getByRole("link", { name: "New notice: Harvest lunch" }).click();
   await expect(page.getByRole("heading", { name: "Harvest lunch" })).toBeVisible();
-  await open("Messages");
+  await open(/^Messages/);
   await expect(
     page
       .getByRole("listitem")
@@ -35,13 +35,13 @@ test("a resident keeps their details and asks the office for a change", async ({
       .getByText("New", { exact: true }),
   ).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Choose what also comes by email" }).click();
+  await page.getByRole("link", { name: "Choose how messages reach you" }).click();
   await page.getByRole("checkbox", { name: "Meetings" }).click();
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Decisions" })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("checkbox", { name: "Meetings" })).not.toBeChecked();
-  await inspect(page, "phone-emails");
+  await inspect(page, "phone-message-choices");
 
   // Their own record.
   await open("Your details");

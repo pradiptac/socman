@@ -1,12 +1,14 @@
 package secure
 
 import (
+	"crypto/ecdh"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/hkdf"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"math/big"
 )
@@ -76,4 +78,24 @@ func VerifySignature(publicKey, message, signature []byte) error {
 		return errors.New("the signature does not match")
 	}
 	return nil
+}
+
+// PushKeys is the pair by which push services recognise this installation. It follows from the
+// installation's key, so there is nothing else to configure or lose.
+type PushKeys struct {
+	// Public goes to every browser, Private nowhere. Both are in the form that browsers use.
+	Public, Private string
+}
+
+func NewPushKeys(key []byte) (PushKeys, error) {
+	seed, err := derive(key, "web push")
+	if err != nil {
+		return PushKeys{}, err
+	}
+	private, err := ecdh.P256().NewPrivateKey(seed)
+	if err != nil {
+		return PushKeys{}, err
+	}
+	text := base64.RawURLEncoding.EncodeToString
+	return PushKeys{Public: text(private.PublicKey().Bytes()), Private: text(seed)}, nil
 }

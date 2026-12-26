@@ -69,26 +69,28 @@ function totp(base32: string): string {
 const mailbox = process.env.MAILBOX_URL ?? "http://localhost:8025";
 const started = Date.now(); // The mailbox keeps the emails of earlier runs.
 
-/** Waits for the newest email to an address, about something if given, and returns the link in it. */
-export async function emailedLink(to: string, about = ""): Promise<string> {
-  let link: string | undefined;
+/** Waits for the newest email to an address, about something if given, and returns its text. */
+export async function emailed(to: string, about = ""): Promise<string> {
+  let text = "";
   await expect
     .poll(
       async () => {
         const query = encodeURIComponent(`to:${to}${about && ` subject:"${about}"`}`);
         const found = await (await fetch(`${mailbox}/api/v1/search?query=${query}`)).json();
-        if (!found.messages.length || Date.parse(found.messages[0].Created) < started) {
-          return undefined;
-        }
+        if (!found.messages.length || Date.parse(found.messages[0].Created) < started) return "";
         const message = await fetch(`${mailbox}/api/v1/message/${found.messages[0].ID}`);
-        link = ((await message.json()).Text as string).match(/https?:\S+/)?.[0];
-        return link;
+        text = (await message.json()).Text;
+        return text;
       },
       { timeout: 15_000 },
     )
     .toBeTruthy();
-  return link!;
+  return text;
 }
+
+/** The first link in such an email. */
+export const emailedLink = async (to: string, about = "") =>
+  (await emailed(to, about)).match(/https?:\S+/)![0];
 
 /** Checks a finished screen for accessibility faults and sideways scrolling. */
 export async function inspect(page: Page, name: string) {

@@ -410,7 +410,7 @@ export function EntryDetails({ id }: { id: string }) {
                         {entry.lines.map((line, i) => (
                           <tr key={i}>
                             <td>
-                              <Link href={`/reports/${line.account_id}`} className="link">
+                              <Link href={`/statements/${line.account_id}`} className="link">
                                 {line.account_code} {line.account_name}
                               </Link>
                             </td>

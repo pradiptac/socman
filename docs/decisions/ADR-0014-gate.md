@@ -14,7 +14,7 @@
   let them in with a reason. That, an emergency and every breach found after work without a connection is flagged for a
   supervisor, who writes down what they found. Nobody reviews what they did themselves.
 - **A guard sees names and units, never contact details.** They can phone a household only while a visitor waits for its
-  answer, and only someone who agreed to that. Each call is audited. Until telephony arrives (Phase 9) the guard's own
+  answer, and only someone who agreed to that. Each call is audited. Until a company for telephony is chosen, the guard's own
   phone dials, so its call list shows the number. That is why it needs consent, and the screen says so.
 - **A pass, household help and parcels belong to one household**, not to the unit. Whoever moves in later neither reads
   nor inherits them (`property.unit_hosts`), and passes stop working on the day the household ends.

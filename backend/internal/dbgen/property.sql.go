@@ -112,9 +112,9 @@ func (q *Queries) CreateBuilding(ctx context.Context, arg CreateBuildingParams) 
 }
 
 const createFile = `-- name: CreateFile :one
-INSERT INTO documents.files (id, tenant_id, society_id, storage_key, file_name, content_type, size_bytes, sha256, uploaded_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, tenant_id, society_id, storage_key, file_name, content_type, size_bytes, sha256, uploaded_by, created_at
+INSERT INTO documents.files (id, tenant_id, society_id, storage_key, file_name, content_type, size_bytes, sha256, uploaded_by, scan)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING id, tenant_id, society_id, storage_key, file_name, content_type, size_bytes, sha256, uploaded_by, created_at, scan, scanned_at
 `
 
 type CreateFileParams struct {
@@ -127,6 +127,7 @@ type CreateFileParams struct {
 	SizeBytes   int64
 	Sha256      []byte
 	UploadedBy  uuid.UUID
+	Scan        string
 }
 
 func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) (DocumentsFile, error) {
@@ -140,6 +141,7 @@ func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) (Documen
 		arg.SizeBytes,
 		arg.Sha256,
 		arg.UploadedBy,
+		arg.Scan,
 	)
 	var i DocumentsFile
 	err := row.Scan(
@@ -153,6 +155,8 @@ func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) (Documen
 		&i.Sha256,
 		&i.UploadedBy,
 		&i.CreatedAt,
+		&i.Scan,
+		&i.ScannedAt,
 	)
 	return i, err
 }
@@ -504,7 +508,7 @@ func (q *Queries) GetBuilding(ctx context.Context, id uuid.UUID) (PropertyBuildi
 }
 
 const getFile = `-- name: GetFile :one
-SELECT id, tenant_id, society_id, storage_key, file_name, content_type, size_bytes, sha256, uploaded_by, created_at FROM documents.files WHERE id = $1
+SELECT id, tenant_id, society_id, storage_key, file_name, content_type, size_bytes, sha256, uploaded_by, created_at, scan, scanned_at FROM documents.files WHERE id = $1
 `
 
 func (q *Queries) GetFile(ctx context.Context, id uuid.UUID) (DocumentsFile, error) {
@@ -521,6 +525,8 @@ func (q *Queries) GetFile(ctx context.Context, id uuid.UUID) (DocumentsFile, err
 		&i.Sha256,
 		&i.UploadedBy,
 		&i.CreatedAt,
+		&i.Scan,
+		&i.ScannedAt,
 	)
 	return i, err
 }

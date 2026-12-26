@@ -427,6 +427,7 @@ func TestBankDetailsNeedASecondPerson(t *testing.T) {
 	h.treasurer.do("POST", approve, number).wantCode(409, "NO_PROOF")
 	h.buyer.upload("POST", at("vendor-bank-details", id, "proof"), "cheque.pdf", []byte("%PDF-1.7 x")).want(204)
 	h.buyer.do("GET", at("vendor-bank-details", id, "proof"), nil).want(403)
+	h.work() // The check for viruses.
 	h.treasurer.do("GET", at("vendor-bank-details", id, "proof"), nil).want(200)
 	h.treasurer.do("POST", approve, object{"account_number": "123456789013"}).want(422)
 	h.treasurer.do("POST", approve, number).want(204)

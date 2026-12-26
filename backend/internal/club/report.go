@@ -1,6 +1,7 @@
 package club
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -95,7 +96,7 @@ func (s *Service) getReport(rec endpoint.Record) httpx.HandlerFunc {
 				out.Late += x.Late
 				return StateCount{x.State, x.Memberships}
 			})
-			if out.Facilities, err = facilityUse(r, q, id, out.From, out.Until, from, until, loc); err != nil {
+			if out.Facilities, err = FacilitiesUsed(ctx, q, id, out.From, out.Until, loc); err != nil {
 				return err
 			}
 			events, err := q.ClubEventUse(ctx, dbgen.ClubEventUseParams{ClubID: id, FromTime: from, UntilTime: until})
@@ -116,9 +117,12 @@ func (s *Service) getReport(rec endpoint.Record) httpx.HandlerFunc {
 	})
 }
 
-// facilityUse compares what was booked with what could have been, given the opening hours of today.
-func facilityUse(r *http.Request, q *dbgen.Queries, clubID uuid.UUID, first, last pgtype.Date, from, until time.Time, loc *time.Location) ([]FacilityUse, error) {
-	ctx := r.Context()
+// FacilitiesUsed compares what was booked with what could have been, given the opening hours of today.
+func FacilitiesUsed(ctx context.Context, q *dbgen.Queries, clubID uuid.UUID, first, last pgtype.Date, loc *time.Location) ([]FacilityUse, error) {
+	y, m, d := first.Time.Date()
+	from := time.Date(y, m, d, 0, 0, 0, 0, loc)
+	y, m, d = last.Time.Date()
+	until := time.Date(y, m, d+1, 0, 0, 0, 0, loc)
 	rows, err := q.ListFacilities(ctx, clubID)
 	if err != nil {
 		return nil, err

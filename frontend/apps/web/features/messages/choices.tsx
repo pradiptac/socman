@@ -2,15 +2,17 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Notice, FormError, Loaded, PageHeader, Panel } from "@/components/ui";
+import { Toggle } from "@/components/toggle";
+import { FormError, Loaded, Notice, PageHeader, Panel, Section } from "@/components/ui";
 import { api, call, errorMessage, type NotificationPreferences } from "@/lib/api/client";
 import { decides, maintains } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 
-import { Toggle } from "@/components/toggle";
+import { DeviceMessages } from "./device";
+import { PhoneMessages } from "./phone";
 
-/** Which messages of the active society also come by email. */
-export function Emails() {
+/** How messages reach a person outside of the app. */
+export function MessageChoices() {
   const { me, can, societyId } = useCurrent();
   const client = useQueryClient();
   const key = ["email-choices", societyId];
@@ -26,7 +28,7 @@ export function Emails() {
       call(api.PATCH("/notification-preferences", { body })),
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
   });
-  if (!inSociety) return <Notice>Change to a society to choose which emails it sends you.</Notice>;
+  if (!inSociety) return <Notice>Change to a society to choose how its messages reach you.</Notice>;
 
   const choices: [keyof NotificationPreferences, string, string, boolean][] = [
     [
@@ -90,31 +92,48 @@ export function Emails() {
   return (
     <>
       <PageHeader
-        title="Your emails"
-        intro={`What ${me.context.society_name} sends to ${me.user.email}. Everything is under “Messages” as well, and answers to your own requests are always sent.`}
+        title="How messages reach you"
+        intro="Everything is under “Messages” in the app. Here you choose what else you get."
       />
       <Loaded query={query}>
         {(chosen) => (
-          <div className="space-y-4">
+          <div className="space-y-8">
             <FormError message={save.error ? errorMessage(save.error) : undefined} />
-            <Panel className="divide-y divide-line">
-              {choices
-                .filter(([, , , shown]) => shown)
-                .map(([name, label, hint]) => (
-                  <Toggle
-                    key={name}
-                    label={label}
-                    hint={hint}
-                    // What was pressed shows at once, and goes back if it could not be saved.
-                    checked={(save.isPending ? save.variables[name] : undefined) ?? chosen[name]}
-                    disabled={me.context.read_only}
-                    onChange={(next) => save.mutate({ [name]: next })}
-                  />
-                ))}
-            </Panel>
-            <p role="status" className="text-muted">
-              {save.isSuccess && "Saved."}
-            </p>
+            <Section title="On this device">
+              <DeviceMessages
+                urgentOnly={
+                  (save.isPending ? save.variables.push_urgent_only : undefined) ??
+                  chosen.push_urgent_only
+                }
+                onUrgentOnly={(next) => save.mutate({ push_urgent_only: next })}
+              />
+            </Section>
+            <PhoneMessages />
+            <Section title="By email">
+              <p className="mb-3 text-muted">
+                What {me.context.society_name} sends to{" "}
+                <span className="break-all">{me.user.email}</span>. Answers to your own requests and
+                emergencies are always sent.
+              </p>
+              <Panel className="divide-y divide-line">
+                {choices
+                  .filter(([, , , shown]) => shown)
+                  .map(([name, label, hint]) => (
+                    <Toggle
+                      key={name}
+                      label={label}
+                      hint={hint}
+                      // What was pressed shows at once, and goes back if it could not be saved.
+                      checked={(save.isPending ? save.variables[name] : undefined) ?? chosen[name]}
+                      disabled={me.context.read_only}
+                      onChange={(next) => save.mutate({ [name]: next })}
+                    />
+                  ))}
+              </Panel>
+              <p role="status" className="mt-2 text-muted">
+                {save.isSuccess && "Saved."}
+              </p>
+            </Section>
           </div>
         )}
       </Loaded>

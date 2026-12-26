@@ -21,6 +21,7 @@ type NoticeListItem struct {
 	Category             string      `json:"category"`
 	Title                string      `json:"title"`
 	NeedsAcknowledgement bool        `json:"needs_acknowledgement"`
+	Urgent               bool        `json:"urgent"`
 	Status               string      `json:"status"`
 	ExpiresOn            pgtype.Date `json:"expires_on"`
 	CreatedAt            time.Time   `json:"created_at"`
@@ -49,7 +50,7 @@ func (s *Service) Notices(ctx context.Context, p *authorization.Principal, socie
 				return r.CreatedAt, r.ID
 			},
 			func(r dbgen.ListNoticesRow) NoticeListItem {
-				return NoticeListItem{r.ID, r.Category, r.Title, r.NeedsAcknowledgement, r.Status, r.ExpiresOn, r.CreatedAt, r.PublishedAt, r.ReadAt, r.AcknowledgedAt}
+				return NoticeListItem{r.ID, r.Category, r.Title, r.NeedsAcknowledgement, r.Urgent, r.Status, r.ExpiresOn, r.CreatedAt, r.PublishedAt, r.ReadAt, r.AcknowledgedAt}
 			})
 		return err
 	})
@@ -64,8 +65,8 @@ type Notice struct {
 	WithdrawnReason *string `json:"withdrawn_reason"`
 	// Reads counts people. It is null for those who only read notices.
 	Reads *NoticeReads `json:"reads"`
-	// Emails says how sending it is getting on, for the same people.
-	Emails *notification.Emails `json:"emails"`
+	// Deliveries says how sending it is getting on, for the same people.
+	Deliveries []notification.Progress `json:"deliveries"`
 }
 
 type NoticeReads struct {
@@ -80,16 +81,14 @@ func (s *Service) Notice(ctx context.Context, p *authorization.Principal, id uui
 			return err
 		}
 		out = Notice{
-			NoticeListItem: NoticeListItem{n.ID, n.Category, n.Title, n.NeedsAcknowledgement, n.Status, n.ExpiresOn, n.CreatedAt, n.PublishedAt, n.ReadAt, n.AcknowledgedAt},
+			NoticeListItem: NoticeListItem{n.ID, n.Category, n.Title, n.NeedsAcknowledgement, n.Urgent, n.Status, n.ExpiresOn, n.CreatedAt, n.PublishedAt, n.ReadAt, n.AcknowledgedAt},
 			Body:           n.Body, Version: n.Version, PublishedBy: n.PublishedByName, WithdrawnReason: n.WithdrawnReason,
 		}
 		if inside {
 			out.Reads = &NoticeReads{n.ReadCount, n.AcknowledgedCount}
-			emails, err := notification.EmailsAbout(ctx, q, notification.SubjectNotice, id)
-			if err != nil {
+			if out.Deliveries, err = notification.ProgressAbout(ctx, q, notification.SubjectNotice, id); err != nil {
 				return err
 			}
-			out.Emails = &emails
 		}
 		return nil
 	})
@@ -97,11 +96,13 @@ func (s *Service) Notice(ctx context.Context, p *authorization.Principal, id uui
 }
 
 type NewNotice struct {
-	Category             string      `json:"category"`
-	Title                string      `json:"title"`
-	Body                 string      `json:"body"`
-	NeedsAcknowledgement bool        `json:"needs_acknowledgement"`
-	ExpiresOn            pgtype.Date `json:"expires_on"`
+	Category             string `json:"category"`
+	Title                string `json:"title"`
+	Body                 string `json:"body"`
+	NeedsAcknowledgement bool   `json:"needs_acknowledgement"`
+	// Urgent is for emergencies. It reaches everyone by email, and by SMS or WhatsApp those who agreed.
+	Urgent    bool        `json:"urgent"`
+	ExpiresOn pgtype.Date `json:"expires_on"`
 }
 
 func (in *NewNotice) check() error {
@@ -123,7 +124,7 @@ func (s *Service) CreateNotice(ctx context.Context, p *authorization.Principal, 
 		}
 		id, err := q.CreateNotice(ctx, dbgen.CreateNoticeParams{
 			TenantID: p.TenantID, SocietyID: societyID, Category: in.Category, Title: in.Title, Body: in.Body,
-			NeedsAcknowledgement: in.NeedsAcknowledgement, ExpiresOn: in.ExpiresOn, CreatedBy: p.UserID,
+			NeedsAcknowledgement: in.NeedsAcknowledgement, Urgent: in.Urgent, ExpiresOn: in.ExpiresOn, CreatedBy: p.UserID,
 		})
 		if err != nil {
 			return id, err
@@ -147,7 +148,7 @@ func (s *Service) UpdateNotice(ctx context.Context, p *authorization.Principal, 
 		}
 		changed, err := q.UpdateNotice(ctx, dbgen.UpdateNoticeParams{
 			Category: in.Category, Title: in.Title, Body: in.Body, NeedsAcknowledgement: in.NeedsAcknowledgement,
-			ExpiresOn: in.ExpiresOn, ID: id, Version: in.Version,
+			Urgent: in.Urgent, ExpiresOn: in.ExpiresOn, ID: id, Version: in.Version,
 		})
 		if err := one(changed, err, apperr.StaleVersion()); err != nil {
 			return err
@@ -170,14 +171,18 @@ func (s *Service) PublishNotice(ctx context.Context, p *authorization.Principal,
 		if err := one(changed, err, errNotDraft); err != nil {
 			return err
 		}
+		kind := notification.KindNotice
+		if n.Urgent {
+			kind = notification.KindUrgentNotice
+		}
 		if err := notification.Announce(ctx, q, n.TenantID, notification.Announcement{
-			SocietyID: n.SocietyID, Topic: notification.Notices, Title: "New notice: " + n.Title, Path: "/notices/" + id.String(),
-			SubjectType: notification.SubjectNotice, SubjectID: id, AlwaysEmail: n.NeedsAcknowledgement,
+			SocietyID: n.SocietyID, Topic: notification.Notices, Kind: kind, Values: map[string]string{notification.PlaceTitle: n.Title}, Path: "/notices/" + id.String(),
+			SubjectType: notification.SubjectNotice, SubjectID: id, AlwaysEmail: n.NeedsAcknowledgement || n.Urgent, Urgent: n.Urgent,
 			Permission: authorization.NoticeView, Except: p.UserID,
 		}); err != nil {
 			return err
 		}
-		return record(ctx, q, p, "society.notice.publish", "notice", id, n.SocietyID, n.Title, nil)
+		return record(ctx, q, p, "society.notice.publish", "notice", id, n.SocietyID, n.Title, map[string]any{"urgent": n.Urgent})
 	})
 }
 
@@ -194,14 +199,14 @@ func (s *Service) WithdrawNotice(ctx context.Context, p *authorization.Principal
 	})
 }
 
-// RetryNoticeEmails sends the emails again that could not be delivered.
-func (s *Service) RetryNoticeEmails(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
+// RetryNotice sends the messages again that could not be delivered.
+func (s *Service) RetryNotice(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
 	return s.changeNotice(ctx, p, id, authorization.NoticePublish, func(q *dbgen.Queries, n dbgen.GetNoticeRow) error {
-		count, err := notification.Retry(ctx, q, notification.SubjectNotice, id)
-		if err := one(count, err, apperr.Conflict("NOTHING_FAILED", "No email about this notice has failed.")); err != nil {
+		count, err := notification.Retry(ctx, q, n.SocietyID, notification.SubjectNotice, id)
+		if err := one(count, err, apperr.Conflict("NOTHING_FAILED", "No message about this notice has failed.")); err != nil {
 			return err
 		}
-		return record(ctx, q, p, "society.notice.retry_emails", "notice", id, n.SocietyID, n.Title, map[string]any{"count": count})
+		return record(ctx, q, p, "society.notice.retry", "notice", id, n.SocietyID, n.Title, map[string]any{"count": count})
 	})
 }
 

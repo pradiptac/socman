@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -26,7 +27,15 @@ type Config struct {
 	SMTPPassword   string
 	MailFrom       string
 	Storage        Storage
+	// ClamAVAddr is the virus scanner. Without one only the text for testing scanners is found.
+	ClamAVAddr string
+	// SMSProvider and WhatsAppProvider are empty until a company was chosen, or "simulator".
+	SMSProvider, WhatsAppProvider string
+	// PushProvider is "webpush" or "simulator".
+	PushProvider string
 }
+
+const Simulator = "simulator"
 
 // Storage is the bucket for uploaded files, in anything that speaks the S3 protocol.
 type Storage struct {
@@ -66,6 +75,22 @@ func Load() (Config, error) {
 		SMTPPassword: get("SMTP_PASSWORD", ""),
 		MailFrom:     get("MAIL_FROM", "CommunityOS <no-reply@localhost>"),
 	}
+	c.ClamAVAddr = get("CLAMAV_ADDR", "")
+	if c.Production() && c.ClamAVAddr == "" {
+		errs = append(errs, errors.New("CLAMAV_ADDR is not set; files stay closed until they were checked for viruses"))
+	}
+	provider := func(name, fallback string, known ...string) string {
+		v := get(name, fallback)
+		if v != "" && !slices.Contains(known, v) {
+			errs = append(errs, fmt.Errorf("%s must be one of: %s", name, strings.Join(known, ", ")))
+		}
+		if v == Simulator && c.Production() {
+			errs = append(errs, fmt.Errorf("%s must not be a simulator in production", name))
+		}
+		return v
+	}
+	c.SMSProvider, c.WhatsAppProvider = provider("SMS_PROVIDER", "", Simulator), provider("WHATSAPP_PROVIDER", "", Simulator)
+	c.PushProvider = provider("PUSH_PROVIDER", "webpush", "webpush", Simulator)
 	switch c.Env {
 	case "development", "test", "production":
 	default:

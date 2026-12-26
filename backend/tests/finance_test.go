@@ -668,6 +668,8 @@ func TestExpenses(t *testing.T) {
 	h.accountant.upload("PUT", path+"/receipt", "bill.pdf", []byte("no picture")).want(422)
 	h.accountant.upload("PUT", path+"/receipt", "bill.pdf", []byte("%PDF-1.7 x")).want(204)
 	h.accountant.upload("PUT", path+"/receipt", "other.pdf", []byte("%PDF-1.7 y")).wantCode(409, "RECEIPT_EXISTS")
+	h.president.do("GET", path+"/receipt", nil).wantCode(409, "FILE_WAITING")
+	h.work()
 	h.president.do("GET", path+"/receipt", nil).want(200)
 	h.omana.do("GET", path+"/receipt", nil).want(403)
 
@@ -906,6 +908,11 @@ func TestBillReminders(t *testing.T) {
 	wantTitle(t, allTitles(h.env, h.omanaPerson), "is due on")
 	due()
 	wantTitle(t, allTitles(h.env, h.omanaPerson), "is overdue")
+	due()
+	wantTitle(t, allTitles(h.env, h.omanaPerson), "and is still unpaid")
+	if n := scalar[int](h.env, `SELECT count(*) FROM communications.notifications WHERE urgent`); n != 1 {
+		t.Errorf("%d messages are urgent, want only the last", n)
+	}
 	if got := strings.Join(allTitles(h.env, h.nedPerson), "|"); strings.Contains(got, "due") {
 		t.Errorf("Ned has paid and still hears %q", got)
 	}

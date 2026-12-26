@@ -156,6 +156,14 @@
     .table td {
       @apply block border-0 px-0 py-0.5;
     }
+    .table:not(.statement) tfoot {
+      & tr {
+        @apply border-t-2 border-ink;
+      }
+      & td {
+        @apply border-0;
+      }
+    }
     .table td.amount {
       @apply text-left;
     }

@@ -1603,7 +1603,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/notices/{noticeId}/emails/retry": {
+  "/notices/{noticeId}/deliveries/retry": {
     parameters: {
       query?: never;
       header?: never;
@@ -1614,8 +1614,8 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Send the emails again that failed */
-    post: operations["retryNoticeEmails"];
+    /** Send the messages again that failed */
+    post: operations["retryNotice"];
     delete?: never;
     options?: never;
     head?: never;
@@ -8074,6 +8074,450 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/societies/{societyId}/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the documents that the caller may see
+     * @description What is for owners, for the committee or for the office shows only to them. Search looks at titles and descriptions.
+     */
+    get: operations["listDocuments"];
+    put?: never;
+    /**
+     * Describe a new document
+     * @description Its file follows with `addDocumentVersion`. Others see the document only after that.
+     */
+    post: operations["createDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a document */
+    get: operations["getDocument"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change what is said about a document or who it is for */
+    patch: operations["updateDocument"];
+    trace?: never;
+  };
+  "/documents/{documentId}/versions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a new version of the file
+     * @description Older versions are kept for those who manage documents. The file opens once it was checked for viruses.
+     */
+    post: operations["addDocumentVersion"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/download-url": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to the file
+     * @description The link works for one minute. For a sensitive document this is recorded in the activity log. Older versions are for those who manage documents.
+     */
+    get: operations["openDocument"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Hide a document from those who read */
+    post: operations["withdrawDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Show a withdrawn document again */
+    post: operations["restoreDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/retention": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show how long records are kept
+     * @description Nothing is deleted yet. The answer counts what is older than its period.
+     */
+    get: operations["getRetention"];
+    /** Set how long records are kept */
+    put: operations["setRetention"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/push-device": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Show whether this browser gets messages */
+    get: operations["getPushDevice"];
+    /**
+     * Show messages on this device
+     * @description For all societies of the caller, until they sign out.
+     */
+    put: operations["addPushDevice"];
+    post?: never;
+    /** Stop showing messages on this device */
+    delete: operations["removePushDevice"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/message-phone": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Show where the caller gets urgent messages of the active society */
+    get: operations["getMessagePhone"];
+    /**
+     * Give a phone number for urgent messages
+     * @description Sends a code to it. Nothing else goes there until `confirmMessagePhone`.
+     */
+    put: operations["setMessagePhone"];
+    post?: never;
+    /** Stop urgent messages to the phone */
+    delete: operations["removeMessagePhone"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/message-phone/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Enter the code and agree to urgent messages */
+    post: operations["confirmMessagePhone"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/message-templates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List the messages whose wording the society may change */
+    get: operations["listMessageTemplates"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/message-templates/{kind}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+        kind: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Change the wording of a message */
+    put: operations["setMessageTemplate"];
+    post?: never;
+    /** Go back to the usual wording */
+    delete: operations["clearMessageTemplate"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/message-channels": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** Show whether the society sends SMS and WhatsApp */
+    get: operations["getMessageChannels"];
+    /** Turn SMS and WhatsApp on or off */
+    put: operations["setMessageChannels"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/deliveries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** Count what was sent in the last 30 days */
+    get: operations["getDeliveries"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/deliveries/failed": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List what could not be delivered in the last 30 days
+     * @description It does not say what the message was about beyond its topic.
+     */
+    get: operations["listFailedDeliveries"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/deliveries/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send failed messages again */
+    post: operations["retryDeliveries"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the reports that the caller may open
+     * @description Each report asks for the permissions of the records in it, in the society or in the club.
+     */
+    get: operations["listReports"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/reports/{report}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+        report: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show a report
+     * @description Each report asks for the permissions of the records in it, in the society or in the club.
+     */
+    get: operations["getReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/report-subscriptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Start or stop the monthly message about a report
+     * @description The message holds a link and nothing of the report.
+     */
+    put: operations["setReportSubscription"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/report-exports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List the files that the caller asked for */
+    get: operations["listReportExports"];
+    put?: never;
+    /**
+     * Have a report written into a file
+     * @description It needs the permissions of the report and, where that is about money, also the one to export. The worker checks them again.
+     */
+    post: operations["createReportExport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/report-exports/{exportId}/download-url": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        exportId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to a file of a report
+     * @description The link works for one minute. This is recorded in the activity log.
+     */
+    get: operations["openReportExport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8770,7 +9214,10 @@ export interface components {
         | "gate"
         | "maintenance"
         | "bills"
-        | "clubs";
+        | "clubs"
+        | "purchasing"
+        | "staff"
+        | "reports";
       title: string;
       /** @description Where the web app shows more */
       path: string;
@@ -8796,6 +9243,8 @@ export interface components {
       club_emails: boolean;
       purchasing_emails: boolean;
       staff_emails: boolean;
+      /** @description Devices show only what is urgent */
+      push_urgent_only: boolean;
     };
     NotificationPreferencesChange: {
       notice_emails?: boolean;
@@ -8807,6 +9256,8 @@ export interface components {
       club_emails?: boolean;
       purchasing_emails?: boolean;
       staff_emails?: boolean;
+      /** @description Devices show only what is urgent */
+      push_urgent_only?: boolean;
     };
     Approval: {
       /** Format: uuid */
@@ -9033,6 +9484,8 @@ export interface components {
       category: "general" | "maintenance" | "meeting" | "safety" | "event";
       title: string;
       needs_acknowledgement: boolean;
+      /** @description An emergency: always sent by email, and by SMS or WhatsApp to those who agreed */
+      urgent: boolean;
       /** @enum {string} */
       status: "draft" | "published" | "withdrawn";
       /**
@@ -9056,6 +9509,8 @@ export interface components {
       category: "general" | "maintenance" | "meeting" | "safety" | "event";
       title: string;
       needs_acknowledgement: boolean;
+      /** @description An emergency: always sent by email, and by SMS or WhatsApp to those who agreed */
+      urgent: boolean;
       /** @enum {string} */
       status: "draft" | "published" | "withdrawn";
       /**
@@ -9077,17 +9532,12 @@ export interface components {
       published_by: string;
       withdrawn_reason: string | null;
       reads: components["schemas"]["NoticeReads"] | null;
-      emails: components["schemas"]["NoticeEmails"] | null;
+      /** @description Null for those who only read notices */
+      deliveries: components["schemas"]["ChannelProgress"][] | null;
     };
     NoticeReads: {
       read: number;
       acknowledged: number;
-    };
-    NoticeEmails: {
-      sent: number;
-      waiting: number;
-      /** @description Given up on after several attempts */
-      failed: number;
     };
     NewNotice: {
       /** @enum {string} */
@@ -9095,6 +9545,8 @@ export interface components {
       title: string;
       body: string;
       needs_acknowledgement: boolean;
+      /** @description An emergency: always sent by email, and by SMS or WhatsApp to those who agreed */
+      urgent?: boolean;
       /**
        * Format: date
        * @description The last day on which it is shown
@@ -9107,6 +9559,8 @@ export interface components {
       title: string;
       body: string;
       needs_acknowledgement: boolean;
+      /** @description An emergency: always sent by email, and by SMS or WhatsApp to those who agreed */
+      urgent: boolean;
       /** Format: date */
       expires_on: string | null;
       version: number;
@@ -13991,6 +14445,320 @@ export interface components {
       /** @description Lists what the reader may do for all staff there */
       can: string[];
     };
+    /** @enum {string} */
+    DocumentCategory: "rules" | "minutes" | "accounts" | "contracts" | "plans" | "forms" | "other";
+    /**
+     * @description From many to few. The committee also sees what is for owners, and the office sees everything
+     * @enum {string}
+     */
+    DocumentAudience: "everyone" | "owners" | "committee" | "office";
+    /** @enum {string} */
+    MessageChannel: "email" | "push" | "sms" | "whatsapp";
+    DocumentFile: {
+      number: number;
+      file_name: string;
+      size_bytes: number;
+      /**
+       * @description The check for viruses. The file opens when it is clean or not needed
+       * @enum {string}
+       */
+      scan: "waiting" | "clean" | "infected" | "not_needed";
+    };
+    DocumentListItem: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      category: components["schemas"]["DocumentCategory"];
+      audience: components["schemas"]["DocumentAudience"];
+      /** @description Each time someone opens it is recorded */
+      sensitive: boolean;
+      /** @enum {string} */
+      status: "current" | "withdrawn";
+      /** Format: date-time */
+      updated_at: string;
+      /** @description The newest version */
+      file: components["schemas"]["DocumentFile"] | null;
+    };
+    Document: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      category: components["schemas"]["DocumentCategory"];
+      audience: components["schemas"]["DocumentAudience"];
+      /** @description Each time someone opens it is recorded */
+      sensitive: boolean;
+      /** @enum {string} */
+      status: "current" | "withdrawn";
+      /** Format: date-time */
+      updated_at: string;
+      /** @description The newest version */
+      file: components["schemas"]["DocumentFile"] | null;
+      description: string | null;
+      withdrawn_reason: string | null;
+      version: number;
+      /** @description Null for those who only read */
+      versions: components["schemas"]["DocumentVersion"][] | null;
+      /** @description Who opened a sensitive document, newest first, at most 100. Null for those who only read */
+      readers: components["schemas"]["DocumentReader"][] | null;
+    };
+    DocumentVersion: {
+      number: number;
+      file_name: string;
+      size_bytes: number;
+      /**
+       * @description The check for viruses. The file opens when it is clean or not needed
+       * @enum {string}
+       */
+      scan: "waiting" | "clean" | "infected" | "not_needed";
+      /** Format: date-time */
+      added_at: string;
+      added_by: string;
+    };
+    DocumentReader: {
+      name: string;
+      number: number;
+      /** Format: date-time */
+      opened_at: string;
+    };
+    NewDocument: {
+      title: string;
+      category: components["schemas"]["DocumentCategory"];
+      description?: string | null;
+      audience: components["schemas"]["DocumentAudience"];
+      sensitive: boolean;
+    };
+    DocumentChange: {
+      title: string;
+      category: components["schemas"]["DocumentCategory"];
+      description: string | null;
+      audience: components["schemas"]["DocumentAudience"];
+      sensitive: boolean;
+      version: number;
+    };
+    DocumentReason: {
+      reason: string;
+    };
+    RetentionPeriods: {
+      visitor_months: number;
+      incident_months: number;
+      maintenance_months: number;
+      account_months: number;
+    };
+    Retention: {
+      visitor_months: number;
+      incident_months: number;
+      maintenance_months: number;
+      account_months: number;
+      older: components["schemas"]["OlderRecords"];
+      /**
+       * Format: date-time
+       * @description Null while the usual periods apply
+       */
+      updated_at: string | null;
+    };
+    OlderRecords: {
+      visits: number;
+      incidents: number;
+      tickets: number;
+      journals: number;
+    };
+    PushDevice: {
+      /** @description What the browser needs to subscribe */
+      public_key: string;
+      on: boolean;
+    };
+    NewPushDevice: {
+      endpoint: string;
+      p256dh: string;
+      auth: string;
+    };
+    MessagePhone: {
+      /** @description What the society has turned on */
+      offered: ("sms" | "whatsapp")[];
+      /** @enum {string|null} */
+      channel: "sms" | "whatsapp" | null;
+      /** @description The last four digits */
+      ending: string | null;
+      /**
+       * Format: date-time
+       * @description Null until the code was entered
+       */
+      agreed_at: string | null;
+    };
+    NewMessagePhone: {
+      /** @enum {string} */
+      channel: "sms" | "whatsapp";
+      /** @description With the country code */
+      number: string;
+    };
+    PhoneCode: {
+      code: string;
+    };
+    MessageTemplates: {
+      items: components["schemas"]["MessageTemplate"][];
+    };
+    MessageTemplate: {
+      /** @enum {string} */
+      kind:
+        | "bill_new"
+        | "bill_due_soon"
+        | "bill_overdue"
+        | "bill_long_overdue"
+        | "notice"
+        | "urgent_notice";
+      title: string;
+      /** @description Added to emails */
+      body: string | null;
+      usual_title: string;
+      /** @description What can be filled in, written as `{unit}` */
+      places: ("unit" | "title" | "due_date")[];
+      /** Format: date-time */
+      updated_at: string | null;
+      updated_by: string | null;
+    };
+    NewWording: {
+      title: string;
+      body?: string | null;
+    };
+    MessageChannels: {
+      sms: components["schemas"]["MessageChannelState"];
+      whatsapp: components["schemas"]["MessageChannelState"];
+    };
+    MessageChannelState: {
+      /** @description The installation has a provider for it */
+      connected: boolean;
+      on: boolean;
+      /** @description How many agreed */
+      people: number;
+    };
+    MessageChannelChoice: {
+      sms: boolean;
+      whatsapp: boolean;
+    };
+    ChannelProgress: {
+      channel: components["schemas"]["MessageChannel"];
+      sent: number;
+      waiting: number;
+      failed: number;
+    };
+    Deliveries: {
+      channels: components["schemas"]["ChannelProgress"][];
+    };
+    FailedDelivery: {
+      /** Format: uuid */
+      id: string;
+      channel: components["schemas"]["MessageChannel"];
+      /** @enum {string} */
+      topic:
+        | "notices"
+        | "meetings"
+        | "approvals"
+        | "requests"
+        | "gate"
+        | "maintenance"
+        | "bills"
+        | "clubs"
+        | "purchasing"
+        | "staff"
+        | "reports";
+      person: string;
+      /** Format: date-time */
+      failed_at: string;
+      /** @enum {string} */
+      reason: "refused" | "not_connected" | "unavailable";
+    };
+    DeliveryRetry: {
+      /**
+       * Format: uuid
+       * @description All that failed if absent
+       */
+      delivery_id?: string | null;
+    };
+    Reports: {
+      items: components["schemas"]["ReportOffer"][];
+    };
+    ReportOffer: {
+      report: string;
+      name: string;
+      about: string;
+      /**
+       * @description As things are today, from one day until another, or the financial year that the last day is in
+       * @enum {string}
+       */
+      period: "now" | "span" | "year";
+      /** Format: uuid */
+      club_id: string | null;
+      club: string | null;
+      can_export: boolean;
+      /** @description The caller hears each month that it is there */
+      monthly: boolean;
+    };
+    Report: {
+      report: string;
+      name: string;
+      place: string;
+      /**
+       * @description As things are today, from one day until another, or the financial year that the last day is in
+       * @enum {string}
+       */
+      period: "now" | "span" | "year";
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      until: string;
+      currency: string;
+      columns: components["schemas"]["ReportColumn"][];
+      rows: (string | number | null)[][];
+      totals: (string | number | null)[] | null;
+    };
+    ReportColumn: {
+      name: string;
+      /**
+       * @description Money is in minor units, minutes are shown as hours, and tenths with one digit after the point
+       * @enum {string}
+       */
+      kind: "text" | "count" | "money" | "date" | "month" | "minutes" | "tenths";
+    };
+    ReportSubscription: {
+      report: string;
+      /** Format: uuid */
+      club_id?: string | null;
+      monthly: boolean;
+    };
+    NewReportExport: {
+      report: string;
+      /** Format: uuid */
+      club_id?: string | null;
+      /** Format: date */
+      from?: string;
+      /** Format: date */
+      until?: string;
+    };
+    ReportExports: {
+      items: components["schemas"]["ReportExport"][];
+    };
+    ReportExport: {
+      /** Format: uuid */
+      id: string;
+      report: string;
+      name: string;
+      /** Format: uuid */
+      club_id: string | null;
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      until: string;
+      /**
+       * @description Refused when the person lost the permission meanwhile
+       * @enum {string}
+       */
+      status: "waiting" | "ready" | "failed" | "refused";
+      lines: number | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      expires_at: string | null;
+    };
   };
   responses: {
     /** @description The request could not be read */
@@ -15248,6 +16016,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   attachOwnershipProof: {
@@ -17173,7 +17942,7 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
-  retryNoticeEmails: {
+  retryNotice: {
     parameters: {
       query?: never;
       header?: never;
@@ -20596,6 +21365,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   listMaintenancePlans: {
@@ -22643,6 +23413,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   addExpenseReceipt: {
@@ -25390,6 +26161,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   attachVendorDocument: {
@@ -25514,6 +26286,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   attachBankProof: {
@@ -25865,6 +26638,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   attachVendorContract: {
@@ -26256,6 +27030,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   attachQuotation: {
@@ -26700,6 +27475,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   attachVendorBill: {
@@ -27035,6 +27811,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   sendVendorDocumentFile: {
@@ -27348,6 +28125,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   sendVendorBill: {
@@ -27414,6 +28192,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   sendVendorBillFile: {
@@ -27882,6 +28661,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   attachEmployeeDocument: {
@@ -28851,6 +29631,917 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  listDocuments: {
+    parameters: {
+      query?: {
+        category?: components["schemas"]["DocumentCategory"];
+        search?: string;
+        /** @description Withdrawn ones instead, for those who manage documents */
+        withdrawn?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DocumentListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createDocument: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewDocument"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Document"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DocumentChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addDocumentVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openDocument: {
+    parameters: {
+      query?: {
+        /** @description The newest one if absent */
+        version?: number;
+      };
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  withdrawDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DocumentReason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  restoreDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  getRetention: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Retention"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setRetention: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RetentionPeriods"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPushDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PushDevice"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  addPushDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPushDevice"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removePushDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  getMessagePhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MessagePhone"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  setMessagePhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewMessagePhone"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeMessagePhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  confirmMessagePhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PhoneCode"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listMessageTemplates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MessageTemplates"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setMessageTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+        kind: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewWording"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  clearMessageTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+        kind: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getMessageChannels: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MessageChannels"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setMessageChannels: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MessageChannelChoice"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getDeliveries: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Deliveries"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listFailedDeliveries: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FailedDelivery"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  retryDeliveries: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeliveryRetry"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listReports: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Reports"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getReport: {
+    parameters: {
+      query?: {
+        /** @description The first day of this month if absent */
+        from?: string;
+        /** @description Today if absent */
+        until?: string;
+        /** @description A club instead of the society */
+        club_id?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+        report: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Report"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  setReportSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportSubscription"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listReportExports: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ReportExports"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createReportExport: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewReportExport"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openReportExport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        exportId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
 }

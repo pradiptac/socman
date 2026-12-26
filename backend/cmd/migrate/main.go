@@ -14,6 +14,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/devseed"
+	"github.com/pradiptac/socman/backend/internal/document"
 	"github.com/pradiptac/socman/backend/internal/identity"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
@@ -127,7 +128,11 @@ func people(ctx context.Context, args []string) error {
 		if cfg.Env != "development" && cfg.Env != "test" {
 			return errors.New("seed is refused outside development")
 		}
-		if err := devseed.Run(ctx, db, members, hasher); err != nil {
+		files, err := document.NewS3(document.S3Config(cfg.Storage))
+		if err != nil {
+			return err
+		}
+		if err := devseed.Run(ctx, db, members, hasher, files); err != nil {
 			return err
 		}
 		fmt.Printf("development data is in place; every seeded person's password is %q\n", devseed.Password)

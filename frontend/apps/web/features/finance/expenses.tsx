@@ -1,18 +1,18 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { z } from "zod";
 
 import { FileDialog } from "@/components/file-dialog";
 import { Done, FormDialog, Input, Select } from "@/components/forms";
+import { OpenFile } from "@/components/open-file";
 import {
   Badge,
   Button,
   Empty,
   Facts,
-  FormError,
   Loaded,
   LoadMore,
   Notice,
@@ -20,7 +20,7 @@ import {
   Panel,
 } from "@/components/ui";
 import { choices, codesOf } from "@/features/property/words";
-import { api, call, errorMessage, type Book, type Expense } from "@/lib/api/client";
+import { api, call, type Book, type Expense } from "@/lib/api/client";
 import { chosen, day, money, optionalText, text } from "@/lib/forms";
 import { formatDay, formatMoney, today } from "@/lib/format";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -326,22 +326,12 @@ export function ExpenseDetails({ id }: { id: string }) {
 }
 
 function OpenReceipt({ expense }: { expense: Expense }) {
-  const open = useMutation({
-    mutationFn: async () =>
-      (
-        await call(
-          api.GET("/expenses/{expenseId}/receipt", { params: { path: { expenseId: expense.id } } }),
-        )
-      ).data,
-    onSuccess: ({ url }) => window.location.assign(url),
-  });
+  const params = { path: { expenseId: expense.id } };
   return (
-    <>
-      <Button variant="quiet" busy={open.isPending} onClick={() => open.mutate()}>
-        Download the receipt
-      </Button>
-      {open.error && <FormError message={errorMessage(open.error)} />}
-    </>
+    <OpenFile
+      words="Download the receipt"
+      read={() => call(api.GET("/expenses/{expenseId}/receipt", { params }))}
+    />
   );
 }
 

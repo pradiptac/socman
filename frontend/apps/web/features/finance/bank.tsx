@@ -284,7 +284,7 @@ function OneAccount({
             <Done message={done} />
             <Sums currency={book.currency} items={[["In the books", account.balance_minor]]} />
             <p className="mb-10 flex flex-wrap gap-x-6 gap-y-2">
-              <Link href={`/reports/${account.account_id}`} className="link">
+              <Link href={`/statements/${account.account_id}`} className="link">
                 Everything that went in and out
               </Link>
               {account.open_reconciliation_id && (

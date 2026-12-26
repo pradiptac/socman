@@ -254,8 +254,8 @@ func (q *Queries) CreateMeeting(ctx context.Context, arg CreateMeetingParams) (u
 }
 
 const createNotice = `-- name: CreateNotice :one
-INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, expires_on, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, urgent, expires_on, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id
 `
 
@@ -266,6 +266,7 @@ type CreateNoticeParams struct {
 	Title                string
 	Body                 string
 	NeedsAcknowledgement bool
+	Urgent               bool
 	ExpiresOn            pgtype.Date
 	CreatedBy            uuid.UUID
 }
@@ -278,6 +279,7 @@ func (q *Queries) CreateNotice(ctx context.Context, arg CreateNoticeParams) (uui
 		arg.Title,
 		arg.Body,
 		arg.NeedsAcknowledgement,
+		arg.Urgent,
 		arg.ExpiresOn,
 		arg.CreatedBy,
 	)
@@ -521,7 +523,7 @@ func (q *Queries) GetMeeting(ctx context.Context, id uuid.UUID) (GetMeetingRow, 
 }
 
 const getNotice = `-- name: GetNotice :one
-SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS published_by_name,
+SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS published_by_name,
     (SELECT count(*) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS read_count,
     (SELECT count(x.acknowledged_at) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS acknowledged_count
 FROM organization.notices n
@@ -552,6 +554,7 @@ type GetNoticeRow struct {
 	PublishedBy          *uuid.UUID
 	PublishedAt          *time.Time
 	WithdrawnReason      *string
+	Urgent               bool
 	ReadAt               *time.Time
 	AcknowledgedAt       *time.Time
 	PublishedByName      string
@@ -579,6 +582,7 @@ func (q *Queries) GetNotice(ctx context.Context, arg GetNoticeParams) (GetNotice
 		&i.PublishedBy,
 		&i.PublishedAt,
 		&i.WithdrawnReason,
+		&i.Urgent,
 		&i.ReadAt,
 		&i.AcknowledgedAt,
 		&i.PublishedByName,
@@ -973,7 +977,7 @@ func (q *Queries) ListMinutes(ctx context.Context, meetingID uuid.UUID) ([]ListM
 }
 
 const listNotices = `-- name: ListNotices :many
-SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, d.read_at, d.acknowledged_at
+SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, d.read_at, d.acknowledged_at
 FROM organization.notices n
 LEFT JOIN organization.notice_reads d ON d.notice_id = n.id AND d.user_id = $1
 WHERE n.society_id = $2
@@ -1010,6 +1014,7 @@ type ListNoticesRow struct {
 	PublishedBy          *uuid.UUID
 	PublishedAt          *time.Time
 	WithdrawnReason      *string
+	Urgent               bool
 	ReadAt               *time.Time
 	AcknowledgedAt       *time.Time
 }
@@ -1049,6 +1054,7 @@ func (q *Queries) ListNotices(ctx context.Context, arg ListNoticesParams) ([]Lis
 			&i.PublishedBy,
 			&i.PublishedAt,
 			&i.WithdrawnReason,
+			&i.Urgent,
 			&i.ReadAt,
 			&i.AcknowledgedAt,
 		); err != nil {
@@ -1515,8 +1521,8 @@ func (q *Queries) UpdateMeeting(ctx context.Context, arg UpdateMeetingParams) (i
 
 const updateNotice = `-- name: UpdateNotice :execrows
 UPDATE organization.notices SET category = $1, title = $2, body = $3,
-    needs_acknowledgement = $4, expires_on = $5, version = version + 1, updated_at = now()
-WHERE id = $6 AND version = $7 AND status = 'draft'
+    needs_acknowledgement = $4, urgent = $5, expires_on = $6, version = version + 1, updated_at = now()
+WHERE id = $7 AND version = $8 AND status = 'draft'
 `
 
 type UpdateNoticeParams struct {
@@ -1524,6 +1530,7 @@ type UpdateNoticeParams struct {
 	Title                string
 	Body                 string
 	NeedsAcknowledgement bool
+	Urgent               bool
 	ExpiresOn            pgtype.Date
 	ID                   uuid.UUID
 	Version              int32
@@ -1535,6 +1542,7 @@ func (q *Queries) UpdateNotice(ctx context.Context, arg UpdateNoticeParams) (int
 		arg.Title,
 		arg.Body,
 		arg.NeedsAcknowledgement,
+		arg.Urgent,
 		arg.ExpiresOn,
 		arg.ID,
 		arg.Version,

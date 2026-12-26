@@ -338,6 +338,9 @@ func Decimal(minor int64, digits int) string {
 	if digits == 0 {
 		return fmt.Sprint(minor)
 	}
+	if minor < 0 {
+		return "-" + Decimal(-minor, digits)
+	}
 	text := fmt.Sprintf("%0*d", digits+1, minor)
 	return text[:len(text)-digits] + "." + text[len(text)-digits:]
 }

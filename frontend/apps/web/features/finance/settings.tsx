@@ -623,7 +623,7 @@ function Chart({ book, onEdit }: { book: Book; onEdit?: (account?: BookAccount) 
                 {rows.map((account) => (
                   <tr key={account.id}>
                     <td>
-                      <Link href={`/reports/${account.id}`} className="link">
+                      <Link href={`/statements/${account.id}`} className="link">
                         {account.code} {account.name}
                       </Link>{" "}
                       {account.status === "closed" && <Badge>Closed</Badge>}

@@ -398,6 +398,7 @@ func TestProofOfOwnership(t *testing.T) {
 	h.admin.upload("PUT", proof, "old.pdf", []byte("%PDF-1.7 wrong")).want(204)
 	h.admin.upload("PUT", proof, `C:\scans\deed "of" A-1.exe`, pdf).want(204)
 
+	h.work() // The check for viruses.
 	link := data[struct {
 		URL      string `json:"url"`
 		FileName string `json:"file_name"`

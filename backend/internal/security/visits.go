@@ -350,7 +350,7 @@ func (s *Service) ask(ctx context.Context, q *dbgen.Queries, p *authorization.Pr
 	}
 	return id, tell(ctx, q, notification.Announcement{
 		SocietyID: g.SocietyID, Title: "Someone is waiting for you at the gate", Path: "/visits/" + id.String(),
-		SubjectType: notification.SubjectWaiting, SubjectID: id, Except: p.UserID,
+		SubjectType: notification.SubjectWaiting, SubjectID: id, Urgent: true, Except: p.UserID,
 	}, g.TenantID, people.logins())
 }
 

@@ -148,8 +148,8 @@ WHERE id = @id AND verification_status = ANY(@from_statuses::text[]);
 UPDATE property.ownerships SET proof_file_id = @proof_file_id WHERE id = @id;
 
 -- name: CreateFile :one
-INSERT INTO documents.files (id, tenant_id, society_id, storage_key, file_name, content_type, size_bytes, sha256, uploaded_by)
-VALUES (@id, @tenant_id, @society_id, @storage_key, @file_name, @content_type, @size_bytes, @sha256, @uploaded_by)
+INSERT INTO documents.files (id, tenant_id, society_id, storage_key, file_name, content_type, size_bytes, sha256, uploaded_by, scan)
+VALUES (@id, @tenant_id, @society_id, @storage_key, @file_name, @content_type, @size_bytes, @sha256, @uploaded_by, @scan)
 RETURNING *;
 
 -- name: GetFile :one

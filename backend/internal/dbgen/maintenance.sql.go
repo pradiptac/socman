@@ -1546,7 +1546,7 @@ func (q *Queries) ListTicketParts(ctx context.Context, ticketID *uuid.UUID) ([]L
 }
 
 const listTicketPhotos = `-- name: ListTicketPhotos :many
-SELECT p.id AS photo_id, p.by_staff, f.id, f.tenant_id, f.society_id, f.storage_key, f.file_name, f.content_type, f.size_bytes, f.sha256, f.uploaded_by, f.created_at FROM maintenance.ticket_photos p
+SELECT p.id AS photo_id, p.by_staff, f.id, f.tenant_id, f.society_id, f.storage_key, f.file_name, f.content_type, f.size_bytes, f.sha256, f.uploaded_by, f.created_at, f.scan, f.scanned_at FROM maintenance.ticket_photos p
 JOIN documents.files f ON f.id = p.file_id
 WHERE p.ticket_id = $1 ORDER BY p.created_at, p.id
 `
@@ -1579,6 +1579,8 @@ func (q *Queries) ListTicketPhotos(ctx context.Context, ticketID uuid.UUID) ([]L
 			&i.DocumentsFile.Sha256,
 			&i.DocumentsFile.UploadedBy,
 			&i.DocumentsFile.CreatedAt,
+			&i.DocumentsFile.Scan,
+			&i.DocumentsFile.ScannedAt,
 		); err != nil {
 			return nil, err
 		}
