@@ -126,6 +126,7 @@ Scope: Phases 1 to 10. Extend it in each phase. "Tested" names where the control
   limit for own entries, the treasurer and the president are told at once, and the screen shows what has no receipt. The owner decides whether such expenses should wait for a second person.
 - The treasurer can raise that limit alone. The president is told.
 - A purchase can be split into several below a limit. Each still needs another person, and the approver sees who asked.
+- Whoever sends the pay of a month for approval cannot approve it. A club manager who only changed a line in it can, if somebody else sent it. The audit trail names both.
 - A staff manager who registers somebody as an employee can end the roles which that person has here, except offices. It is recorded.
 - Whoever administers a customer account and knows the email address of a person sees the name with which that person signs in elsewhere.
 - Before the first two-step verification is set up, the password alone is enough. The person gets an email when it is set up and when the password changes. Administrators should set it up on the first day.

@@ -14,7 +14,7 @@ company, an independent security test, an accountant, a lawyer, and two people w
 | 3. Independent security test, and correct what it finds | Owner orders it | Our own review is no proof |
 | 4. Accountant confirms [how the books work](../decisions/ADR-0003-accounting-boundary.md) | Owner | Before any real money |
 | 5. Lawyer confirms [personal data](../security/privacy.md): periods, notices, contracts, whom to tell of an incident | Owner | The law |
-| 6. Set it up there, practise [disaster recovery](../runbooks/disaster-recovery.md) with a clock, and repeat the [load test](load-test.md) | We, with the two people | The numbers here come from one small machine |
+| 6. Set it up there with room for 1,000 people at once, practise [disaster recovery](../runbooks/disaster-recovery.md) with a clock, and repeat the [load test](load-test.md) | We, with the two people | The numbers here come from one small machine |
 | 7. Enter prices and what stands on our invoices | Owner | Those in the seed are invented |
 | 8. Try it on real phones and, if there are any, with the real barriers and readers | We, with one gate | Only simulated so far |
 | 9. One month with one or two societies: [pilot](../runbooks/pilot.md) | All | Then everyone else |
@@ -75,8 +75,8 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 
 | Aim | Measured | |
 |---|---|---|
-| 95 of 100 ordinary answers within 500 ms, with 1,000 people | **Missed: 1.16 s** over ten minutes on one small machine, which also ran the test | [Load test](load-test.md). Repeat with the provider |
-| 99 of 100 within 1.5 s | **Missed: 1.61 s** | The same |
+| 95 of 100 ordinary answers within 500 ms, with 1,000 people | **Missed: 1.16 s** over ten minutes on one small machine, which also ran the test. Met with 750 people: 78 ms | [Load test](load-test.md). Repeat with the provider |
+| 99 of 100 within 1.5 s | **Missed: 1.61 s**. With 750 people: 153 ms | The same |
 | No payment recorded twice | None | |
 | At most 15 minutes lost in a disaster | A few seconds in the drill, with the log sent every 5 s. In operation every 5 minutes | Repeat with the provider |
 | Running again within 4 hours | Seconds for a small database in the drill | Repeat with the provider and real size |

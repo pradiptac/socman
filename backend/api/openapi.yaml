@@ -1794,6 +1794,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /units/{unitId}/occupancies:
     parameters:
       - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -6211,6 +6212,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /tickets/{ticketId}/tasks:
     parameters:
       - {name: ticketId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -6552,6 +6554,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /asset-documents/{assetDocumentId}:
     parameters:
       - {name: assetDocumentId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -8293,6 +8296,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
     get:
       operationId: openExpenseReceipt
       tags: [Bills]
@@ -10558,6 +10562,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
     get:
       operationId: openVendorDocument
       tags: [Purchasing]
@@ -10656,6 +10661,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
     get:
       operationId: openBankProof
       tags: [Purchasing]
@@ -10925,6 +10931,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
     get:
       operationId: openVendorContract
       tags: [Purchasing]
@@ -11234,6 +11241,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
     get:
       operationId: openQuotation
       tags: [Purchasing]
@@ -11599,6 +11607,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
     get:
       operationId: openVendorBill
       tags: [Purchasing]
@@ -11869,6 +11878,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
     get:
       operationId: openOwnDocument
       tags: [Vendors]
@@ -11951,6 +11961,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /vendor-portal/quotation-requests/{invitationId}:
     parameters:
       - {name: invitationId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -12050,6 +12061,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /vendor-portal/orders/{orderId}:
     parameters:
       - {name: orderId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -12175,6 +12187,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
     get:
       operationId: openOwnBill
       tags: [Vendors]
@@ -12562,6 +12575,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
     get:
       operationId: openEmployeeDocument
       tags: [Staff]
@@ -13477,6 +13491,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /documents/{documentId}/download-url:
     parameters:
       - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}

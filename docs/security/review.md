@@ -10,7 +10,7 @@ Done on 2026-12-26 by the makers of the software. **An independent company has t
 | Customers apart | Each endpoint with IDs of another customer; every table refuses rows of others | Nothing found |
 | Nonsense | Six kinds of broken or extreme input to each of over 500 endpoints | One fault: a NUL character in a text was answered with an internal error. Corrected |
 | Code | Two reviewers read the code, one for sign-in, rights and customers, one for money, gates, files and the web app | No critical or high fault. 5 medium, 12 low: below |
-| Known faults in packages and images | `govulncheck`, `pnpm audit`, Trivy | 2 high in Go packages, updated. Several high in tools beside Node.js that the program never uses, removed from the image |
+| Known faults in packages and images | `govulncheck`, `pnpm audit`, Trivy | 2 high in Go packages, updated. Several high in tools beside Node.js that the program never uses, removed from the image. 1 high in the base system of the web image (`busybox`), updated |
 | Secrets in the source | `gitleaks` over all history | Nothing found |
 | Static analysis | `golangci-lint` with `gosec`, ESLint, TypeScript | Nothing open |
 

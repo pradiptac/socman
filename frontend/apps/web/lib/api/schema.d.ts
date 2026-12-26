@@ -18793,6 +18793,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   listOccupancies: {
@@ -24194,6 +24195,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   addTicketTask: {
@@ -24599,6 +24601,7 @@ export interface operations {
       404: components["responses"]["NotFound"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   openAssetDocument: {
@@ -26713,6 +26716,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   listCorrections: {
@@ -29461,6 +29465,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   removeVendorDocument: {
@@ -29586,6 +29591,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   approveVendorBankDetails: {
@@ -29938,6 +29944,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   listRequisitions: {
@@ -30330,6 +30337,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   addPurchaseOrder: {
@@ -30775,6 +30783,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   approveVendorBill: {
@@ -31111,6 +31120,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   sendVendorBankDetails: {
@@ -31183,6 +31193,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   getPortalInvitation: {
@@ -31307,6 +31318,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   getPortalOrder: {
@@ -31492,6 +31504,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   getBudget: {
@@ -31961,6 +31974,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   removeEmployeeDocument: {
@@ -33063,6 +33077,7 @@ export interface operations {
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   openDocument: {

@@ -17,16 +17,18 @@ bills. Each reads for some seconds between two screens. Every payment is sent th
 
 One machine with 4 processors and 15 GB, which ran everything at once: PostgreSQL, Redis, one api, one worker, and the test itself. Production has more, and spreads it.
 
-**The target is missed with 1,000 people on this machine.** The target is 95 of 100 ordinary answers within 500 ms and 99 of 100 within 1.5 s.
+**This machine meets the target with 750 people and misses it with 1,000.** The target is 95 of 100 ordinary answers within 500 ms and 99 of 100 within 1.5 s.
 
 | People | For | Answers a second | Half within | 95 of 100 within | 99 of 100 within | Failed | Target |
 |---|---|---|---|---|---|---|---|
+| 750 | 10 minutes | 335 | 19 ms | 78 ms | 153 ms | 0 of 201,028 | Met |
 | 1,000 | 10 minutes | 422 | 236 ms | 1.16 s | 1.61 s | 0 of 253,015 | Missed |
 | 1,000 | 30 seconds | 429 | 36 ms | 137 ms | 193 ms | 0 | Met, but too short to count |
 | 1,500 | 30 seconds | 505 | 2.08 s | 2.92 s | 3.14 s | 0 | Missed |
 | 2,000 | 30 seconds | 532 | 4.90 s | 6.10 s | 7.01 s | 0 | Missed |
 
-The machine can give about 500 answers a second, and 1,000 people ask for 420 of them. So near its limit every short rush makes a queue. Too many people make it slow; nothing failed.
+The machine can give about 500 answers a second, and 1,000 people ask for 420 of them. So near its limit every short rush makes a queue. For 1,000 people, production needs more processors than this,
+and the run has to be repeated there. Too many people make it slow; nothing failed.
 
 In all these runs no payment was recorded twice, none was lost, and the books agreed.
 
