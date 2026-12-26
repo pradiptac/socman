@@ -75,8 +75,8 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 
 | Aim | Measured | |
 |---|---|---|
-| 95 of 100 ordinary answers within 500 ms | See [load test](load-test.md) | |
-| 99 of 100 within 1.5 s | The same | |
+| 95 of 100 ordinary answers within 500 ms, with 1,000 people | **Missed: 1.16 s** over ten minutes on one small machine, which also ran the test | [Load test](load-test.md). Repeat with the provider |
+| 99 of 100 within 1.5 s | **Missed: 1.61 s** | The same |
 | No payment recorded twice | None | |
 | At most 15 minutes lost in a disaster | A few seconds in the drill, with the log sent every 5 s. In operation every 5 minutes | Repeat with the provider |
 | Running again within 4 hours | Seconds for a small database in the drill | Repeat with the provider and real size |
