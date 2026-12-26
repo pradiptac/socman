@@ -71,6 +71,7 @@ Every seeded person has the password `communityos-dev`:
 | `housekeeping@example.com` | The supervisor of a gardener and a cleaner |
 | `gardener@example.com`, `driver@example.com` | Staff, who check in and ask for leave |
 | `sunrise.admin@example.com` | A society of another customer |
+| `willow.admin@example.com`, `willow.treasurer@example.com` | A society that has just begun, to bring in lists |
 | `bright.admin@example.com` | A management company that Sunrise could hire |
 
 The prices in the seed are invented. The owner enters the real ones under Plans and prices.

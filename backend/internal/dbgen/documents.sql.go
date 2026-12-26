@@ -87,8 +87,8 @@ func (q *Queries) CountOldRecords(ctx context.Context, arg CountOldRecordsParams
 }
 
 const createDocument = `-- name: CreateDocument :one
-INSERT INTO documents.documents (tenant_id, society_id, title, category, description, audience, sensitive, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
+INSERT INTO documents.documents (tenant_id, society_id, title, category, description, audience, unit_id, sensitive, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id
 `
 
 type CreateDocumentParams struct {
@@ -98,6 +98,7 @@ type CreateDocumentParams struct {
 	Category    string
 	Description *string
 	Audience    string
+	UnitID      *uuid.UUID
 	Sensitive   bool
 	CreatedBy   uuid.UUID
 }
@@ -110,6 +111,7 @@ func (q *Queries) CreateDocument(ctx context.Context, arg CreateDocumentParams) 
 		arg.Category,
 		arg.Description,
 		arg.Audience,
+		arg.UnitID,
 		arg.Sensitive,
 		arg.CreatedBy,
 	)
@@ -119,7 +121,7 @@ func (q *Queries) CreateDocument(ctx context.Context, arg CreateDocumentParams) 
 }
 
 const getDocument = `-- name: GetDocument :one
-SELECT id, tenant_id, society_id, title, category, description, audience, sensitive, status, withdrawn_reason, version, created_by, created_at, updated_at FROM documents.documents WHERE id = $1
+SELECT id, tenant_id, society_id, title, category, description, audience, sensitive, status, withdrawn_reason, version, created_by, created_at, updated_at, unit_id FROM documents.documents WHERE id = $1
 `
 
 func (q *Queries) GetDocument(ctx context.Context, id uuid.UUID) (DocumentsDocument, error) {
@@ -140,6 +142,7 @@ func (q *Queries) GetDocument(ctx context.Context, id uuid.UUID) (DocumentsDocum
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UnitID,
 	)
 	return i, err
 }
@@ -190,6 +193,30 @@ func (q *Queries) ListDocumentReaders(ctx context.Context, documentID uuid.UUID)
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDocumentUnitReaders = `-- name: ListDocumentUnitReaders :many
+SELECT a.user_id FROM documents.unit_readers a WHERE a.document_id = $1
+`
+
+func (q *Queries) ListDocumentUnitReaders(ctx context.Context, documentID uuid.UUID) ([]*uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listDocumentUnitReaders, documentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*uuid.UUID{}
+	for rows.Next() {
+		var user_id *uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -251,24 +278,30 @@ func (q *Queries) ListDocumentVersions(ctx context.Context, documentID uuid.UUID
 }
 
 const listDocuments = `-- name: ListDocuments :many
-SELECT d.id, d.tenant_id, d.society_id, d.title, d.category, d.description, d.audience, d.sensitive, d.status, d.withdrawn_reason, d.version, d.created_by, d.created_at, d.updated_at, COALESCE(v.number, 0)::integer AS version_number, f.file_name, f.size_bytes, f.scan
+SELECT d.id, d.tenant_id, d.society_id, d.title, d.category, d.description, d.audience, d.sensitive, d.status, d.withdrawn_reason, d.version, d.created_by, d.created_at, d.updated_at, d.unit_id, COALESCE(v.number, 0)::integer AS version_number, f.file_name, f.size_bytes, f.scan, u.code AS unit_code
 FROM documents.documents d
+LEFT JOIN property.units u ON u.id = d.unit_id
 LEFT JOIN documents.document_versions v ON v.document_id = d.id
     AND v.number = (SELECT max(n.number) FROM documents.document_versions n WHERE n.document_id = d.id)
 LEFT JOIN documents.files f ON f.id = v.file_id
-WHERE d.society_id = $1 AND d.audience = ANY($2::text[]) AND (v.id IS NOT NULL OR $3::boolean)
-    AND (d.status = 'withdrawn') = $4::boolean
-    AND ($5::text = '' OR d.category = $5::text)
-    AND ($6::text = '' OR strpos(lower(d.title || ' ' || COALESCE(d.description, '')), lower($6::text)) > 0)
-    AND (d.updated_at, d.id) < ($7::timestamptz, $8::uuid)
+WHERE d.society_id = $1 AND (v.id IS NOT NULL OR $2::boolean)
+    AND (d.audience = ANY($3::text[]) OR d.audience = 'unit'
+        AND EXISTS (SELECT 1 FROM documents.unit_readers a WHERE a.document_id = d.id AND a.user_id = $4::uuid))
+    AND ($5::uuid IS NULL OR d.unit_id = $5::uuid)
+    AND (d.status = 'withdrawn') = $6::boolean
+    AND ($7::text = '' OR d.category = $7::text)
+    AND ($8::text = '' OR strpos(lower(d.title || ' ' || COALESCE(d.description, '')), lower($8::text)) > 0)
+    AND (d.updated_at, d.id) < ($9::timestamptz, $10::uuid)
 ORDER BY d.updated_at DESC, d.id DESC
-LIMIT $9
+LIMIT $11
 `
 
 type ListDocumentsParams struct {
 	SocietyID uuid.UUID
-	Audiences []string
 	Manages   bool
+	Audiences []string
+	UserID    uuid.UUID
+	UnitID    *uuid.UUID
 	Withdrawn bool
 	Category  string
 	Search    string
@@ -283,14 +316,17 @@ type ListDocumentsRow struct {
 	FileName          *string
 	SizeBytes         *int64
 	Scan              *string
+	UnitCode          *string
 }
 
 // A document whose file did not arrive is shown only to those who can add it.
 func (q *Queries) ListDocuments(ctx context.Context, arg ListDocumentsParams) ([]ListDocumentsRow, error) {
 	rows, err := q.db.Query(ctx, listDocuments,
 		arg.SocietyID,
-		arg.Audiences,
 		arg.Manages,
+		arg.Audiences,
+		arg.UserID,
+		arg.UnitID,
 		arg.Withdrawn,
 		arg.Category,
 		arg.Search,
@@ -320,10 +356,12 @@ func (q *Queries) ListDocuments(ctx context.Context, arg ListDocumentsParams) ([
 			&i.DocumentsDocument.CreatedBy,
 			&i.DocumentsDocument.CreatedAt,
 			&i.DocumentsDocument.UpdatedAt,
+			&i.DocumentsDocument.UnitID,
 			&i.VersionNumber,
 			&i.FileName,
 			&i.SizeBytes,
 			&i.Scan,
+			&i.UnitCode,
 		); err != nil {
 			return nil, err
 		}
@@ -336,7 +374,7 @@ func (q *Queries) ListDocuments(ctx context.Context, arg ListDocumentsParams) ([
 }
 
 const lockDocument = `-- name: LockDocument :one
-SELECT id, tenant_id, society_id, title, category, description, audience, sensitive, status, withdrawn_reason, version, created_by, created_at, updated_at FROM documents.documents WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, title, category, description, audience, sensitive, status, withdrawn_reason, version, created_by, created_at, updated_at, unit_id FROM documents.documents WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockDocument(ctx context.Context, id uuid.UUID) (DocumentsDocument, error) {
@@ -357,8 +395,25 @@ func (q *Queries) LockDocument(ctx context.Context, id uuid.UUID) (DocumentsDocu
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UnitID,
 	)
 	return i, err
+}
+
+const mayReadUnitDocument = `-- name: MayReadUnitDocument :one
+SELECT EXISTS (SELECT 1 FROM documents.unit_readers a WHERE a.document_id = $1 AND a.user_id = $2::uuid)::boolean
+`
+
+type MayReadUnitDocumentParams struct {
+	DocumentID uuid.UUID
+	UserID     uuid.UUID
+}
+
+func (q *Queries) MayReadUnitDocument(ctx context.Context, arg MayReadUnitDocumentParams) (bool, error) {
+	row := q.db.QueryRow(ctx, mayReadUnitDocument, arg.DocumentID, arg.UserID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const ownsAUnit = `-- name: OwnsAUnit :one
@@ -443,8 +498,8 @@ func (q *Queries) SetRetentionPeriods(ctx context.Context, arg SetRetentionPerio
 
 const updateDocument = `-- name: UpdateDocument :execrows
 UPDATE documents.documents SET title = $1, category = $2, description = $3, audience = $4,
-    sensitive = $5, version = version + 1, updated_at = now()
-WHERE id = $6 AND version = $7
+    unit_id = $5, sensitive = $6, version = version + 1, updated_at = now()
+WHERE id = $7 AND version = $8
 `
 
 type UpdateDocumentParams struct {
@@ -452,6 +507,7 @@ type UpdateDocumentParams struct {
 	Category    string
 	Description *string
 	Audience    string
+	UnitID      *uuid.UUID
 	Sensitive   bool
 	ID          uuid.UUID
 	Version     int32
@@ -463,6 +519,7 @@ func (q *Queries) UpdateDocument(ctx context.Context, arg UpdateDocumentParams) 
 		arg.Category,
 		arg.Description,
 		arg.Audience,
+		arg.UnitID,
 		arg.Sensitive,
 		arg.ID,
 		arg.Version,

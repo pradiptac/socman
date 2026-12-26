@@ -9,7 +9,7 @@ export function useRoles(enabled = true) {
     queryKey: ["roles"],
     queryFn: async () => (await call(api.GET("/iam/roles"))).data,
     enabled,
-    staleTime: Infinity, // Roles change only with a new version of the application.
+    staleTime: 60_000, // A society can change its own ones.
   });
 }
 

@@ -9,6 +9,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 )
 
 const (
@@ -30,6 +31,7 @@ func (s *Service) Routes() []httpx.Route {
 		{Method: "GET", Path: "/auth/sessions", Access: httpx.SignedIn, Handler: s.getSessions},
 		{Method: "DELETE", Path: "/auth/sessions/{sessionId}", Access: httpx.SignedIn, Handler: s.deleteSession},
 		{Method: "GET", Path: "/me", Access: httpx.HalfSignedIn, Handler: s.getMe},
+		{Method: "PUT", Path: "/me/language", Access: httpx.HalfSignedIn, Handler: s.putLanguage},
 		{Method: "GET", Path: "/me/contexts", Access: httpx.SignedIn, Handler: s.getContexts},
 		{Method: "POST", Path: "/me/contexts/switch", Access: httpx.SignedIn, Handler: s.postSwitch},
 	}
@@ -68,6 +70,9 @@ type Me struct {
 	Roles       []string  `json:"roles"`
 	Permissions []string  `json:"permissions"`
 	MFA         meMFA     `json:"mfa"`
+	// Language is the one to use, and OwnLanguage what the person chose, if they did.
+	Language    string  `json:"language"`
+	OwnLanguage *string `json:"own_language"`
 }
 
 type meUser struct {
@@ -91,6 +96,7 @@ type meMFA struct {
 }
 
 func describe(p *authorization.Principal) Me {
+	language := language.Pick(p.Language, p.SocietyLanguage)
 	return Me{
 		User: meUser{p.UserID, p.DisplayName, p.Email},
 		Context: meContext{Context{
@@ -100,6 +106,7 @@ func describe(p *authorization.Principal) Me {
 		Roles:       p.Roles(),
 		Permissions: p.Permissions(),
 		MFA:         meMFA{p.MFAEnrolled, p.MFAVerifiedAt != nil, p.MFANeeded() || p.MFAPending()},
+		Language:    language, OwnLanguage: p.Language,
 	}
 }
 
@@ -245,4 +252,21 @@ func (s *Service) postSwitch(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return httpx.OK(w, r, http.StatusOK, describe(p))
+}
+
+type LanguageChoice struct {
+	// Language is empty to follow the society.
+	Language *string `json:"language"`
+}
+
+func (s *Service) putLanguage(w http.ResponseWriter, r *http.Request) error {
+	in, err := httpx.Decode[LanguageChoice](w, r)
+	if err != nil {
+		return err
+	}
+	if err := s.SetLanguage(r.Context(), authorization.FromContext(r.Context()), in.Language); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
 }

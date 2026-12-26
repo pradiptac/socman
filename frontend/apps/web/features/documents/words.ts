@@ -16,7 +16,12 @@ export const audiences: Record<DocumentListItem["audience"], string> = {
   owners: "Owners and the committee",
   committee: "The committee",
   office: "The office only",
+  unit: "The people of one unit",
 };
+
+/** The people of one unit are named by it. */
+export const readersOf = (document: Pick<DocumentListItem, "audience" | "unit_code">) =>
+  document.unit_code ? `The people of ${document.unit_code}` : audiences[document.audience];
 
 /** 18 becomes "1 year and 6 months". */
 export function inYears(months: number): string {

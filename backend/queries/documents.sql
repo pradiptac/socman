@@ -6,12 +6,16 @@ SELECT EXISTS (SELECT 1 FROM property.unit_owners o WHERE o.society_id = @societ
 
 -- name: ListDocuments :many
 -- A document whose file did not arrive is shown only to those who can add it.
-SELECT sqlc.embed(d), COALESCE(v.number, 0)::integer AS version_number, f.file_name, f.size_bytes, f.scan
+SELECT sqlc.embed(d), COALESCE(v.number, 0)::integer AS version_number, f.file_name, f.size_bytes, f.scan, u.code AS unit_code
 FROM documents.documents d
+LEFT JOIN property.units u ON u.id = d.unit_id
 LEFT JOIN documents.document_versions v ON v.document_id = d.id
     AND v.number = (SELECT max(n.number) FROM documents.document_versions n WHERE n.document_id = d.id)
 LEFT JOIN documents.files f ON f.id = v.file_id
-WHERE d.society_id = @society_id AND d.audience = ANY(@audiences::text[]) AND (v.id IS NOT NULL OR @manages::boolean)
+WHERE d.society_id = @society_id AND (v.id IS NOT NULL OR @manages::boolean)
+    AND (d.audience = ANY(@audiences::text[]) OR d.audience = 'unit'
+        AND EXISTS (SELECT 1 FROM documents.unit_readers a WHERE a.document_id = d.id AND a.user_id = @user_id::uuid))
+    AND (sqlc.narg('unit_id')::uuid IS NULL OR d.unit_id = sqlc.narg('unit_id')::uuid)
     AND (d.status = 'withdrawn') = @withdrawn::boolean
     AND (@category::text = '' OR d.category = @category::text)
     AND (@search::text = '' OR strpos(lower(d.title || ' ' || COALESCE(d.description, '')), lower(@search::text)) > 0)
@@ -22,16 +26,22 @@ LIMIT @row_limit;
 -- name: GetDocument :one
 SELECT * FROM documents.documents WHERE id = @id;
 
+-- name: ListDocumentUnitReaders :many
+SELECT a.user_id FROM documents.unit_readers a WHERE a.document_id = @document_id;
+
+-- name: MayReadUnitDocument :one
+SELECT EXISTS (SELECT 1 FROM documents.unit_readers a WHERE a.document_id = @document_id AND a.user_id = @user_id::uuid)::boolean;
+
 -- name: LockDocument :one
 SELECT * FROM documents.documents WHERE id = @id FOR UPDATE;
 
 -- name: CreateDocument :one
-INSERT INTO documents.documents (tenant_id, society_id, title, category, description, audience, sensitive, created_by)
-VALUES (@tenant_id, @society_id, @title, @category, @description, @audience, @sensitive, @created_by) RETURNING id;
+INSERT INTO documents.documents (tenant_id, society_id, title, category, description, audience, unit_id, sensitive, created_by)
+VALUES (@tenant_id, @society_id, @title, @category, @description, @audience, @unit_id, @sensitive, @created_by) RETURNING id;
 
 -- name: UpdateDocument :execrows
 UPDATE documents.documents SET title = @title, category = @category, description = @description, audience = @audience,
-    sensitive = @sensitive, version = version + 1, updated_at = now()
+    unit_id = @unit_id, sensitive = @sensitive, version = version + 1, updated_at = now()
 WHERE id = @id AND version = @version;
 
 -- name: SetDocumentWithdrawn :exec

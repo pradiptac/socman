@@ -479,7 +479,7 @@ func (q *Queries) LockManagementLink(ctx context.Context, id uuid.UUID) (Platfor
 const setSocietyOrganization = `-- name: SetSocietyOrganization :one
 UPDATE platform.societies SET organization_id = $1, version = version + 1, updated_at = now()
 WHERE id = $2 AND version = $3
-RETURNING id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at
+RETURNING id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language
 `
 
 type SetSocietyOrganizationParams struct {
@@ -508,6 +508,7 @@ func (q *Queries) SetSocietyOrganization(ctx context.Context, arg SetSocietyOrga
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Language,
 	)
 	return i, err
 }

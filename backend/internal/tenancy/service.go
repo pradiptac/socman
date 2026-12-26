@@ -15,6 +15,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/idempotency"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
 )
 
@@ -263,15 +264,17 @@ type Society struct {
 	JurisdictionCode   string     `json:"jurisdiction_code"`
 	Timezone           string     `json:"timezone"`
 	Currency           string     `json:"currency"`
-	Status             string     `json:"status"`
-	Version            int32      `json:"version"`
-	CreatedAt          time.Time  `json:"created_at"`
+	// Language is what people see who chose none.
+	Language  string    `json:"language"`
+	Status    string    `json:"status"`
+	Version   int32     `json:"version"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 func toSociety(r dbgen.PlatformSociety) Society {
 	return Society{
 		r.ID, r.TenantID, r.OrganizationID, r.Code, r.Name, r.RegisteredName, r.RegistrationNumber, r.JurisdictionCode,
-		r.Timezone, r.Currency, r.Status, r.Version, r.CreatedAt,
+		r.Timezone, r.Currency, r.Language, r.Status, r.Version, r.CreatedAt,
 	}
 }
 
@@ -363,7 +366,9 @@ type SocietyChange struct {
 	RegisteredName     *string `json:"registered_name"`
 	RegistrationNumber *string `json:"registration_number"`
 	Timezone           string  `json:"timezone"`
-	Version            int32   `json:"version"`
+	// Language stays as it is when it is left out.
+	Language string `json:"language"`
+	Version  int32  `json:"version"`
 }
 
 func (s *Service) UpdateSociety(ctx context.Context, p *authorization.Principal, id uuid.UUID, in SocietyChange) (out Society, err error) {
@@ -378,6 +383,10 @@ func (s *Service) UpdateSociety(ctx context.Context, p *authorization.Principal,
 		var v validate.Validator
 		v.Text("name", in.Name, 200)
 		v.Timezone("timezone", in.Timezone)
+		if in.Language == "" {
+			in.Language = before.Language
+		}
+		v.Check(language.Known(in.Language), "language", "Choose one of the languages.")
 		v.Check(len(text(in.RegisteredName)) <= 300, "registered_name", "This is too long.")
 		v.Check(len(text(in.RegistrationNumber)) <= 100, "registration_number", "This is too long.")
 		if err := v.Err(); err != nil {
@@ -385,7 +394,7 @@ func (s *Service) UpdateSociety(ctx context.Context, p *authorization.Principal,
 		}
 		r, err := q.UpdateSociety(ctx, dbgen.UpdateSocietyParams{
 			Name: strings.TrimSpace(in.Name), RegisteredName: in.RegisteredName,
-			RegistrationNumber: in.RegistrationNumber, Timezone: in.Timezone, ID: id, Version: in.Version,
+			RegistrationNumber: in.RegistrationNumber, Timezone: in.Timezone, Language: in.Language, ID: id, Version: in.Version,
 		})
 		if database.IsNoRows(err) {
 			return apperr.StaleVersion()
@@ -395,7 +404,7 @@ func (s *Service) UpdateSociety(ctx context.Context, p *authorization.Principal,
 		}
 		out = toSociety(r)
 		return recordSociety(ctx, q, p, "society.settings.update", r, audit.Changes(
-			"name", before.Name, r.Name, "timezone", before.Timezone, r.Timezone,
+			"name", before.Name, r.Name, "timezone", before.Timezone, r.Timezone, "language", before.Language, r.Language,
 			"registered_name", text(before.RegisteredName), text(r.RegisteredName),
 			"registration_number", text(before.RegistrationNumber), text(r.RegistrationNumber)))
 	})

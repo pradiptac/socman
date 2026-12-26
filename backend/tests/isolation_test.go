@@ -55,7 +55,7 @@ func TestNoCrossTenantAccess(t *testing.T) {
 		}
 		try := func(c *client) response {
 			if r.Method == "PUT" && (strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/receipt")) ||
-				r.Method == "POST" && (strings.HasSuffix(path, "/photos") || strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/file") || strings.HasSuffix(path, "/versions") || strings.HasPrefix(path, "/assets/") && strings.HasSuffix(path, "/documents")) {
+				r.Method == "POST" && (strings.HasSuffix(path, "/photos") || strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/file") || strings.HasSuffix(path, "/versions") || strings.HasPrefix(path, "/assets/") && strings.HasSuffix(path, "/documents") || strings.Contains(path, "/uploads/")) {
 				return c.upload(r.Method, path, "deed.pdf", []byte("%PDF-1.7"))
 			}
 			// Empty on purpose: what is wrong with a request must not show before the record is out of reach.
@@ -175,6 +175,9 @@ func TestRowSecurity(t *testing.T) {
 		must(t, tx.Rollback(ctx))
 	}
 	for _, table := range tables {
+		if table == "iam.roles" {
+			table = "(SELECT * FROM iam.roles WHERE created_by IS NOT NULL) own" // Everyone may read the fixed ones.
+		}
 		inScope("tenant", a.String(), func(tx pgx.Tx) {
 			var own, foreign int
 			must(t, tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE tenant_id = $1), count(*) FILTER (WHERE tenant_id IS DISTINCT FROM $1) FROM `+table, a).Scan(&own, &foreign))

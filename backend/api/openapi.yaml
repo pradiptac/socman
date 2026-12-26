@@ -31,6 +31,7 @@ tags:
   - {name: Societies, description: Societies of a customer account}
   - {name: Property, description: 'Buildings, units, and who owns and lives in them'}
   - {name: Residents, description: The register of people and organisations}
+  - {name: Uploads, description: 'Bringing in what a society has in a table'}
   - {name: Governance, description: 'Committees, meetings, resolutions, notices and approvals'}
   - {name: Notifications, description: What the signed-in person is told}
   - {name: Messages, description: 'How a society sends messages: wording, channels and delivery'}
@@ -259,6 +260,22 @@ paths:
                   data: {$ref: '#/components/schemas/Me'}
                   meta: {$ref: '#/components/schemas/Meta'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
+  /me/language:
+    put:
+      operationId: setLanguage
+      tags: [Me]
+      summary: Choose the language of your screens and messages
+      x-access: half_signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LanguageChoice'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '422': {$ref: '#/components/responses/Invalid'}
   /me/contexts:
     get:
       operationId: listContexts
@@ -3661,6 +3678,73 @@ paths:
                   meta: {$ref: '#/components/schemas/Meta'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: createRole
+      tags: [Access]
+      summary: Put together an own role for this society
+      description: It can hold only rights that the caller has for the whole society, and none that decide about access.
+      x-access: permitted
+      x-permission: iam.role.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewRole'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /iam/roles/{roleId}:
+    parameters:
+      - {name: roleId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateRole
+      tags: [Access]
+      summary: Change an own role for everyone who has it
+      x-access: permitted
+      x-permission: iam.role.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RoleChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /iam/roles/{roleId}/retire:
+    parameters:
+      - {name: roleId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: retireRole
+      tags: [Access]
+      summary: Take an own role away from everyone and end it
+      x-access: permitted
+      x-permission: iam.role.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /iam/permissions:
     get:
       operationId: listPermissions
@@ -13372,6 +13456,7 @@ paths:
         - {name: category, in: query, schema: {$ref: '#/components/schemas/DocumentCategory'}}
         - {name: search, in: query, schema: {type: string}}
         - {name: withdrawn, in: query, schema: {type: boolean}, description: 'Withdrawn ones instead, for those who manage documents'}
+        - {name: unit_id, in: query, schema: {type: string, format: uuid}, description: Only what is for this unit}
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -13467,6 +13552,222 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/uploads/units:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: uploadUnits
+      tags: [Uploads]
+      summary: Bring in units from a table
+      description: 'Columns: Building, Unit, Floor, Type, and Area sq m or Area sq ft. Buildings and floors that are not there yet are added.'
+      x-access: permitted
+      x-permission: property.unit.manage
+      parameters:
+        - {name: save, in: query, schema: {type: boolean, default: false}, description: 'False only checks the file. True saves all of it, or nothing when there is a mistake.'}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 3,000 rows. It is not kept.'}
+      responses:
+        '200':
+          description: What is wrong with the file, or what it brings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/UploadReport'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /societies/{societyId}/uploads/people:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: uploadPeople
+      tags: [Uploads]
+      summary: Bring in owners and residents from a table
+      description: 'Columns: Unit, Name, Email, Phone, Owner, Lives here, Relationship, Share %, Since, Company. Also needs the rights to manage units and to check owners.'
+      x-access: permitted
+      x-permission: resident.profile.manage
+      parameters:
+        - {name: save, in: query, schema: {type: boolean, default: false}, description: 'False only checks the file. True saves all of it, or nothing when there is a mistake.'}
+        - {name: owners_checked, in: query, schema: {type: boolean, default: false}, description: 'Confirms that the owners were compared with their papers. Needed to save owners, who then count as checked.'}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 3,000 rows. It is not kept.'}
+      responses:
+        '200':
+          description: What is wrong with the file, or what it brings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/UploadReport'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /societies/{societyId}/uploads/vehicles:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: uploadVehicles
+      tags: [Uploads]
+      summary: Bring in vehicles from a table
+      description: 'Columns: Unit, Registration, Kind, Person, Description. Without a name the vehicle belongs to the main contact of the unit.'
+      x-access: permitted
+      x-permission: resident.vehicle.manage
+      parameters:
+        - {name: save, in: query, schema: {type: boolean, default: false}, description: 'False only checks the file. True saves all of it, or nothing when there is a mistake.'}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 3,000 rows. It is not kept.'}
+      responses:
+        '200':
+          description: What is wrong with the file, or what it brings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/UploadReport'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /books/{bookId}/uploads/dues:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: uploadDues
+      tags: [Uploads]
+      summary: Bring in what units owed before
+      description: 'Columns: Unit, To pay. Prepares one set of bills, which a second person approves like any other.'
+      x-access: permitted
+      x-permission: finance.invoice.create
+      parameters:
+        - {name: save, in: query, schema: {type: boolean, default: false}, description: 'False only checks the file. True saves all of it, or nothing when there is a mistake.'}
+        - {name: issue_on, in: query, schema: {type: string, format: date}, description: 'The date of the bills. Today if absent.'}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 3,000 rows. It is not kept.'}
+      responses:
+        '200':
+          description: What is wrong with the file, or what it brings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/UploadReport'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /societies/{societyId}/residents/invitations:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: inviteResidents
+      tags: [Residents]
+      summary: Invite everyone who has an email address and no login
+      description: Invites up to 50 people. Call it again with the person in next until next is null.
+      x-access: permitted
+      x-permission: resident.profile.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                after: {type: string, format: uuid, description: The last person of the portion before}
+      responses:
+        '200':
+          description: How far it came
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [invited, skipped, next]
+                    properties:
+                      invited: {type: integer}
+                      skipped:
+                        type: array
+                        items:
+                          type: object
+                          required: [resident_id, name, reason]
+                          properties:
+                            resident_id: {type: string, format: uuid}
+                            name: {type: string}
+                            reason: {type: string}
+                      next: {type: [string, 'null'], format: uuid}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /documents/{documentId}/versions:
     parameters:
       - {name: documentId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -15602,6 +15903,38 @@ components:
       description: 'Too many attempts; the message says how long to wait'
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
   schemas:
+    UploadReport:
+      type: object
+      required: [saved, rows, problems, problem_count, brings, run_id]
+      properties:
+        saved: {type: boolean, description: False after a check and whenever there is a mistake}
+        rows: {type: integer}
+        problems:
+          type: array
+          description: The first 200 mistakes
+          items:
+            type: object
+            required: [row, column, message]
+            properties:
+              row: {type: integer, description: Counted as in Excel}
+              column: {type: string}
+              message: {type: string}
+        problem_count: {type: integer}
+        brings:
+          type: object
+          description: What is new, or would be
+          required: [buildings, units, people, known, owners, households, vehicles, bills, total_minor]
+          properties:
+            buildings: {type: integer}
+            units: {type: integer}
+            people: {type: integer}
+            known: {type: integer, description: People who were in the register already}
+            owners: {type: integer}
+            households: {type: integer}
+            vehicles: {type: integer}
+            bills: {type: integer}
+            total_minor: {type: integer, format: int64}
+        run_id: {type: [string, 'null'], format: uuid, description: The set of bills that was prepared}
     Meta:
       type: object
       additionalProperties: false
@@ -15746,16 +16079,25 @@ components:
         enrolled: {type: boolean}
         verified: {type: boolean}
         needed: {type: boolean, description: A role here gives nothing until this session is verified}
+    Language: {type: string, enum: [en, hi, kn, mr]}
+    LanguageChoice:
+      type: object
+      additionalProperties: false
+      required: [language]
+      properties:
+        language: {anyOf: [{$ref: '#/components/schemas/Language'}, {type: 'null'}], description: Null follows the society}
     Me:
       type: object
       additionalProperties: false
-      required: [user, context, roles, permissions, mfa]
+      required: [user, context, roles, permissions, mfa, language, own_language]
       properties:
         user: {$ref: '#/components/schemas/User'}
         context: {$ref: '#/components/schemas/ActiveContext'}
         roles: {type: array, items: {type: string}}
         permissions: {type: array, items: {type: string}, description: For showing and hiding controls. The server checks again on every call.}
         mfa: {$ref: '#/components/schemas/Mfa'}
+        language: {$ref: '#/components/schemas/Language'}
+        own_language: {anyOf: [{$ref: '#/components/schemas/Language'}, {type: 'null'}], description: What the person chose. Null follows the society.}
     Tenant:
       type: object
       additionalProperties: false
@@ -15812,7 +16154,7 @@ components:
     Society:
       type: object
       additionalProperties: false
-      required: [id, tenant_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, status, organization_id, version, created_at]
+      required: [id, tenant_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, status, organization_id, version, created_at, language]
       properties:
         id: {type: string, format: uuid}
         tenant_id: {type: string, format: uuid}
@@ -15824,6 +16166,7 @@ components:
         jurisdiction_code: {type: string}
         timezone: {type: string}
         currency: {type: string}
+        language: {$ref: '#/components/schemas/Language'}
         status: {type: string, enum: [onboarding, active, suspended, archived]}
         version: {type: integer}
         created_at: {type: string, format: date-time}
@@ -15846,6 +16189,7 @@ components:
         registered_name: {type: [string, 'null']}
         registration_number: {type: [string, 'null']}
         timezone: {type: string}
+        language: {$ref: '#/components/schemas/Language'}
         version: {type: integer}
     End:
       type: object
@@ -16559,7 +16903,7 @@ components:
     NoticeListItem:
       type: object
       additionalProperties: false
-      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at]
+      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at, audience, place_names]
       properties:
         id: {type: string, format: uuid}
         category: {type: string, enum: [general, maintenance, meeting, safety, event]}
@@ -16572,10 +16916,21 @@ components:
         published_at: {type: [string, 'null'], format: date-time}
         read_at: {type: [string, 'null'], format: date-time}
         acknowledged_at: {type: [string, 'null'], format: date-time}
+        audience: {$ref: '#/components/schemas/NoticeAudience'}
+        place_names: {type: array, items: {type: string}, description: 'The first buildings and units it is for, for those who handle notices. None means the whole society.'}
+    NoticeAudience: {type: string, enum: [everyone, owners, tenants]}
+    NoticePlace:
+      type: object
+      additionalProperties: false
+      required: [building_id, unit_id, name]
+      properties:
+        building_id: {type: [string, 'null'], format: uuid}
+        unit_id: {type: [string, 'null'], format: uuid}
+        name: {type: string}
     Notice:
       type: object
       additionalProperties: false
-      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at, body, version, published_by, withdrawn_reason, reads, deliveries]
+      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at, body, version, published_by, withdrawn_reason, reads, deliveries, audience, place_names, places, reaches]
       properties:
         id: {type: string, format: uuid}
         category: {type: string, enum: [general, maintenance, meeting, safety, event]}
@@ -16594,6 +16949,10 @@ components:
         withdrawn_reason: {type: [string, 'null']}
         reads: {anyOf: [{$ref: '#/components/schemas/NoticeReads'}, {type: 'null'}]}
         deliveries: {type: [array, 'null'], items: {$ref: '#/components/schemas/ChannelProgress'}, description: Null for those who only read notices}
+        audience: {$ref: '#/components/schemas/NoticeAudience'}
+        place_names: {type: array, items: {type: string}, description: 'The first buildings and units it is for, for those who handle notices. None means the whole society.'}
+        places: {type: [array, 'null'], items: {$ref: '#/components/schemas/NoticePlace'}, description: Null for those who only read notices}
+        reaches: {type: [integer, 'null'], description: How many people with a login it is for today. Null for everyone.}
     NoticeReads:
       type: object
       additionalProperties: false
@@ -16612,10 +16971,13 @@ components:
         needs_acknowledgement: {type: boolean}
         urgent: {type: boolean, description: 'An emergency: always sent by email, and by SMS or WhatsApp to those who agreed'}
         expires_on: {type: [string, 'null'], format: date, description: The last day on which it is shown}
+        audience: {$ref: '#/components/schemas/NoticeAudience'}
+        building_ids: {type: array, items: {type: string, format: uuid}}
+        unit_ids: {type: array, items: {type: string, format: uuid}, description: Without buildings and units it is for the whole society}
     NoticeChange:
       type: object
       additionalProperties: false
-      required: [category, title, body, needs_acknowledgement, urgent, expires_on, version]
+      required: [category, title, body, needs_acknowledgement, urgent, expires_on, version, audience, building_ids, unit_ids]
       properties:
         category: {type: string, enum: [general, maintenance, meeting, safety, event]}
         title: {type: string}
@@ -16623,6 +16985,9 @@ components:
         needs_acknowledgement: {type: boolean}
         urgent: {type: boolean, description: 'An emergency: always sent by email, and by SMS or WhatsApp to those who agreed'}
         expires_on: {type: [string, 'null'], format: date}
+        audience: {$ref: '#/components/schemas/NoticeAudience'}
+        building_ids: {type: array, items: {type: string, format: uuid}}
+        unit_ids: {type: array, items: {type: string, format: uuid}, description: Without buildings and units it is for the whole society}
         version: {type: integer}
     NoticeReading:
       type: object
@@ -16717,7 +17082,7 @@ components:
     Role:
       type: object
       additionalProperties: false
-      required: [code, name, description, assignable_scopes, requires_mfa, permissions]
+      required: [code, name, description, assignable_scopes, requires_mfa, permissions, id, own, holders, version]
       properties:
         code: {type: string}
         name: {type: string}
@@ -16725,15 +17090,37 @@ components:
         assignable_scopes: {type: array, items: {type: string}}
         requires_mfa: {type: boolean}
         permissions: {type: array, items: {$ref: '#/components/schemas/RolePermission'}}
+        id: {type: string, format: uuid}
+        own: {type: boolean, description: Made by this society}
+        holders: {type: integer, description: Who has it now. Counted for own roles only.}
+        version: {type: integer}
+    NewRole:
+      type: object
+      additionalProperties: false
+      required: [name, permissions]
+      properties:
+        name: {type: string}
+        description: {type: string}
+        permissions: {type: array, items: {type: string}}
+    RoleChange:
+      type: object
+      additionalProperties: false
+      required: [name, description, permissions, version]
+      properties:
+        name: {type: string}
+        description: {type: string}
+        permissions: {type: array, items: {type: string}}
+        version: {type: integer}
     Permission:
       type: object
       additionalProperties: false
-      required: [code, description, read, inherits_to_club]
+      required: [code, description, read, inherits_to_club, may_give]
       properties:
         code: {type: string}
         description: {type: string}
         read: {type: boolean}
         inherits_to_club: {type: boolean}
+        may_give: {type: boolean, description: Whether the caller can put it into an own role}
     Member:
       type: object
       additionalProperties: false
@@ -21516,7 +21903,7 @@ components:
         leads: {type: boolean, description: True when the reader is the supervisor of somebody there}
         can: {type: array, items: {type: string}, description: Lists what the reader may do for all staff there}
     DocumentCategory: {type: string, enum: [rules, minutes, accounts, contracts, plans, forms, other]}
-    DocumentAudience: {type: string, enum: [everyone, owners, committee, office], description: 'From many to few. The committee also sees what is for owners, and the office sees everything'}
+    DocumentAudience: {type: string, enum: [everyone, owners, committee, office, unit], description: 'From many to few. `unit` is for the people of one unit who were there when it was made, and for the office. The committee also sees what is for owners, and the office sees everything'}
     MessageChannel: {type: string, enum: [email, push, sms, whatsapp]}
     DocumentFile:
       type: object
@@ -21530,12 +21917,14 @@ components:
     DocumentListItem:
       type: object
       additionalProperties: false
-      required: [id, title, category, audience, sensitive, status, updated_at, file]
+      required: [id, title, category, audience, sensitive, status, updated_at, file, unit_id, unit_code]
       properties:
         id: {type: string, format: uuid}
         title: {type: string}
         category: {$ref: '#/components/schemas/DocumentCategory'}
         audience: {$ref: '#/components/schemas/DocumentAudience'}
+        unit_id: {type: [string, 'null'], format: uuid, description: For a document that is for one unit}
+        unit_code: {type: [string, 'null']}
         sensitive: {type: boolean, description: Each time someone opens it is recorded}
         status: {type: string, enum: [current, withdrawn]}
         updated_at: {type: string, format: date-time}
@@ -21543,12 +21932,14 @@ components:
     Document:
       type: object
       additionalProperties: false
-      required: [id, title, category, audience, sensitive, status, updated_at, file, description, withdrawn_reason, version, versions, readers]
+      required: [id, title, category, audience, sensitive, status, updated_at, file, description, withdrawn_reason, version, versions, readers, unit_id, unit_code]
       properties:
         id: {type: string, format: uuid}
         title: {type: string}
         category: {$ref: '#/components/schemas/DocumentCategory'}
         audience: {$ref: '#/components/schemas/DocumentAudience'}
+        unit_id: {type: [string, 'null'], format: uuid, description: For a document that is for one unit}
+        unit_code: {type: [string, 'null']}
         sensitive: {type: boolean, description: Each time someone opens it is recorded}
         status: {type: string, enum: [current, withdrawn]}
         updated_at: {type: string, format: date-time}
@@ -21586,6 +21977,7 @@ components:
         category: {$ref: '#/components/schemas/DocumentCategory'}
         description: {type: [string, 'null']}
         audience: {$ref: '#/components/schemas/DocumentAudience'}
+        unit_id: {type: [string, 'null'], format: uuid, description: For a document that is for one unit}
         sensitive: {type: boolean}
     DocumentChange:
       type: object
@@ -21596,6 +21988,7 @@ components:
         category: {$ref: '#/components/schemas/DocumentCategory'}
         description: {type: [string, 'null']}
         audience: {$ref: '#/components/schemas/DocumentAudience'}
+        unit_id: {type: [string, 'null'], format: uuid, description: For a document that is for one unit}
         sensitive: {type: boolean}
         version: {type: integer}
     DocumentReason:

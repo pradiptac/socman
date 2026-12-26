@@ -217,7 +217,7 @@ func (q *Queries) DeleteRecoveryCodes(ctx context.Context, userID uuid.UUID) err
 
 const getLiveSession = `-- name: GetLiveSession :one
 SELECT s.id, s.user_id, s.mfa_verified_at, s.active_context, s.active_tenant_id, s.active_society_id,
-    u.display_name, u.primary_email,
+    u.display_name, u.primary_email, u.language, COALESCE(c.language, 'en') AS society_language,
     COALESCE(t.name, '') AS tenant_name, COALESCE(t.status, '') AS tenant_status,
     COALESCE(c.name, '') AS society_name, COALESCE(c.status, '') AS society_status,
     COALESCE(b.status, '') AS subscription_status,
@@ -248,6 +248,8 @@ type GetLiveSessionRow struct {
 	ActiveSocietyID    *uuid.UUID
 	DisplayName        string
 	PrimaryEmail       *string
+	Language           *string
+	SocietyLanguage    string
 	TenantName         string
 	TenantStatus       string
 	SocietyName        string
@@ -272,6 +274,8 @@ func (q *Queries) GetLiveSession(ctx context.Context, accessTokenHash []byte) (G
 		&i.ActiveSocietyID,
 		&i.DisplayName,
 		&i.PrimaryEmail,
+		&i.Language,
+		&i.SocietyLanguage,
 		&i.TenantName,
 		&i.TenantStatus,
 		&i.SocietyName,
@@ -318,7 +322,7 @@ func (q *Queries) GetPasswordHash(ctx context.Context, userID uuid.UUID) (string
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at FROM identity.users WHERE id = $1
+SELECT id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at, language FROM identity.users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (IdentityUser, error) {
@@ -334,12 +338,13 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (IdentityUser, erro
 		&i.PhoneVerifiedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Language,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at FROM identity.users WHERE lower(primary_email) = lower($1::text)
+SELECT id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at, language FROM identity.users WHERE lower(primary_email) = lower($1::text)
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (IdentityUser, error) {
@@ -355,15 +360,27 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (IdentityUse
 		&i.PhoneVerifiedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Language,
 	)
 	return i, err
+}
+
+const getUserLanguage = `-- name: GetUserLanguage :one
+SELECT identity.language_of($1::uuid)::text
+`
+
+func (q *Queries) GetUserLanguage(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, getUserLanguage, id)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const insertUserIfNew = `-- name: InsertUserIfNew :one
 INSERT INTO identity.users (display_name, primary_email)
 VALUES ($1, $2::text)
 ON CONFLICT ((lower(primary_email))) WHERE primary_email IS NOT NULL DO NOTHING
-RETURNING id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at
+RETURNING id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at, language
 `
 
 type InsertUserIfNewParams struct {
@@ -385,6 +402,7 @@ func (q *Queries) InsertUserIfNew(ctx context.Context, arg InsertUserIfNewParams
 		&i.PhoneVerifiedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Language,
 	)
 	return i, err
 }
@@ -625,6 +643,21 @@ func (q *Queries) SetSessionContext(ctx context.Context, arg SetSessionContextPa
 		arg.SocietyID,
 		arg.ID,
 	)
+	return err
+}
+
+const setUserLanguage = `-- name: SetUserLanguage :exec
+UPDATE identity.users SET language = $1, updated_at = now() WHERE id = $2
+`
+
+type SetUserLanguageParams struct {
+	Language *string
+	ID       uuid.UUID
+}
+
+// Null follows the society.
+func (q *Queries) SetUserLanguage(ctx context.Context, arg SetUserLanguageParams) error {
+	_, err := q.db.Exec(ctx, setUserLanguage, arg.Language, arg.ID)
 	return err
 }
 

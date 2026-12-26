@@ -353,6 +353,12 @@ const actions: Record<string, string> = {
   "hr.payroll.export": "Downloaded the pay for a month",
   "iam.membership.create": "Added a person",
   "iam.membership.end": "Removed a person",
+  "iam.role.create": "Made a role",
+  "iam.role.update": "Changed a role",
+  "iam.role.retire": "Ended a role",
+  "intake.units.save": "Brought in units from a table",
+  "intake.people.save": "Brought in owners and residents from a table",
+  "intake.vehicles.save": "Brought in vehicles from a table",
   "iam.role.assign": "Gave a role",
   "iam.role.revoke": "Took a role away",
 };

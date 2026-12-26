@@ -14,6 +14,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/endpoint"
+	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
@@ -28,6 +29,7 @@ const (
 	forOwners    = "owners"
 	forCommittee = "committee"
 	forOffice    = "office"
+	forUnit      = "unit"
 )
 
 const withdrawn = "withdrawn"
@@ -61,10 +63,11 @@ func (s *Service) Routes() []httpx.Route {
 	}
 }
 
-// audiences are the groups that the reader belongs to, and whether they look after the library.
+// audiences are the groups that the reader belongs to, and whether they look after the library. The people of
+// a unit are looked up for each document, because it matters when they came.
 func audiences(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, at authorization.Resource) ([]string, bool, error) {
 	if p.Holds(authorization.DocumentManage, at) {
-		return []string{forEveryone, forOwners, forCommittee, forOffice}, true, nil
+		return []string{forEveryone, forOwners, forCommittee, forOffice, forUnit}, true, nil
 	}
 	if p.Holds(authorization.CommitteeParticipate, at) {
 		return []string{forEveryone, forOwners, forCommittee}, false, nil
@@ -77,13 +80,16 @@ func audiences(ctx context.Context, q *dbgen.Queries, p *authorization.Principal
 }
 
 type ListItem struct {
-	ID        uuid.UUID `json:"id"`
-	Title     string    `json:"title"`
-	Category  string    `json:"category"`
-	Audience  string    `json:"audience"`
-	Sensitive bool      `json:"sensitive"`
-	Status    string    `json:"status"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID       uuid.UUID `json:"id"`
+	Title    string    `json:"title"`
+	Category string    `json:"category"`
+	Audience string    `json:"audience"`
+	// UnitID and UnitCode are set for a document that is for one unit.
+	UnitID    *uuid.UUID `json:"unit_id"`
+	UnitCode  *string    `json:"unit_code"`
+	Sensitive bool       `json:"sensitive"`
+	Status    string     `json:"status"`
+	UpdatedAt time.Time  `json:"updated_at"`
 	// File is the newest version. It is null when no file arrived yet.
 	File *FileInfo `json:"file"`
 }
@@ -96,8 +102,8 @@ type FileInfo struct {
 	Scan string `json:"scan"`
 }
 
-func item(d dbgen.DocumentsDocument) ListItem {
-	return ListItem{ID: d.ID, Title: d.Title, Category: d.Category, Audience: d.Audience, Sensitive: d.Sensitive, Status: d.Status, UpdatedAt: d.UpdatedAt}
+func item(d dbgen.DocumentsDocument, unitCode *string) ListItem {
+	return ListItem{ID: d.ID, Title: d.Title, Category: d.Category, Audience: d.Audience, UnitID: d.UnitID, UnitCode: unitCode, Sensitive: d.Sensitive, Status: d.Status, UpdatedAt: d.UpdatedAt}
 }
 
 func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
@@ -110,6 +116,14 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	ask := r.URL.Query()
+	var unit *uuid.UUID
+	if text := ask.Get("unit_id"); text != "" {
+		asked, err := uuid.Parse(text)
+		if err != nil {
+			return apperr.BadRequest("unit_id is not valid.")
+		}
+		unit = &asked
+	}
 	var page httpx.PageOf[ListItem]
 	ctx, p := r.Context(), authorization.FromContext(r.Context())
 	if err := s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
@@ -126,7 +140,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		rows, err := q.ListDocuments(ctx, dbgen.ListDocumentsParams{
-			SocietyID: id, Audiences: groups, Manages: manages, Withdrawn: manages && ask.Get("withdrawn") == "true",
+			SocietyID: id, Audiences: groups, UserID: p.UserID, UnitID: unit, Manages: manages, Withdrawn: manages && ask.Get("withdrawn") == "true",
 			Category: ask.Get("category"), Search: strings.TrimSpace(ask.Get("search")), BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
 		})
 		page = httpx.NewPage(rows, c,
@@ -134,7 +148,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 				return r.DocumentsDocument.UpdatedAt, r.DocumentsDocument.ID
 			},
 			func(r dbgen.ListDocumentsRow) ListItem {
-				out := item(r.DocumentsDocument)
+				out := item(r.DocumentsDocument, r.UnitCode)
 				if r.FileName != nil {
 					out.File = &FileInfo{r.VersionNumber, *r.FileName, *r.SizeBytes, *r.Scan}
 				}
@@ -164,7 +178,16 @@ func load(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id 
 		return d, false, err
 	}
 	groups, manages, err := audiences(ctx, q, p, place(d))
-	if err == nil && (!slices.Contains(groups, d.Audience) || d.Status == withdrawn && !manages) {
+	if err != nil {
+		return d, manages, err
+	}
+	mine := slices.Contains(groups, d.Audience)
+	if d.Audience == forUnit && !manages {
+		if mine, err = q.MayReadUnitDocument(ctx, dbgen.MayReadUnitDocumentParams{DocumentID: d.ID, UserID: p.UserID}); err != nil {
+			return d, manages, err
+		}
+	}
+	if !mine || d.Status == withdrawn && !manages {
 		err = apperr.NotFound("document")
 	}
 	return d, manages, err
@@ -223,7 +246,15 @@ func (s *Service) Get(ctx context.Context, p *authorization.Principal, id uuid.U
 		if err != nil {
 			return err
 		}
-		out = Document{ListItem: item(d), Description: d.Description, Version: d.Version}
+		var unitCode *string
+		if d.UnitID != nil {
+			u, err := q.GetUnit(ctx, *d.UnitID)
+			if err != nil {
+				return err
+			}
+			unitCode = &u.Code
+		}
+		out = Document{ListItem: item(d, unitCode), Description: d.Description, Version: d.Version}
 		versions, err := q.ListDocumentVersions(ctx, id)
 		if err != nil {
 			return err
@@ -267,16 +298,31 @@ type NewDocument struct {
 	Category    string  `json:"category"`
 	Description *string `json:"description"`
 	Audience    string  `json:"audience"`
-	Sensitive   bool    `json:"sensitive"`
+	// UnitID says for which unit a document is that is not for a group.
+	UnitID    *uuid.UUID `json:"unit_id"`
+	Sensitive bool       `json:"sensitive"`
 }
 
-func (in *NewDocument) check() error {
+func (in *NewDocument) check(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID) error {
 	in.Title, in.Description = strings.TrimSpace(in.Title), validate.Clean(in.Description)
 	var v validate.Validator
 	v.Text("title", in.Title, 200)
 	v.OneOf("category", in.Category, "rules", "minutes", "accounts", "contracts", "plans", "forms", "other")
 	v.Optional("description", in.Description, 1000)
-	v.OneOf("audience", in.Audience, forEveryone, forOwners, forCommittee, forOffice)
+	v.OneOf("audience", in.Audience, forEveryone, forOwners, forCommittee, forOffice, forUnit)
+	if in.Audience != forUnit {
+		in.UnitID = nil
+		return v.Err()
+	}
+	known := false
+	if in.UnitID != nil {
+		u, err := q.GetUnit(ctx, *in.UnitID)
+		if err != nil && !database.IsNoRows(err) {
+			return err
+		}
+		known = err == nil && u.SocietyID == societyID
+	}
+	v.Check(known, "unit_id", "Choose a unit of this society.")
 	return v.Err()
 }
 
@@ -290,20 +336,20 @@ func (s *Service) Create(ctx context.Context, p *authorization.Principal, societ
 		if err := p.Require(authorization.DocumentManage, tenancy.At(society)); err != nil {
 			return err
 		}
-		if err := in.check(); err != nil {
+		if err := in.check(ctx, q, societyID); err != nil {
 			return err
 		}
 		id, err = idempotency.Do(ctx, q, idempotency.Request{Key: key, Operation: "documents.document.create", TenantID: &p.TenantID, ActorID: p.UserID, Input: []any{societyID, in}},
 			func() (uuid.UUID, error) {
 				made, err := q.CreateDocument(ctx, dbgen.CreateDocumentParams{
 					TenantID: p.TenantID, SocietyID: societyID, Title: in.Title, Category: in.Category, Description: in.Description,
-					Audience: in.Audience, Sensitive: in.Sensitive, CreatedBy: p.UserID,
+					Audience: in.Audience, UnitID: in.UnitID, Sensitive: in.Sensitive, CreatedBy: p.UserID,
 				})
 				if err != nil {
 					return made, err
 				}
 				return made, record(ctx, q, p, "documents.document.create", societyID, made,
-					map[string]any{"target": in.Title, "audience": in.Audience, "sensitive": in.Sensitive})
+					map[string]any{"target": in.Title, "audience": in.Audience, "unit_id": in.UnitID, "sensitive": in.Sensitive})
 			})
 		return err
 	})
@@ -317,11 +363,11 @@ type DocumentChange struct {
 
 func (s *Service) Update(ctx context.Context, p *authorization.Principal, id uuid.UUID, in DocumentChange) error {
 	return s.change(ctx, p, id, func(q *dbgen.Queries, d dbgen.DocumentsDocument) error {
-		if err := in.check(); err != nil {
+		if err := in.check(ctx, q, d.SocietyID); err != nil {
 			return err
 		}
 		n, err := q.UpdateDocument(ctx, dbgen.UpdateDocumentParams{
-			Title: in.Title, Category: in.Category, Description: in.Description, Audience: in.Audience, Sensitive: in.Sensitive, ID: id, Version: in.Version,
+			Title: in.Title, Category: in.Category, Description: in.Description, Audience: in.Audience, UnitID: in.UnitID, Sensitive: in.Sensitive, ID: id, Version: in.Version,
 		})
 		if err == nil && n == 0 {
 			err = apperr.StaleVersion()
@@ -330,7 +376,7 @@ func (s *Service) Update(ctx context.Context, p *authorization.Principal, id uui
 			return err
 		}
 		return record(ctx, q, p, "documents.document.update", d.SocietyID, id, map[string]any{
-			"target": in.Title, "audience": in.Audience, "audience_before": d.Audience, "sensitive": in.Sensitive, "sensitive_before": d.Sensitive,
+			"target": in.Title, "audience": in.Audience, "audience_before": d.Audience, "unit_id": in.UnitID, "unit_before": d.UnitID, "sensitive": in.Sensitive, "sensitive_before": d.Sensitive,
 		})
 	})
 }
@@ -355,7 +401,42 @@ func (s *Service) addVersion(ctx context.Context, q *dbgen.Queries, p *authoriza
 	if err != nil {
 		return err
 	}
-	return record(ctx, q, p, "documents.document.add_version", d.SocietyID, id, map[string]any{"target": d.Title, "version": number, "file_id": fileID})
+	if err := record(ctx, q, p, "documents.document.add_version", d.SocietyID, id, map[string]any{"target": d.Title, "version": number, "file_id": fileID}); err != nil {
+		return err
+	}
+	if number != 1 || d.Audience != forUnit {
+		return nil
+	}
+	return tellUnit(ctx, q, p, d)
+}
+
+// tellUnit tells the people of the unit about a new document. An email leaves our control, so it does not
+// name a sensitive one.
+func tellUnit(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, d dbgen.DocumentsDocument) error {
+	u, err := q.GetUnit(ctx, *d.UnitID)
+	if err != nil {
+		return err
+	}
+	title := "New document for " + u.Code + ": " + d.Title
+	if d.Sensitive {
+		title = "New document for " + u.Code
+	}
+	people, err := q.ListDocumentUnitReaders(ctx, d.ID)
+	if err != nil {
+		return err
+	}
+	for _, id := range people {
+		if id == nil || *id == p.UserID {
+			continue
+		}
+		if err := notification.Announce(ctx, q, d.TenantID, notification.Announcement{
+			SocietyID: d.SocietyID, Topic: notification.Notices, Title: title, Path: "/documents/" + d.ID.String(),
+			SubjectType: "document", SubjectID: d.ID, UserID: id,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) download(w http.ResponseWriter, r *http.Request) error {

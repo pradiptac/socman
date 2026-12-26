@@ -85,12 +85,17 @@ func LoadGrants(ctx context.Context, q *dbgen.Queries, p *Principal) error {
 }
 
 type Role struct {
+	ID               uuid.UUID       `json:"id"`
 	Code             string          `json:"code"`
 	Name             string          `json:"name"`
 	Description      string          `json:"description"`
 	AssignableScopes []string        `json:"assignable_scopes"`
 	RequiresMFA      bool            `json:"requires_mfa"`
 	Permissions      json.RawMessage `json:"permissions"`
+	// Own is set for a role that the society made itself. Holders counts those who have such a role.
+	Own     bool  `json:"own"`
+	Holders int64 `json:"holders"`
+	Version int32 `json:"version"`
 }
 
 func (s *Service) Roles(ctx context.Context, p *Principal) (roles []Role, err error) {
@@ -98,10 +103,10 @@ func (s *Service) Roles(ctx context.Context, p *Principal) (roles []Role, err er
 		return nil, err
 	}
 	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
-		rows, err := q.ListRoles(ctx)
+		rows, err := q.ListRoles(ctx, Ref(p.SocietyID))
 		for _, r := range rows {
 			roles = append(roles, Role{
-				Code: r.Code, Name: r.Name, Description: r.Description,
+				ID: r.ID, Own: r.SocietyID != nil, Holders: r.Holders, Version: r.Version, Code: r.Code, Name: r.Name, Description: r.Description,
 				AssignableScopes: r.AssignableScopes, RequiresMFA: r.RequiresMfa, Permissions: r.Permissions,
 			})
 		}
@@ -115,6 +120,8 @@ type Permission struct {
 	Description    string `json:"description"`
 	Read           bool   `json:"read"`
 	InheritsToClub bool   `json:"inherits_to_club"`
+	// MayGive says whether the reader can put it into a role of their own.
+	MayGive bool `json:"may_give"`
 }
 
 func (s *Service) PermissionRegistry(ctx context.Context, p *Principal) (list []Permission, err error) {
@@ -124,7 +131,7 @@ func (s *Service) PermissionRegistry(ctx context.Context, p *Principal) (list []
 	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
 		rows, err := q.ListPermissions(ctx)
 		for _, r := range rows {
-			list = append(list, Permission{r.Code, r.Description, r.IsRead, r.InheritsToClub})
+			list = append(list, Permission{r.Code, r.Description, r.IsRead, r.InheritsToClub, p.Holds(RoleManage, p.Here()) && p.MayPutInRole(r.Code)})
 		}
 		return err
 	})
@@ -392,7 +399,7 @@ func assign(ctx context.Context, q *dbgen.Queries, actor, tenantID, societyID uu
 	if societyID == uuid.Nil {
 		scope = ScopeTenant
 	}
-	role, err := q.GetRoleByCode(ctx, in.Role)
+	role, err := q.GetRoleByCode(ctx, dbgen.GetRoleByCodeParams{Code: in.Role, SocietyID: Ref(societyID)})
 	if err != nil && !database.IsNoRows(err) {
 		return Created{}, err
 	}
@@ -517,7 +524,7 @@ func (s *Service) GrantPlatformRole(ctx context.Context, q *dbgen.Queries, email
 	if err := v.Err(); err != nil {
 		return uuid.Nil, err
 	}
-	role, err := q.GetRoleByCode(ctx, roleCode)
+	role, err := q.GetRoleByCode(ctx, dbgen.GetRoleByCodeParams{Code: roleCode})
 	if database.IsNoRows(err) || err == nil && !slices.Contains(role.AssignableScopes, ScopePlatform) {
 		return uuid.Nil, apperr.Invalid(apperr.Detail{Field: "role", Message: "This is not a platform role."})
 	}

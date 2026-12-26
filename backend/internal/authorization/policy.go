@@ -36,6 +36,7 @@ const (
 	TenantSocietyCreate   = "tenant.society.create"
 	RoleView              = "iam.role.view"
 	RoleAssign            = "iam.role.assign"
+	RoleManage            = "iam.role.manage"
 	MembershipView        = "iam.membership.view"
 	MembershipManage      = "iam.membership.manage"
 	SocietySettingsView   = "society.settings.view"
@@ -271,6 +272,9 @@ type Principal struct {
 	UserID      uuid.UUID
 	DisplayName string
 	Email       string
+	// Language is what the person chose, if they did. SocietyLanguage applies otherwise.
+	Language        *string
+	SocietyLanguage string
 
 	Context     string
 	TenantID    uuid.UUID

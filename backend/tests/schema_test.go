@@ -211,7 +211,7 @@ func TestEveryTableIsProtected(t *testing.T) {
 	open, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	must(t, err)
 	// The registry is the same for everyone and holds nothing about any customer.
-	if got := strings.Join(open, " "); got != "iam.permissions iam.role_permissions iam.roles platform.modules" {
+	if got := strings.Join(open, " "); got != "iam.permissions platform.modules" {
 		t.Errorf("tables without row security: %s", got)
 	}
 }

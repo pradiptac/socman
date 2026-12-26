@@ -197,6 +197,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/me/language": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Choose the language of your screens and messages */
+    put: operations["setLanguage"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/me/contexts": {
     parameters: {
       query?: never;
@@ -2395,7 +2412,49 @@ export interface paths {
     /** List roles and their permissions */
     get: operations["listRoles"];
     put?: never;
+    /**
+     * Put together an own role for this society
+     * @description It can hold only rights that the caller has for the whole society, and none that decide about access.
+     */
+    post: operations["createRole"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/iam/roles/{roleId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        roleId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change an own role for everyone who has it */
+    patch: operations["updateRole"];
+    trace?: never;
+  };
+  "/iam/roles/{roleId}/retire": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        roleId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take an own role away from everyone and end it */
+    post: operations["retireRole"];
     delete?: never;
     options?: never;
     head?: never;
@@ -8926,6 +8985,116 @@ export interface paths {
     patch: operations["updateDocument"];
     trace?: never;
   };
+  "/societies/{societyId}/uploads/units": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Bring in units from a table
+     * @description Columns: Building, Unit, Floor, Type, and Area sq m or Area sq ft. Buildings and floors that are not there yet are added.
+     */
+    post: operations["uploadUnits"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/uploads/people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Bring in owners and residents from a table
+     * @description Columns: Unit, Name, Email, Phone, Owner, Lives here, Relationship, Share %, Since, Company. Also needs the rights to manage units and to check owners.
+     */
+    post: operations["uploadPeople"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/uploads/vehicles": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Bring in vehicles from a table
+     * @description Columns: Unit, Registration, Kind, Person, Description. Without a name the vehicle belongs to the main contact of the unit.
+     */
+    post: operations["uploadVehicles"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/uploads/dues": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Bring in what units owed before
+     * @description Columns: Unit, To pay. Prepares one set of bills, which a second person approves like any other.
+     */
+    post: operations["uploadDues"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/residents/invitations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Invite everyone who has an email address and no login
+     * @description Invites up to 50 people. Call it again with the person in next until next is null.
+     */
+    post: operations["inviteResidents"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/documents/{documentId}/versions": {
     parameters: {
       query?: never;
@@ -10320,6 +10489,38 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    UploadReport: {
+      /** @description False after a check and whenever there is a mistake */
+      saved: boolean;
+      rows: number;
+      /** @description The first 200 mistakes */
+      problems: {
+        /** @description Counted as in Excel */
+        row: number;
+        column: string;
+        message: string;
+      }[];
+      problem_count: number;
+      /** @description What is new, or would be */
+      brings: {
+        buildings: number;
+        units: number;
+        people: number;
+        /** @description People who were in the register already */
+        known: number;
+        owners: number;
+        households: number;
+        vehicles: number;
+        bills: number;
+        /** Format: int64 */
+        total_minor: number;
+      };
+      /**
+       * Format: uuid
+       * @description The set of bills that was prepared
+       */
+      run_id: string | null;
+    };
     Meta: {
       request_id: string;
       /** @description Absent on the last page */
@@ -10433,6 +10634,12 @@ export interface components {
       /** @description A role here gives nothing until this session is verified */
       needed: boolean;
     };
+    /** @enum {string} */
+    Language: "en" | "hi" | "kn" | "mr";
+    LanguageChoice: {
+      /** @description Null follows the society */
+      language: components["schemas"]["Language"] | null;
+    };
     Me: {
       user: components["schemas"]["User"];
       context: components["schemas"]["ActiveContext"];
@@ -10440,6 +10647,9 @@ export interface components {
       /** @description For showing and hiding controls. The server checks again on every call. */
       permissions: string[];
       mfa: components["schemas"]["Mfa"];
+      language: components["schemas"]["Language"];
+      /** @description What the person chose. Null follows the society. */
+      own_language: components["schemas"]["Language"] | null;
     };
     Tenant: {
       /** Format: uuid */
@@ -10509,6 +10719,7 @@ export interface components {
       jurisdiction_code: string;
       timezone: string;
       currency: string;
+      language: components["schemas"]["Language"];
       /** @enum {string} */
       status: "onboarding" | "active" | "suspended" | "archived";
       version: number;
@@ -10528,6 +10739,7 @@ export interface components {
       registered_name?: string | null;
       registration_number?: string | null;
       timezone: string;
+      language?: components["schemas"]["Language"];
       version: number;
     };
     End: {
@@ -11311,6 +11523,18 @@ export interface components {
       read_at: string | null;
       /** Format: date-time */
       acknowledged_at: string | null;
+      audience: components["schemas"]["NoticeAudience"];
+      /** @description The first buildings and units it is for, for those who handle notices. None means the whole society. */
+      place_names: string[];
+    };
+    /** @enum {string} */
+    NoticeAudience: "everyone" | "owners" | "tenants";
+    NoticePlace: {
+      /** Format: uuid */
+      building_id: string | null;
+      /** Format: uuid */
+      unit_id: string | null;
+      name: string;
     };
     Notice: {
       /** Format: uuid */
@@ -11344,6 +11568,13 @@ export interface components {
       reads: components["schemas"]["NoticeReads"] | null;
       /** @description Null for those who only read notices */
       deliveries: components["schemas"]["ChannelProgress"][] | null;
+      audience: components["schemas"]["NoticeAudience"];
+      /** @description The first buildings and units it is for, for those who handle notices. None means the whole society. */
+      place_names: string[];
+      /** @description Null for those who only read notices */
+      places: components["schemas"]["NoticePlace"][] | null;
+      /** @description How many people with a login it is for today. Null for everyone. */
+      reaches: number | null;
     };
     NoticeReads: {
       read: number;
@@ -11362,6 +11593,10 @@ export interface components {
        * @description The last day on which it is shown
        */
       expires_on?: string | null;
+      audience?: components["schemas"]["NoticeAudience"];
+      building_ids?: string[];
+      /** @description Without buildings and units it is for the whole society */
+      unit_ids?: string[];
     };
     NoticeChange: {
       /** @enum {string} */
@@ -11373,6 +11608,10 @@ export interface components {
       urgent: boolean;
       /** Format: date */
       expires_on: string | null;
+      audience: components["schemas"]["NoticeAudience"];
+      building_ids: string[];
+      /** @description Without buildings and units it is for the whole society */
+      unit_ids: string[];
       version: number;
     };
     NoticeReading: {
@@ -11456,12 +11695,32 @@ export interface components {
       assignable_scopes: string[];
       requires_mfa: boolean;
       permissions: components["schemas"]["RolePermission"][];
+      /** Format: uuid */
+      id: string;
+      /** @description Made by this society */
+      own: boolean;
+      /** @description Who has it now. Counted for own roles only. */
+      holders: number;
+      version: number;
+    };
+    NewRole: {
+      name: string;
+      description?: string;
+      permissions: string[];
+    };
+    RoleChange: {
+      name: string;
+      description: string;
+      permissions: string[];
+      version: number;
     };
     Permission: {
       code: string;
       description: string;
       read: boolean;
       inherits_to_club: boolean;
+      /** @description Whether the caller can put it into an own role */
+      may_give: boolean;
     };
     Member: {
       /** Format: uuid */
@@ -17106,10 +17365,10 @@ export interface components {
     /** @enum {string} */
     DocumentCategory: "rules" | "minutes" | "accounts" | "contracts" | "plans" | "forms" | "other";
     /**
-     * @description From many to few. The committee also sees what is for owners, and the office sees everything
+     * @description From many to few. `unit` is for the people of one unit who were there when it was made, and for the office. The committee also sees what is for owners, and the office sees everything
      * @enum {string}
      */
-    DocumentAudience: "everyone" | "owners" | "committee" | "office";
+    DocumentAudience: "everyone" | "owners" | "committee" | "office" | "unit";
     /** @enum {string} */
     MessageChannel: "email" | "push" | "sms" | "whatsapp";
     DocumentFile: {
@@ -17128,6 +17387,12 @@ export interface components {
       title: string;
       category: components["schemas"]["DocumentCategory"];
       audience: components["schemas"]["DocumentAudience"];
+      /**
+       * Format: uuid
+       * @description For a document that is for one unit
+       */
+      unit_id: string | null;
+      unit_code: string | null;
       /** @description Each time someone opens it is recorded */
       sensitive: boolean;
       /** @enum {string} */
@@ -17143,6 +17408,12 @@ export interface components {
       title: string;
       category: components["schemas"]["DocumentCategory"];
       audience: components["schemas"]["DocumentAudience"];
+      /**
+       * Format: uuid
+       * @description For a document that is for one unit
+       */
+      unit_id: string | null;
+      unit_code: string | null;
       /** @description Each time someone opens it is recorded */
       sensitive: boolean;
       /** @enum {string} */
@@ -17183,6 +17454,11 @@ export interface components {
       category: components["schemas"]["DocumentCategory"];
       description?: string | null;
       audience: components["schemas"]["DocumentAudience"];
+      /**
+       * Format: uuid
+       * @description For a document that is for one unit
+       */
+      unit_id?: string | null;
       sensitive: boolean;
     };
     DocumentChange: {
@@ -17190,6 +17466,11 @@ export interface components {
       category: components["schemas"]["DocumentCategory"];
       description: string | null;
       audience: components["schemas"]["DocumentAudience"];
+      /**
+       * Format: uuid
+       * @description For a document that is for one unit
+       */
+      unit_id?: string | null;
       sensitive: boolean;
       version: number;
     };
@@ -18210,6 +18491,31 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthenticated"];
+    };
+  };
+  setLanguage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LanguageChoice"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      422: components["responses"]["Invalid"];
     };
   };
   listContexts: {
@@ -22419,6 +22725,94 @@ export interface operations {
       };
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
+    };
+  };
+  createRole: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewRole"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        roleId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoleChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  retireRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        roleId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
   listPermissions: {
@@ -34193,6 +34587,8 @@ export interface operations {
         search?: string;
         /** @description Withdrawn ones instead, for those who manage documents */
         withdrawn?: boolean;
+        /** @description Only what is for this unit */
+        unit_id?: string;
         /** @description `meta.next_cursor` of the previous page */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
@@ -34317,6 +34713,258 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  uploadUnits: {
+    parameters: {
+      query?: {
+        /** @description False only checks the file. True saves all of it, or nothing when there is a mistake. */
+        save?: boolean;
+      };
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 3,000 rows. It is not kept.
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description What is wrong with the file, or what it brings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UploadReport"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  uploadPeople: {
+    parameters: {
+      query?: {
+        /** @description False only checks the file. True saves all of it, or nothing when there is a mistake. */
+        save?: boolean;
+        /** @description Confirms that the owners were compared with their papers. Needed to save owners, who then count as checked. */
+        owners_checked?: boolean;
+      };
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 3,000 rows. It is not kept.
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description What is wrong with the file, or what it brings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UploadReport"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  uploadVehicles: {
+    parameters: {
+      query?: {
+        /** @description False only checks the file. True saves all of it, or nothing when there is a mistake. */
+        save?: boolean;
+      };
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 3,000 rows. It is not kept.
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description What is wrong with the file, or what it brings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UploadReport"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  uploadDues: {
+    parameters: {
+      query?: {
+        /** @description False only checks the file. True saves all of it, or nothing when there is a mistake. */
+        save?: boolean;
+        /** @description The date of the bills. Today if absent. */
+        issue_on?: string;
+      };
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 3,000 rows. It is not kept.
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description What is wrong with the file, or what it brings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UploadReport"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  inviteResidents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /**
+           * Format: uuid
+           * @description The last person of the portion before
+           */
+          after?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description How far it came */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              invited: number;
+              skipped: {
+                /** Format: uuid */
+                resident_id: string;
+                name: string;
+                reason: string;
+              }[];
+              /** Format: uuid */
+              next: string | null;
+            };
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   addDocumentVersion: {

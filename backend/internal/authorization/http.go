@@ -9,6 +9,9 @@ import (
 func (s *Service) Routes() []httpx.Route {
 	return []httpx.Route{
 		{Method: "GET", Path: "/iam/roles", Access: httpx.Permitted, Permission: RoleView, Handler: s.getRoles},
+		{Method: "POST", Path: "/iam/roles", Access: httpx.Permitted, Permission: RoleManage, Handler: s.postRole},
+		{Method: "PATCH", Path: "/iam/roles/{roleId}", Access: httpx.Permitted, Permission: RoleManage, Handler: s.patchRole},
+		{Method: "POST", Path: "/iam/roles/{roleId}/retire", Access: httpx.Permitted, Permission: RoleManage, Handler: s.retireRole},
 		{Method: "GET", Path: "/iam/permissions", Access: httpx.Permitted, Permission: RoleView, Handler: s.getPermissions},
 		{Method: "GET", Path: "/iam/memberships", Access: httpx.Permitted, Permission: MembershipView, Handler: s.getMembers},
 		{Method: "POST", Path: "/iam/memberships", Access: httpx.Permitted, Permission: MembershipManage, Handler: s.postMember},

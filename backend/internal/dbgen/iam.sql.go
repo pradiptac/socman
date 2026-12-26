@@ -13,6 +13,63 @@ import (
 	"github.com/google/uuid"
 )
 
+const addRolePermissions = `-- name: AddRolePermissions :execrows
+INSERT INTO iam.role_permissions (role_id, permission_id, access)
+SELECT $1, p.id, 'any' FROM iam.permissions p WHERE p.code = ANY($2::text[])
+`
+
+type AddRolePermissionsParams struct {
+	RoleID uuid.UUID
+	Codes  []string
+}
+
+func (q *Queries) AddRolePermissions(ctx context.Context, arg AddRolePermissionsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addRolePermissions, arg.RoleID, arg.Codes)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const countOwnRoles = `-- name: CountOwnRoles :one
+SELECT count(*) FROM iam.roles WHERE society_id = $1 AND status = 'active'
+`
+
+func (q *Queries) CountOwnRoles(ctx context.Context, societyID *uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countOwnRoles, societyID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const createOwnRole = `-- name: CreateOwnRole :one
+INSERT INTO iam.roles (code, name, description, assignable_scopes, requires_mfa, tenant_id, society_id, created_by)
+VALUES ($1, $2, $3, '{society}', false, $4, $5, $6) RETURNING id
+`
+
+type CreateOwnRoleParams struct {
+	Code        string
+	Name        string
+	Description string
+	TenantID    *uuid.UUID
+	SocietyID   *uuid.UUID
+	CreatedBy   *uuid.UUID
+}
+
+func (q *Queries) CreateOwnRole(ctx context.Context, arg CreateOwnRoleParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createOwnRole,
+		arg.Code,
+		arg.Name,
+		arg.Description,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.CreatedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const endMembership = `-- name: EndMembership :execrows
 UPDATE iam.memberships SET status = 'ended', valid_until = GREATEST(now(), valid_from + interval '1 microsecond')
 WHERE id = $1 AND status <> 'ended'
@@ -95,11 +152,17 @@ func (q *Queries) GetMembership(ctx context.Context, id uuid.UUID) (IamMembershi
 }
 
 const getRoleByCode = `-- name: GetRoleByCode :one
-SELECT id, code, name, description, assignable_scopes, requires_mfa, created_at FROM iam.roles WHERE code = $1
+SELECT id, code, name, description, assignable_scopes, requires_mfa, created_at, tenant_id, society_id, status, version, created_by FROM iam.roles WHERE code = $1 AND status = 'active' AND (society_id IS NULL OR society_id = $2::uuid)
 `
 
-func (q *Queries) GetRoleByCode(ctx context.Context, code string) (IamRole, error) {
-	row := q.db.QueryRow(ctx, getRoleByCode, code)
+type GetRoleByCodeParams struct {
+	Code      string
+	SocietyID *uuid.UUID
+}
+
+// A role that another society made does not exist here.
+func (q *Queries) GetRoleByCode(ctx context.Context, arg GetRoleByCodeParams) (IamRole, error) {
+	row := q.db.QueryRow(ctx, getRoleByCode, arg.Code, arg.SocietyID)
 	var i IamRole
 	err := row.Scan(
 		&i.ID,
@@ -109,6 +172,11 @@ func (q *Queries) GetRoleByCode(ctx context.Context, code string) (IamRole, erro
 		&i.AssignableScopes,
 		&i.RequiresMfa,
 		&i.CreatedAt,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.Status,
+		&i.Version,
+		&i.CreatedBy,
 	)
 	return i, err
 }
@@ -386,7 +454,7 @@ SELECT r.code AS role_code, r.requires_mfa, h.scope_type, h.tenant_id,
     h.society_id, h.scope_id, p.code AS permission, p.is_read, p.inherits_to_club, p.when_suspended, rp.access,
     (CASE WHEN p.module = 'core' THEN 'full' ELSE COALESCE(e.access, 'none') END)::text AS in_plan
 FROM held h
-JOIN iam.roles r ON r.id = h.role_id
+JOIN iam.roles r ON r.id = h.role_id AND r.status = 'active'
 JOIN iam.role_permissions rp ON rp.role_id = r.id
 JOIN iam.permissions p ON p.id = rp.permission_id
 LEFT JOIN platform.subscription_entitlements e ON e.tenant_id = h.tenant_id AND e.tenant_id = $2::uuid AND e.module = p.module
@@ -527,10 +595,11 @@ func (q *Queries) ListMemberships(ctx context.Context, arg ListMembershipsParams
 }
 
 const listPermissions = `-- name: ListPermissions :many
-SELECT code, description, is_read, inherits_to_club FROM iam.permissions ORDER BY code
+SELECT id, code, description, is_read, inherits_to_club FROM iam.permissions ORDER BY code
 `
 
 type ListPermissionsRow struct {
+	ID             uuid.UUID
 	Code           string
 	Description    string
 	IsRead         bool
@@ -547,6 +616,7 @@ func (q *Queries) ListPermissions(ctx context.Context) ([]ListPermissionsRow, er
 	for rows.Next() {
 		var i ListPermissionsRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.Code,
 			&i.Description,
 			&i.IsRead,
@@ -562,16 +632,46 @@ func (q *Queries) ListPermissions(ctx context.Context) ([]ListPermissionsRow, er
 	return items, nil
 }
 
+const listRolePermissions = `-- name: ListRolePermissions :many
+SELECT p.code FROM iam.role_permissions rp JOIN iam.permissions p ON p.id = rp.permission_id WHERE rp.role_id = $1 ORDER BY p.code
+`
+
+func (q *Queries) ListRolePermissions(ctx context.Context, roleID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listRolePermissions, roleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var code string
+		if err := rows.Scan(&code); err != nil {
+			return nil, err
+		}
+		items = append(items, code)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRoles = `-- name: ListRoles :many
-SELECT r.code, r.name, r.description, r.assignable_scopes, r.requires_mfa,
-    COALESCE(jsonb_agg(jsonb_build_object('permission', p.code, 'access', rp.access) ORDER BY p.code), '[]')::jsonb AS permissions
+SELECT r.id, r.society_id, r.version,
+    (SELECT count(*) FROM iam.role_assignments a WHERE a.role_id = r.id AND a.society_id = r.society_id AND a.status <> 'revoked') AS holders, r.code, r.name, r.description, r.assignable_scopes, r.requires_mfa,
+    COALESCE(jsonb_agg(jsonb_build_object('permission', p.code, 'access', rp.access) ORDER BY p.code) FILTER (WHERE p.id IS NOT NULL), '[]')::jsonb AS permissions
 FROM iam.roles r
 LEFT JOIN iam.role_permissions rp ON rp.role_id = r.id
 LEFT JOIN iam.permissions p ON p.id = rp.permission_id
+WHERE r.status = 'active' AND (r.society_id IS NULL OR r.society_id = $1::uuid)
 GROUP BY r.id ORDER BY r.name
 `
 
 type ListRolesRow struct {
+	ID               uuid.UUID
+	SocietyID        *uuid.UUID
+	Version          int32
+	Holders          int64
 	Code             string
 	Name             string
 	Description      string
@@ -580,8 +680,9 @@ type ListRolesRow struct {
 	Permissions      json.RawMessage
 }
 
-func (q *Queries) ListRoles(ctx context.Context) ([]ListRolesRow, error) {
-	rows, err := q.db.Query(ctx, listRoles)
+// The fixed roles, and those that the society made itself.
+func (q *Queries) ListRoles(ctx context.Context, societyID *uuid.UUID) ([]ListRolesRow, error) {
+	rows, err := q.db.Query(ctx, listRoles, societyID)
 	if err != nil {
 		return nil, err
 	}
@@ -590,6 +691,10 @@ func (q *Queries) ListRoles(ctx context.Context) ([]ListRolesRow, error) {
 	for rows.Next() {
 		var i ListRolesRow
 		if err := rows.Scan(
+			&i.ID,
+			&i.SocietyID,
+			&i.Version,
+			&i.Holders,
 			&i.Code,
 			&i.Name,
 			&i.Description,
@@ -651,6 +756,53 @@ func (q *Queries) ListUserContexts(ctx context.Context, userID uuid.UUID) ([]Lis
 	return items, nil
 }
 
+const lockOwnRole = `-- name: LockOwnRole :one
+SELECT id, code, name, description, assignable_scopes, requires_mfa, created_at, tenant_id, society_id, status, version, created_by FROM iam.roles WHERE id = $1 AND society_id IS NOT NULL AND status = 'active' FOR UPDATE
+`
+
+func (q *Queries) LockOwnRole(ctx context.Context, id uuid.UUID) (IamRole, error) {
+	row := q.db.QueryRow(ctx, lockOwnRole, id)
+	var i IamRole
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Name,
+		&i.Description,
+		&i.AssignableScopes,
+		&i.RequiresMfa,
+		&i.CreatedAt,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.Status,
+		&i.Version,
+		&i.CreatedBy,
+	)
+	return i, err
+}
+
+const removeRolePermissions = `-- name: RemoveRolePermissions :exec
+DELETE FROM iam.role_permissions rp USING iam.permissions p WHERE rp.role_id = $1 AND p.id = rp.permission_id AND p.code = ANY($2::text[])
+`
+
+type RemoveRolePermissionsParams struct {
+	RoleID uuid.UUID
+	Codes  []string
+}
+
+func (q *Queries) RemoveRolePermissions(ctx context.Context, arg RemoveRolePermissionsParams) error {
+	_, err := q.db.Exec(ctx, removeRolePermissions, arg.RoleID, arg.Codes)
+	return err
+}
+
+const retireOwnRole = `-- name: RetireOwnRole :exec
+UPDATE iam.roles SET status = 'retired', version = version + 1 WHERE id = $1 AND society_id IS NOT NULL
+`
+
+func (q *Queries) RetireOwnRole(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, retireOwnRole, id)
+	return err
+}
+
 const revokeAssignment = `-- name: RevokeAssignment :execrows
 UPDATE iam.role_assignments SET status = 'revoked', revoked_at = now(), revoked_by = $1
 WHERE id = $2 AND status <> 'revoked'
@@ -667,6 +819,41 @@ func (q *Queries) RevokeAssignment(ctx context.Context, arg RevokeAssignmentPara
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const revokeRole = `-- name: RevokeRole :many
+UPDATE iam.role_assignments SET status = 'revoked', revoked_at = now(), revoked_by = $1
+WHERE role_id = $2 AND status <> 'revoked' RETURNING id, user_id
+`
+
+type RevokeRoleParams struct {
+	RevokedBy *uuid.UUID
+	RoleID    uuid.UUID
+}
+
+type RevokeRoleRow struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) RevokeRole(ctx context.Context, arg RevokeRoleParams) ([]RevokeRoleRow, error) {
+	rows, err := q.db.Query(ctx, revokeRole, arg.RevokedBy, arg.RoleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RevokeRoleRow{}
+	for rows.Next() {
+		var i RevokeRoleRow
+		if err := rows.Scan(&i.ID, &i.UserID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const revokeUncoveredAssignments = `-- name: RevokeUncoveredAssignments :execrows
@@ -688,6 +875,47 @@ type RevokeUncoveredAssignmentsParams struct {
 // again does not bring them back.
 func (q *Queries) RevokeUncoveredAssignments(ctx context.Context, arg RevokeUncoveredAssignmentsParams) (int64, error) {
 	result, err := q.db.Exec(ctx, revokeUncoveredAssignments, arg.RevokedBy, arg.UserID, arg.TenantID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setOwnRoleMFA = `-- name: SetOwnRoleMFA :one
+UPDATE iam.roles r SET requires_mfa = EXISTS (
+    SELECT 1 FROM iam.role_permissions mine WHERE mine.role_id = r.id AND NOT EXISTS (
+        SELECT 1 FROM iam.role_permissions x JOIN iam.roles f ON f.id = x.role_id
+        WHERE x.permission_id = mine.permission_id AND x.access = 'any' AND f.society_id IS NULL AND NOT f.requires_mfa))
+WHERE r.id = $1 AND r.society_id IS NOT NULL
+RETURNING requires_mfa
+`
+
+// Two-step verification is needed as soon as the role can do something that otherwise only roles with it can.
+func (q *Queries) SetOwnRoleMFA(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, setOwnRoleMFA, id)
+	var requires_mfa bool
+	err := row.Scan(&requires_mfa)
+	return requires_mfa, err
+}
+
+const updateOwnRole = `-- name: UpdateOwnRole :execrows
+UPDATE iam.roles SET name = $1, description = $2, version = version + 1 WHERE id = $3 AND version = $4 AND society_id IS NOT NULL
+`
+
+type UpdateOwnRoleParams struct {
+	Name        string
+	Description string
+	ID          uuid.UUID
+	Version     int32
+}
+
+func (q *Queries) UpdateOwnRole(ctx context.Context, arg UpdateOwnRoleParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateOwnRole,
+		arg.Name,
+		arg.Description,
+		arg.ID,
+		arg.Version,
+	)
 	if err != nil {
 		return 0, err
 	}

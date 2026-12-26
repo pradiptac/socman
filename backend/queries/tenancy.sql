@@ -45,6 +45,6 @@ LIMIT @row_limit;
 -- name: UpdateSociety :one
 UPDATE platform.societies
 SET name = @name, registered_name = @registered_name, registration_number = @registration_number,
-    timezone = @timezone, version = version + 1, updated_at = now()
+    timezone = @timezone, language = @language, version = version + 1, updated_at = now()
 WHERE id = @id AND version = @version
 RETURNING *;

@@ -15,7 +15,7 @@ import (
 const createSociety = `-- name: CreateSociety :one
 INSERT INTO platform.societies (tenant_id, code, name, jurisdiction_code, timezone, currency)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at
+RETURNING id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language
 `
 
 type CreateSocietyParams struct {
@@ -54,6 +54,7 @@ func (q *Queries) CreateSociety(ctx context.Context, arg CreateSocietyParams) (P
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Language,
 	)
 	return i, err
 }
@@ -99,7 +100,7 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Pla
 }
 
 const getSociety = `-- name: GetSociety :one
-SELECT id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at FROM platform.societies WHERE id = $1
+SELECT id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language FROM platform.societies WHERE id = $1
 `
 
 func (q *Queries) GetSociety(ctx context.Context, id uuid.UUID) (PlatformSociety, error) {
@@ -122,6 +123,7 @@ func (q *Queries) GetSociety(ctx context.Context, id uuid.UUID) (PlatformSociety
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Language,
 	)
 	return i, err
 }
@@ -151,7 +153,7 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (PlatformTenant, 
 }
 
 const listSocieties = `-- name: ListSocieties :many
-SELECT id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at FROM platform.societies s
+SELECT id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language FROM platform.societies s
 WHERE s.tenant_id = $1 AND (s.created_at, s.id) < ($2::timestamptz, $3::uuid)
 ORDER BY s.created_at DESC, s.id DESC
 LIMIT $4
@@ -195,6 +197,7 @@ func (q *Queries) ListSocieties(ctx context.Context, arg ListSocietiesParams) ([
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Language,
 		); err != nil {
 			return nil, err
 		}
@@ -308,9 +311,9 @@ func (q *Queries) SetTenantStatus(ctx context.Context, arg SetTenantStatusParams
 const updateSociety = `-- name: UpdateSociety :one
 UPDATE platform.societies
 SET name = $1, registered_name = $2, registration_number = $3,
-    timezone = $4, version = version + 1, updated_at = now()
-WHERE id = $5 AND version = $6
-RETURNING id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at
+    timezone = $4, language = $5, version = version + 1, updated_at = now()
+WHERE id = $6 AND version = $7
+RETURNING id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language
 `
 
 type UpdateSocietyParams struct {
@@ -318,6 +321,7 @@ type UpdateSocietyParams struct {
 	RegisteredName     *string
 	RegistrationNumber *string
 	Timezone           string
+	Language           string
 	ID                 uuid.UUID
 	Version            int32
 }
@@ -328,6 +332,7 @@ func (q *Queries) UpdateSociety(ctx context.Context, arg UpdateSocietyParams) (P
 		arg.RegisteredName,
 		arg.RegistrationNumber,
 		arg.Timezone,
+		arg.Language,
 		arg.ID,
 		arg.Version,
 	)
@@ -349,6 +354,7 @@ func (q *Queries) UpdateSociety(ctx context.Context, arg UpdateSocietyParams) (P
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Language,
 	)
 	return i, err
 }

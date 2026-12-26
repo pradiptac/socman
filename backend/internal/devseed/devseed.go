@@ -71,6 +71,15 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 		if err != nil {
 			return err
 		}
+		// Just begun: nothing is in it yet.
+		willow, err := tenant("willow", "Willow Park Owners", "direct_customer")
+		if err != nil {
+			return err
+		}
+		willowSociety, err := society(willow, "willow-park", "Willow Park", "IN-MH")
+		if err != nil {
+			return err
+		}
 		// A company without societies of its own, for Sunrise to hire.
 		bright, err := tenant("bright-homes", "Bright Homes Management", "management_company")
 		if err != nil {
@@ -99,6 +108,9 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			member(greenfield, palm, "palm.treasurer@example.com", "Pavan Treasurer", "treasurer"),
 			member(greenfield, palm, "palm.secretary@example.com", "Sudha Secretary", "secretary"),
 			member(greenfield, palm, "palm.resident@example.com", "Tanvi Tenant"),
+			member(willow, willowSociety, "willow.admin@example.com", "Wahida Admin", "society_admin"),
+			member(willow, willowSociety, "willow.office@example.com", "Wanda Office", "society_admin"),
+			member(willow, willowSociety, "willow.treasurer@example.com", "Wim Treasurer", "treasurer"),
 			member(sunrise, sunriseSociety, "sunrise.admin@example.com", "Sunil Admin", "society_admin"),
 		); err != nil {
 			return err

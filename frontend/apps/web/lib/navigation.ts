@@ -40,6 +40,11 @@ export function navigation(me: Me): NavItem[] {
         href: `/societies/${society_id}`,
         label: "Society details",
       },
+    kind === "society" &&
+      bringsIn(can) && {
+        href: "/bring-in",
+        label: "Bring in lists",
+      },
     can("iam.membership.view") && { href: "/people", label: "People" },
     can("iam.role.view") && { href: "/roles", label: "Roles" },
     can(kind === "platform" ? "platform.audit.view" : "audit.event.view") && {
@@ -240,6 +245,10 @@ export function staffScreens(can: (permission: string) => boolean, leads: boolea
   ];
   return screens.filter((screen) => screen !== false);
 }
+
+/** For those who may bring in units, people or unpaid dues from a table. */
+export const bringsIn = (can: (permission: string) => boolean) =>
+  can("property.unit.manage") || (can("finance.invoice.create") && seesDues(can));
 
 /** For those who decide on what others ask for. */
 export const decides = (can: (permission: string) => boolean) =>

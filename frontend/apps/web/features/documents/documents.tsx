@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
+import { Controller } from "react-hook-form";
 import { z } from "zod";
 
 import { FileDialog } from "@/components/file-dialog";
@@ -31,6 +32,7 @@ import {
   Prose,
   Section,
 } from "@/components/ui";
+import { UnitPicker, type PickedUnit } from "@/features/finance/unit-picker";
 import { choices, codesOf } from "@/features/property/words";
 import { api, call, type DocumentListItem, type SharedDocument } from "@/lib/api/client";
 import { optionalText, text } from "@/lib/forms";
@@ -41,15 +43,25 @@ import { useOpenNew } from "@/lib/use-open-new";
 import { usePages } from "@/lib/use-pages";
 
 import { DocumentTabs } from "./frame";
-import { audiences, categories } from "./words";
+import { audiences, categories, readersOf } from "./words";
 
-const details = z.object({
-  title: text(200),
-  category: z.enum(codesOf(categories)),
-  description: optionalText(1000),
-  audience: z.enum(codesOf(audiences)),
-  sensitive: z.boolean(),
-});
+const details = z
+  .object({
+    title: text(200),
+    category: z.enum(codesOf(categories)),
+    description: optionalText(1000),
+    audience: z.enum(codesOf(audiences)),
+    unit: z.custom<PickedUnit | null>(),
+    sensitive: z.boolean(),
+  })
+  .refine((values) => values.audience !== "unit" || values.unit, {
+    path: ["unit"],
+    message: "Choose a unit.",
+  })
+  .transform(({ unit, ...values }) => ({
+    ...values,
+    unit_id: values.audience === "unit" ? (unit?.id ?? null) : null,
+  }));
 
 function Fields({ form }: { form: Form<z.input<typeof details>> }) {
   return (
@@ -58,6 +70,25 @@ function Fields({ form }: { form: Form<z.input<typeof details>> }) {
       <Select form={form} name="category" label="Kind" options={choices(categories)} />
       <TextArea form={form} name="description" label="What it is about (optional)" rows={3} />
       <Select form={form} name="audience" label="Who can open it" options={choices(audiences)} />
+      {form.watch("audience") === "unit" && (
+        <div className="space-y-2">
+          <Controller
+            control={form.control}
+            name="unit"
+            render={({ field, fieldState }) => (
+              <UnitPicker
+                value={field.value}
+                error={fieldState.error?.message}
+                onChange={field.onChange}
+              />
+            )}
+          />
+          <p className="text-sm text-muted-foreground">
+            The office and those who own or live in this unit today can open it. Whoever comes later
+            does not see it.
+          </p>
+        </div>
+      )}
       <label className="flex gap-3">
         <input
           type="checkbox"
@@ -193,11 +224,14 @@ export function Documents() {
                             {document.title}
                           </Link>
                           <FileState file={document.file} />
+                          {document.unit_code && !can("documents.document.manage") && (
+                            <Badge>For {document.unit_code}</Badge>
+                          )}
                         </span>
                       </td>
                       <td data-label="Kind">{categories[document.category]}</td>
                       {can("documents.document.manage") && (
-                        <td data-label="For">{audiences[document.audience]}</td>
+                        <td data-label="For">{readersOf(document)}</td>
                       )}
                       <td data-label="Changed" className="whitespace-nowrap">
                         {formatDate(document.updated_at)}
@@ -220,6 +254,7 @@ export function Documents() {
             category: "rules",
             description: "",
             audience: "everyone",
+            unit: null,
             sensitive: false,
           }}
           save="Continue to the file"
@@ -252,6 +287,8 @@ export function Documents() {
     </>
   );
 }
+
+const lowerFirst = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
 
 const readFile = (documentId: string, version?: number) =>
   call(
@@ -355,7 +392,7 @@ export function DocumentDetails({ id }: { id: string }) {
                 )}
                 <Facts
                   items={[
-                    ["Who can open it", audiences[document.audience]],
+                    ["Who can open it", readersOf(document)],
                     ["Changed on", formatDate(document.updated_at)],
                   ]}
                 />
@@ -422,6 +459,9 @@ export function DocumentDetails({ id }: { id: string }) {
                   category: open.document.category,
                   description: open.document.description ?? "",
                   audience: open.document.audience,
+                  unit: open.document.unit_id
+                    ? { id: open.document.unit_id, code: open.document.unit_code ?? "" }
+                    : null,
                   sensitive: open.document.sensitive,
                 }}
                 save="Save changes"
@@ -476,7 +516,7 @@ export function DocumentDetails({ id }: { id: string }) {
                   await finish("The document is back.");
                 }}
               >
-                <p>These can open it again: {audiences[open.document.audience].toLowerCase()}.</p>
+                <p>These can open it again: {lowerFirst(readersOf(open.document))}.</p>
               </ActionDialog>
             )}
           </>

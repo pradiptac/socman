@@ -75,35 +75,44 @@ func (u *uploads) enter(ctx context.Context) error {
 	return nil
 }
 
-// Receive reads the single part named "file" of a multipart form.
+// ReceiveBytes reads the single part named "file" of a multipart form, whatever it holds.
 // It stays in memory until the request ends, so only a few can arrive at the same time.
-func Receive(w http.ResponseWriter, r *http.Request) (Upload, error) {
+func ReceiveBytes(w http.ResponseWriter, r *http.Request, limit int64, tooBigMessage string) (name string, body []byte, err error) {
 	if err := under.enter(r.Context()); err != nil {
-		return Upload{}, err
+		return "", nil, err
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, MaxSize+64<<10)
+	r.Body = http.MaxBytesReader(w, r.Body, limit+64<<10)
 	form, err := r.MultipartReader()
 	if err != nil {
-		return Upload{}, apperr.BadRequest("Send the file as a form.")
+		return "", nil, apperr.BadRequest("Send the file as a form.")
 	}
 	part, err := form.NextPart()
 	if err != nil || part.FormName() != "file" {
-		return Upload{}, apperr.BadRequest("The form needs a single part named file.")
+		return "", nil, apperr.BadRequest("The form needs a single part named file.")
 	}
-	body, err := io.ReadAll(io.LimitReader(part, MaxSize+1))
+	body, err = io.ReadAll(io.LimitReader(part, limit+1))
 	var tooBig *http.MaxBytesError
-	if errors.As(err, &tooBig) || len(body) > MaxSize {
-		return Upload{}, apperr.New(http.StatusRequestEntityTooLarge, "BODY_TOO_LARGE", "Choose a file of at most 10 MB.")
+	if errors.As(err, &tooBig) || int64(len(body)) > limit {
+		return "", nil, apperr.New(http.StatusRequestEntityTooLarge, "BODY_TOO_LARGE", tooBigMessage)
 	}
 	if err != nil {
-		return Upload{}, apperr.BadRequest("The file did not arrive completely. Try again.")
+		return "", nil, apperr.BadRequest("The file did not arrive completely. Try again.")
+	}
+	return part.FileName(), body, nil
+}
+
+// Receive is ReceiveBytes for documents and pictures.
+func Receive(w http.ResponseWriter, r *http.Request) (Upload, error) {
+	name, body, err := ReceiveBytes(w, r, MaxSize, "Choose a file of at most 10 MB.")
+	if err != nil {
+		return Upload{}, err
 	}
 	contentType := http.DetectContentType(body)
 	extension, ok := extensions[contentType]
 	if !ok {
 		return Upload{}, apperr.Invalid(apperr.Detail{Field: "file", Message: "Choose a PDF, JPEG or PNG file."})
 	}
-	return Upload{Name: cleanName(part.FileName(), extension), ContentType: contentType, Body: body}, nil
+	return Upload{Name: cleanName(name, extension), ContentType: contentType, Body: body}, nil
 }
 
 // cleanName keeps a readable name with the extension that fits the content.

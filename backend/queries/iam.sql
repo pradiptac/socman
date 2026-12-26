@@ -35,7 +35,7 @@ SELECT r.code AS role_code, r.requires_mfa, h.scope_type, h.tenant_id,
     h.society_id, h.scope_id, p.code AS permission, p.is_read, p.inherits_to_club, p.when_suspended, rp.access,
     (CASE WHEN p.module = 'core' THEN 'full' ELSE COALESCE(e.access, 'none') END)::text AS in_plan
 FROM held h
-JOIN iam.roles r ON r.id = h.role_id
+JOIN iam.roles r ON r.id = h.role_id AND r.status = 'active'
 JOIN iam.role_permissions rp ON rp.role_id = r.id
 JOIN iam.permissions p ON p.id = rp.permission_id
 LEFT JOIN platform.subscription_entitlements e ON e.tenant_id = h.tenant_id AND e.tenant_id = sqlc.narg('tenant_id')::uuid AND e.module = p.module;
@@ -58,18 +58,61 @@ WHERE uc.user_id = @user_id
 ORDER BY uc.kind = 'platform' DESC, t.name, s.name NULLS FIRST;
 
 -- name: ListRoles :many
-SELECT r.code, r.name, r.description, r.assignable_scopes, r.requires_mfa,
-    COALESCE(jsonb_agg(jsonb_build_object('permission', p.code, 'access', rp.access) ORDER BY p.code), '[]')::jsonb AS permissions
+-- The fixed roles, and those that the society made itself.
+SELECT r.id, r.society_id, r.version,
+    (SELECT count(*) FROM iam.role_assignments a WHERE a.role_id = r.id AND a.society_id = r.society_id AND a.status <> 'revoked') AS holders, r.code, r.name, r.description, r.assignable_scopes, r.requires_mfa,
+    COALESCE(jsonb_agg(jsonb_build_object('permission', p.code, 'access', rp.access) ORDER BY p.code) FILTER (WHERE p.id IS NOT NULL), '[]')::jsonb AS permissions
 FROM iam.roles r
 LEFT JOIN iam.role_permissions rp ON rp.role_id = r.id
 LEFT JOIN iam.permissions p ON p.id = rp.permission_id
+WHERE r.status = 'active' AND (r.society_id IS NULL OR r.society_id = sqlc.narg('society_id')::uuid)
 GROUP BY r.id ORDER BY r.name;
 
 -- name: ListPermissions :many
-SELECT code, description, is_read, inherits_to_club FROM iam.permissions ORDER BY code;
+SELECT id, code, description, is_read, inherits_to_club FROM iam.permissions ORDER BY code;
 
 -- name: GetRoleByCode :one
-SELECT * FROM iam.roles WHERE code = @code;
+-- A role that another society made does not exist here.
+SELECT * FROM iam.roles WHERE code = @code AND status = 'active' AND (society_id IS NULL OR society_id = sqlc.narg('society_id')::uuid);
+
+-- name: LockOwnRole :one
+SELECT * FROM iam.roles WHERE id = @id AND society_id IS NOT NULL AND status = 'active' FOR UPDATE;
+
+-- name: CountOwnRoles :one
+SELECT count(*) FROM iam.roles WHERE society_id = @society_id AND status = 'active';
+
+-- name: CreateOwnRole :one
+INSERT INTO iam.roles (code, name, description, assignable_scopes, requires_mfa, tenant_id, society_id, created_by)
+VALUES (@code, @name, @description, '{society}', false, @tenant_id, @society_id, @created_by) RETURNING id;
+
+-- name: UpdateOwnRole :execrows
+UPDATE iam.roles SET name = @name, description = @description, version = version + 1 WHERE id = @id AND version = @version AND society_id IS NOT NULL;
+
+-- name: ListRolePermissions :many
+SELECT p.code FROM iam.role_permissions rp JOIN iam.permissions p ON p.id = rp.permission_id WHERE rp.role_id = @role_id ORDER BY p.code;
+
+-- name: AddRolePermissions :execrows
+INSERT INTO iam.role_permissions (role_id, permission_id, access)
+SELECT @role_id, p.id, 'any' FROM iam.permissions p WHERE p.code = ANY(@codes::text[]);
+
+-- name: RemoveRolePermissions :exec
+DELETE FROM iam.role_permissions rp USING iam.permissions p WHERE rp.role_id = @role_id AND p.id = rp.permission_id AND p.code = ANY(@codes::text[]);
+
+-- name: SetOwnRoleMFA :one
+-- Two-step verification is needed as soon as the role can do something that otherwise only roles with it can.
+UPDATE iam.roles r SET requires_mfa = EXISTS (
+    SELECT 1 FROM iam.role_permissions mine WHERE mine.role_id = r.id AND NOT EXISTS (
+        SELECT 1 FROM iam.role_permissions x JOIN iam.roles f ON f.id = x.role_id
+        WHERE x.permission_id = mine.permission_id AND x.access = 'any' AND f.society_id IS NULL AND NOT f.requires_mfa))
+WHERE r.id = @id AND r.society_id IS NOT NULL
+RETURNING requires_mfa;
+
+-- name: RetireOwnRole :exec
+UPDATE iam.roles SET status = 'retired', version = version + 1 WHERE id = @id AND society_id IS NOT NULL;
+
+-- name: RevokeRole :many
+UPDATE iam.role_assignments SET status = 'revoked', revoked_at = now(), revoked_by = @revoked_by
+WHERE role_id = @role_id AND status <> 'revoked' RETURNING id, user_id;
 
 -- name: InsertMembershipIfNew :one
 INSERT INTO iam.memberships (user_id, tenant_id, society_id, created_by)

@@ -120,6 +120,7 @@ func (s *seeder) lives(unit uuid.UUID, kind string, from, until pgtype.Date, peo
 
 func (s *seeder) notice(category, title, body string, acknowledge, publish bool) {
 	id, err := s.q.CreateNotice(s.ctx, dbgen.CreateNoticeParams{
+		Audience: "everyone",
 		TenantID: s.tenant, SocietyID: s.society, Category: category, Title: title, Body: body, NeedsAcknowledgement: acknowledge, CreatedBy: s.by.UserID,
 	})
 	did(s, id, err)

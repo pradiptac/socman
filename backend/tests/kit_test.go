@@ -418,6 +418,8 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	add("organization.approval_requests", "subject_type, subject_id, summary, permission, requested_by",
 		"'resolution', $3, 'Paint', 'society.resolution.approve', $4", resolution, by.ID)
 	notice := add("organization.notices", "category, title, body, created_by", "'general', 'Water', 'Off at noon.', $3", by.ID)
+	add("organization.notice_places", "notice_id, building_id", "$3, (SELECT id FROM property.buildings WHERE society_id = $2 LIMIT 1)", notice)
+	ownRole := add("iam.roles", "code, name, description, assignable_scopes, created_by", "'own_' || gen_random_uuid(), 'Helper', '', '{society}', $3", by.ID)
 	e.exec(`INSERT INTO organization.notice_reads (tenant_id, society_id, notice_id, user_id) VALUES ($1, $2, $3, $4)`, tenant, society, notice, by.ID)
 	add("resident.consents", "resident_id, purpose", "$3, 'directory'", resident)
 	add("resident.identity_checks", "resident_id, document_type, checked_by", "$3, 'passport', $4", resident, by.ID)
@@ -504,7 +506,7 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	ids := map[string]uuid.UUID{
 		"{residentId}": resident, "{unitId}": unit, "{ownershipId}": ownership, "{occupancyId}": occupancy, "{householdMemberId}": member,
 		"{buildingId}": building, "{floorId}": floor, "{committeeId}": committee, "{committeeMemberId}": term, "{meetingId}": meeting,
-		"{resolutionId}": resolution, "{noticeId}": notice, "{managementLinkId}": link, "{organizationId}": organization,
+		"{resolutionId}": resolution, "{noticeId}": notice, "{roleId}": ownRole, "{managementLinkId}": link, "{organizationId}": organization,
 		"{emergencyContactId}": contact, "{vehicleId}": vehicle, "{moveRequestId}": move, "{notificationId}": told,
 		"{gateId}": gate, "{shiftId}": shift, "{passId}": pass, "{visitId}": visit, "{eventId}": event, "{helperId}": helper, "{engagementId}": engagement,
 		"{blocklistEntryId}": blocked, "{parcelId}": parcel, "{incidentId}": incident, "{deviceId}": device, "/connected-devices/{deviceId}": connected, "{cardId}": card,

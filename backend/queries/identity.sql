@@ -40,7 +40,7 @@ RETURNING id;
 -- name: GetLiveSession :one
 -- context_valid turns false as soon as the membership behind the active context ends.
 SELECT s.id, s.user_id, s.mfa_verified_at, s.active_context, s.active_tenant_id, s.active_society_id,
-    u.display_name, u.primary_email,
+    u.display_name, u.primary_email, u.language, COALESCE(c.language, 'en') AS society_language,
     COALESCE(t.name, '') AS tenant_name, COALESCE(t.status, '') AS tenant_status,
     COALESCE(c.name, '') AS society_name, COALESCE(c.status, '') AS society_status,
     COALESCE(b.status, '') AS subscription_status,
@@ -180,3 +180,10 @@ DELETE FROM identity.auth_throttles WHERE key = ANY(@keys::text[]);
 
 -- name: PurgeExpiredThrottles :execrows
 DELETE FROM identity.auth_throttles WHERE window_ends_at <= now();
+
+-- name: SetUserLanguage :exec
+-- Null follows the society.
+UPDATE identity.users SET language = sqlc.narg('language'), updated_at = now() WHERE id = @id;
+
+-- name: GetUserLanguage :one
+SELECT identity.language_of(@id::uuid)::text;

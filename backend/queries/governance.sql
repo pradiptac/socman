@@ -184,18 +184,26 @@ RETURNING r.number;
 SELECT id FROM platform.societies WHERE id = @id FOR UPDATE;
 
 -- name: ListNotices :many
--- Without drafts_too, what residents see: published notices that have not expired.
-SELECT n.*, d.read_at, d.acknowledged_at
+-- Without drafts_too, what residents see: published notices for them that have not expired.
+SELECT n.*, d.read_at, d.acknowledged_at,
+    ARRAY(SELECT COALESCE(b.name, y.name || ' ' || u.code)::text FROM organization.notice_places w
+        LEFT JOIN property.buildings b ON b.id = w.building_id
+        LEFT JOIN property.units u ON u.id = w.unit_id LEFT JOIN property.buildings y ON y.id = u.building_id
+        WHERE w.notice_id = n.id ORDER BY 1 LIMIT 6)::text[] AS place_names
 FROM organization.notices n
 LEFT JOIN organization.notice_reads d ON d.notice_id = n.id AND d.user_id = @user_id
 WHERE n.society_id = @society_id
-    AND (@drafts_too::boolean OR n.status = 'published' AND (n.expires_on IS NULL OR n.expires_on >= @today::date))
+    AND (@drafts_too::boolean OR n.status = 'published' AND (n.expires_on IS NULL OR n.expires_on >= @today::date)
+        AND (organization.notice_is_for_all(n.id)
+            OR EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = @user_id)))
     AND (COALESCE(n.published_at, n.created_at), n.id) < (@before_at::timestamptz, @before_id::uuid)
 ORDER BY COALESCE(n.published_at, n.created_at) DESC, n.id DESC
 LIMIT @row_limit;
 
 -- name: GetNotice :one
 SELECT n.*, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS published_by_name,
+    organization.notice_is_for_all(n.id) AS for_all,
+    EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = @user_id) AS for_reader,
     (SELECT count(*) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS read_count,
     (SELECT count(x.acknowledged_at) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS acknowledged_count
 FROM organization.notices n
@@ -204,14 +212,42 @@ LEFT JOIN identity.users p ON p.id = n.published_by
 WHERE n.id = @id;
 
 -- name: CreateNotice :one
-INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, urgent, expires_on, created_by)
-VALUES (@tenant_id, @society_id, @category, @title, @body, @needs_acknowledgement, @urgent, @expires_on, @created_by)
+INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, urgent, audience, expires_on, created_by)
+VALUES (@tenant_id, @society_id, @category, @title, @body, @needs_acknowledgement, @urgent, @audience, @expires_on, @created_by)
 RETURNING id;
 
 -- name: UpdateNotice :execrows
 UPDATE organization.notices SET category = @category, title = @title, body = @body,
-    needs_acknowledgement = @needs_acknowledgement, urgent = @urgent, expires_on = @expires_on, version = version + 1, updated_at = now()
+    needs_acknowledgement = @needs_acknowledgement, urgent = @urgent, audience = @audience, expires_on = @expires_on, version = version + 1, updated_at = now()
 WHERE id = @id AND version = @version AND status = 'draft';
+
+-- name: ClearNoticePlaces :exec
+DELETE FROM organization.notice_places WHERE notice_id = @notice_id;
+
+-- name: AddNoticePlaces :execrows
+-- IDs that name nothing in use in the society add nothing.
+INSERT INTO organization.notice_places (tenant_id, society_id, notice_id, building_id, unit_id)
+SELECT n.tenant_id, n.society_id, n.id, w.building_id, w.unit_id
+FROM organization.notices n
+JOIN (SELECT b.society_id, b.id AS building_id, NULL::uuid AS unit_id FROM property.buildings b WHERE b.id = ANY(@building_ids::uuid[])
+    UNION ALL SELECT u.society_id, NULL::uuid AS building_id, u.id AS unit_id FROM property.units u
+        WHERE u.id = ANY(@unit_ids::uuid[]) AND u.status <> 'retired') w ON w.society_id = n.society_id
+WHERE n.id = @notice_id;
+
+-- name: ListNoticePlaces :many
+SELECT w.building_id, w.unit_id, COALESCE(b.name, y.name || ' ' || u.code)::text AS name
+FROM organization.notice_places w
+LEFT JOIN property.buildings b ON b.id = w.building_id
+LEFT JOIN property.units u ON u.id = w.unit_id LEFT JOIN property.buildings y ON y.id = u.building_id
+WHERE w.notice_id = @notice_id ORDER BY w.building_id IS NULL, 3;
+
+-- name: CountNoticePeople :one
+SELECT count(DISTINCT a.user_id) FROM organization.notice_people a WHERE a.notice_id = @notice_id;
+
+-- name: KeepNoticePeople :many
+-- Of some people, those whom the notice is for.
+SELECT person::uuid AS user_id FROM unnest(@people::uuid[]) AS person
+WHERE organization.notice_is_for_all(@notice_id) OR person IN (SELECT a.user_id FROM organization.notice_people a WHERE a.notice_id = @notice_id);
 
 -- name: PublishNotice :execrows
 UPDATE organization.notices SET status = 'published', published_by = @published_by::uuid, published_at = now(),

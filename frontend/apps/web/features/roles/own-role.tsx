@@ -1,0 +1,96 @@
+"use client";
+
+import { z } from "zod";
+
+import { FormDialog, Input, TextArea } from "@/components/forms";
+import { api, call, type Permission, type Role } from "@/lib/api/client";
+import { text } from "@/lib/forms";
+
+import { areaOf, areas } from "./words";
+
+const roleForm = z.object({
+  name: text(60),
+  description: z.string().trim().max(500, "This is too long."),
+  permissions: z.array(z.string()).min(1, "Choose what this role may do."),
+});
+
+/** Puts a role together from what the person may do themselves. The API checks this again. */
+export function OwnRole({
+  role,
+  rights,
+  onClose,
+  onDone,
+}: {
+  role?: Role;
+  rights: Permission[];
+  onClose: () => void;
+  onDone: (message: string) => Promise<unknown>;
+}) {
+  const has = role?.permissions.map((p) => p.permission) ?? [];
+  // What the role has already can stay, even if the person could not add it.
+  const offered = rights.filter((right) => right.may_give || has.includes(right.code));
+  return (
+    <FormDialog
+      title={role ? `Change ${role.name}` : "Make your own role"}
+      schema={roleForm}
+      defaults={{ name: role?.name ?? "", description: role?.description ?? "", permissions: has }}
+      save={role ? "Save changes" : "Make role"}
+      onClose={onClose}
+      onSave={async (values, key) => {
+        if (role) {
+          await call(
+            api.PATCH("/iam/roles/{roleId}", {
+              params: { path: { roleId: role.id } },
+              body: { ...values, version: role.version },
+            }),
+          );
+          await onDone(`${values.name} was changed for everyone who has it.`);
+        } else {
+          await call(
+            api.POST("/iam/roles", {
+              params: { header: { "Idempotency-Key": key } },
+              body: values,
+            }),
+          );
+          await onDone(`${values.name} was made. You can give it to someone under People.`);
+        }
+      }}
+    >
+      {(form) => {
+        const problem = form.formState.errors.permissions?.message;
+        return (
+          <>
+            <p className="text-muted-foreground">
+              You can give only what you may do yourself for the whole society. Who gets access
+              stays with the fixed roles.
+            </p>
+            <Input form={form} name="name" label="Name" hint="Such as Festival committee." />
+            <TextArea form={form} name="description" label="What it is for (optional)" rows={2} />
+            {problem && <p className="font-medium text-destructive">{problem}</p>}
+            {areas.map(([area, title]) => {
+              const here = offered.filter((right) => areaOf(right.code) === area);
+              return (
+                here.length > 0 && (
+                  <fieldset key={area}>
+                    <legend className="font-medium">{title}</legend>
+                    {here.map((right) => (
+                      <label key={right.code} className="flex items-start gap-3 py-2">
+                        <input
+                          type="checkbox"
+                          value={right.code}
+                          className="mt-0.5 size-5 shrink-0 accent-primary"
+                          {...form.register("permissions")}
+                        />
+                        <span>{right.description}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                )
+              );
+            })}
+          </>
+        );
+      }}
+    </FormDialog>
+  );
+}

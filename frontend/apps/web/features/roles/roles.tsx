@@ -4,12 +4,25 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Button, ConfirmDialog, Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
-import { api, call, type RoleAssignment } from "@/lib/api/client";
+import { ActionDialog, Done } from "@/components/forms";
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  Empty,
+  Loaded,
+  LoadMore,
+  PageHeader,
+  Panel,
+} from "@/components/ui";
+import { api, call, type Role, type RoleAssignment } from "@/lib/api/client";
 import { formatDate } from "@/lib/format";
 import { isRoleOf, useRoles } from "@/lib/roles";
 import { useCurrent } from "@/lib/session";
+import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
+
+import { OwnRole } from "./own-role";
 
 export function Roles() {
   return (
@@ -149,8 +162,12 @@ function TakeAway({
 
 const accessNotes = { any: "", own: " (their own only)", assigned: " (assigned to them only)" };
 
+type RoleDialog = { name: "new" } | { name: "edit" | "retire"; role: Role };
+
 function RoleGuide() {
-  const { me } = useCurrent();
+  const { me, may } = useCurrent();
+  const { open, done, show, close, finish } = useDialogs<RoleDialog>();
+  const mayMake = may("iam.role.manage") && me.context.kind === "society";
   const roles = useRoles();
   const permissions = useQuery({
     queryKey: ["permissions"],
@@ -160,9 +177,11 @@ function RoleGuide() {
   const names = new Map(permissions.data?.map((p) => [p.code, p.description]));
   return (
     <section aria-labelledby="guide">
-      <h2 id="guide" className="mb-3">
-        What each role allows
-      </h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h2 id="guide">What each role allows</h2>
+        {mayMake && <Button onClick={() => show({ name: "new" })}>Make your own role</Button>}
+      </div>
+      <Done message={done} />
       <Loaded query={roles}>
         {(list) => (
           <Panel className="divide-y divide-border">
@@ -172,10 +191,24 @@ function RoleGuide() {
                 <details key={role.code} className="group px-4 py-3">
                   <summary className="cursor-pointer">
                     <span className="font-semibold">{role.name}</span>
+                    {role.own && (
+                      <span className="ml-3">
+                        <Badge>Made here</Badge>
+                      </span>
+                    )}
                     <span className="block text-muted-foreground sm:ml-3 sm:inline">
                       {role.description}
                     </span>
                   </summary>
+                  {role.own && (
+                    <p className="mt-3">
+                      {role.holders === 0
+                        ? "Nobody has it now."
+                        : role.holders === 1
+                          ? "1 person has it."
+                          : `${role.holders} people have it.`}
+                    </p>
+                  )}
                   {role.requires_mfa && (
                     <p className="mt-3">Works only for people who use two-step verification.</p>
                   )}
@@ -187,11 +220,47 @@ function RoleGuide() {
                       </li>
                     ))}
                   </ul>
+                  {role.own && mayMake && (
+                    <div className="mt-3 flex flex-wrap gap-3">
+                      <Button onClick={() => show({ name: "edit", role })}>Change this role</Button>
+                      <Button onClick={() => show({ name: "retire", role })}>End this role</Button>
+                    </div>
+                  )}
                 </details>
               ))}
           </Panel>
         )}
       </Loaded>
+      {(open?.name === "new" || open?.name === "edit") && (
+        <OwnRole
+          role={open.name === "edit" ? open.role : undefined}
+          rights={permissions.data ?? []}
+          onClose={close}
+          onDone={finish}
+        />
+      )}
+      {open?.name === "retire" && (
+        <ActionDialog
+          title={`End the role ${open.role.name}?`}
+          confirm="End role"
+          onClose={close}
+          onSave={async () => {
+            await call(
+              api.POST("/iam/roles/{roleId}/retire", {
+                params: { path: { roleId: open.role.id } },
+              }),
+            );
+            await finish(`The role ${open.role.name} has ended.`);
+          }}
+        >
+          <p>
+            {open.role.holders === 0
+              ? "Nobody has it now."
+              : `${open.role.holders === 1 ? "1 person loses" : `${open.role.holders} people lose`} what this role allows, starting with their next click.`}{" "}
+            It cannot be brought back.
+          </p>
+        </ActionDialog>
+      )}
     </section>
   );
 }

@@ -505,6 +505,7 @@ type DocumentsDocument struct {
 	CreatedBy       uuid.UUID
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	UnitID          *uuid.UUID
 }
 
 type DocumentsDocumentVersion struct {
@@ -542,6 +543,11 @@ type DocumentsRetentionPeriod struct {
 	AccountMonths     int16
 	UpdatedBy         uuid.UUID
 	UpdatedAt         time.Time
+}
+
+type DocumentsUnitReader struct {
+	DocumentID uuid.UUID
+	UserID     *uuid.UUID
 }
 
 type FinanceAccount struct {
@@ -1123,6 +1129,11 @@ type IamRole struct {
 	AssignableScopes []string
 	RequiresMfa      bool
 	CreatedAt        time.Time
+	TenantID         *uuid.UUID
+	SocietyID        *uuid.UUID
+	Status           string
+	Version          int32
+	CreatedBy        *uuid.UUID
 }
 
 type IamRoleAssignment struct {
@@ -1238,6 +1249,7 @@ type IdentityUser struct {
 	PhoneVerifiedAt *time.Time
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	Language        *string
 }
 
 type IntegrationsDevice struct {
@@ -1748,6 +1760,21 @@ type OrganizationNotice struct {
 	PublishedAt          *time.Time
 	WithdrawnReason      *string
 	Urgent               bool
+	Audience             string
+}
+
+type OrganizationNoticePerson struct {
+	NoticeID uuid.UUID
+	UserID   *uuid.UUID
+}
+
+type OrganizationNoticePlace struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	NoticeID   uuid.UUID
+	BuildingID *uuid.UUID
+	UnitID     *uuid.UUID
 }
 
 type OrganizationNoticeRead struct {
@@ -1930,6 +1957,7 @@ type PlatformSociety struct {
 	Version            int32
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	Language           string
 }
 
 type PlatformSubscription struct {
@@ -2612,6 +2640,17 @@ type PropertyUnitHost struct {
 	Since       pgtype.Date
 }
 
+type PropertyUnitLink struct {
+	UserID     *uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	UnitID     uuid.UUID
+	Owns       bool
+	Rents      bool
+	ValidFrom  pgtype.Date
+	ValidUntil pgtype.Date
+}
+
 type PropertyUnitOwner struct {
 	TenantID    uuid.UUID
 	SocietyID   uuid.UUID
@@ -2620,6 +2659,15 @@ type PropertyUnitOwner struct {
 	UserID      *uuid.UUID
 	DisplayName string
 	Since       any
+}
+
+type PropertyUnitPerson struct {
+	UserID    *uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	UnitID    uuid.UUID
+	Owns      bool
+	Rents     bool
 }
 
 type ReportingExport struct {

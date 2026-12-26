@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Controller } from "react-hook-form";
 import { z } from "zod";
 
 import {
@@ -27,6 +28,7 @@ import {
   Panel,
   Prose,
 } from "@/components/ui";
+import { PlacesField, type Places } from "@/features/property/places-field";
 import { Deliveries } from "@/features/messages/deliveries";
 import { choices, codesOf } from "@/features/property/words";
 import { api, call, errorMessage, type Notice, type NoticeListItem } from "@/lib/api/client";
@@ -37,7 +39,7 @@ import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
 import { useOpenNew } from "@/lib/use-open-new";
 
-import { categories } from "./words";
+import { audienceOf, audiences, categories } from "./words";
 
 export function useNotices(enabled = true) {
   const { societyId } = useCurrent();
@@ -60,6 +62,15 @@ const draft = z.object({
   needs_acknowledgement: z.boolean(),
   urgent: z.boolean(),
   expires_on: optionalDay,
+  audience: z.enum(codesOf(audiences)),
+  places: z.custom<Places>(),
+});
+
+/** As the API takes it. */
+const addressed = ({ places, ...values }: z.output<typeof draft>) => ({
+  ...values,
+  building_ids: places.map((place) => place.building_id).filter((id) => id !== null),
+  unit_ids: places.map((place) => place.unit_id).filter((id) => id !== null),
 });
 
 function DraftFields({ form }: { form: Form<z.input<typeof draft>> }) {
@@ -68,6 +79,12 @@ function DraftFields({ form }: { form: Form<z.input<typeof draft>> }) {
       <Select form={form} name="category" label="About" options={choices(categories)} />
       <Input form={form} name="title" label="Title" />
       <TextArea form={form} name="body" label="Text" rows={8} />
+      <Select form={form} name="audience" label="Who should read it" options={choices(audiences)} />
+      <Controller
+        control={form.control}
+        name="places"
+        render={({ field }) => <PlacesField value={field.value} onChange={field.onChange} />}
+      />
       <Input
         form={form}
         name="expires_on"
@@ -118,6 +135,10 @@ export function NoticeState({ notice }: { notice: NoticeListItem }) {
   return notice.urgent ? <Badge attention>Emergency</Badge> : <Badge>New</Badge>;
 }
 
+/** True when only some people get it. Readers are not told who else does. */
+const aimed = (notice: NoticeListItem) =>
+  notice.audience !== "everyone" || notice.place_names.length > 0;
+
 export function NoticeList({ rows }: { rows: NoticeListItem[] }) {
   return (
     <ul className="divide-y divide-border">
@@ -134,6 +155,7 @@ export function NoticeList({ rows }: { rows: NoticeListItem[] }) {
             {notice.published_at
               ? formatDate(notice.published_at)
               : `written ${formatDate(notice.created_at)}`}
+            {aimed(notice) && `, for ${audienceOf(notice)}`}
           </p>
         </li>
       ))}
@@ -150,7 +172,7 @@ export function Notices() {
     <>
       <PageHeader
         title="Notices"
-        intro={`What everyone in ${me.context.society_name} should know.`}
+        intro={`What you should know in ${me.context.society_name}.`}
         action={
           may("society.notice.create") && (
             <Button variant="primary" onClick={() => setAdding(true)}>
@@ -182,10 +204,13 @@ export function Notices() {
             needs_acknowledgement: false,
             urgent: false,
             expires_on: "",
+            audience: "everyone",
+            places: [],
           }}
           save="Save draft"
           onClose={() => setAdding(false)}
-          onSave={async (body, key) => {
+          onSave={async (values, key) => {
+            const body = addressed(values);
             const { data } = await call(
               api.POST("/societies/{societyId}/notices", {
                 params: { path: { societyId }, header: { "Idempotency-Key": key } },
@@ -269,6 +294,14 @@ export function NoticeDetails({ id }: { id: string }) {
               {live && notice.urgent && <Message tone="error">This is an emergency.</Message>}
               <Panel className="space-y-4 p-6">
                 <Prose>{notice.body}</Prose>
+                {aimed(notice) && (
+                  <p className="text-sm text-muted-foreground">
+                    For {audienceOf(notice)}
+                    {typeof notice.reaches === "number" &&
+                      `. ${notice.reaches === 1 ? "1 person" : `${notice.reaches} people`} with a login today`}
+                    .
+                  </p>
+                )}
                 {notice.expires_on && (
                   <p className="text-sm text-muted-foreground">
                     Valid through {formatDay(notice.expires_on)}
@@ -321,6 +354,8 @@ export function NoticeDetails({ id }: { id: string }) {
                   needs_acknowledgement: open.notice.needs_acknowledgement,
                   urgent: open.notice.urgent,
                   expires_on: open.notice.expires_on ?? "",
+                  audience: open.notice.audience,
+                  places: open.notice.places ?? [],
                 }}
                 save="Save changes"
                 onClose={close}
@@ -328,7 +363,7 @@ export function NoticeDetails({ id }: { id: string }) {
                   await call(
                     api.PATCH("/notices/{noticeId}", {
                       params,
-                      body: { ...values, version: open.notice.version },
+                      body: { ...addressed(values), version: open.notice.version },
                     }),
                   );
                   await finish("Changes saved.");
@@ -349,7 +384,10 @@ export function NoticeDetails({ id }: { id: string }) {
                 }}
               >
                 <p>
-                  Everyone in {me.context.society_name} can read it at once and is told by email
+                  {aimed(open.notice)
+                    ? `For ${audienceOf(open.notice)}: ${open.notice.reaches === 1 ? "1 person" : `${open.notice.reaches ?? 0} people`} with a login today. They`
+                    : `Everyone in ${me.context.society_name}`}{" "}
+                  can read it at once and {aimed(open.notice) ? "are" : "is"} told by email
                   {open.notice.urgent && ", and by SMS or WhatsApp if they agreed to that"}. The
                   text cannot change afterwards.
                 </p>

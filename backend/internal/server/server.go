@@ -27,6 +27,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/hr"
 	"github.com/pradiptac/socman/backend/internal/identity"
 	"github.com/pradiptac/socman/backend/internal/installation"
+	"github.com/pradiptac/socman/backend/internal/intake"
 	"github.com/pradiptac/socman/backend/internal/integration"
 	"github.com/pradiptac/socman/backend/internal/integration/adapter"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
@@ -95,7 +96,7 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 			notification.NewService(db, box, pushKeys.Public, cfg.SMSProvider != "", cfg.WhatsAppProvider != "").Routes(),
 			document.NewService(db, files).Routes(), reporting.NewService(db, files).Routes(),
 			gates.Routes(), integration.NewService(db, box, signer, gates, adapter.Known(), log).Routes(), maintenance.NewService(db, files).Routes(),
-			accounting.NewService(db).Routes(), finance.NewService(db, files).Routes(), club.NewService(db, box).Routes(),
+			accounting.NewService(db).Routes(), finance.NewService(db, files).Routes(), intake.NewService(db, finance.NewService(db, files)).Routes(), club.NewService(db, box).Routes(),
 			procurement.NewService(db, files, box, members).Routes(), hr.NewService(db, files, members).Routes(),
 			subscription.NewService(db).Routes(), support.NewService(db).Routes(), installation.NewService(db).Routes(),
 			recovery.NewService(db, people, members).Routes()),

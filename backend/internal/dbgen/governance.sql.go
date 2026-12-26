@@ -64,6 +64,31 @@ func (q *Queries) AddMinutes(ctx context.Context, arg AddMinutesParams) (int32, 
 	return revision, err
 }
 
+const addNoticePlaces = `-- name: AddNoticePlaces :execrows
+INSERT INTO organization.notice_places (tenant_id, society_id, notice_id, building_id, unit_id)
+SELECT n.tenant_id, n.society_id, n.id, w.building_id, w.unit_id
+FROM organization.notices n
+JOIN (SELECT b.society_id, b.id AS building_id, NULL::uuid AS unit_id FROM property.buildings b WHERE b.id = ANY($1::uuid[])
+    UNION ALL SELECT u.society_id, NULL::uuid AS building_id, u.id AS unit_id FROM property.units u
+        WHERE u.id = ANY($2::uuid[]) AND u.status <> 'retired') w ON w.society_id = n.society_id
+WHERE n.id = $3
+`
+
+type AddNoticePlacesParams struct {
+	BuildingIds []uuid.UUID
+	UnitIds     []uuid.UUID
+	NoticeID    uuid.UUID
+}
+
+// IDs that name nothing in use in the society add nothing.
+func (q *Queries) AddNoticePlaces(ctx context.Context, arg AddNoticePlacesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addNoticePlaces, arg.BuildingIds, arg.UnitIds, arg.NoticeID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const approveResolution = `-- name: ApproveResolution :one
 UPDATE organization.resolutions r SET status = 'approved', approved_at = now(), version = version + 1, updated_at = now(),
     number = (SELECT COALESCE(max(x.number), 0) + 1 FROM organization.resolutions x WHERE x.society_id = r.society_id)
@@ -106,6 +131,15 @@ func (q *Queries) ClearAgenda(ctx context.Context, meetingID uuid.UUID) error {
 	return err
 }
 
+const clearNoticePlaces = `-- name: ClearNoticePlaces :exec
+DELETE FROM organization.notice_places WHERE notice_id = $1
+`
+
+func (q *Queries) ClearNoticePlaces(ctx context.Context, noticeID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearNoticePlaces, noticeID)
+	return err
+}
+
 const closeApproval = `-- name: CloseApproval :exec
 UPDATE organization.approval_requests SET status = $1, decided_by = $2, decided_at = now(), reason = $3
 WHERE id = $4
@@ -126,6 +160,17 @@ func (q *Queries) CloseApproval(ctx context.Context, arg CloseApprovalParams) er
 		arg.ID,
 	)
 	return err
+}
+
+const countNoticePeople = `-- name: CountNoticePeople :one
+SELECT count(DISTINCT a.user_id) FROM organization.notice_people a WHERE a.notice_id = $1
+`
+
+func (q *Queries) CountNoticePeople(ctx context.Context, noticeID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countNoticePeople, noticeID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const createCommittee = `-- name: CreateCommittee :one
@@ -254,8 +299,8 @@ func (q *Queries) CreateMeeting(ctx context.Context, arg CreateMeetingParams) (u
 }
 
 const createNotice = `-- name: CreateNotice :one
-INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, urgent, expires_on, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, urgent, audience, expires_on, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING id
 `
 
@@ -267,6 +312,7 @@ type CreateNoticeParams struct {
 	Body                 string
 	NeedsAcknowledgement bool
 	Urgent               bool
+	Audience             string
 	ExpiresOn            pgtype.Date
 	CreatedBy            uuid.UUID
 }
@@ -280,6 +326,7 @@ func (q *Queries) CreateNotice(ctx context.Context, arg CreateNoticeParams) (uui
 		arg.Body,
 		arg.NeedsAcknowledgement,
 		arg.Urgent,
+		arg.Audience,
 		arg.ExpiresOn,
 		arg.CreatedBy,
 	)
@@ -523,7 +570,9 @@ func (q *Queries) GetMeeting(ctx context.Context, id uuid.UUID) (GetMeetingRow, 
 }
 
 const getNotice = `-- name: GetNotice :one
-SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS published_by_name,
+SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, n.audience, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS published_by_name,
+    organization.notice_is_for_all(n.id) AS for_all,
+    EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = $1) AS for_reader,
     (SELECT count(*) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS read_count,
     (SELECT count(x.acknowledged_at) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS acknowledged_count
 FROM organization.notices n
@@ -533,7 +582,7 @@ WHERE n.id = $2
 `
 
 type GetNoticeParams struct {
-	UserID uuid.UUID
+	UserID *uuid.UUID
 	ID     uuid.UUID
 }
 
@@ -555,9 +604,12 @@ type GetNoticeRow struct {
 	PublishedAt          *time.Time
 	WithdrawnReason      *string
 	Urgent               bool
+	Audience             string
 	ReadAt               *time.Time
 	AcknowledgedAt       *time.Time
 	PublishedByName      string
+	ForAll               bool
+	ForReader            bool
 	ReadCount            int64
 	AcknowledgedCount    int64
 }
@@ -583,9 +635,12 @@ func (q *Queries) GetNotice(ctx context.Context, arg GetNoticeParams) (GetNotice
 		&i.PublishedAt,
 		&i.WithdrawnReason,
 		&i.Urgent,
+		&i.Audience,
 		&i.ReadAt,
 		&i.AcknowledgedAt,
 		&i.PublishedByName,
+		&i.ForAll,
+		&i.ForReader,
 		&i.ReadCount,
 		&i.AcknowledgedCount,
 	)
@@ -637,6 +692,37 @@ func (q *Queries) GetResolution(ctx context.Context, id uuid.UUID) (GetResolutio
 		&i.MeetingTitle,
 	)
 	return i, err
+}
+
+const keepNoticePeople = `-- name: KeepNoticePeople :many
+SELECT person::uuid AS user_id FROM unnest($1::uuid[]) AS person
+WHERE organization.notice_is_for_all($2) OR person IN (SELECT a.user_id FROM organization.notice_people a WHERE a.notice_id = $2)
+`
+
+type KeepNoticePeopleParams struct {
+	People   []uuid.UUID
+	NoticeID uuid.UUID
+}
+
+// Of some people, those whom the notice is for.
+func (q *Queries) KeepNoticePeople(ctx context.Context, arg KeepNoticePeopleParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, keepNoticePeople, arg.People, arg.NoticeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listAgenda = `-- name: ListAgenda :many
@@ -976,12 +1062,52 @@ func (q *Queries) ListMinutes(ctx context.Context, meetingID uuid.UUID) ([]ListM
 	return items, nil
 }
 
+const listNoticePlaces = `-- name: ListNoticePlaces :many
+SELECT w.building_id, w.unit_id, COALESCE(b.name, y.name || ' ' || u.code)::text AS name
+FROM organization.notice_places w
+LEFT JOIN property.buildings b ON b.id = w.building_id
+LEFT JOIN property.units u ON u.id = w.unit_id LEFT JOIN property.buildings y ON y.id = u.building_id
+WHERE w.notice_id = $1 ORDER BY w.building_id IS NULL, 3
+`
+
+type ListNoticePlacesRow struct {
+	BuildingID *uuid.UUID
+	UnitID     *uuid.UUID
+	Name       string
+}
+
+func (q *Queries) ListNoticePlaces(ctx context.Context, noticeID uuid.UUID) ([]ListNoticePlacesRow, error) {
+	rows, err := q.db.Query(ctx, listNoticePlaces, noticeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNoticePlacesRow{}
+	for rows.Next() {
+		var i ListNoticePlacesRow
+		if err := rows.Scan(&i.BuildingID, &i.UnitID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNotices = `-- name: ListNotices :many
-SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, d.read_at, d.acknowledged_at
+SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, n.audience, d.read_at, d.acknowledged_at,
+    ARRAY(SELECT COALESCE(b.name, y.name || ' ' || u.code)::text FROM organization.notice_places w
+        LEFT JOIN property.buildings b ON b.id = w.building_id
+        LEFT JOIN property.units u ON u.id = w.unit_id LEFT JOIN property.buildings y ON y.id = u.building_id
+        WHERE w.notice_id = n.id ORDER BY 1 LIMIT 6)::text[] AS place_names
 FROM organization.notices n
 LEFT JOIN organization.notice_reads d ON d.notice_id = n.id AND d.user_id = $1
 WHERE n.society_id = $2
-    AND ($3::boolean OR n.status = 'published' AND (n.expires_on IS NULL OR n.expires_on >= $4::date))
+    AND ($3::boolean OR n.status = 'published' AND (n.expires_on IS NULL OR n.expires_on >= $4::date)
+        AND (organization.notice_is_for_all(n.id)
+            OR EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = $1)))
     AND (COALESCE(n.published_at, n.created_at), n.id) < ($5::timestamptz, $6::uuid)
 ORDER BY COALESCE(n.published_at, n.created_at) DESC, n.id DESC
 LIMIT $7
@@ -1015,11 +1141,13 @@ type ListNoticesRow struct {
 	PublishedAt          *time.Time
 	WithdrawnReason      *string
 	Urgent               bool
+	Audience             string
 	ReadAt               *time.Time
 	AcknowledgedAt       *time.Time
+	PlaceNames           []string
 }
 
-// Without drafts_too, what residents see: published notices that have not expired.
+// Without drafts_too, what residents see: published notices for them that have not expired.
 func (q *Queries) ListNotices(ctx context.Context, arg ListNoticesParams) ([]ListNoticesRow, error) {
 	rows, err := q.db.Query(ctx, listNotices,
 		arg.UserID,
@@ -1055,8 +1183,10 @@ func (q *Queries) ListNotices(ctx context.Context, arg ListNoticesParams) ([]Lis
 			&i.PublishedAt,
 			&i.WithdrawnReason,
 			&i.Urgent,
+			&i.Audience,
 			&i.ReadAt,
 			&i.AcknowledgedAt,
+			&i.PlaceNames,
 		); err != nil {
 			return nil, err
 		}
@@ -1521,8 +1651,8 @@ func (q *Queries) UpdateMeeting(ctx context.Context, arg UpdateMeetingParams) (i
 
 const updateNotice = `-- name: UpdateNotice :execrows
 UPDATE organization.notices SET category = $1, title = $2, body = $3,
-    needs_acknowledgement = $4, urgent = $5, expires_on = $6, version = version + 1, updated_at = now()
-WHERE id = $7 AND version = $8 AND status = 'draft'
+    needs_acknowledgement = $4, urgent = $5, audience = $6, expires_on = $7, version = version + 1, updated_at = now()
+WHERE id = $8 AND version = $9 AND status = 'draft'
 `
 
 type UpdateNoticeParams struct {
@@ -1531,6 +1661,7 @@ type UpdateNoticeParams struct {
 	Body                 string
 	NeedsAcknowledgement bool
 	Urgent               bool
+	Audience             string
 	ExpiresOn            pgtype.Date
 	ID                   uuid.UUID
 	Version              int32
@@ -1543,6 +1674,7 @@ func (q *Queries) UpdateNotice(ctx context.Context, arg UpdateNoticeParams) (int
 		arg.Body,
 		arg.NeedsAcknowledgement,
 		arg.Urgent,
+		arg.Audience,
 		arg.ExpiresOn,
 		arg.ID,
 		arg.Version,

@@ -48,6 +48,7 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/residents/{residentId}", view, endpoint.Get(resident, s.Resident)),
 		route("PATCH", "/residents/{residentId}", manage, endpoint.Act(resident, s.Update)),
 		route("POST", "/residents/{residentId}/invitation", manage, endpoint.Do(resident, s.Invite)),
+		route("POST", "/societies/{societyId}/residents/invitations", manage, s.postInvitations),
 		route("DELETE", "/residents/{residentId}/login", manage, endpoint.Do(resident, s.DetachLogin)),
 		route("POST", "/residents/{residentId}/identity-checks", authorization.IdentityVerify, endpoint.Create(resident, s.CheckIdentity)),
 
@@ -291,6 +292,79 @@ func (s *Service) Invite(ctx context.Context, p *authorization.Principal, id uui
 		}
 		return record(ctx, q, p, "resident.invite", r.SocietyID, id, map[string]any{"user_id": userID})
 	})
+}
+
+// Invited says how far the invitations of a society have come.
+type Invited struct {
+	Invited int           `json:"invited"`
+	Skipped []SkippedOver `json:"skipped"`
+	// Next asks for the next portion. It is null when everyone had their turn.
+	Next *uuid.UUID `json:"next"`
+}
+
+// InviteFrom asks for the portion after a person. Leave it out to begin.
+type InviteFrom struct {
+	After uuid.UUID `json:"after"`
+}
+
+type SkippedOver struct {
+	ResidentID uuid.UUID `json:"resident_id"`
+	Name       string    `json:"name"`
+	Reason     string    `json:"reason"`
+}
+
+// invitePortion is how many people one request invites, so that it ends in good time.
+const invitePortion = 50
+
+func (s *Service) postInvitations(w http.ResponseWriter, r *http.Request) error {
+	id, err := httpx.PathID(r, "societyId", "society")
+	if err != nil {
+		return err
+	}
+	in, err := httpx.Decode[InviteFrom](w, r)
+	if err != nil {
+		return err
+	}
+	out, err := s.InviteAll(r.Context(), authorization.FromContext(r.Context()), id, in.After)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, r, http.StatusOK, out)
+}
+
+// InviteAll invites everyone who has an email address and no login, a portion at a time.
+func (s *Service) InviteAll(ctx context.Context, p *authorization.Principal, societyID, after uuid.UUID) (Invited, error) {
+	out := Invited{Skipped: []SkippedOver{}}
+	var people []dbgen.ListPeopleToInviteRow
+	if err := s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		society, err := tenancy.LoadSociety(ctx, q, p, societyID)
+		if err != nil {
+			return err
+		}
+		if err := p.Require(authorization.ResidentManage, tenancy.At(society)); err != nil {
+			return err
+		}
+		people, err = q.ListPeopleToInvite(ctx, dbgen.ListPeopleToInviteParams{SocietyID: societyID, After: after, RowLimit: invitePortion})
+		return err
+	}); err != nil {
+		return out, err
+	}
+	for _, r := range people {
+		err := s.Invite(ctx, p, r.ID)
+		var refused *apperr.Error
+		switch {
+		case err == nil:
+			out.Invited++
+		case errors.As(err, &refused) && refused.Status < 500:
+			out.Skipped = append(out.Skipped, SkippedOver{r.ID, r.DisplayName, refused.Message})
+		default:
+			return out, err
+		}
+	}
+	if len(people) == invitePortion {
+		out.Next = &people[len(people)-1].ID
+	}
+	return out, nil
 }
 
 // DetachLogin stops a person's access as a resident at once. The login itself stays, for other places.

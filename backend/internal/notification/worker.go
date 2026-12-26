@@ -78,6 +78,12 @@ func spread(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEve
 			return err
 		}
 	}
+	if a.SubjectType == SubjectNotice {
+		var err error
+		if people, err = q.KeepNoticePeople(ctx, dbgen.KeepNoticePeopleParams{People: people, NoticeID: a.SubjectID}); err != nil {
+			return err
+		}
+	}
 	people = slices.DeleteFunc(people, func(id uuid.UUID) bool { return id == a.Except })
 	title, body, err := words(ctx, q, a)
 	if err != nil {

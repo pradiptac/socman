@@ -16,6 +16,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/breached"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/platform/reqctx"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
@@ -193,6 +194,7 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (*author
 		}
 		p = &authorization.Principal{
 			SessionID: row.ID, UserID: row.UserID, DisplayName: row.DisplayName,
+			Language: row.Language, SocietyLanguage: row.SocietyLanguage,
 			MFAEnrolled: row.MfaEnrolled, MFAVerifiedAt: row.MfaVerifiedAt, Context: authorization.ContextNone,
 		}
 		if row.PrimaryEmail != nil {
@@ -376,6 +378,24 @@ func (s *Service) SwitchContext(ctx context.Context, p *authorization.Principal,
 				map[string]any{"kind": r.Kind, "tenant_id": r.TenantID, "society_id": r.SocietyID})
 		}
 		return apperr.NotFound("workspace")
+	})
+}
+
+// SetLanguage keeps the language that a person wants for the screens and messages. Nil follows the society.
+func (s *Service) SetLanguage(ctx context.Context, p *authorization.Principal, code *string) error {
+	var v validate.Validator
+	v.Check(code == nil || language.Known(*code), "language", "Choose one of the languages.")
+	if err := v.Err(); err != nil {
+		return err
+	}
+	return s.db.SystemTx(ctx, func(q *dbgen.Queries) error {
+		if err := q.SetUserLanguage(ctx, dbgen.SetUserLanguageParams{Language: code, ID: p.UserID}); err != nil {
+			return err
+		}
+		return audit.Record(ctx, q, audit.Event{
+			TenantID: authorization.Ref(p.TenantID), SocietyID: authorization.Ref(p.SocietyID), ActorID: &p.UserID, Action: "identity.language.set",
+			ResourceType: "user", ResourceID: &p.UserID, Outcome: audit.Success, Metadata: map[string]any{"language": code},
+		})
 	})
 }
 
