@@ -394,9 +394,13 @@ func (s *Service) take(ctx context.Context, q *dbgen.Queries, by uuid.UUID, c db
 		return err
 	}
 	title := what(r.EventTitle, r.FacilityName, r.ResourceName) + ", " + x.StartsAt.In(loc).Format("2 January 2006, 15:04")
+	text := title + ", 1 person"
+	if len(people) != 1 {
+		text = fmt.Sprintf("%s, %d people", title, len(people))
+	}
 	bill, err := charge(ctx, q, by, c, newBill{
 		kind: kind, membership: &b.MembershipID, to: r.PersonName, title: title, due: dayAt(x.StartsAt, loc),
-		lines: []line{{fmt.Sprintf("%s, %d people", title, len(people)), 1, b.PriceMinor}},
+		lines: []line{{text, 1, b.PriceMinor}},
 	})
 	if err != nil || bill == nil {
 		return err

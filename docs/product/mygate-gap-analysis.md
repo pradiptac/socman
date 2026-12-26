@@ -44,7 +44,7 @@ installations for one customer, and support that sees a society only after it ag
 | Bill with a UPI QR code | No | Can be done without a payment company |
 | Credit notes, discounts | Partly | A whole bill can be taken back. No part of it, and no discounts |
 | Security deposits, fixed deposits | No | |
-| Upload of bills, payments, opening balances, units and people from a file | No | Needed for every new customer |
+| Upload of bills, payments, opening balances, units and people from a file | Partly | Units, owners, residents, vehicles and unpaid dues. No payments, and no bills of a month |
 | Payment by UPI, card, net banking, also from abroad; automatic receipt and matching | No | Owner decided: not yet. Needs a company such as Razorpay or Cashfree |
 | Resident tells the office about a transfer or cheque | No | |
 | Payment in parts; credit used by itself; dues and statement for the resident | Yes | Several kinds of advances are missing |
@@ -61,11 +61,11 @@ installations for one customer, and support that sees a society only after it ag
 | MyGate | We | What is missing |
 |---|---|---|
 | Email, SMS, push; delivery reports | Yes | SMS and WhatsApp wait for a company |
-| Groups, and messages to one building or some units | No | A notice goes to the whole society |
+| Groups, and messages to one building or some units | Partly | To owners, tenants, buildings or units. No groups that people make themselves |
 | Polls, secret polls, surveys, elections | No | Rules for an election come from the bylaws and the law |
 | Meetings and minutes | Yes | |
 | Documents of the society and of the committee | Yes | |
-| Documents for one unit | No | |
+| Documents for one unit | Yes | |
 | Group email addresses | No | |
 | Tasks for staff, once or repeated | Yes | As maintenance work |
 
@@ -110,7 +110,7 @@ installations for one customer, and support that sees a society only after it ag
 | Tankers, waste, school buses | Yes | |
 | Groups of workers, each with a photo; visitor photos | Partly | Number of people only. Photos left out until a period to keep them and the legal side are settled |
 | Second check at the tower | Yes | |
-| Guard screen in Hindi, Kannada, Gujarati | No | English only, everywhere |
+| Guard screen in Hindi, Kannada, Gujarati | Partly | Hindi, Kannada and Marathi, still to be read by native speakers. No Gujarati |
 | Speaking instead of typing | No | |
 | Work without a connection | Yes | |
 | Barriers and plate cameras | Partly | Our own standard. No brand was tried |
@@ -126,7 +126,7 @@ installations for one customer, and support that sees a society only after it ag
 |---|---|---|
 | Moving in and out | Partly | Request and approval. No check of dues, no charge or deposit |
 | Tenancy agreements | No | |
-| Own roles; own start page | No | |
+| Own roles; own start page | Partly | No own start page |
 | Several units or societies in one login | Yes | |
 | Pets with vaccinations and reminders | No | |
 | Buy and sell, chat, property adverts, small shops with orders | No | |

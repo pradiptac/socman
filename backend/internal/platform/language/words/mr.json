@@ -639,5 +639,7 @@
   "{a} is not solved yet": "{a}: समस्या अजून सुटलेली नाही",
   "{a} is on leave on {b}.": "{a} {b} रोजी रजेवर आहेत.",
   "{a} is on the way to you": "{a} तुमच्या मदतीला येत आहेत",
-  "{a} wants to join {b}": "{a} यांना {b} चे सदस्य व्हायचे आहे"
+  "{a} wants to join {b}": "{a} यांना {b} चे सदस्य व्हायचे आहे",
+  "{title}, 1 person": "{title}, 1 व्यक्ती",
+  "{title}, {a} people": "{title}, {a} लोक"
 }

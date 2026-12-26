@@ -639,5 +639,7 @@
   "{a} is not solved yet": "{a} ಇನ್ನೂ ಪರಿಹಾರವಾಗಿಲ್ಲ",
   "{a} is on leave on {b}.": "{b} ರಂದು {a} ರಜೆಯಲ್ಲಿದ್ದಾರೆ.",
   "{a} is on the way to you": "{a} ನಿಮ್ಮ ಬಳಿಗೆ ಬರುತ್ತಿದ್ದಾರೆ",
-  "{a} wants to join {b}": "{a} ಸೇರಲು ಬಯಸುತ್ತಿದ್ದಾರೆ: {b}"
+  "{a} wants to join {b}": "{a} ಸೇರಲು ಬಯಸುತ್ತಿದ್ದಾರೆ: {b}",
+  "{title}, 1 person": "{title}, 1 ವ್ಯಕ್ತಿ",
+  "{title}, {a} people": "{title}, {a} ಜನರು"
 }

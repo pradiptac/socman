@@ -18,6 +18,8 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
+	"github.com/pradiptac/socman/backend/internal/platform/reqctx"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
 )
 
@@ -309,9 +311,14 @@ func (s *Service) Bill(ctx context.Context, p *authorization.Principal, id uuid.
 		if err != nil {
 			return err
 		}
-		out.Lines = httpx.Convert(lines, func(l dbgen.ClubBillLine) BillLine { return BillLine{l.Description, l.Quantity, l.AmountMinor} })
+		// Some lines and reasons are ours. What people wrote stays as it is.
+		say := func(text string) string { return language.Say(reqctx.From(ctx).Language, text) }
+		out.Lines = httpx.Convert(lines, func(l dbgen.ClubBillLine) BillLine { return BillLine{say(l.Description), l.Quantity, l.AmountMinor} })
 		entries, err := q.ListClubBillEntries(ctx, id)
 		out.Entries = httpx.Convert(entries, func(e dbgen.ListClubBillEntriesRow) BillEntry {
+			if e.Reason != nil {
+				*e.Reason = say(*e.Reason)
+			}
 			return BillEntry{e.ID, e.Kind, e.Number, e.HappenedOn, e.AmountMinor, e.Method, e.Reference, e.MoneyAccountName, e.Reason, e.DisplayName, e.Undone, e.UndoesID}
 		})
 		return err

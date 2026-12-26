@@ -342,7 +342,7 @@
   "Ten children are the most for one unit.": "एक यूनिट में ज़्यादा से ज़्यादा दस बच्चे जोड़े जा सकते हैं।",
   "Ten numbers are enough.": "दस नंबर काफ़ी हैं।",
   "The answer was no. These things stay here.": "जवाब ना था। यह सामान यहीं रहेगा।",
-  "The booking was cancelled": "बुकिंग रद्द हो गई",
+  "The booking was cancelled": "बुकिंग रद्द हुई",
   "The clock of this device is wrong. Set it right before you work without a connection.": "इस डिवाइस की घड़ी गलत है। बिना इंटरनेट के काम करने से पहले इसे ठीक करें।",
   "The club has cancelled this.": "इसे क्लब ने रद्द कर दिया है।",
   "The club has not opened its books yet, so it cannot charge anything.": "क्लब ने अभी अपना हिसाब-किताब शुरू नहीं किया है, इसलिए वह कोई पैसा नहीं ले सकता।",
@@ -639,5 +639,7 @@
   "{a} is not solved yet": "अभी तक हल नहीं: {a}",
   "{a} is on leave on {b}.": "{b} को {a} छुट्टी पर हैं।",
   "{a} is on the way to you": "{a} आपके पास आने के लिए रास्ते में हैं",
-  "{a} wants to join {b}": "{a} {b} से जुड़ना चाहते हैं"
+  "{a} wants to join {b}": "{a} {b} से जुड़ना चाहते हैं",
+  "{title}, 1 person": "{title}, 1 व्यक्ति",
+  "{title}, {a} people": "{title}, {a} लोग"
 }
