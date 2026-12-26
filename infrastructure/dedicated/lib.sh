@@ -50,12 +50,13 @@ SQL
 seal() { gpg --batch --quiet --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 --output "$1" 3<<<"$BACKUP_KEY"; }
 unseal() { gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt "$1" 3<<<"$BACKUP_KEY"; }
 
-# A few numbers by which a restored copy is compared with the original.
+# A few numbers by which a restored copy is compared with the original. The scripts beside
+# this one use them.
+# shellcheck disable=SC2034
 counts="SELECT 'migration ' || version FROM schema_migrations
   UNION ALL SELECT 'accounts ' || count(*) FROM platform.tenants
   UNION ALL SELECT 'societies ' || count(*) FROM platform.societies
   UNION ALL SELECT 'people ' || count(*) FROM identity.users
   UNION ALL SELECT 'files ' || count(*) FROM documents.files"
+# shellcheck disable=SC2034
 stored="SELECT storage_key FROM documents.files"
-# The scripts beside this one use them.
-export counts stored
