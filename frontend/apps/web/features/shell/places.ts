@@ -7,6 +7,7 @@ import {
   BriefcaseBusiness,
   Building2,
   CalendarClock,
+  CalendarDays,
   Car,
   ChartNoAxesColumn,
   Circle,
@@ -103,6 +104,7 @@ const looks: Record<string, [LucideIcon, Group]> = {
   "/vehicles": [Car, "Homes and people"],
   "/parking": [SquareParking, "Homes and people"],
   "/neighbours": [Contact, "Homes and people"],
+  "/places": [CalendarDays, "Homes and people"],
   "/clubs": [Volleyball, "Homes and people"],
 
   "/notices": [Megaphone, "Society"],

@@ -45,6 +45,7 @@ tags:
   - {name: Maintenance, description: 'Requests, equipment, regular work and spare parts'}
   - {name: Accounts, description: 'Books, entries, bank accounts and reports'}
   - {name: Bills, description: 'Charges, bills, payments, expenses and corrections'}
+  - {name: Shared places, description: 'The hall, the guest room and other places that residents can book'}
   - {name: Clubs, description: 'Clubs with their members, bookings, events, restaurant and bills'}
   - {name: Purchasing, description: 'Vendors, contracts, requests, quotations, orders and bills of vendors'}
   - {name: Vendors, description: What vendors see and send themselves}
@@ -5807,6 +5808,356 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/DepartmentChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/place-settings:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPlaceSettings
+      tags: [Shared places]
+      summary: Show what holds for all shared places
+      x-access: permitted
+      x-permission: amenity.place.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PlaceSettings'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: setPlaceSettings
+      tags: [Shared places]
+      summary: Set what holds for all shared places
+      x-access: permitted
+      x-permission: amenity.place.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaceSettingsChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/places:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPlaces
+      tags: [Shared places]
+      summary: List the places that can be booked
+      description: 'Those who manage them also get closed ones.'
+      x-access: permitted
+      x-permission: amenity.place.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Places'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addPlace
+      tags: [Shared places]
+      summary: Add a place
+      x-access: permitted
+      x-permission: amenity.place.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaceRules'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /places/{placeId}:
+    parameters:
+      - {name: placeId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updatePlace
+      tags: [Shared places]
+      summary: Change a place
+      description: 'What is booked already keeps its time, price and rules. `STILL_BOOKED` when it is closed while something is booked.'
+      x-access: permitted
+      x-permission: amenity.place.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaceChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /places/{placeId}/availability:
+    parameters:
+      - {name: placeId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPlaceAvailability
+      tags: [Shared places]
+      summary: Show the times of a place
+      description: 'Nobody learns who has booked.'
+      x-access: permitted
+      x-permission: amenity.place.view
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date}, description: 'The first day. Today, if it is left out'}
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 31, default: 1}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PlaceAvailability'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /places/{placeId}/closures:
+    parameters:
+      - {name: placeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: closePlace
+      tags: [Shared places]
+      summary: Close a place for some time
+      description: '`BOOKED_TIMES` when something is booked and `cancel_bookings` is not true. Cancelled bookings cost nothing.'
+      x-access: permitted
+      x-permission: amenity.place.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPlaceClosure'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /place-closures/{placeClosureId}:
+    parameters:
+      - {name: placeClosureId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: reopenPlace
+      tags: [Shared places]
+      summary: Open a place again
+      x-access: permitted
+      x-permission: amenity.place.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/place-bookings:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPlaceBookings
+      tags: [Shared places]
+      summary: List bookings of shared places
+      description: 'Earliest first, at most 500. Residents get those of their home.'
+      x-access: permitted
+      x-permission: amenity.booking.view
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date}, description: 'The first day. Today, if it is left out'}
+        - {name: until, in: query, schema: {type: string, format: date}}
+        - {name: place_id, in: query, schema: {type: string, format: uuid}}
+        - {name: waiting, in: query, schema: {type: boolean}, description: Only those that wait for a decision}
+        - {name: ended, in: query, schema: {type: boolean}, description: Cancelled and declined ones too}
+        - {name: mine, in: query, schema: {type: boolean}, description: Only those of the home of the reader}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PlaceBookings'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /places/{placeId}/bookings:
+    parameters:
+      - {name: placeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: bookPlace
+      tags: [Shared places]
+      summary: Book a place
+      description: '`TIME_TAKEN`, `LIMIT_REACHED`, `TOO_FAR_AHEAD`, `PRICE_CHANGED`, `BOOKING_PAUSED`, or `SOME_TAKEN` when some weeks of a series are not free. Returns the first of a series.'
+      x-access: permitted
+      x-permission: amenity.booking.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPlaceBooking'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /place-bookings/{placeBookingId}:
+    parameters:
+      - {name: placeBookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPlaceBooking
+      tags: [Shared places]
+      summary: Show a booking
+      x-access: permitted
+      x-permission: amenity.booking.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PlaceBooking'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /place-bookings/{placeBookingId}/approve:
+    parameters:
+      - {name: placeBookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approvePlaceBooking
+      tags: [Shared places]
+      summary: Accept a booking
+      description: 'Not by whoever asked for it.'
+      x-access: permitted
+      x-permission: amenity.booking.approve
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /place-bookings/{placeBookingId}/decline:
+    parameters:
+      - {name: placeBookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declinePlaceBooking
+      tags: [Shared places]
+      summary: Turn a booking down
+      x-access: permitted
+      x-permission: amenity.booking.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaceBookingReason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /place-bookings/{placeBookingId}/cancel:
+    parameters:
+      - {name: placeBookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelPlaceBooking
+      tags: [Shared places]
+      summary: Cancel a booking
+      description: 'A home pays what the rules of the booking say, and sends what it was told: `COST_CHANGED` when it is more now. The office decides itself what is kept, and gives a reason. `ALREADY_BILLED` once it is on a bill.'
+      x-access: permitted
+      x-permission: amenity.booking.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaceCancellation'}
       responses:
         '204': {description: Done}
         '400': {$ref: '#/components/responses/BadRequest'}
@@ -19396,15 +19747,320 @@ components:
       properties:
         amount: {type: integer, minimum: 1, maximum: 365}
         unit: {type: string, enum: [hours, days]}
+    PlaceSettings:
+      type: object
+      additionalProperties: false
+      required: [block_late_dues, block_after_days, version, income]
+      properties:
+        block_late_dues: {type: boolean}
+        block_after_days: {type: integer}
+        version: {type: integer}
+        income: {type: array, items: {$ref: '#/components/schemas/PlaceIncome'}}
+    PlaceSettingsChange:
+      type: object
+      additionalProperties: false
+      required: [block_late_dues, block_after_days, version]
+      properties:
+        block_late_dues: {type: boolean}
+        block_after_days: {type: integer}
+        version: {type: integer}
+    PlaceIncome:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    PlaceHours:
+      type: object
+      additionalProperties: false
+      required: [weekday, opens, closes]
+      properties:
+        weekday: {type: integer, minimum: 0, maximum: 6, description: 0 for Sunday}
+        opens: {type: integer, minimum: 0, maximum: 1439, description: Minutes after midnight}
+        closes: {type: integer, minimum: 1, maximum: 1440}
+    PlacePrice:
+      type: object
+      additionalProperties: false
+      required: [name, weekdays, from_minute, until_minute, price_minor]
+      properties:
+        name: {type: string}
+        weekdays: {type: array, items: {type: integer}}
+        from_minute: {type: integer}
+        until_minute: {type: integer}
+        price_minor: {type: integer, format: int64}
+    PlaceExtra:
+      type: object
+      additionalProperties: false
+      required: [name, price_minor, max_quantity]
+      properties:
+        name: {type: string}
+        price_minor: {type: integer, format: int64}
+        max_quantity: {type: integer}
+    PlaceRules:
+      type: object
+      additionalProperties: false
+      required: [name, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, deposit_minor, needs_approval, book_ahead_days, can_repeat, free_cancel_hours, keep_percent, hours, prices, extras]
+      properties:
+        name: {type: string}
+        description: {type: [string, 'null']}
+        rules: {type: [string, 'null']}
+        slot_minutes: {type: integer, minimum: 15, maximum: 1440}
+        max_slots: {type: integer, minimum: 1, maximum: 60, description: How many times in a row one booking can have}
+        gap_minutes: {type: integer, minimum: 0, maximum: 1440, description: Time to clean after each booking}
+        bookings_at_once: {type: integer, minimum: 1, maximum: 200}
+        max_people: {type: integer, minimum: 1, maximum: 5000}
+        price_minor: {type: integer, format: int64, description: For one time}
+        account_id: {type: [string, 'null'], format: uuid, description: The income that the price counts as. Only for those who manage places}
+        deposit_minor: {type: integer, format: int64}
+        needs_approval: {type: boolean}
+        book_ahead_days: {type: integer}
+        max_per_month: {type: [integer, 'null'], description: How often one home can book it in a month}
+        can_repeat: {type: boolean}
+        free_cancel_hours: {type: integer}
+        keep_percent: {type: integer}
+        hours: {type: array, items: {$ref: '#/components/schemas/PlaceHours'}}
+        prices: {type: array, items: {$ref: '#/components/schemas/PlacePrice'}}
+        extras: {type: array, items: {$ref: '#/components/schemas/PlaceExtra'}}
+    PlaceChange:
+      type: object
+      additionalProperties: false
+      required: [name, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, deposit_minor, needs_approval, book_ahead_days, can_repeat, free_cancel_hours, keep_percent, hours, prices, extras, status, version]
+      properties:
+        name: {type: string}
+        description: {type: [string, 'null']}
+        rules: {type: [string, 'null']}
+        slot_minutes: {type: integer, minimum: 15, maximum: 1440}
+        max_slots: {type: integer, minimum: 1, maximum: 60, description: How many times in a row one booking can have}
+        gap_minutes: {type: integer, minimum: 0, maximum: 1440, description: Time to clean after each booking}
+        bookings_at_once: {type: integer, minimum: 1, maximum: 200}
+        max_people: {type: integer, minimum: 1, maximum: 5000}
+        price_minor: {type: integer, format: int64, description: For one time}
+        account_id: {type: [string, 'null'], format: uuid, description: The income that the price counts as. Only for those who manage places}
+        deposit_minor: {type: integer, format: int64}
+        needs_approval: {type: boolean}
+        book_ahead_days: {type: integer}
+        max_per_month: {type: [integer, 'null'], description: How often one home can book it in a month}
+        can_repeat: {type: boolean}
+        free_cancel_hours: {type: integer}
+        keep_percent: {type: integer}
+        hours: {type: array, items: {$ref: '#/components/schemas/PlaceHours'}}
+        prices: {type: array, items: {$ref: '#/components/schemas/PlacePrice'}}
+        extras: {type: array, items: {$ref: '#/components/schemas/PlaceExtra'}}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    PlaceClosure:
+      type: object
+      additionalProperties: false
+      required: [id, starts_at, ends_at, reason]
+      properties:
+        id: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        reason: {type: string}
+    Place:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, can_repeat, free_cancel_hours, keep_percent, hours, prices, extras, closures, status, version]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        rules: {type: [string, 'null']}
+        slot_minutes: {type: integer, minimum: 15, maximum: 1440}
+        max_slots: {type: integer, minimum: 1, maximum: 60, description: How many times in a row one booking can have}
+        gap_minutes: {type: integer, minimum: 0, maximum: 1440, description: Time to clean after each booking}
+        bookings_at_once: {type: integer, minimum: 1, maximum: 200}
+        max_people: {type: integer, minimum: 1, maximum: 5000}
+        price_minor: {type: integer, format: int64, description: For one time}
+        account_id: {type: [string, 'null'], format: uuid, description: The income that the price counts as. Only for those who manage places}
+        deposit_minor: {type: integer, format: int64}
+        needs_approval: {type: boolean}
+        book_ahead_days: {type: integer}
+        max_per_month: {type: [integer, 'null'], description: How often one home can book it in a month}
+        can_repeat: {type: boolean}
+        free_cancel_hours: {type: integer}
+        keep_percent: {type: integer}
+        hours: {type: array, items: {$ref: '#/components/schemas/PlaceHours'}}
+        prices: {type: array, items: {$ref: '#/components/schemas/PlacePrice'}}
+        extras: {type: array, items: {$ref: '#/components/schemas/PlaceExtra'}}
+        closures: {type: array, items: {$ref: '#/components/schemas/PlaceClosure'}}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    Places:
+      type: object
+      additionalProperties: false
+      required: [currency, items, can]
+      properties:
+        currency: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/Place'}}
+        can: {type: array, items: {type: string, enum: [manage, book_for_others, approve, see_all]}}
+    PlaceSlot:
+      type: object
+      additionalProperties: false
+      required: [day, starts_at, ends_at, state, free, price_minor, yours, note]
+      properties:
+        day: {type: string, format: date, description: The day at the society}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        state: {type: string, enum: [free, taken, past, closed]}
+        free: {type: integer}
+        price_minor: {type: integer, format: int64}
+        yours: {type: boolean, description: The home of the reader has booked it}
+        note: {type: [string, 'null']}
+    PlaceAvailability:
+      type: object
+      additionalProperties: false
+      required: [from, last_day, slots]
+      properties:
+        from: {type: string, format: date}
+        last_day: {type: string, format: date, description: How far ahead residents can book}
+        slots: {type: array, items: {$ref: '#/components/schemas/PlaceSlot'}}
+    NewPlaceClosure:
+      type: object
+      additionalProperties: false
+      required: [starts_at, ends_at, reason]
+      properties:
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        reason: {type: string}
+        cancel_bookings: {type: boolean}
+    PlaceExtraWanted:
+      type: object
+      additionalProperties: false
+      required: [name, quantity]
+      properties:
+        name: {type: string}
+        quantity: {type: integer, minimum: 0}
+    NewPlaceBooking:
+      type: object
+      additionalProperties: false
+      required: [unit_id, starts_at, slots, people, price_minor, weeks]
+      properties:
+        unit_id: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time}
+        slots: {type: integer, minimum: 1}
+        people: {type: integer, minimum: 1}
+        purpose: {type: [string, 'null']}
+        extras: {type: array, items: {$ref: '#/components/schemas/PlaceExtraWanted'}}
+        price_minor: {type: integer, format: int64, description: What the person was told that each time costs}
+        weeks: {type: integer, minimum: 1, maximum: 14, description: How often it is booked, once a week}
+        skip_taken: {type: boolean, description: Books the free weeks when some are not}
+    PlaceBookingItem:
+      type: object
+      additionalProperties: false
+      required: [id, place_id, place_name, unit_code, starts_at, ends_at, people, status, price_minor, charge_minor, deposit_minor, deposit_held_minor, repeats, billed]
+      properties:
+        id: {type: string, format: uuid}
+        place_id: {type: string, format: uuid}
+        place_name: {type: string}
+        unit_code: {type: string}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        people: {type: integer}
+        status: {type: string, enum: [requested, booked, declined, cancelled]}
+        price_minor: {type: integer, format: int64}
+        charge_minor: {type: integer, format: int64, description: What goes on the bill}
+        deposit_minor: {type: integer, format: int64}
+        deposit_held_minor: {type: [integer, 'null'], format: int64, description: Empty until the office has taken it}
+        repeats: {type: boolean}
+        billed: {type: boolean}
+    PlaceBookings:
+      type: object
+      additionalProperties: false
+      required: [currency, items, more]
+      properties:
+        currency: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/PlaceBookingItem'}}
+        more: {type: boolean, description: There are more than this list holds}
+    PlaceBookingLine:
+      type: object
+      additionalProperties: false
+      required: [description, quantity, amount_minor, extra]
+      properties:
+        description: {type: string}
+        quantity: {type: integer}
+        amount_minor: {type: integer, format: int64}
+        extra: {type: boolean}
+    PlaceBookingStep:
+      type: object
+      additionalProperties: false
+      required: [kind, reason, kept_minor, at, by]
+      properties:
+        kind: {type: string, enum: [requested, booked, approved, declined, cancelled, lowered]}
+        reason: {type: [string, 'null']}
+        kept_minor: {type: [integer, 'null'], format: int64}
+        at: {type: string, format: date-time}
+        by: {type: [string, 'null'], description: Empty when nobody decided in time}
+    PlaceBookingSibling:
+      type: object
+      additionalProperties: false
+      required: [id, starts_at, status]
+      properties:
+        id: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time}
+        status: {type: string, enum: [requested, booked, declined, cancelled]}
+    PlaceBooking:
+      type: object
+      additionalProperties: false
+      required: [id, place_id, place_name, unit_code, starts_at, ends_at, people, status, price_minor, charge_minor, deposit_minor, deposit_held_minor, repeats, billed, currency, purpose, place_rules, free_cancel_hours, keep_percent, booked_by, items, steps, series, cancel_costs_minor, series_cancel_costs_minor, invoice_id, invoice_number, deposit_id, deposit_number, unit_id, can]
+      properties:
+        id: {type: string, format: uuid}
+        place_id: {type: string, format: uuid}
+        place_name: {type: string}
+        unit_code: {type: string}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        people: {type: integer}
+        status: {type: string, enum: [requested, booked, declined, cancelled]}
+        price_minor: {type: integer, format: int64}
+        charge_minor: {type: integer, format: int64, description: What goes on the bill}
+        deposit_minor: {type: integer, format: int64}
+        deposit_held_minor: {type: [integer, 'null'], format: int64, description: Empty until the office has taken it}
+        repeats: {type: boolean}
+        billed: {type: boolean}
+        currency: {type: string}
+        purpose: {type: [string, 'null']}
+        place_rules: {type: [string, 'null']}
+        free_cancel_hours: {type: integer}
+        keep_percent: {type: integer}
+        booked_by: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/PlaceBookingLine'}}
+        steps: {type: array, items: {$ref: '#/components/schemas/PlaceBookingStep'}}
+        series: {type: array, items: {$ref: '#/components/schemas/PlaceBookingSibling'}}
+        cancel_costs_minor: {type: integer, format: int64, description: What the home pays when it cancels now}
+        series_cancel_costs_minor: {type: integer, format: int64, description: The same for this and all later ones}
+        invoice_id: {type: [string, 'null'], format: uuid}
+        invoice_number: {type: [integer, 'null']}
+        deposit_id: {type: [string, 'null'], format: uuid}
+        deposit_number: {type: [integer, 'null']}
+        unit_id: {type: string, format: uuid}
+        can: {type: array, items: {type: string, enum: [approve, decline, cancel, cancel_for_home, lower_costs]}}
+    PlaceBookingReason:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string}
+    PlaceCancellation:
+      type: object
+      additionalProperties: false
+      required: [keep_minor]
+      properties:
+        reason: {type: [string, 'null']}
+        keep_minor: {type: integer, format: int64}
+        later: {type: boolean, description: Cancels all later ones of a series too}
     Deadlines:
       type: object
       additionalProperties: false
-      required: [priority, around_the_clock, reply, resolve]
+      required: [priority, around_the_clock, reply, resolve, manager, committee]
       properties:
         priority: {type: string, enum: [normal, urgent, emergency]}
         around_the_clock: {type: boolean, description: 'Nights, Sundays and holidays count too'}
         reply: {$ref: '#/components/schemas/Target'}
         resolve: {$ref: '#/components/schemas/Target'}
+        manager: {$ref: '#/components/schemas/Target'}
+        committee: {$ref: '#/components/schemas/Target'}
     Holiday:
       type: object
       additionalProperties: false
@@ -19415,13 +20071,14 @@ components:
     MaintenanceSettings:
       type: object
       additionalProperties: false
-      required: [weekdays, from_minute, until_minute, holidays, policies, version]
+      required: [weekdays, from_minute, until_minute, holidays, policies, auto_assign, version]
       properties:
         weekdays: {type: array, items: {type: integer, minimum: 1, maximum: 7}, description: 'Days on which someone works, 1 for Monday'}
         from_minute: {type: integer, minimum: 0, maximum: 1439, description: Minutes after midnight}
         until_minute: {type: integer, minimum: 1, maximum: 1440}
         holidays: {type: array, items: {$ref: '#/components/schemas/Holiday'}}
         policies: {type: array, items: {$ref: '#/components/schemas/Deadlines'}}
+        auto_assign: {type: boolean, description: New requests go to whoever of the team has the least open work}
         version: {type: integer, description: 0 until the society has set its own}
     TicketCategory:
       type: object
@@ -20484,7 +21141,7 @@ components:
       additionalProperties: false
       required: [kind, description, amount_minor, id, credited_minor]
       properties:
-        kind: {type: string, enum: [charge, tax, late_fee, extra]}
+        kind: {type: string, enum: [charge, tax, late_fee, extra, booking]}
         description: {type: string}
         amount_minor: {type: integer, format: int64}
         id: {type: string, format: uuid}
@@ -20779,6 +21436,7 @@ components:
         reference: {type: [string, 'null']}
         received_on: {type: string, format: date}
         amount_minor: {type: integer, format: int64}
+        booking_id: {type: [string, 'null'], format: uuid, description: The booking of a shared place that it is for}
     PaymentClaimListItem:
       type: object
       additionalProperties: false

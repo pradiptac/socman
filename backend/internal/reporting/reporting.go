@@ -55,7 +55,10 @@ var reports = []report{
 	{"tax_on_bills", "Tax on bills", "The tax that was added to bills, month by month. It is no tax return.", forSpan, []string{authorization.CorrectionView}, true, true, false, taxOnBills},
 	{"withheld_tax", "Tax withheld from vendors", "What was kept back from payments to vendors. It is no tax return.", forSpan, []string{authorization.VendorView, authorization.ReportView}, true, true, true, withheldTax},
 	{"visitors", "Visitors", "How many people came in at the gates, day by day.", forSpan, []string{authorization.GateEventView}, false, true, false, visitors},
-	{"deadlines", "Maintenance deadlines", "How many requests were answered and done in time.", forSpan, []string{authorization.TicketView}, false, true, false, deadlines},
+	{"deadlines", "Requests by team", "Open, late and finished requests of each team, the time they took, and how people rated the work.", forSpan, []string{authorization.TicketView}, false, true, false, requests("team", "Team", "No team")},
+	{"requests_by_kind", "Requests by kind", "What people ask for most, and how long it takes.", forSpan, []string{authorization.TicketView}, false, true, false, requests("kind", "Kind", "No kind")},
+	{"requests_by_building", "Requests by building", "Where the requests come from, and how long they take.", forSpan, []string{authorization.TicketView}, false, true, false, requests("building", "Building", "Shared places")},
+	{"place_use", "Use of shared places", "How often the hall and other places were booked, and what that brought in.", forSpan, []string{authorization.PlaceBookingView}, false, true, false, placeUse},
 	{"attendance", "Staff attendance", "Days, hours and leave of the staff.", forSpan, []string{authorization.EmployeeView}, false, true, true, attendance},
 	{"club_use", "Club use", "How much the facilities of the club were booked.", forSpan, []string{authorization.BookingView}, false, false, true, clubUse},
 }

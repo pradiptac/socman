@@ -13,6 +13,156 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AmenityAccountsInUse struct {
+	AccountID *uuid.UUID
+}
+
+type AmenityBooking struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	PlaceID         uuid.UUID
+	UnitID          uuid.UUID
+	HouseholdSince  pgtype.Date
+	Spot            int16
+	StartsAt        time.Time
+	EndsAt          time.Time
+	FreeFrom        time.Time
+	People          int16
+	Purpose         *string
+	Status          string
+	PriceMinor      int64
+	DepositMinor    int64
+	FreeCancelHours int16
+	KeepPercent     int16
+	ChargeMinor     int64
+	BookID          *uuid.UUID
+	AccountID       *uuid.UUID
+	SeriesID        *uuid.UUID
+	CreatedBy       uuid.UUID
+	CreatedAt       time.Time
+}
+
+type AmenityBookingEvent struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookingID uuid.UUID
+	Kind      string
+	Reason    *string
+	KeptMinor *int64
+	ByUser    *uuid.UUID
+	CreatedAt time.Time
+}
+
+type AmenityBookingItem struct {
+	BookingID   uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Position    int16
+	Description string
+	Quantity    int16
+	AmountMinor int64
+	Extra       bool
+}
+
+type AmenityBookingOwner struct {
+	BookingID uuid.UUID
+	UserID    *uuid.UUID
+}
+
+type AmenityCharge struct {
+	BookingID   uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      *uuid.UUID
+	AccountID   *uuid.UUID
+	UnitID      uuid.UUID
+	Place       string
+	StartsAt    time.Time
+	Cancelled   bool
+	ChargeMinor int64
+}
+
+type AmenityClosure struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	PlaceID   uuid.UUID
+	StartsAt  time.Time
+	EndsAt    time.Time
+	Reason    string
+	RemovedAt *time.Time
+	CreatedBy uuid.UUID
+	CreatedAt time.Time
+}
+
+type AmenityExtra struct {
+	PlaceID     uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Position    int16
+	Name        string
+	PriceMinor  int64
+	MaxQuantity int16
+}
+
+type AmenityHour struct {
+	PlaceID   uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Weekday   int16
+	Opens     int16
+	Closes    int16
+}
+
+type AmenityPlace struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	Name            string
+	Description     *string
+	Rules           *string
+	SlotMinutes     int16
+	MaxSlots        int16
+	GapMinutes      int16
+	BookingsAtOnce  int16
+	MaxPeople       int16
+	PriceMinor      int64
+	BookID          *uuid.UUID
+	AccountID       *uuid.UUID
+	DepositMinor    int64
+	NeedsApproval   bool
+	BookAheadDays   int16
+	MaxPerMonth     *int16
+	CanRepeat       bool
+	FreeCancelHours int16
+	KeepPercent     int16
+	Status          string
+	Version         int32
+	CreatedAt       time.Time
+}
+
+type AmenityPrice struct {
+	PlaceID     uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Position    int16
+	Name        string
+	Weekdays    []int16
+	FromMinute  int16
+	UntilMinute int16
+	PriceMinor  int64
+}
+
+type AmenitySetting struct {
+	SocietyID      uuid.UUID
+	TenantID       uuid.UUID
+	BlockLateDues  bool
+	BlockAfterDays int16
+	Version        int32
+}
+
 type AuditAuditEvent struct {
 	ID           uuid.UUID
 	TenantID     *uuid.UUID
@@ -616,6 +766,12 @@ type FinanceBankStatement struct {
 	CreatedAt      time.Time
 }
 
+type FinanceBilledBooking struct {
+	BookingID     *uuid.UUID
+	InvoiceID     uuid.UUID
+	InvoiceNumber *int32
+}
+
 type FinanceBillingRun struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -665,6 +821,14 @@ type FinanceBook struct {
 	LogoFileID         *uuid.UUID
 	BillColour         *string
 	BillFooter         *string
+}
+
+type FinanceBookingDeposit struct {
+	BookingID   *uuid.UUID
+	DepositID   uuid.UUID
+	Number      int32
+	AmountMinor int64
+	HeldMinor   int64
 }
 
 type FinanceBudget struct {
@@ -774,6 +938,7 @@ type FinanceDeposit struct {
 	Status         string
 	CreatedBy      uuid.UUID
 	CreatedAt      time.Time
+	BookingID      *uuid.UUID
 }
 
 type FinanceDepositReader struct {
@@ -848,6 +1013,7 @@ type FinanceInvoiceLine struct {
 	AmountMinor int64
 	ReadingID   *uuid.UUID
 	TaxID       *uuid.UUID
+	BookingID   *uuid.UUID
 }
 
 type FinanceInvoiceReader struct {
@@ -887,6 +1053,12 @@ type FinanceJournalLine struct {
 	CreditMinor int64
 	UnitID      *uuid.UUID
 	Note        *string
+}
+
+type FinanceLateUnit struct {
+	SocietyID uuid.UUID
+	UnitID    uuid.UUID
+	Since     any
 }
 
 type FinanceLedger struct {
@@ -1163,6 +1335,11 @@ type HrLeaveType struct {
 	Status      string
 	Version     int32
 	CreatedAt   time.Time
+}
+
+type HrOnLeave struct {
+	UserID    *uuid.UUID
+	SocietyID uuid.UUID
 }
 
 type HrPayRate struct {
@@ -1621,6 +1798,7 @@ type MaintenanceSetting struct {
 	FromMinute  int16
 	UntilMinute int16
 	Version     int32
+	AutoAssign  bool
 }
 
 type MaintenanceSlaEvent struct {
@@ -1634,14 +1812,18 @@ type MaintenanceSlaEvent struct {
 }
 
 type MaintenanceSlaPolicy struct {
-	SocietyID      uuid.UUID
-	TenantID       uuid.UUID
-	Priority       string
-	AroundTheClock bool
-	ReplyAmount    int16
-	ReplyUnit      string
-	ResolveAmount  int16
-	ResolveUnit    string
+	SocietyID       uuid.UUID
+	TenantID        uuid.UUID
+	Priority        string
+	AroundTheClock  bool
+	ReplyAmount     int16
+	ReplyUnit       string
+	ResolveAmount   int16
+	ResolveUnit     string
+	ManagerAmount   int16
+	ManagerUnit     string
+	CommitteeAmount int16
+	CommitteeUnit   string
 }
 
 type MaintenanceSparePart struct {

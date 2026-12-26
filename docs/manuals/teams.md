@@ -2,7 +2,7 @@
 
 ## Maintenance
 
-- **Requests** come from residents and the office. The supervisor gives each to a person. Red ones are late.
+- **Requests** come from residents and the office. Each goes by itself to the person of the team with the least open work. The supervisor can give it to somebody else. You can turn this off in Settings. Red ones are late: the team hears of it first, then the manager, then the committee. The times are in Settings.
 - **Work** is the list of a technician. It works without a connection. Write what was done, add photos, take parts from the store.
 - **Regular work**: what has to be done every month or year. The request then comes by itself.
 - **Equipment** has papers, a history and what it cost. **Contracts** says when one ends.

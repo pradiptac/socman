@@ -328,3 +328,16 @@ purchasing manager, staff manager.
   `finance.payment.record`. Statements of the bank need `finance.bank.reconcile`; recording a payment from one needs
   `finance.payment.record` too.
 - UPI address, logo, automatic bills and the charge for moving need `finance.book.manage`.
+
+## Added in Phase 17
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `amenity.place.view` | See which places can be booked, and when they are free | Resident, committee, society admin, maintenance manager, accountant |
+| `amenity.place.manage` | Add places, change hours, prices and rules, close a place for some time | Society admin, maintenance manager |
+| `amenity.booking.view` | See who booked | Society admin, secretary, president, treasurer, accountant, maintenance manager; resident (own household) |
+| `amenity.booking.create` | Book | Resident (own household); society admin, secretary, maintenance manager for any home |
+| `amenity.booking.approve` | Confirm, turn down and cancel bookings | Society admin, secretary, president, maintenance manager |
+| `maintenance.ticket.oversee` | Hear about requests that stay late for long | President, secretary, treasurer |
+
+- Nobody confirms a booking of their own home. Deposits stay with `finance.payment.record`, and paying them back with corrections.

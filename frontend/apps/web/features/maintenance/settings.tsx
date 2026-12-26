@@ -26,7 +26,7 @@ import { howBad, priorities, targetWords } from "./words";
 
 type Open =
   | { name: "kind"; category?: TicketCategory }
-  | { name: "hours" | "holiday"; settings: MaintenanceSettings }
+  | { name: "hours" | "holiday" | "assign"; settings: MaintenanceSettings }
   | {
       name: "unholiday";
       settings: MaintenanceSettings;
@@ -138,6 +138,8 @@ export function Settings() {
                         <th scope="col">Priority</th>
                         <th scope="col">First reply within</th>
                         <th scope="col">Solved within</th>
+                        <th scope="col">The manager hears of it</th>
+                        <th scope="col">The committee hears of it</th>
                         <th scope="col">What counts</th>
                         <th scope="col">
                           <span className="sr-only">Actions</span>
@@ -152,6 +154,12 @@ export function Settings() {
                             <td className="font-semibold">{priorities[priority]}</td>
                             <td data-label="First reply within">{targetWords(policy.reply)}</td>
                             <td data-label="Solved within">{targetWords(policy.resolve)}</td>
+                            <td data-label="The manager hears of it">
+                              {targetWords(policy.manager)} late
+                            </td>
+                            <td data-label="The committee hears of it">
+                              {targetWords(policy.committee)} late
+                            </td>
                             <td data-label="Counts">
                               {policy.around_the_clock ? "Day and night" : "Working time"}
                             </td>
@@ -178,8 +186,28 @@ export function Settings() {
                   </table>
                 </Panel>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Changes count for new requests. Those that are open keep their deadlines.
+                  The team hears at once when a deadline passes. The committee hears only of
+                  requests that are not solved. Changes count for new requests. Those that are open
+                  keep their deadlines.
                 </p>
+              </Section>
+              <Section
+                title="Who gets a new request"
+                action={
+                  manages && (
+                    <Button onClick={() => show({ name: "assign", settings: current })}>
+                      {current.auto_assign ? "Give out by hand" : "Give out automatically"}
+                    </Button>
+                  )
+                }
+              >
+                <Panel className="px-4 py-3">
+                  <p>
+                    {current.auto_assign
+                      ? "The person of the team with the least open work gets it by itself. Whoever is on leave gets nothing."
+                      : "It waits until someone of the team gives it out."}
+                  </p>
+                </Panel>
               </Section>
               <Section
                 title="Working time"
@@ -338,6 +366,28 @@ export function Settings() {
           <p>{formatDay(open.holiday.day)} then counts as a working day for new requests.</p>
         </ActionDialog>
       )}
+      {open?.name === "assign" && (
+        <ActionDialog
+          title={
+            open.settings.auto_assign
+              ? "Give out requests by hand?"
+              : "Give out requests automatically?"
+          }
+          confirm={open.settings.auto_assign ? "Give out by hand" : "Give out automatically"}
+          tone="primary"
+          onClose={close}
+          onSave={async () => {
+            await save({ ...open.settings, auto_assign: !open.settings.auto_assign });
+            await finish("The change counts for new requests.");
+          }}
+        >
+          <p>
+            {open.settings.auto_assign
+              ? "New requests then wait until a supervisor chooses who does them."
+              : "New requests then go to whoever of the team has the least open work. A supervisor can still give them to someone else."}
+          </p>
+        </ActionDialog>
+      )}
       {open?.name === "deadlines" && (
         <FormDialog
           title={`Deadlines: ${priorities[open.policy.priority].toLowerCase()}`}
@@ -347,6 +397,10 @@ export function Settings() {
             reply_unit: open.policy.reply.unit,
             resolve: String(open.policy.resolve.amount),
             resolve_unit: open.policy.resolve.unit,
+            manager: String(open.policy.manager.amount),
+            manager_unit: open.policy.manager.unit,
+            committee: String(open.policy.committee.amount),
+            committee_unit: open.policy.committee.unit,
             counts: open.policy.around_the_clock ? "always" : "working",
           }}
           save="Save changes"
@@ -357,6 +411,8 @@ export function Settings() {
               around_the_clock: values.counts === "always",
               reply: { amount: values.reply, unit: values.reply_unit },
               resolve: { amount: values.resolve, unit: values.resolve_unit },
+              manager: { amount: values.manager, unit: values.manager_unit },
+              committee: { amount: values.committee, unit: values.committee_unit },
             };
             await save({
               ...open.settings,
@@ -372,7 +428,7 @@ export function Settings() {
               <p className="text-muted-foreground">
                 Residents choose it with the words “{howBad[open.policy.priority]}”.
               </p>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 items-end gap-4">
                 <Input form={form} name="reply" inputMode="numeric" label="First reply within" />
                 <Select form={form} name="reply_unit" label="Hours or days" options={timeUnits} />
                 <Input form={form} name="resolve" inputMode="numeric" label="Solved within" />
@@ -380,6 +436,30 @@ export function Settings() {
                   form={form}
                   name="resolve_unit"
                   label="Hours or days to solve it"
+                  options={timeUnits}
+                />
+                <Input
+                  form={form}
+                  name="manager"
+                  inputMode="numeric"
+                  label="The manager hears of it when late by"
+                />
+                <Select
+                  form={form}
+                  name="manager_unit"
+                  label="Hours or days until the manager hears"
+                  options={timeUnits}
+                />
+                <Input
+                  form={form}
+                  name="committee"
+                  inputMode="numeric"
+                  label="The committee hears of it when late by"
+                />
+                <Select
+                  form={form}
+                  name="committee_unit"
+                  label="Hours or days until the committee hears"
                   options={timeUnits}
                 />
               </div>
@@ -415,6 +495,10 @@ const deadlineForm = z.object({
   reply_unit: z.enum(["hours", "days"]),
   resolve: amount,
   resolve_unit: z.enum(["hours", "days"]),
+  manager: amount,
+  manager_unit: z.enum(["hours", "days"]),
+  committee: amount,
+  committee_unit: z.enum(["hours", "days"]),
   counts: z.enum(["working", "always"]),
 });
 

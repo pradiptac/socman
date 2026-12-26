@@ -88,7 +88,9 @@ func prepareAlone(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, in
 		for _, c := range all {
 			any = any || c.counts(in.Month.Time)
 		}
-		if !any {
+		if waiting, err := q.ListBookingsToBill(ctx, &b.ID); err != nil {
+			return uuid.Nil, err
+		} else if !any && len(waiting) == 0 {
 			return uuid.Nil, errNothing
 		}
 	}

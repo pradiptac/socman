@@ -479,6 +479,7 @@ test("a deposit is kept apart and goes back after approval", async () => {
   await dialog.getByRole("button", { name: /^B-201/ }).click();
   await dialog.getByLabel("What for").fill("New bathroom");
   await dialog.getByLabel("Paid by").fill("Hema Host");
+  await dialog.getByLabel("Arrived in").selectOption("City Bank");
   await dialog.getByLabel("Amount in INR").fill("10,000");
   await dialog.getByLabel("Arrived in").selectOption("City Bank");
   await inspect(accountant, "take-deposit");
@@ -644,6 +645,31 @@ test("the society chooses how its bills look and are paid", async () => {
   await inspect(accountant, "phone-office-statement");
 });
 
+test("the accountant takes the deposit for a booked hall", async () => {
+  await accountant.setViewportSize({ width: 1280, height: 800 });
+  await accountant.goto("/place-bookings");
+  await heading(accountant, "Bookings");
+  await accountant
+    .getByRole("listitem")
+    .filter({ hasText: "B-201, 60 people" })
+    .getByRole("link", { name: "Party hall" })
+    .click();
+  await heading(accountant, "Party hall");
+  // Deciding belongs to the office.
+  await expect(accountant.getByRole("button", { name: "Confirm the booking" })).toHaveCount(0);
+  await accountant.getByRole("button", { name: "Record the deposit" }).click();
+  const dialog = accountant.getByRole("dialog");
+  await expect(dialog.getByLabel("Amount in INR")).toHaveValue("5000.00");
+  await dialog.getByLabel("Paid by").fill("Hema Host");
+  await dialog.getByLabel("Arrived in").selectOption("City Bank");
+  await inspect(accountant, "place-deposit");
+  await dialog.getByRole("button", { name: "Record deposit" }).click();
+  await expect(accountant.getByText("The deposit was recorded.")).toBeVisible();
+  await expect(accountant.getByText("Deposit: the society holds ₹5,000.00.")).toBeVisible();
+  await accountant.getByRole("link", { name: /^Deposit \d+$/ }).click();
+  await expect(accountant.getByText(/^Party hall, /).first()).toBeVisible();
+});
+
 test("a society opens its books", async ({ browser }) => {
   const page = await as(browser, "palm.treasurer@example.com");
   await turnOnTwoStep(page);
@@ -682,4 +708,34 @@ test("a society opens its books", async ({ browser }) => {
   await expect(page.getByText("ending in 6789")).toBeVisible();
   await tab(page, "Dues");
   await expect(page.getByText("No unit owes anything, and nobody has paid ahead.")).toBeVisible();
+});
+
+test("the office lowers what a home pays for cancelling late", async ({ browser }) => {
+  const hema = await (await browser.newContext()).newPage();
+  await signIn(hema, "host@example.com");
+  await heading(hema, /^Hello/);
+  await hema.goto("/places");
+  await hema.getByRole("link", { name: "Guest room" }).click();
+  await hema.getByRole("group", { name: "Days" }).getByRole("button").nth(1).click();
+  await hema.getByRole("button", { name: /^Book / }).click();
+  await hema.getByRole("dialog").getByLabel("How many people").fill("2");
+  await hema.getByRole("dialog").getByRole("button", { name: "Book", exact: true }).click();
+  await hema.getByRole("button", { name: "Cancel this booking" }).click();
+  await expect(hema.getByRole("dialog").getByText(/₹1,200.00/)).toBeVisible();
+  await hema.getByRole("dialog").getByRole("button", { name: "Cancel the booking" }).click();
+  await expect(hema.getByText("The booking was cancelled.")).toBeVisible();
+
+  const manoj = await (await browser.newContext()).newPage();
+  await signIn(manoj, "maintenance@example.com");
+  await heading(manoj, /^Hello/);
+  await manoj.goto(new URL(hema.url()).pathname);
+  await manoj.getByRole("button", { name: "Lower the costs" }).click();
+  const dialog = manoj.getByRole("dialog");
+  await expect(dialog.getByText("It cancelled late and has to pay ₹1,200.00 now.")).toBeVisible();
+  await dialog.getByLabel("Reason").fill("An illness in the family");
+  await inspect(manoj, "place-lower-costs");
+  await dialog.getByRole("button", { name: "Lower the costs" }).click();
+  await expect(manoj.getByText("The home was told that it pays less.")).toBeVisible();
+  await expect(manoj.getByRole("button", { name: "Lower the costs" })).toHaveCount(0);
+  await expect(manoj.getByText("Costs lowered")).toBeVisible();
 });

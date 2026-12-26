@@ -20,6 +20,7 @@ const (
 	lineTax     = "tax"
 	lineLateFee = "late_fee"
 	lineExtra   = "extra"
+	lineBooking = "booking"
 )
 
 type invoiceLine struct {
@@ -32,6 +33,8 @@ type invoiceLine struct {
 	// ReadingID is the last reading of the meter that the line counts.
 	ReadingID *uuid.UUID `json:"reading_id"`
 	TaxID     *uuid.UUID `json:"tax_id"`
+	// BookingID is the booking of a shared place that the line is for.
+	BookingID *uuid.UUID `json:"booking_id"`
 }
 
 // Kinds of problem found while preparing bills.

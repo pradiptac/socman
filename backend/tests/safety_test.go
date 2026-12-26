@@ -505,7 +505,8 @@ func TestMaterialPass(t *testing.T) {
 	s.guard.do("POST", s.at(s.main, "material-exits"), object{"material_pass_id": id}).want(204)
 
 	// A pass only counts on its day.
-	tomorrow := time.Now().Add(26 * time.Hour).Format(time.DateOnly)
+	india, _ := time.LoadLocation("Asia/Kolkata")
+	tomorrow := time.Now().In(india).AddDate(0, 0, 1).Format(time.DateOnly)
 	id = data[created](s.rita.do("POST", all, with(things, object{"leaves_on": tomorrow})).want(201)).ID
 	s.guard.do("POST", s.at(s.main, "material-exits"), object{"material_pass_id": id}).wantCode(409, "PASS_NOT_NOW")
 	s.exec(`UPDATE security.material_passes SET leaves_on = leaves_on - 10 WHERE id = $1`, id)

@@ -3,7 +3,7 @@
 Compared on 26 December 2026: the public list at mygate.com/offerings against our code (database, endpoints and screens),
 not against our plans. MyGate's list is their own advertising. We did not try their product.
 
-**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, and Phase 15 bills and money. The tables show the state after it.
+**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, Phase 15 bills and money, and Phase 17 shared places and the helpdesk. The tables show the state after it.
 
 **Yes** works today. **Partly** works in a simpler way. **No** is missing. **Left out** was decided on purpose.
 
@@ -73,22 +73,22 @@ installations for one customer, and support that sees a society only after it ag
 
 | MyGate | We | What is missing |
 |---|---|---|
-| Free and paid, hours, slots, capacity, booking ahead, limit of open bookings, guests | Yes | Only inside a club. A society without a club cannot let its party hall be booked |
-| Limits per unit and month, shared by similar places | No | |
-| Gap between bookings; repeated bookings; prices by time; extras; approval; terms to accept | No | |
-| Refund rules, waiting list with a message, closures, late payers blocked, pay later | Yes | No charge for frequent cancelling |
+| Free and paid, hours, slots, capacity, booking ahead, limit of open bookings, guests | Yes | In a club, and for any place of the society. Guests are only counted outside a club |
+| Limits per unit and month, shared by similar places | Partly | For each place, not shared |
+| Gap between bookings; repeated bookings; prices by time; extras; approval; terms to accept | Yes | |
+| Refund rules, waiting list with a message, closures, late payers blocked, pay later | Yes | Waiting list only in clubs. No charge for frequent cancelling |
 | Holidays for single places | Partly | Each closure is entered by hand |
-| Check-in | Yes | At the desk |
+| Check-in | Partly | In clubs, at the desk |
 
 ### Helpdesk, equipment and stock
 
 | MyGate | We | What is missing |
 |---|---|---|
 | Requests with photos, state, teams, staff, reopening, rating | Yes | No sub-categories |
-| Automatic assignment | No | |
-| Escalation in four levels | Partly | Reminder, then the team and the manager |
+| Automatic assignment | Yes | To whoever has the least open work. No skills or shifts |
+| Escalation in four levels | Yes | |
 | Late payers cannot ask for help | No | We advise against it for water, lifts and safety |
-| Time to close by kind and building | Partly | One report on deadlines |
+| Time to close by kind and building | Yes | |
 | Equipment, contracts and reminders, meter readings | Yes | |
 | Stock with minimum and use | Partly | No price and place |
 
@@ -148,7 +148,7 @@ another company starts early because contracts take time.
 | 14 Languages and start, **built** | Hindi first, then others; upload of units, people and balances from files; own roles; messages to buildings and groups; documents for one unit | Native speakers for three translations |
 | 15 Bills and money, **built** | UPI QR on bills, own layout and logo, discounts and part credit notes, deposits, statement reading and matching, resident reports a transfer, automatic preparation, consumption, charge for moving, Tally file | Tax adviser for GST and TDS |
 | 16 Online payment | One payment company, automatic receipts and matching | Contract with that company |
-| 17 Amenities and helpdesk | Amenities without a club, repeated bookings, prices by time, extras, approval; automatic assignment, levels, reports | |
+| 17 Amenities and helpdesk, **built** | Amenities without a club, repeated bookings, prices by time, extras, approval; automatic assignment, levels, reports | |
 | 18 Deciding together | Polls, surveys, elections, groups | Bylaws and a lawyer for elections |
 | 19 Community | Pets, helpers with ratings and search, local services, buy and sell, property adverts | Who removes bad adverts |
 | 20 Apps in the stores | Resident and guard apps, locked guard phone, calls without numbers, automatic calls | Store accounts, telephone company |

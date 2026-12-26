@@ -339,5 +339,19 @@ moving, without blocking a move for dues; own logo, colour and footer; and GST, 
 | Tally | A file, **not tried in Tally** | We have no Tally (ADR-0051) |
 | Free layout of bills | Logo, one colour, footer | Every bill must show what it has to (ADR-0048) |
 
+## 19. What Phase 17 built differently
+
+Phase 16, online payment, waits for a contract with a payment company. The owner approved on 2026-12-26: any place that the society adds can be booked by residents; approval is a choice for each place; prices by time
+and day, with extras, on the next bill; a deposit; free cancelling until a time that the society sets; weekly bookings up to three months ahead with a limit for each home; pausing homes with late dues, off at first;
+work given out by itself to the person with the least of it; and lateness heard by the supervisor, then the manager, then the committee.
+
+| Expected | Built | Why |
+|---|---|---|
+| Places as part of the club | A module of their own | A hall has no members, guests or books (ADR-0052) |
+| Pay when booking | On the next bill after it began | Nothing is owed before, and there is no online payment yet (ADR-0053) |
+| Deposit before a booking counts | The office sees that it is missing and decides | It is paid by hand, and nobody should lose the hall over a day of delay |
+| Limits shared by similar places, waiting list, check-in | Not built | They wait until a society asks |
+| The committee hears of everything late | Only of what is not solved | Otherwise nobody reads it (ADR-0054) |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

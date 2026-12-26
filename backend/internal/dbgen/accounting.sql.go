@@ -43,7 +43,8 @@ func (q *Queries) AccountFor(ctx context.Context, arg AccountForParams) (uuid.UU
 
 const accountInUse = `-- name: AccountInUse :one
 SELECT (EXISTS (SELECT 1 FROM finance.charges c WHERE c.account_id = $1 AND (c.last_month IS NULL OR c.last_month >= $2::date))
-    OR EXISTS (SELECT 1 FROM finance.taxes t WHERE t.account_id = $1 AND t.status = 'active'))::boolean
+    OR EXISTS (SELECT 1 FROM finance.taxes t WHERE t.account_id = $1 AND t.status = 'active')
+    OR EXISTS (SELECT 1 FROM amenity.accounts_in_use x WHERE x.account_id = $1))::boolean
 `
 
 type AccountInUseParams struct {

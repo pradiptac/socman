@@ -80,8 +80,12 @@ test("a used or invented password link offers a new one", async ({ page }) => {
 test("finds a screen by its name, and moves around on a phone", async ({ page, browser }) => {
   await signIn(page, "secretary@example.com");
   await expect(page.getByRole("link", { name: "Accounts" })).toBeVisible();
-  await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "Find a screen" });
+  // The links are there a moment before the page answers to keys.
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(dialog).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await dialog.getByRole("combobox").fill("nothing like this");
   await expect(dialog.getByText("There is no such screen for you here.")).toBeVisible();
   await dialog.getByRole("combobox").fill("statem");

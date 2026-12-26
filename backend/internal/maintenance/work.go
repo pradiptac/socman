@@ -11,6 +11,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
+	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
 	"github.com/pradiptac/socman/backend/internal/tenancy"
@@ -40,7 +41,7 @@ type TicketChange struct {
 // ChangeTicket sorts a request: another kind may take it to another team, and another priority sets new
 // deadlines, which still count from when it was asked.
 func (s *Service) ChangeTicket(ctx context.Context, p *authorization.Principal, id uuid.UUID, in TicketChange) error {
-	return s.take(ctx, p, id, toChange, func(q *dbgen.Queries, t *ticket) error {
+	return s.take(ctx, p, id, toChange, func(q *dbgen.Queries, t *ticket) (err error) {
 		meta := map[string]any{}
 		moved := false
 		if in.CategoryID != nil && *in.CategoryID != t.CategoryID {
@@ -98,7 +99,13 @@ func (s *Service) ChangeTicket(ctx context.Context, p *authorization.Principal, 
 				return err
 			}
 		}
+		given := false
 		if moved {
+			if given, err = t.giveOutAgain(ctx, q); err != nil {
+				return err
+			}
+		}
+		if moved && !given {
 			if err := t.tellTeam(ctx, q, p.UserID, "Your team has a new "+t.name()); err != nil {
 				return err
 			}
@@ -159,6 +166,37 @@ func canWork(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID, departm
 	return slices.ContainsFunc(rows, func(r dbgen.ListWorkersRow) bool { return r.ID == person }), err
 }
 
+// giveOut hands an open request to whoever of the team has the least open work. That is no reply to the resident:
+// the deadline for one counts on until somebody starts or writes. It reports false when nobody can take it.
+func (t *ticket) giveOut(ctx context.Context, q *dbgen.Queries, auto bool) (bool, error) {
+	if !auto || t.AssigneeID != nil || t.Status != open {
+		return false, nil
+	}
+	who, err := q.PickWorker(ctx, dbgen.PickWorkerParams{SocietyID: t.SocietyID, DepartmentID: t.DepartmentID})
+	if database.IsNoRows(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	t.AssigneeID, t.Status = &who, assigned
+	if err := t.save(ctx, q); err != nil {
+		return false, err
+	}
+	if err := t.note(ctx, q, nil, assigned, nil, nil); err != nil {
+		return false, err
+	}
+	return true, t.tellWorker(ctx, q, uuid.Nil, "You have new work: "+t.name())
+}
+
+func (t *ticket) giveOutAgain(ctx context.Context, q *dbgen.Queries) (bool, error) {
+	settings, err := loadSettings(ctx, q, t.SocietyID)
+	if err != nil {
+		return false, err
+	}
+	return t.giveOut(ctx, q, settings.AutoAssign)
+}
+
 type TicketAssignment struct {
 	UserID uuid.UUID `json:"user_id"`
 }
@@ -195,6 +233,7 @@ func (s *Service) Assign(ctx context.Context, p *authorization.Principal, id uui
 func (s *Service) Start(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
 	return s.take(ctx, p, id, toStart, func(q *dbgen.Queries, t *ticket) error {
 		t.Status = started
+		t.answered()
 		if err := t.save(ctx, q); err != nil {
 			return err
 		}
@@ -319,6 +358,11 @@ func (s *Service) Reopen(ctx context.Context, p *authorization.Principal, id uui
 		}
 		if err := t.schedule(ctx, q); err != nil {
 			return err
+		}
+		if t.AssigneeID == nil {
+			if _, err := t.giveOutAgain(ctx, q); err != nil {
+				return err
+			}
 		}
 		title := t.name() + " is not solved yet"
 		if err := t.tellTeam(ctx, q, p.UserID, title); err != nil {

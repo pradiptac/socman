@@ -99,7 +99,8 @@ SELECT COALESCE(sum(change_minor), 0)::bigint FROM finance.ledger WHERE account_
 -- name: AccountInUse :one
 -- Whether something would go on posting to the account.
 SELECT (EXISTS (SELECT 1 FROM finance.charges c WHERE c.account_id = @account_id AND (c.last_month IS NULL OR c.last_month >= @today::date))
-    OR EXISTS (SELECT 1 FROM finance.taxes t WHERE t.account_id = @account_id AND t.status = 'active'))::boolean;
+    OR EXISTS (SELECT 1 FROM finance.taxes t WHERE t.account_id = @account_id AND t.status = 'active')
+    OR EXISTS (SELECT 1 FROM amenity.accounts_in_use x WHERE x.account_id = @account_id))::boolean;
 
 -- name: NextAccountCode :one
 -- The next free code for a new bank account or cash box.

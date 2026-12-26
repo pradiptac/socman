@@ -194,10 +194,19 @@ func visitors(ctx context.Context, q *dbgen.Queries, at place, d Days) (Table, e
 	}, 1, 2, 3, 4, 5, 6, 7, 8), err
 }
 
-func deadlines(ctx context.Context, q *dbgen.Queries, at place, d Days) (Table, error) {
-	rows, err := q.ReportDeadlines(ctx, dbgen.ReportDeadlinesParams{SocietyID: at.society.ID, FromDay: accounting.Day(d.From), UntilDay: accounting.Day(d.Until)})
+// requests tells how the requests to maintenance went, by team, kind or building.
+func requests(by, column, without string) func(context.Context, *dbgen.Queries, place, Days) (Table, error) {
+	return func(ctx context.Context, q *dbgen.Queries, at place, d Days) (Table, error) {
+		return requestsBy(ctx, q, at, d, by, column, without)
+	}
+}
+
+func requestsBy(ctx context.Context, q *dbgen.Queries, at place, d Days, by, column, without string) (Table, error) {
+	rows, err := q.ReportDeadlines(ctx, dbgen.ReportDeadlinesParams{
+		ByWhat: by, SocietyID: at.society.ID, FromDay: accounting.Day(d.From), UntilDay: accounting.Day(d.Until),
+	})
 	return table([]Column{
-		{"Team", text},
+		{column, text},
 		{"Requests", count},
 		{"Answered in time", count},
 		{"Answered late", count},
@@ -205,14 +214,18 @@ func deadlines(ctx context.Context, q *dbgen.Queries, at place, d Days) (Table, 
 		{"Done late", count},
 		{"Still open", count},
 		{"Open and late", count},
+		{"Hours until done, on average", minutes},
 		{"Rating out of 5", tenths},
 	}, rows, func(r dbgen.ReportDeadlinesRow) []any {
-		out := []any{r.Team, r.Requests, r.AnsweredInTime, r.AnsweredLate, r.DoneInTime, r.DoneLate, r.StillOpen, r.OpenLate, nil}
-		if r.Team == "" {
-			out[0] = "No team"
+		out := []any{r.Name, r.Requests, r.AnsweredInTime, r.AnsweredLate, r.DoneInTime, r.DoneLate, r.StillOpen, r.OpenLate, nil, nil}
+		if r.Name == "" {
+			out[0] = without
+		}
+		if r.MinutesToSolve > 0 {
+			out[8] = r.MinutesToSolve
 		}
 		if r.RatingTenths > 0 {
-			out[8] = r.RatingTenths
+			out[9] = r.RatingTenths
 		}
 		return out
 	}, 1, 2, 3, 4, 5, 6, 7), err
@@ -280,4 +293,13 @@ func (t Table) file(currency string) ([]byte, error) {
 	buf := bytes.NewBufferString("\uFEFF")
 	err := csv.NewWriter(buf).WriteAll(lines)
 	return buf.Bytes(), err
+}
+
+func placeUse(ctx context.Context, q *dbgen.Queries, at place, d Days) (Table, error) {
+	rows, err := q.ReportPlaceUse(ctx, dbgen.ReportPlaceUseParams{FromDay: accounting.Day(d.From), UntilDay: accounting.Day(d.Until), SocietyID: at.society.ID})
+	return table([]Column{
+		{"Place", text}, {"Booked", count}, {"Cancelled", count}, {"Not accepted", count}, {"Hours", minutes}, {"Price of these bookings", money},
+	}, rows, func(r dbgen.ReportPlaceUseRow) []any {
+		return []any{r.Name, r.Booked, r.Cancelled, r.Declined, r.Minutes, r.ChargedMinor}
+	}, 1, 2, 3, 4, 5), err
 }

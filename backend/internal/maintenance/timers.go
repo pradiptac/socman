@@ -93,6 +93,8 @@ func lockForJob(ctx context.Context, q *dbgen.Queries, id uuid.UUID) (*ticket, e
 	return t, err
 }
 
+// watchDeadline tells more people the longer something stays late: first whoever has the work, then the team,
+// the maintenance manager, and at last the committee. See ADR-0054.
 func watchDeadline(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEvent) error {
 	var d deadline
 	if err := json.Unmarshal(e.Payload, &d); err != nil {
@@ -102,34 +104,69 @@ func watchDeadline(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOu
 	if err != nil {
 		return err
 	}
+	about, level, _ := strings.Cut(d.Kind, "_")
 	due := &t.ResolveDueAt
-	about, missed := t.name()+" is due soon", t.name()+" is overdue"
-	if strings.HasPrefix(d.Kind, "reply") {
+	title := map[string]string{
+		"soon": t.name() + " is due soon", "missed": t.name() + " is overdue", "manager": t.name() + " is still overdue",
+		"committee": t.name() + " has been overdue for too long",
+	}[level]
+	if about == "reply" {
 		due = t.ReplyDueAt
-		about, missed = t.name()+" needs a first reply soon", "Nobody has replied to "+t.name()+" in time"
+		title = map[string]string{
+			"soon": t.name() + " needs a first reply soon", "missed": "Nobody has replied to " + t.name() + " in time",
+			"manager": "Still nobody has replied to " + t.name(),
+		}[level]
 		if t.RepliedAt != nil {
 			return nil
 		}
 	}
-	isMissed := strings.HasSuffix(d.Kind, "missed")
-	if due == nil || !due.Equal(d.DueAt) || !slices.Contains([]string{open, assigned, started}, t.Status) || !isMissed && time.Now().After(*due) {
+	if due == nil || !due.Equal(d.DueAt) || !slices.Contains([]string{open, assigned, started}, t.Status) || level == "soon" && time.Now().After(*due) {
 		return nil
 	}
 	n, err := q.AddSLAEvent(ctx, dbgen.AddSLAEventParams{TenantID: t.TenantID, SocietyID: t.SocietyID, TicketID: t.ID, Kind: d.Kind, DueAt: d.DueAt})
 	if err != nil || n == 0 {
 		return err
 	}
-	if !isMissed {
-		return t.tellWorker(ctx, q, uuid.Nil, about)
+	switch level {
+	case "soon":
+		return t.tellWorker(ctx, q, uuid.Nil, title)
+	case "missed":
+		if err := t.tellTeam(ctx, q, uuid.Nil, title); err != nil {
+			return err
+		}
+		return t.escalate(ctx, q, about+"_manager", d.DueAt, func(p Policy) Target { return p.Manager })
+	case "manager":
+		// Without a team the manager has heard of it already.
+		if t.DepartmentID != nil {
+			if err := t.tell(ctx, q, notification.Announcement{Permission: authorization.TicketAssign}, title); err != nil {
+				return err
+			}
+		}
+		if about == "reply" {
+			return nil
+		}
+		return t.escalate(ctx, q, "resolve_committee", d.DueAt, func(p Policy) Target { return p.Committee })
+	default:
+		return t.tell(ctx, q, notification.Announcement{Permission: authorization.TicketOversee}, title)
 	}
-	if err := t.tellTeam(ctx, q, uuid.Nil, missed); err != nil {
+}
+
+// escalate schedules the next level. Its time counts from the deadline that was missed.
+func (t *ticket) escalate(ctx context.Context, q *dbgen.Queries, kind string, due time.Time, after func(Policy) Target) error {
+	society, err := q.GetSociety(ctx, t.SocietyID)
+	if err != nil {
 		return err
 	}
-	if t.DepartmentID == nil {
-		return nil
+	settings, err := loadSettings(ctx, q, t.SocietyID)
+	if err != nil {
+		return err
 	}
-	// Whoever is responsible for all teams hears about it too.
-	return t.tell(ctx, q, notification.Announcement{Permission: authorization.TicketAssign}, missed)
+	c, err := settings.calendar(society.Timezone)
+	if err != nil {
+		return err
+	}
+	policy := settings.policy(t.Priority)
+	return t.add(ctx, q, eventDeadline, deadline{kind, due}, c.after(due, after(policy), policy.AroundTheClock))
 }
 
 func closeUnanswered(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEvent) error {

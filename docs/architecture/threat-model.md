@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phases 1 to 15. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 to 17. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -122,6 +122,10 @@ Scope: Phases 1 to 15. Extend it in each phase. "Tested" names where the control
 | An owner claims a payment that never came | A report changes no bill. The office finds the money first; the same number is refused twice | `tests/money_test.go`, `finance.spec.ts` |
 | Large discounts or expenses are split or slipped through | The limit counts all that was taken off one bill; above it a second person approves | `tests/money_test.go` |
 | Deposits are used up as income | A liability of its own; paying back or keeping needs two people, and never more than was taken | `tests/money_test.go` |
+| Two homes get the hall at the same time | The database refuses it, also when both press at once | `tests/places_test.go` |
+| Someone books at a price that they made up | The server works it out and refuses any other | `tests/places_test.go` |
+| Neighbours learn who celebrates what, or who owes money | They see "taken" only; a pause for late bills names no amount | `tests/places_test.go` |
+| Someone confirms their own booking, or waives their own costs | Refused for a home that one lives in or owns | `tests/places_test.go` |
 | A statement file fools the books | Lines only suggest. A person confirms each, and money going out has to be an entry that is there | `tests/money_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |

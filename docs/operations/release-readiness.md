@@ -94,5 +94,6 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 - A new `ENCRYPTION_KEY` means that devices and cards have to be connected again.
 - Customers' own domains only with an installation of their own. No name or logo of a customer yet.
 - Hindi, Kannada and Marathi were not yet read by native speakers. Office screens, SMS and WhatsApp are in English only.
+- Bookings of shared places carry no tax. They stay when a household moves out, until the office cancels them.
 - GST and TDS are off until a tax adviser confirms the rules. The file for Tally was not tried in Tally. Files of real banks were not tried either, only ones that we wrote.
 - What MyGate has and we do not: [comparison](../product/mygate-gap-analysis.md).

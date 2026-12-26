@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 
+	"github.com/pradiptac/socman/backend/internal/amenity"
 	"github.com/pradiptac/socman/backend/internal/approval"
 	"github.com/pradiptac/socman/backend/internal/club"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
@@ -70,7 +71,7 @@ func NewJobs(cfg config.Config, db *database.DB, hasher *secure.Hasher, sender m
 	handlers := identity.NewService(db, hasher, box, cfg.PublicURL).Handlers(sender)
 	for _, more := range []map[string]outbox.Handler{
 		notification.Handlers(out), document.Handlers(files, scanner), approval.Handlers(), maintenance.Handlers(), finance.Handlers(),
-		club.Handlers(), procurement.Handlers(), hr.Handlers(), reporting.Handlers(files),
+		club.Handlers(), amenity.Handlers(), procurement.Handlers(), hr.Handlers(), reporting.Handlers(files),
 		subscription.Handlers(sender, cfg.PublicURL), support.Handlers(sender, cfg.PublicURL), security.Handlers(out.SMS), recovery.Handlers(sender, cfg.PublicURL),
 	} {
 		maps.Copy(handlers, more)

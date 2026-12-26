@@ -419,30 +419,35 @@ func (q *Queries) ReportCollection(ctx context.Context, arg ReportCollectionPara
 }
 
 const reportDeadlines = `-- name: ReportDeadlines :many
-SELECT COALESCE(d.name, '')::text AS team, count(*) AS requests,
+SELECT g.name, count(*) AS requests,
     count(*) FILTER (WHERE t.replied_at <= t.reply_due_at) AS answered_in_time,
     count(*) FILTER (WHERE COALESCE(t.replied_at, t.ended_at, now()) > t.reply_due_at) AS answered_late,
     count(*) FILTER (WHERE t.done_at <= t.resolve_due_at) AS done_in_time,
     count(*) FILTER (WHERE t.done_at > t.resolve_due_at) AS done_late,
     count(*) FILTER (WHERE t.done_at IS NULL AND t.ended_at IS NULL) AS still_open,
     count(*) FILTER (WHERE t.done_at IS NULL AND t.ended_at IS NULL AND t.resolve_due_at < now()) AS open_late,
+    COALESCE(round(extract(epoch FROM avg(t.done_at - t.created_at)) / 60), 0)::bigint AS minutes_to_solve,
     COALESCE(round(avg(t.rating) * 10), 0)::bigint AS rating_tenths
 FROM maintenance.tickets t
 JOIN platform.societies s ON s.id = t.society_id
+JOIN maintenance.categories c ON c.id = t.category_id
 LEFT JOIN organization.departments d ON d.id = t.department_id
-WHERE t.society_id = $1 AND t.kind = 'request'
-    AND (t.created_at AT TIME ZONE s.timezone)::date BETWEEN $2::date AND $3::date
-GROUP BY d.name ORDER BY d.name NULLS LAST
+LEFT JOIN property.units u ON u.id = t.unit_id LEFT JOIN property.buildings b ON b.id = u.building_id,
+    LATERAL (SELECT COALESCE(CASE $1::text WHEN 'kind' THEN c.name WHEN 'building' THEN b.name ELSE d.name END, '')::text AS name) g
+WHERE t.society_id = $2 AND t.kind = 'request'
+    AND (t.created_at AT TIME ZONE s.timezone)::date BETWEEN $3::date AND $4::date
+GROUP BY g.name ORDER BY g.name = '', g.name
 `
 
 type ReportDeadlinesParams struct {
+	ByWhat    string
 	SocietyID uuid.UUID
 	FromDay   pgtype.Date
 	UntilDay  pgtype.Date
 }
 
 type ReportDeadlinesRow struct {
-	Team           string
+	Name           string
 	Requests       int64
 	AnsweredInTime int64
 	AnsweredLate   int64
@@ -450,12 +455,18 @@ type ReportDeadlinesRow struct {
 	DoneLate       int64
 	StillOpen      int64
 	OpenLate       int64
+	MinutesToSolve int64
 	RatingTenths   int64
 }
 
-// How the requests that came in during some time went, by team. Planned work has no deadlines for an answer.
+// How the requests that came in during some time went, by team, kind or building. Planned work has no deadlines for an answer.
 func (q *Queries) ReportDeadlines(ctx context.Context, arg ReportDeadlinesParams) ([]ReportDeadlinesRow, error) {
-	rows, err := q.db.Query(ctx, reportDeadlines, arg.SocietyID, arg.FromDay, arg.UntilDay)
+	rows, err := q.db.Query(ctx, reportDeadlines,
+		arg.ByWhat,
+		arg.SocietyID,
+		arg.FromDay,
+		arg.UntilDay,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -464,7 +475,7 @@ func (q *Queries) ReportDeadlines(ctx context.Context, arg ReportDeadlinesParams
 	for rows.Next() {
 		var i ReportDeadlinesRow
 		if err := rows.Scan(
-			&i.Team,
+			&i.Name,
 			&i.Requests,
 			&i.AnsweredInTime,
 			&i.AnsweredLate,
@@ -472,6 +483,7 @@ func (q *Queries) ReportDeadlines(ctx context.Context, arg ReportDeadlinesParams
 			&i.DoneLate,
 			&i.StillOpen,
 			&i.OpenLate,
+			&i.MinutesToSolve,
 			&i.RatingTenths,
 		); err != nil {
 			return nil, err

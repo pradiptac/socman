@@ -18,6 +18,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
 )
 
@@ -94,6 +95,8 @@ type NewDeposit struct {
 	Reference      *string     `json:"reference"`
 	ReceivedOn     pgtype.Date `json:"received_on"`
 	AmountMinor    int64       `json:"amount_minor"`
+	// BookingID is set when it is for the booking of a shared place.
+	BookingID *uuid.UUID `json:"booking_id"`
 }
 
 // TakeDeposit enters money that the society has to give back one day.
@@ -126,6 +129,21 @@ func takeDeposit(ctx context.Context, q *dbgen.Queries, p *authorization.Princip
 	if err != nil {
 		return uuid.Nil, err
 	}
+	over := false
+	if in.BookingID != nil {
+		// Whoever takes money may not see bookings, so they learn nothing about one of another unit.
+		x, err := q.LockPlaceBooking(ctx, *in.BookingID)
+		if database.IsNoRows(err) || err == nil && (x.UnitID != in.UnitID || x.SocietyID != b.SocietyID) {
+			return uuid.Nil, accounting.Field("unit_id", "Choose the unit that booked.")
+		}
+		if err != nil {
+			return uuid.Nil, err
+		}
+		if x.Status != "booked" && x.Status != "requested" {
+			return uuid.Nil, apperr.Conflict("INVALID_TRANSITION", "This booking was cancelled, so it needs no deposit.")
+		}
+		over = !time.Now().Before(x.EndsAt)
+	}
 	money, err := accounting.UsableMoney(ctx, q, b.ID, in.MoneyAccountID)
 	if err != nil {
 		return uuid.Nil, err
@@ -141,14 +159,26 @@ func takeDeposit(ctx context.Context, q *dbgen.Queries, p *authorization.Princip
 	id, err := q.CreateDeposit(ctx, dbgen.CreateDepositParams{
 		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Number: number, UnitID: in.UnitID, Purpose: in.Purpose, Payer: in.Payer,
 		MoneyAccountID: in.MoneyAccountID, Method: in.Method, Reference: in.Reference, ReceivedOn: in.ReceivedOn, AmountMinor: in.AmountMinor, CreatedBy: p.UserID,
+		BookingID: in.BookingID,
 	})
+	if database.Violated(err) == "deposits_one_per_booking" {
+		return uuid.Nil, apperr.Conflict("DEPOSIT_TAKEN", "The society already holds a deposit for this booking.")
+	}
 	if err != nil {
 		return uuid.Nil, err
+	}
+	if over {
+		// The reminder at the end of the booking came too early for this one.
+		if err := outbox.Add(ctx, q, outbox.Event{
+			TenantID: &b.TenantID, Type: "amenity.ended", AggregateType: "place_booking", AggregateID: *in.BookingID, Payload: struct{}{},
+		}); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	name := fmt.Sprintf("Deposit %d from %s", number, unit.Code)
 	if _, err := accounting.Post(ctx, q, b, accounting.Entry{
 		On: in.ReceivedOn, Source: accounting.FromDeposit, SourceID: id, By: p.UserID, Narration: name + ": " + in.Purpose,
-		Lines: []accounting.Line{accounting.Debit(money, in.AmountMinor), accounting.CreditTo(held, in.AmountMinor)},
+		Lines: []accounting.Line{accounting.Debit(money, in.AmountMinor), accounting.CreditTo(held, in.AmountMinor).For(in.UnitID)},
 	}); err != nil {
 		return uuid.Nil, err
 	}
@@ -280,7 +310,7 @@ func (d desk) endDeposit(ctx context.Context, q *dbgen.Queries, c dbgen.FinanceC
 			return err
 		}
 		if err := d.post(ctx, q, c, on, fmt.Sprintf(what, dep.Number, r.UnitCode, c.Reason), nil, []accounting.Line{
-			accounting.Debit(held, c.AmountMinor), accounting.CreditTo(to, c.AmountMinor),
+			accounting.Debit(held, c.AmountMinor).For(dep.UnitID), accounting.CreditTo(to, c.AmountMinor),
 		}); err != nil {
 			return err
 		}

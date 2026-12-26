@@ -353,9 +353,16 @@ func monthly(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, r dbgen
 			}
 		}
 	}
+	booked, loc, err := bookingsToBill(ctx, q, b)
+	if err != nil {
+		return nil, err
+	}
 	problems := []Problem{}
 	for _, u := range units {
 		found, wrong := bill(u, due, rates, counted)
+		for _, x := range booked[u.ID] {
+			found = append(found, invoiceLine{Kind: lineBooking, AccountID: *x.AccountID, Description: bookingLine(x, loc), AmountMinor: x.ChargeMinor, BookingID: &x.BookingID})
+		}
 		if fee := lateFee(b, overdue[u.ID]); fee > 0 {
 			found = append(found, invoiceLine{Kind: lineLateFee, AccountID: account, Description: "Late fee", AmountMinor: fee})
 		}
@@ -366,6 +373,35 @@ func monthly(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, r dbgen
 		problems = append(problems, wrong...)
 	}
 	return problems, nil
+}
+
+// bookingsToBill lists the bookings of shared places that are on no bill yet, by unit. See ADR-0053.
+func bookingsToBill(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook) (map[uuid.UUID][]dbgen.AmenityCharge, *time.Location, error) {
+	society, err := q.GetSociety(ctx, b.SocietyID)
+	if err != nil {
+		return nil, nil, err
+	}
+	loc, err := time.LoadLocation(society.Timezone)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := q.LockBookingsToBill(ctx, &b.ID); err != nil {
+		return nil, nil, err
+	}
+	rows, err := q.ListBookingsToBill(ctx, &b.ID)
+	out := map[uuid.UUID][]dbgen.AmenityCharge{}
+	for _, x := range rows {
+		out[x.UnitID] = append(out[x.UnitID], x)
+	}
+	return out, loc, err
+}
+
+func bookingLine(x dbgen.AmenityCharge, loc *time.Location) string {
+	text := x.Place + ", " + x.StartsAt.In(loc).Format("2 January 2006, 15:04")
+	if x.Cancelled {
+		text += " (cancelled late)"
+	}
+	return text
 }
 
 func ptr[T any](v T) *T { return &v }

@@ -83,13 +83,19 @@ test("a request goes from a resident to the team and back until it is solved", a
     .getByLabel("What has to be checked or done")
     .fill("Close the valve of the flat above");
   await supervisor.getByRole("dialog").getByRole("button", { name: "Add step" }).click();
-  await supervisor.getByRole("button", { name: "Choose who does it" }).click();
+  // The one technician of the team got it by itself. The supervisor can still decide otherwise.
+  await expect(supervisor.getByText("Given to Tarun Technician by itself")).toBeVisible();
+  const give = supervisor.getByRole("button", { name: "Give to someone else" });
+  await give.click();
   // Someone of the other team is not offered.
   const people = supervisor.getByLabel("Person");
-  await expect(people.getByRole("option", { name: "Tarun Technician" })).toHaveCount(1);
   await expect(people.getByRole("option", { name: "Esha Supervisor" })).toHaveCount(0);
-  await people.selectOption("Tarun Technician");
+  await people.selectOption("Bala Supervisor");
   await inspect(supervisor, "maintenance-assign");
+  await supervisor.getByRole("button", { name: "Give it to them" }).click();
+  await expect(supervisor.getByText("Bala Supervisor got a message about it.")).toBeVisible();
+  await give.click();
+  await people.selectOption("Tarun Technician");
   await supervisor.getByRole("button", { name: "Give it to them" }).click();
   await expect(supervisor.getByText("Tarun Technician got a message about it.")).toBeVisible();
   await supervisor
@@ -240,6 +246,9 @@ test("the maintenance manager looks after equipment, plans, contracts, parts and
   await dialog.getByRole("button", { name: "Add holiday" }).click();
   await expect(page.getByRole("button", { name: "Remove Republic Day" })).toBeVisible();
   await inspect(page, "maintenance-settings");
+  await page.getByRole("button", { name: "Give out by hand" }).click();
+  await expect(dialog.getByText("until a supervisor chooses who does them")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
 
   await tab("Equipment");
   await expect(page.getByRole("link", { name: "Generator" })).toBeVisible();

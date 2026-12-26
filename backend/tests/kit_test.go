@@ -520,7 +520,27 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	maps.Copy(ids, e.purchasingRecords(tenant, society, books, part, file, by))
 	maps.Copy(ids, e.staffRecords(tenant, society, file, by))
 	maps.Copy(ids, e.customerRecords(tenant, society, by))
+	maps.Copy(ids, e.placeRecords(tenant, society, unit, by))
 	return ids
+}
+
+// placeRecords puts one row into every table about shared places.
+func (e *env) placeRecords(tenant, society, unit uuid.UUID, by person) map[string]uuid.UUID {
+	e.t.Helper()
+	e.exec(`INSERT INTO amenity.settings (tenant_id, society_id) VALUES ($1, $2)`, tenant, society)
+	place := scalar[uuid.UUID](e, `INSERT INTO amenity.places (tenant_id, society_id, name, slot_minutes, max_people) VALUES ($1, $2, 'Hall', 60, 10) RETURNING id`, tenant, society)
+	e.exec(`INSERT INTO amenity.hours (tenant_id, society_id, place_id, weekday, opens, closes) VALUES ($1, $2, $3, 1, 600, 1200)`, tenant, society, place)
+	e.exec(`INSERT INTO amenity.prices (tenant_id, society_id, place_id, position, name, weekdays, from_minute, until_minute, price_minor)
+		VALUES ($1, $2, $3, 1, 'Evening', '{1}', 600, 1200, 0)`, tenant, society, place)
+	e.exec(`INSERT INTO amenity.extras (tenant_id, society_id, place_id, position, name, price_minor, max_quantity) VALUES ($1, $2, $3, 1, 'Chairs', 0, 10)`, tenant, society, place)
+	closure := scalar[uuid.UUID](e, `INSERT INTO amenity.closures (tenant_id, society_id, place_id, starts_at, ends_at, reason, created_by)
+		VALUES ($1, $2, $3, '2040-01-01', '2040-01-02', 'Painting', $4) RETURNING id`, tenant, society, place, by.ID)
+	booking := scalar[uuid.UUID](e, `INSERT INTO amenity.bookings (tenant_id, society_id, place_id, unit_id, household_since, spot, starts_at, ends_at, free_from, people, status,
+			price_minor, deposit_minor, free_cancel_hours, keep_percent, charge_minor, created_by)
+		VALUES ($1, $2, $3, $4, '2020-01-01', 1, '2040-02-01 10:00Z', '2040-02-01 11:00Z', '2040-02-01 11:00Z', 1, 'requested', 0, 0, 0, 0, 0, $5) RETURNING id`, tenant, society, place, unit, by.ID)
+	e.exec(`INSERT INTO amenity.booking_items (tenant_id, society_id, booking_id, position, description, quantity, amount_minor, extra) VALUES ($1, $2, $3, 1, 'Hall', 1, 0, false)`, tenant, society, booking)
+	e.exec(`INSERT INTO amenity.booking_events (tenant_id, society_id, booking_id, kind, by_user) VALUES ($1, $2, $3, 'requested', $4)`, tenant, society, booking, by.ID)
+	return map[string]uuid.UUID{"{placeId}": place, "{placeClosureId}": closure, "{placeBookingId}": booking}
 }
 
 // customerRecords is what we keep about an account as our customer.

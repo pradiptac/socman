@@ -62,6 +62,12 @@ const (
 	DepartmentManage     = "society.department.manage"
 	ApprovalOversee      = "society.approval.oversee"
 
+	PlaceView           = "amenity.place.view"
+	PlaceManage         = "amenity.place.manage"
+	PlaceBookingView    = "amenity.booking.view"
+	PlaceBookingCreate  = "amenity.booking.create"
+	PlaceBookingApprove = "amenity.booking.approve"
+
 	DocumentView     = "documents.document.view"
 	DocumentDownload = "documents.document.download"
 	DocumentManage   = "documents.document.manage"
@@ -74,6 +80,7 @@ const (
 	TicketAssign      = "maintenance.ticket.assign"
 	TicketWork        = "maintenance.ticket.work"
 	TicketClose       = "maintenance.ticket.close"
+	TicketOversee     = "maintenance.ticket.oversee"
 	CategoryView      = "maintenance.category.view"
 	MaintenanceManage = "maintenance.settings.manage"
 	AssetView         = "maintenance.asset.view"

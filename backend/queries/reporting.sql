@@ -67,21 +67,25 @@ LEFT JOIN came c ON c.day = d.day::date LEFT JOIN refused r ON r.day = d.day::da
 ORDER BY d.day;
 
 -- name: ReportDeadlines :many
--- How the requests that came in during some time went, by team. Planned work has no deadlines for an answer.
-SELECT COALESCE(d.name, '')::text AS team, count(*) AS requests,
+-- How the requests that came in during some time went, by team, kind or building. Planned work has no deadlines for an answer.
+SELECT g.name, count(*) AS requests,
     count(*) FILTER (WHERE t.replied_at <= t.reply_due_at) AS answered_in_time,
     count(*) FILTER (WHERE COALESCE(t.replied_at, t.ended_at, now()) > t.reply_due_at) AS answered_late,
     count(*) FILTER (WHERE t.done_at <= t.resolve_due_at) AS done_in_time,
     count(*) FILTER (WHERE t.done_at > t.resolve_due_at) AS done_late,
     count(*) FILTER (WHERE t.done_at IS NULL AND t.ended_at IS NULL) AS still_open,
     count(*) FILTER (WHERE t.done_at IS NULL AND t.ended_at IS NULL AND t.resolve_due_at < now()) AS open_late,
+    COALESCE(round(extract(epoch FROM avg(t.done_at - t.created_at)) / 60), 0)::bigint AS minutes_to_solve,
     COALESCE(round(avg(t.rating) * 10), 0)::bigint AS rating_tenths
 FROM maintenance.tickets t
 JOIN platform.societies s ON s.id = t.society_id
+JOIN maintenance.categories c ON c.id = t.category_id
 LEFT JOIN organization.departments d ON d.id = t.department_id
+LEFT JOIN property.units u ON u.id = t.unit_id LEFT JOIN property.buildings b ON b.id = u.building_id,
+    LATERAL (SELECT COALESCE(CASE @by_what::text WHEN 'kind' THEN c.name WHEN 'building' THEN b.name ELSE d.name END, '')::text AS name) g
 WHERE t.society_id = @society_id AND t.kind = 'request'
     AND (t.created_at AT TIME ZONE s.timezone)::date BETWEEN @from_day::date AND @until_day::date
-GROUP BY d.name ORDER BY d.name NULLS LAST;
+GROUP BY g.name ORDER BY g.name = '', g.name;
 
 -- name: ReportAttendance :many
 SELECT e.name, e.job_title, a.days, a.minutes, a.unfinished, l.leave_tenths

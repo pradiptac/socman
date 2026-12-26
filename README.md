@@ -4,7 +4,7 @@ Runs housing societies: people, units, owners, committees, notices, gates, visit
 clubs, documents and reports, and an app for residents. One installation serves many management companies and societies, kept strictly apart.
 A customer who wants one of their own gets the same software on their own server.
 
-**Status:** all 12 phases of the plan are built, and Phases 13 to 15 of the [additions](docs/product/mygate-gap-analysis.md). It is **not open for real customers yet**: [what is still missing](docs/operations/release-readiness.md). What it does: sign-in, customer accounts, roles and audit trail; buildings and units,
+**Status:** all 12 phases of the plan are built, and Phases 13, 14, 15 and 17 of the [additions](docs/product/mygate-gap-analysis.md). It is **not open for real customers yet**: [what is still missing](docs/operations/release-readiness.md). What it does: sign-in, customer accounts, roles and audit trail; buildings and units,
 owners and occupants with their history, committees, meetings, resolutions, notices, and management companies; for
 residents an installable app with messages, neighbours, vehicles and requests to the office; at the gates shifts,
 visitor passes with QR codes, household help, parcels, incidents, alarms, patrols, passes for things that leave, parking and work without a connection; for maintenance requests

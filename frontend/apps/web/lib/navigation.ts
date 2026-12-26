@@ -142,6 +142,11 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
       label: t("Clubs"),
       also: ["/club-memberships", "/bookings", "/club-events", "/club-bills", "/orders"],
     },
+    can("amenity.place.view") && {
+      href: "/places",
+      label: t("Shared places"),
+      also: ["/place-bookings", "/place-settings"],
+    },
     decides(can) && { href: "/approvals", label: t("Approvals") },
     can("society.notice.view") && { href: "/notices", label: t("Notices") },
     can("documents.document.view") && { href: "/documents", label: t("Documents") },
@@ -179,6 +184,16 @@ export function maintenanceScreens(me: Me): NavItem[] {
     can("maintenance.part.view") && !onlyInClubs(me) && { href: "/parts", label: t("Spare parts") },
     can("society.department.view") && { href: "/teams", label: t("Teams") },
     can("maintenance.settings.manage") && { href: "/maintenance-settings", label: t("Settings") },
+  ];
+  return screens.filter((screen) => screen !== false);
+}
+
+export function placeScreens(me: Me): NavItem[] {
+  const can = (permission: string) => me.permissions.includes(permission);
+  const screens: (NavItem | false)[] = [
+    { href: "/places", label: t("Book a place") },
+    can("amenity.booking.view") && { href: "/place-bookings", label: t("Bookings") },
+    can("amenity.place.manage") && { href: "/place-settings", label: t("Settings") },
   ];
   return screens.filter((screen) => screen !== false);
 }

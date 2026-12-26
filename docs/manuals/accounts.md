@@ -26,6 +26,12 @@ Open the bill, "Take something off": a discount or a credit note, with a reason 
 
 Payments, then Deposits. A deposit is not income and pays no bill. "Pay back" and "Keep a part" always need a second person.
 
+The deposit for the hall: open the booking under **Shared places**, "Record the deposit". When the booking is over, you get a message to pay it back.
+
+## Bookings of shared places
+
+They come with the next bill by themselves once they have begun, or if they were cancelled too late. If you cancel such a bill, bill the booking again by hand.
+
 ## How the bills look and are paid
 
 Settings, **Bills**: the UPI address, logo, colour, footer, the day on which bills are prepared, and what moving in or out costs. Scan the code on one bill yourself before the others go out, and check that the name is right.

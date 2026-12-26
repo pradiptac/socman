@@ -157,6 +157,8 @@ func TestDeposits(t *testing.T) {
 	if h.on("2300") != 0 {
 		t.Error("the wrong deposit is still in the books")
 	}
+	// One stays, so that the check after the test compares it with the books.
+	h.accountant.do("POST", h.of("deposits"), with(body, object{"reference": "D3"})).want(201)
 }
 
 func TestReportedPayments(t *testing.T) {

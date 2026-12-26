@@ -33,6 +33,9 @@ type Policy struct {
 	AroundTheClock bool   `json:"around_the_clock"`
 	Reply          Target `json:"reply"`
 	Resolve        Target `json:"resolve"`
+	// Manager and Committee say how long after a missed deadline they hear of it. The team hears at once.
+	Manager   Target `json:"manager"`
+	Committee Target `json:"committee"`
 }
 
 type Holiday struct {
@@ -48,17 +51,19 @@ type Settings struct {
 	UntilMinute int16     `json:"until_minute"`
 	Holidays    []Holiday `json:"holidays"`
 	Policies    []Policy  `json:"policies"`
-	Version     int32     `json:"version"`
+	// AutoAssign gives new requests to whoever of the team has the least open work.
+	AutoAssign bool  `json:"auto_assign"`
+	Version    int32 `json:"version"`
 }
 
 // defaults hold until a society chooses its own. The owner approved the times on 2026-12-25.
 func defaults() Settings {
 	return Settings{
-		Weekdays: []int16{1, 2, 3, 4, 5, 6}, FromMinute: 9 * 60, UntilMinute: 18 * 60, Holidays: []Holiday{},
+		Weekdays: []int16{1, 2, 3, 4, 5, 6}, FromMinute: 9 * 60, UntilMinute: 18 * 60, Holidays: []Holiday{}, AutoAssign: true,
 		Policies: []Policy{
-			{emergency, true, Target{1, hours}, Target{4, hours}},
-			{urgent, false, Target{4, hours}, Target{1, days}},
-			{normal, false, Target{1, days}, Target{5, days}},
+			{emergency, true, Target{1, hours}, Target{4, hours}, Target{1, hours}, Target{4, hours}},
+			{urgent, false, Target{4, hours}, Target{1, days}, Target{4, hours}, Target{2, days}},
+			{normal, false, Target{1, days}, Target{5, days}, Target{1, days}, Target{3, days}},
 		},
 	}
 }
@@ -72,7 +77,7 @@ func loadSettings(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID) (S
 	if err != nil {
 		return out, err
 	}
-	out.Weekdays, out.FromMinute, out.UntilMinute, out.Version = r.Weekdays, r.FromMinute, r.UntilMinute, r.Version
+	out.Weekdays, out.FromMinute, out.UntilMinute, out.AutoAssign, out.Version = r.Weekdays, r.FromMinute, r.UntilMinute, r.AutoAssign, r.Version
 	free, err := q.ListHolidays(ctx, societyID)
 	if err != nil {
 		return out, err
@@ -81,7 +86,13 @@ func loadSettings(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID) (S
 	policies, err := q.ListSLAPolicies(ctx, societyID)
 	for _, r := range policies {
 		i := slices.IndexFunc(out.Policies, func(p Policy) bool { return p.Priority == r.Priority })
-		out.Policies[i] = Policy{r.Priority, r.AroundTheClock, Target{r.ReplyAmount, r.ReplyUnit}, Target{r.ResolveAmount, r.ResolveUnit}}
+		out.Policies[i] = Policy{
+			r.Priority, r.AroundTheClock,
+			Target{r.ReplyAmount, r.ReplyUnit},
+			Target{r.ResolveAmount, r.ResolveUnit},
+			Target{r.ManagerAmount, r.ManagerUnit},
+			Target{r.CommitteeAmount, r.CommitteeUnit},
+		}
 	}
 	return out, err
 }
@@ -133,7 +144,7 @@ func (in *Settings) check(timezone string) error {
 	given := []string{}
 	for _, policy := range in.Policies {
 		given = append(given, policy.Priority)
-		for _, target := range []Target{policy.Reply, policy.Resolve} {
+		for _, target := range []Target{policy.Reply, policy.Resolve, policy.Manager, policy.Committee} {
 			v.OneOf("policies", target.Unit, hours, days)
 			v.Check(target.Amount >= 1 && target.Amount <= 365, "policies", "Enter a time from 1 to 365.")
 		}
@@ -151,6 +162,8 @@ func (in *Settings) check(timezone string) error {
 	for _, policy := range in.Policies {
 		reply, resolve := in.deadlines(c, policy.Priority, start)
 		v.Check(!resolve.Before(reply), "policies", "Solving a request cannot be due before the first reply.")
+		v.Check(!c.after(start, policy.Committee, policy.AroundTheClock).Before(c.after(start, policy.Manager, policy.AroundTheClock)), "policies",
+			"The committee cannot hear of it before the manager.")
 	}
 	return v.Err()
 }
@@ -162,7 +175,8 @@ func (s *Service) SetSettings(ctx context.Context, p *authorization.Principal, s
 			return err
 		}
 		n, err := q.SaveMaintenanceSettings(ctx, dbgen.SaveMaintenanceSettingsParams{
-			TenantID: at.TenantID, SocietyID: societyID, Weekdays: in.Weekdays, FromMinute: in.FromMinute, UntilMinute: in.UntilMinute, Version: in.Version,
+			TenantID: at.TenantID, SocietyID: societyID, Weekdays: in.Weekdays, FromMinute: in.FromMinute, UntilMinute: in.UntilMinute,
+			AutoAssign: in.AutoAssign, Version: in.Version,
 		})
 		if err := one(n, err); err != nil {
 			return err
@@ -179,12 +193,14 @@ func (s *Service) SetSettings(ctx context.Context, p *authorization.Principal, s
 			if err := q.SaveSLAPolicy(ctx, dbgen.SaveSLAPolicyParams{
 				TenantID: at.TenantID, SocietyID: societyID, Priority: policy.Priority, AroundTheClock: policy.AroundTheClock,
 				ReplyAmount: policy.Reply.Amount, ReplyUnit: policy.Reply.Unit, ResolveAmount: policy.Resolve.Amount, ResolveUnit: policy.Resolve.Unit,
+				ManagerAmount: policy.Manager.Amount, ManagerUnit: policy.Manager.Unit, CommitteeAmount: policy.Committee.Amount, CommitteeUnit: policy.Committee.Unit,
 			}); err != nil {
 				return err
 			}
 		}
 		return record(ctx, q, p, "maintenance.settings.update", "society", societyID, societyID, map[string]any{
 			"weekdays": in.Weekdays, "from_minute": in.FromMinute, "until_minute": in.UntilMinute, "holidays": len(in.Holidays), "policies": in.Policies,
+			"auto_assign": in.AutoAssign,
 		})
 	})
 }

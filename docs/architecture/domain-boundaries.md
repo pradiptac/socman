@@ -18,6 +18,7 @@ Each module owns its tables. Another module reads them through the owner's Go se
 | Maintenance, assets | `maintenance` | `maintenance` | Facilities | 5 |
 | Accounting, billing | `accounting`, `finance` | `finance` | Finance | 6 |
 | Club | `club` | `club` | Club | 7 |
+| Shared places | `amenity` | `amenity` | Community | 17 |
 | Procurement, HR | `procurement`, `hr` | same names | Business operations | 8 |
 | Reporting | `reporting` | `reporting` | Platform | 9 |
 | Device integrations | `integration` | `integrations` | Platform | 10 |
@@ -60,4 +61,7 @@ Each module owns its tables. Another module reads them through the owner's Go se
 15. `recovery` resets a second step through `identity` and names an administrator through `authorization`. It never touches a password.
 16. `intake` reads lists and hands them over: people, units and vehicles in one transaction with the rules of their modules, dues to `finance` as a billing run. It has no tables of its own.
 17. `property` records a move and knows nothing of money. The worker hands the event to `finance`, which prepares the charge.
-18. `auditcopy` and `datacheck` read across customers and change no business data. `datacheck` runs only from the command line.
+18. `amenity` never writes to the books and `finance` never writes to bookings. `finance` reads the view `amenity.charges`, and `amenity` reads the views
+    `finance.billed_bookings`, `finance.booking_deposits` and `finance.late_units`. `club` and `amenity` do not know each other.
+19. `maintenance` learns who is away from the view `hr.on_leave`, which names no reason.
+20. `auditcopy` and `datacheck` read across customers and change no business data. `datacheck` runs only from the command line.

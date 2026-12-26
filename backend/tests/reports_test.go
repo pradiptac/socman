@@ -112,8 +112,8 @@ func TestEveryReportNeedsItsPermission(t *testing.T) {
 		want string
 	}{
 		"resident":      {h.asha, ""},
-		"president":     {staff("priya", "president"), "dues* collection* expenses* budget* vendor_payments* tax_on_bills* withheld_tax* deadlines"},
-		"accountant":    {staff("anil", "accountant"), "dues collection expenses budget vendor_payments tax_on_bills withheld_tax"},
+		"president":     {staff("priya", "president"), "dues* collection* expenses* budget* vendor_payments* tax_on_bills* withheld_tax* deadlines requests_by_kind requests_by_building place_use"},
+		"accountant":    {staff("anil", "accountant"), "dues collection expenses budget vendor_payments tax_on_bills withheld_tax place_use"},
 		"employee":      {staff("emma", "employee"), ""},
 		"technician":    {staff("tom", "technician"), ""},
 		"hr":            {staff("hari", "hr_manager"), "attendance"},
@@ -126,7 +126,7 @@ func TestEveryReportNeedsItsPermission(t *testing.T) {
 		}
 		// What the list leaves out does not open either, neither as a page nor as a file nor each month.
 		for _, club := range []*uuid.UUID{nil, &h.club} {
-			for _, report := range []string{"dues", "collection", "expenses", "budget", "vendor_payments", "tax_on_bills", "withheld_tax", "visitors", "deadlines", "attendance", "club_use"} {
+			for _, report := range []string{"dues", "collection", "expenses", "budget", "vendor_payments", "tax_on_bills", "withheld_tax", "visitors", "deadlines", "requests_by_kind", "requests_by_building", "place_use", "attendance", "club_use"} {
 				full, query := report, ""
 				if club != nil {
 					full, query = report+"@Lake Club", "?club_id="+club.String()

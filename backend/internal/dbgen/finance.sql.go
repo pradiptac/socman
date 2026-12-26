@@ -146,10 +146,10 @@ func (q *Queries) AddCorrectionLines(ctx context.Context, arg AddCorrectionLines
 }
 
 const addInvoiceLines = `-- name: AddInvoiceLines :exec
-INSERT INTO finance.invoice_lines (tenant_id, society_id, book_id, invoice_id, position, kind, charge_id, account_id, description, amount_minor, reading_id, tax_id)
-SELECT i.tenant_id, i.society_id, i.book_id, i.id, l.position, l.kind, l.charge_id, l.account_id, l.description, l.amount_minor, l.reading_id, l.tax_id
+INSERT INTO finance.invoice_lines (tenant_id, society_id, book_id, invoice_id, position, kind, charge_id, account_id, description, amount_minor, reading_id, tax_id, booking_id)
+SELECT i.tenant_id, i.society_id, i.book_id, i.id, l.position, l.kind, l.charge_id, l.account_id, l.description, l.amount_minor, l.reading_id, l.tax_id, l.booking_id
 FROM finance.invoices i, jsonb_to_recordset($1::jsonb)
-    AS l (position integer, kind text, charge_id uuid, account_id uuid, description text, amount_minor bigint, reading_id uuid, tax_id uuid)
+    AS l (position integer, kind text, charge_id uuid, account_id uuid, description text, amount_minor bigint, reading_id uuid, tax_id uuid, booking_id uuid)
 WHERE i.id = $2
 `
 
@@ -471,9 +471,9 @@ func (q *Queries) CreateCorrection(ctx context.Context, arg CreateCorrectionPara
 
 const createDeposit = `-- name: CreateDeposit :one
 INSERT INTO finance.deposits (tenant_id, society_id, book_id, number, unit_id, purpose, payer, money_account_id, method, reference,
-    received_on, amount_minor, created_by)
+    received_on, amount_minor, created_by, booking_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-    $11, $12, $13) RETURNING id
+    $11, $12, $13, $14) RETURNING id
 `
 
 type CreateDepositParams struct {
@@ -490,6 +490,7 @@ type CreateDepositParams struct {
 	ReceivedOn     pgtype.Date
 	AmountMinor    int64
 	CreatedBy      uuid.UUID
+	BookingID      *uuid.UUID
 }
 
 func (q *Queries) CreateDeposit(ctx context.Context, arg CreateDepositParams) (uuid.UUID, error) {
@@ -507,6 +508,7 @@ func (q *Queries) CreateDeposit(ctx context.Context, arg CreateDepositParams) (u
 		arg.ReceivedOn,
 		arg.AmountMinor,
 		arg.CreatedBy,
+		arg.BookingID,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -1097,7 +1099,7 @@ func (q *Queries) GetCorrection(ctx context.Context, id uuid.UUID) (GetCorrectio
 }
 
 const getDeposit = `-- name: GetDeposit :one
-SELECT d.id, d.tenant_id, d.society_id, d.book_id, d.number, d.unit_id, d.purpose, d.payer, d.money_account_id, d.method, d.reference, d.received_on, d.amount_minor, d.returned_minor, d.kept_minor, d.status, d.created_by, d.created_at, u.code AS unit_code, a.name AS money_account_name, c.display_name AS created_by_name,
+SELECT d.id, d.tenant_id, d.society_id, d.book_id, d.number, d.unit_id, d.purpose, d.payer, d.money_account_id, d.method, d.reference, d.received_on, d.amount_minor, d.returned_minor, d.kept_minor, d.status, d.created_by, d.created_at, d.booking_id, u.code AS unit_code, a.name AS money_account_name, c.display_name AS created_by_name,
     ARRAY(SELECT x.user_id FROM finance.deposit_readers x WHERE x.deposit_id = d.id)::uuid[] AS readers
 FROM finance.deposits d JOIN property.units u ON u.id = d.unit_id
 JOIN finance.money_accounts m ON m.id = d.money_account_id JOIN finance.accounts a ON a.id = m.account_id
@@ -1135,6 +1137,7 @@ func (q *Queries) GetDeposit(ctx context.Context, id uuid.UUID) (GetDepositRow, 
 		&i.FinanceDeposit.Status,
 		&i.FinanceDeposit.CreatedBy,
 		&i.FinanceDeposit.CreatedAt,
+		&i.FinanceDeposit.BookingID,
 		&i.UnitCode,
 		&i.MoneyAccountName,
 		&i.CreatedByName,
@@ -1969,7 +1972,7 @@ func (q *Queries) ListDepositUses(ctx context.Context, depositID *uuid.UUID) ([]
 }
 
 const listDeposits = `-- name: ListDeposits :many
-SELECT d.id, d.tenant_id, d.society_id, d.book_id, d.number, d.unit_id, d.purpose, d.payer, d.money_account_id, d.method, d.reference, d.received_on, d.amount_minor, d.returned_minor, d.kept_minor, d.status, d.created_by, d.created_at, u.code AS unit_code FROM finance.deposits d JOIN property.units u ON u.id = d.unit_id
+SELECT d.id, d.tenant_id, d.society_id, d.book_id, d.number, d.unit_id, d.purpose, d.payer, d.money_account_id, d.method, d.reference, d.received_on, d.amount_minor, d.returned_minor, d.kept_minor, d.status, d.created_by, d.created_at, d.booking_id, u.code AS unit_code FROM finance.deposits d JOIN property.units u ON u.id = d.unit_id
 WHERE d.book_id = $1 AND (d.created_at, d.id) < ($2, $3::uuid)
     AND (NOT $4::boolean OR d.status = 'received' AND d.returned_minor + d.kept_minor < d.amount_minor)
     AND ($5::text = '' OR strpos(lower(u.code), lower($5::text)) > 0 OR d.number::text = $5::text
@@ -2009,6 +2012,7 @@ type ListDepositsRow struct {
 	Status         string
 	CreatedBy      uuid.UUID
 	CreatedAt      time.Time
+	BookingID      *uuid.UUID
 	UnitCode       string
 }
 
@@ -2048,6 +2052,7 @@ func (q *Queries) ListDeposits(ctx context.Context, arg ListDepositsParams) ([]L
 			&i.Status,
 			&i.CreatedBy,
 			&i.CreatedAt,
+			&i.BookingID,
 			&i.UnitCode,
 		); err != nil {
 			return nil, err
@@ -2143,7 +2148,7 @@ func (q *Queries) ListExpenses(ctx context.Context, arg ListExpensesParams) ([]L
 }
 
 const listInvoiceLines = `-- name: ListInvoiceLines :many
-SELECT l.id, l.tenant_id, l.society_id, l.book_id, l.invoice_id, l.position, l.kind, l.charge_id, l.account_id, l.description, l.amount_minor, l.reading_id, l.tax_id, COALESCE((SELECT sum(r.amount_minor) FROM finance.correction_lines r JOIN finance.corrections c ON c.id = r.correction_id
+SELECT l.id, l.tenant_id, l.society_id, l.book_id, l.invoice_id, l.position, l.kind, l.charge_id, l.account_id, l.description, l.amount_minor, l.reading_id, l.tax_id, l.booking_id, COALESCE((SELECT sum(r.amount_minor) FROM finance.correction_lines r JOIN finance.corrections c ON c.id = r.correction_id
     WHERE r.invoice_line_id = l.id AND c.status = 'approved'), 0)::bigint AS credited_minor
 FROM finance.invoice_lines l WHERE l.invoice_id = $1 ORDER BY l.position
 `
@@ -2162,6 +2167,7 @@ type ListInvoiceLinesRow struct {
 	AmountMinor   int64
 	ReadingID     *uuid.UUID
 	TaxID         *uuid.UUID
+	BookingID     *uuid.UUID
 	CreditedMinor int64
 }
 
@@ -2188,6 +2194,7 @@ func (q *Queries) ListInvoiceLines(ctx context.Context, invoiceID uuid.UUID) ([]
 			&i.AmountMinor,
 			&i.ReadingID,
 			&i.TaxID,
+			&i.BookingID,
 			&i.CreditedMinor,
 		); err != nil {
 			return nil, err

@@ -20,6 +20,7 @@
 | Read a notice or document | Notices, Documents. Papers for your unit only are there too |
 | Read the app in my language | Language, in the menu |
 | Be found by neighbours, or not | Neighbours shows only people who agreed. Change your own choice in your profile |
+| Book the hall, a guest room or a court | Shared places. Choose a day and a time. You see the price, the deposit and until when you can cancel for free. Some places need the office to confirm. The price comes with the next bill |
 | Book the club | Clubs, if your society has one and you are a member |
 
 ## An emergency

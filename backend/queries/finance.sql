@@ -123,10 +123,10 @@ FROM finance.billing_runs r WHERE r.id = @run_id
 RETURNING id;
 
 -- name: AddInvoiceLines :exec
-INSERT INTO finance.invoice_lines (tenant_id, society_id, book_id, invoice_id, position, kind, charge_id, account_id, description, amount_minor, reading_id, tax_id)
-SELECT i.tenant_id, i.society_id, i.book_id, i.id, l.position, l.kind, l.charge_id, l.account_id, l.description, l.amount_minor, l.reading_id, l.tax_id
+INSERT INTO finance.invoice_lines (tenant_id, society_id, book_id, invoice_id, position, kind, charge_id, account_id, description, amount_minor, reading_id, tax_id, booking_id)
+SELECT i.tenant_id, i.society_id, i.book_id, i.id, l.position, l.kind, l.charge_id, l.account_id, l.description, l.amount_minor, l.reading_id, l.tax_id, l.booking_id
 FROM finance.invoices i, jsonb_to_recordset(@lines::jsonb)
-    AS l (position integer, kind text, charge_id uuid, account_id uuid, description text, amount_minor bigint, reading_id uuid, tax_id uuid)
+    AS l (position integer, kind text, charge_id uuid, account_id uuid, description text, amount_minor bigint, reading_id uuid, tax_id uuid, booking_id uuid)
 WHERE i.id = @invoice_id;
 
 -- name: ListInvoicesOfRun :many
@@ -377,9 +377,9 @@ UPDATE finance.books SET auto_billed_month = @month WHERE id = @id;
 
 -- name: CreateDeposit :one
 INSERT INTO finance.deposits (tenant_id, society_id, book_id, number, unit_id, purpose, payer, money_account_id, method, reference,
-    received_on, amount_minor, created_by)
+    received_on, amount_minor, created_by, booking_id)
 VALUES (@tenant_id, @society_id, @book_id, @number, @unit_id, @purpose, @payer, @money_account_id, @method, @reference,
-    @received_on, @amount_minor, @created_by) RETURNING id;
+    @received_on, @amount_minor, @created_by, @booking_id) RETURNING id;
 
 -- name: GetDeposit :one
 SELECT sqlc.embed(d), u.code AS unit_code, a.name AS money_account_name, c.display_name AS created_by_name,

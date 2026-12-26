@@ -8,10 +8,10 @@ SELECT day, name FROM maintenance.holidays WHERE society_id = @society_id ORDER 
 SELECT * FROM maintenance.sla_policies WHERE society_id = @society_id;
 
 -- name: SaveMaintenanceSettings :execrows
-INSERT INTO maintenance.settings (tenant_id, society_id, weekdays, from_minute, until_minute)
-VALUES (@tenant_id, @society_id, @weekdays, @from_minute, @until_minute)
+INSERT INTO maintenance.settings (tenant_id, society_id, weekdays, from_minute, until_minute, auto_assign)
+VALUES (@tenant_id, @society_id, @weekdays, @from_minute, @until_minute, @auto_assign)
 ON CONFLICT (society_id) DO UPDATE SET weekdays = EXCLUDED.weekdays, from_minute = EXCLUDED.from_minute,
-    until_minute = EXCLUDED.until_minute, version = settings.version + 1
+    until_minute = EXCLUDED.until_minute, auto_assign = EXCLUDED.auto_assign, version = settings.version + 1
 WHERE settings.version = @version;
 
 -- name: ClearHolidays :exec
@@ -21,10 +21,14 @@ DELETE FROM maintenance.holidays WHERE society_id = @society_id;
 INSERT INTO maintenance.holidays (tenant_id, society_id, day, name) VALUES (@tenant_id, @society_id, @day, @name);
 
 -- name: SaveSLAPolicy :exec
-INSERT INTO maintenance.sla_policies (tenant_id, society_id, priority, around_the_clock, reply_amount, reply_unit, resolve_amount, resolve_unit)
-VALUES (@tenant_id, @society_id, @priority, @around_the_clock, @reply_amount, @reply_unit, @resolve_amount, @resolve_unit)
+INSERT INTO maintenance.sla_policies (tenant_id, society_id, priority, around_the_clock, reply_amount, reply_unit, resolve_amount, resolve_unit,
+    manager_amount, manager_unit, committee_amount, committee_unit)
+VALUES (@tenant_id, @society_id, @priority, @around_the_clock, @reply_amount, @reply_unit, @resolve_amount, @resolve_unit,
+    @manager_amount, @manager_unit, @committee_amount, @committee_unit)
 ON CONFLICT (society_id, priority) DO UPDATE SET around_the_clock = EXCLUDED.around_the_clock, reply_amount = EXCLUDED.reply_amount,
-    reply_unit = EXCLUDED.reply_unit, resolve_amount = EXCLUDED.resolve_amount, resolve_unit = EXCLUDED.resolve_unit;
+    reply_unit = EXCLUDED.reply_unit, resolve_amount = EXCLUDED.resolve_amount, resolve_unit = EXCLUDED.resolve_unit,
+    manager_amount = EXCLUDED.manager_amount, manager_unit = EXCLUDED.manager_unit, committee_amount = EXCLUDED.committee_amount,
+    committee_unit = EXCLUDED.committee_unit;
 
 -- name: ListTicketCategories :many
 SELECT c.*, d.name AS department_name FROM maintenance.categories c
@@ -115,6 +119,33 @@ WHERE EXISTS (
             AND d.tenant_id = a.tenant_id AND (d.society_id IS NULL OR d.society_id = a.society_id)
             AND d.valid_from <= now() AND (d.valid_until IS NULL OR d.valid_until > now())))
 ORDER BY u.display_name;
+
+-- name: PickWorker :one
+-- Who gets a new request by itself: whoever of the team is here and has the least open work, and among equals the
+-- one who got something longest ago. Those who give out work themselves are left out. See ADR-0054.
+WITH may AS (
+    SELECT a.user_id, bool_or(p.code = 'maintenance.ticket.work') AS works, bool_or(p.code = 'maintenance.ticket.assign') AS leads,
+        bool_or(a.scope_type = 'department') AS in_team
+    FROM iam.role_assignments a
+    JOIN iam.role_permissions rp ON rp.role_id = a.role_id
+    JOIN iam.permissions p ON p.id = rp.permission_id AND p.code IN ('maintenance.ticket.work', 'maintenance.ticket.assign')
+    WHERE a.society_id = @society_id AND a.status = 'active'
+        AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
+        AND (a.scope_type = 'society' OR a.scope_type = 'department' AND a.scope_id = sqlc.narg('department_id')::uuid)
+        AND EXISTS (SELECT 1 FROM iam.current_memberships m WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
+            AND (m.society_id IS NULL OR m.society_id = a.society_id))
+        AND NOT EXISTS (SELECT 1 FROM iam.authorization_policies d WHERE d.user_id = a.user_id AND d.permission_id = p.id
+            AND d.tenant_id = a.tenant_id AND (d.society_id IS NULL OR d.society_id = a.society_id)
+            AND d.valid_from <= now() AND (d.valid_until IS NULL OR d.valid_until > now()))
+    GROUP BY a.user_id
+)
+SELECT w.user_id FROM may w
+WHERE w.works AND NOT w.leads
+    AND NOT EXISTS (SELECT 1 FROM hr.on_leave l WHERE l.user_id = w.user_id AND l.society_id = @society_id)
+ORDER BY w.in_team DESC,
+    (SELECT count(*) FROM maintenance.tickets t WHERE t.assignee_id = w.user_id AND t.ended_at IS NULL AND t.status IN ('assigned', 'started')),
+    (SELECT max(t.counts_from) FROM maintenance.tickets t WHERE t.assignee_id = w.user_id) NULLS FIRST, w.user_id
+LIMIT 1;
 
 -- name: AddTicketUpdate :exec
 INSERT INTO maintenance.ticket_updates (tenant_id, society_id, ticket_id, kind, actor_id, text, assignee_id, value)

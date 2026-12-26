@@ -703,7 +703,7 @@ func (q *Queries) GetContract(ctx context.Context, id uuid.UUID) (MaintenanceCon
 }
 
 const getMaintenanceSettings = `-- name: GetMaintenanceSettings :one
-SELECT society_id, tenant_id, weekdays, from_minute, until_minute, version FROM maintenance.settings WHERE society_id = $1
+SELECT society_id, tenant_id, weekdays, from_minute, until_minute, version, auto_assign FROM maintenance.settings WHERE society_id = $1
 `
 
 func (q *Queries) GetMaintenanceSettings(ctx context.Context, societyID uuid.UUID) (MaintenanceSetting, error) {
@@ -716,6 +716,7 @@ func (q *Queries) GetMaintenanceSettings(ctx context.Context, societyID uuid.UUI
 		&i.FromMinute,
 		&i.UntilMinute,
 		&i.Version,
+		&i.AutoAssign,
 	)
 	return i, err
 }
@@ -1284,7 +1285,7 @@ func (q *Queries) ListPlans(ctx context.Context, arg ListPlansParams) ([]ListPla
 }
 
 const listSLAPolicies = `-- name: ListSLAPolicies :many
-SELECT society_id, tenant_id, priority, around_the_clock, reply_amount, reply_unit, resolve_amount, resolve_unit FROM maintenance.sla_policies WHERE society_id = $1
+SELECT society_id, tenant_id, priority, around_the_clock, reply_amount, reply_unit, resolve_amount, resolve_unit, manager_amount, manager_unit, committee_amount, committee_unit FROM maintenance.sla_policies WHERE society_id = $1
 `
 
 func (q *Queries) ListSLAPolicies(ctx context.Context, societyID uuid.UUID) ([]MaintenanceSlaPolicy, error) {
@@ -1305,6 +1306,10 @@ func (q *Queries) ListSLAPolicies(ctx context.Context, societyID uuid.UUID) ([]M
 			&i.ReplyUnit,
 			&i.ResolveAmount,
 			&i.ResolveUnit,
+			&i.ManagerAmount,
+			&i.ManagerUnit,
+			&i.CommitteeAmount,
+			&i.CommitteeUnit,
 		); err != nil {
 			return nil, err
 		}
@@ -2117,6 +2122,46 @@ func (q *Queries) PausePlansOfAsset(ctx context.Context, assetID *uuid.UUID) (in
 	return result.RowsAffected(), nil
 }
 
+const pickWorker = `-- name: PickWorker :one
+WITH may AS (
+    SELECT a.user_id, bool_or(p.code = 'maintenance.ticket.work') AS works, bool_or(p.code = 'maintenance.ticket.assign') AS leads,
+        bool_or(a.scope_type = 'department') AS in_team
+    FROM iam.role_assignments a
+    JOIN iam.role_permissions rp ON rp.role_id = a.role_id
+    JOIN iam.permissions p ON p.id = rp.permission_id AND p.code IN ('maintenance.ticket.work', 'maintenance.ticket.assign')
+    WHERE a.society_id = $1 AND a.status = 'active'
+        AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
+        AND (a.scope_type = 'society' OR a.scope_type = 'department' AND a.scope_id = $2::uuid)
+        AND EXISTS (SELECT 1 FROM iam.current_memberships m WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
+            AND (m.society_id IS NULL OR m.society_id = a.society_id))
+        AND NOT EXISTS (SELECT 1 FROM iam.authorization_policies d WHERE d.user_id = a.user_id AND d.permission_id = p.id
+            AND d.tenant_id = a.tenant_id AND (d.society_id IS NULL OR d.society_id = a.society_id)
+            AND d.valid_from <= now() AND (d.valid_until IS NULL OR d.valid_until > now()))
+    GROUP BY a.user_id
+)
+SELECT w.user_id FROM may w
+WHERE w.works AND NOT w.leads
+    AND NOT EXISTS (SELECT 1 FROM hr.on_leave l WHERE l.user_id = w.user_id AND l.society_id = $1)
+ORDER BY w.in_team DESC,
+    (SELECT count(*) FROM maintenance.tickets t WHERE t.assignee_id = w.user_id AND t.ended_at IS NULL AND t.status IN ('assigned', 'started')),
+    (SELECT max(t.counts_from) FROM maintenance.tickets t WHERE t.assignee_id = w.user_id) NULLS FIRST, w.user_id
+LIMIT 1
+`
+
+type PickWorkerParams struct {
+	SocietyID    uuid.UUID
+	DepartmentID *uuid.UUID
+}
+
+// Who gets a new request by itself: whoever of the team is here and has the least open work, and among equals the
+// one who got something longest ago. Those who give out work themselves are left out. See ADR-0054.
+func (q *Queries) PickWorker(ctx context.Context, arg PickWorkerParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, pickWorker, arg.SocietyID, arg.DepartmentID)
+	var user_id uuid.UUID
+	err := row.Scan(&user_id)
+	return user_id, err
+}
+
 const planHasOpenTicket = `-- name: PlanHasOpenTicket :one
 SELECT EXISTS (SELECT 1 FROM maintenance.tickets WHERE plan_id = $1 AND status IN ('open', 'assigned', 'started'))
 `
@@ -2147,11 +2192,11 @@ func (q *Queries) RetireAsset(ctx context.Context, arg RetireAssetParams) (int64
 }
 
 const saveMaintenanceSettings = `-- name: SaveMaintenanceSettings :execrows
-INSERT INTO maintenance.settings (tenant_id, society_id, weekdays, from_minute, until_minute)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO maintenance.settings (tenant_id, society_id, weekdays, from_minute, until_minute, auto_assign)
+VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (society_id) DO UPDATE SET weekdays = EXCLUDED.weekdays, from_minute = EXCLUDED.from_minute,
-    until_minute = EXCLUDED.until_minute, version = settings.version + 1
-WHERE settings.version = $6
+    until_minute = EXCLUDED.until_minute, auto_assign = EXCLUDED.auto_assign, version = settings.version + 1
+WHERE settings.version = $7
 `
 
 type SaveMaintenanceSettingsParams struct {
@@ -2160,6 +2205,7 @@ type SaveMaintenanceSettingsParams struct {
 	Weekdays    []int16
 	FromMinute  int16
 	UntilMinute int16
+	AutoAssign  bool
 	Version     int32
 }
 
@@ -2170,6 +2216,7 @@ func (q *Queries) SaveMaintenanceSettings(ctx context.Context, arg SaveMaintenan
 		arg.Weekdays,
 		arg.FromMinute,
 		arg.UntilMinute,
+		arg.AutoAssign,
 		arg.Version,
 	)
 	if err != nil {
@@ -2179,21 +2226,29 @@ func (q *Queries) SaveMaintenanceSettings(ctx context.Context, arg SaveMaintenan
 }
 
 const saveSLAPolicy = `-- name: SaveSLAPolicy :exec
-INSERT INTO maintenance.sla_policies (tenant_id, society_id, priority, around_the_clock, reply_amount, reply_unit, resolve_amount, resolve_unit)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO maintenance.sla_policies (tenant_id, society_id, priority, around_the_clock, reply_amount, reply_unit, resolve_amount, resolve_unit,
+    manager_amount, manager_unit, committee_amount, committee_unit)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+    $9, $10, $11, $12)
 ON CONFLICT (society_id, priority) DO UPDATE SET around_the_clock = EXCLUDED.around_the_clock, reply_amount = EXCLUDED.reply_amount,
-    reply_unit = EXCLUDED.reply_unit, resolve_amount = EXCLUDED.resolve_amount, resolve_unit = EXCLUDED.resolve_unit
+    reply_unit = EXCLUDED.reply_unit, resolve_amount = EXCLUDED.resolve_amount, resolve_unit = EXCLUDED.resolve_unit,
+    manager_amount = EXCLUDED.manager_amount, manager_unit = EXCLUDED.manager_unit, committee_amount = EXCLUDED.committee_amount,
+    committee_unit = EXCLUDED.committee_unit
 `
 
 type SaveSLAPolicyParams struct {
-	TenantID       uuid.UUID
-	SocietyID      uuid.UUID
-	Priority       string
-	AroundTheClock bool
-	ReplyAmount    int16
-	ReplyUnit      string
-	ResolveAmount  int16
-	ResolveUnit    string
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	Priority        string
+	AroundTheClock  bool
+	ReplyAmount     int16
+	ReplyUnit       string
+	ResolveAmount   int16
+	ResolveUnit     string
+	ManagerAmount   int16
+	ManagerUnit     string
+	CommitteeAmount int16
+	CommitteeUnit   string
 }
 
 func (q *Queries) SaveSLAPolicy(ctx context.Context, arg SaveSLAPolicyParams) error {
@@ -2206,6 +2261,10 @@ func (q *Queries) SaveSLAPolicy(ctx context.Context, arg SaveSLAPolicyParams) er
 		arg.ReplyUnit,
 		arg.ResolveAmount,
 		arg.ResolveUnit,
+		arg.ManagerAmount,
+		arg.ManagerUnit,
+		arg.CommitteeAmount,
+		arg.CommitteeUnit,
 	)
 	return err
 }

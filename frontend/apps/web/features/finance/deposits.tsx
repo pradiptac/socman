@@ -21,7 +21,7 @@ import {
 import { choices, codesOf } from "@/features/property/words";
 import { ApiError, api, call, type Book, type DepositListItem } from "@/lib/api/client";
 import { chosen, day, money, optionalText, text } from "@/lib/forms";
-import { formatDate, formatDay, formatMoney, today } from "@/lib/format";
+import { formatDate, formatDay, formatMoney, today, typedMoney } from "@/lib/format";
 import { t } from "@/lib/language";
 import { seesDues } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
@@ -182,17 +182,20 @@ const depositForm = (currency: string) =>
     reference: optionalText(80),
   });
 
-function TakeDeposit({
+/** `booking` fills in what a booked place asks for. */
+export function TakeDeposit({
   book,
+  booking,
   onClose,
   onDone,
 }: {
   book: Book;
+  booking?: { id: string; unit: PickedUnit; purpose: string; amount_minor: number };
   onClose: () => void;
   onDone: (id: string) => unknown;
 }) {
   const accounts = useMoneyAccounts(book.id);
-  const [unit, setUnit] = useState<PickedUnit | null>(null);
+  const [unit, setUnit] = useState<PickedUnit | null>(booking?.unit ?? null);
   if (!accounts.data) return null;
   const usable = accounts.data.filter((account) => account.status === "active");
   return (
@@ -201,9 +204,9 @@ function TakeDeposit({
       schema={depositForm(book.currency)}
       defaults={{
         unit_id: "",
-        purpose: "",
+        purpose: booking?.purpose ?? "",
         payer: "",
-        amount_minor: "",
+        amount_minor: booking ? typedMoney(booking.amount_minor, book.currency) : "",
         received_on: today(),
         money_account_id: usable.length === 1 ? usable[0]!.id : "",
         method: "transfer",
@@ -220,7 +223,7 @@ function TakeDeposit({
         const { data } = await call(
           api.POST("/books/{bookId}/deposits", {
             params: { path: { bookId: book.id }, header: { "Idempotency-Key": key } },
-            body: { ...values, unit_id: unit.id },
+            body: { ...values, unit_id: unit.id, booking_id: booking?.id ?? null },
           }),
         );
         onDone(data.id);
@@ -228,14 +231,20 @@ function TakeDeposit({
     >
       {(form) => (
         <>
-          <UnitPicker
-            value={unit}
-            error={form.formState.errors.unit_id?.message}
-            onChange={(picked) => {
-              setUnit(picked);
-              if (picked?.owner_names) form.setValue("payer", picked.owner_names);
-            }}
-          />
+          {booking ? (
+            <p>
+              Unit <strong className="font-semibold">{booking.unit.code}</strong>
+            </p>
+          ) : (
+            <UnitPicker
+              value={unit}
+              error={form.formState.errors.unit_id?.message}
+              onChange={(picked) => {
+                setUnit(picked);
+                if (picked?.owner_names) form.setValue("payer", picked.owner_names);
+              }}
+            />
+          )}
           <Input
             form={form}
             name="purpose"

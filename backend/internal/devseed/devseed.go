@@ -217,6 +217,9 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 	if err := accounts(ctx, db); err != nil {
 		return err
 	}
+	if err := places(ctx, db); err != nil {
+		return err
+	}
 	if err := clubhouse(ctx, db); err != nil {
 		return err
 	}

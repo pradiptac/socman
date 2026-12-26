@@ -39,6 +39,15 @@ Roles, "Make your own role". Choose what it may do. You can give only what you m
 | Somebody leaves the office | People, remove. They are out at once |
 | Something of the society goes to a repair | Things that leave, make a pass. If the guard asks, Home shows it |
 
+## Shared places
+
+1. **Shared places**, Settings, "Add a place": hours, how long one time is, how many people, the price and who confirms. A price needs the accounts to be open.
+2. Other prices for evenings or weekends, and extras such as chairs, are in the same form.
+3. **Bookings** shows what waits for an answer. The time is kept for the home until you decide. Whoever is not answered in time loses it.
+4. "Close for some time" for repairs. The app says how many bookings that cancels; these homes pay nothing. A booking that is running stays: settle it with the home.
+5. Someone cancelled late for a good reason? Open the booking, "Lower the costs", before it is on a bill.
+6. When a household moves out, look for its bookings and cancel them.
+
 ## The committee
 
 Committees keeps who holds which office and since when. Meetings has the invitation, who came and the minutes. Resolutions are approved, published and cannot be changed afterwards; what costs more than the limit needs one.

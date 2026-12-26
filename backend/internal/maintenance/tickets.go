@@ -390,10 +390,18 @@ func create(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s
 	if in.Priority == emergency {
 		what = "Emergency: maintenance request %d"
 	}
-	if err := t.tellTeam(ctx, q, p.UserID, fmt.Sprintf(what, t.Number)); err != nil {
+	given, err := t.giveOut(ctx, q, settings.AutoAssign)
+	if err != nil {
 		return uuid.Nil, err
 	}
-	return t.ID, t.record(ctx, q, p, "maintenance.ticket.create", map[string]any{"priority": in.Priority, "category_id": in.CategoryID, "unit_id": in.UnitID})
+	if !given || in.Priority == emergency {
+		if err := t.tellTeam(ctx, q, p.UserID, fmt.Sprintf(what, t.Number)); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	return t.ID, t.record(ctx, q, p, "maintenance.ticket.create", map[string]any{
+		"priority": in.Priority, "category_id": in.CategoryID, "unit_id": in.UnitID, "given_to_user_id": t.AssigneeID,
+	})
 }
 
 // insert gives a new ticket its number and checklist and schedules its deadlines.

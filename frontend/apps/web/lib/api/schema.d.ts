@@ -3887,6 +3887,260 @@ export interface paths {
     patch: operations["updateDepartment"];
     trace?: never;
   };
+  "/societies/{societyId}/place-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** Show what holds for all shared places */
+    get: operations["getPlaceSettings"];
+    /** Set what holds for all shared places */
+    put: operations["setPlaceSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/places": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the places that can be booked
+     * @description Those who manage them also get closed ones.
+     */
+    get: operations["listPlaces"];
+    put?: never;
+    /** Add a place */
+    post: operations["addPlace"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/places/{placeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a place
+     * @description What is booked already keeps its time, price and rules. `STILL_BOOKED` when it is closed while something is booked.
+     */
+    patch: operations["updatePlace"];
+    trace?: never;
+  };
+  "/places/{placeId}/availability": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show the times of a place
+     * @description Nobody learns who has booked.
+     */
+    get: operations["getPlaceAvailability"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/places/{placeId}/closures": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Close a place for some time
+     * @description `BOOKED_TIMES` when something is booked and `cancel_bookings` is not true. Cancelled bookings cost nothing.
+     */
+    post: operations["closePlace"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/place-closures/{placeClosureId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeClosureId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Open a place again */
+    delete: operations["reopenPlace"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/place-bookings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List bookings of shared places
+     * @description Earliest first, at most 500. Residents get those of their home.
+     */
+    get: operations["listPlaceBookings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/places/{placeId}/bookings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Book a place
+     * @description `TIME_TAKEN`, `LIMIT_REACHED`, `TOO_FAR_AHEAD`, `PRICE_CHANGED`, `BOOKING_PAUSED`, or `SOME_TAKEN` when some weeks of a series are not free. Returns the first of a series.
+     */
+    post: operations["bookPlace"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/place-bookings/{placeBookingId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeBookingId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a booking */
+    get: operations["getPlaceBooking"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/place-bookings/{placeBookingId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeBookingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept a booking
+     * @description Not by whoever asked for it.
+     */
+    post: operations["approvePlaceBooking"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/place-bookings/{placeBookingId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeBookingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Turn a booking down */
+    post: operations["declinePlaceBooking"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/place-bookings/{placeBookingId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeBookingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a booking
+     * @description A home pays what the rules of the booking say, and sends what it was told: `COST_CHANGED` when it is more now. The office decides itself what is kept, and gives a reason. `ALREADY_BILLED` once it is on a bill.
+     */
+    post: operations["cancelPlaceBooking"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/societies/{societyId}/maintenance-settings": {
     parameters: {
       query?: never;
@@ -13927,6 +14181,360 @@ export interface components {
       /** @enum {string} */
       unit: "hours" | "days";
     };
+    PlaceSettings: {
+      block_late_dues: boolean;
+      block_after_days: number;
+      version: number;
+      income: components["schemas"]["PlaceIncome"][];
+    };
+    PlaceSettingsChange: {
+      block_late_dues: boolean;
+      block_after_days: number;
+      version: number;
+    };
+    PlaceIncome: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+    };
+    PlaceHours: {
+      /** @description 0 for Sunday */
+      weekday: number;
+      /** @description Minutes after midnight */
+      opens: number;
+      closes: number;
+    };
+    PlacePrice: {
+      name: string;
+      weekdays: number[];
+      from_minute: number;
+      until_minute: number;
+      /** Format: int64 */
+      price_minor: number;
+    };
+    PlaceExtra: {
+      name: string;
+      /** Format: int64 */
+      price_minor: number;
+      max_quantity: number;
+    };
+    PlaceRules: {
+      name: string;
+      description?: string | null;
+      rules?: string | null;
+      slot_minutes: number;
+      /** @description How many times in a row one booking can have */
+      max_slots: number;
+      /** @description Time to clean after each booking */
+      gap_minutes: number;
+      bookings_at_once: number;
+      max_people: number;
+      /**
+       * Format: int64
+       * @description For one time
+       */
+      price_minor: number;
+      /**
+       * Format: uuid
+       * @description The income that the price counts as. Only for those who manage places
+       */
+      account_id?: string | null;
+      /** Format: int64 */
+      deposit_minor: number;
+      needs_approval: boolean;
+      book_ahead_days: number;
+      /** @description How often one home can book it in a month */
+      max_per_month?: number | null;
+      can_repeat: boolean;
+      free_cancel_hours: number;
+      keep_percent: number;
+      hours: components["schemas"]["PlaceHours"][];
+      prices: components["schemas"]["PlacePrice"][];
+      extras: components["schemas"]["PlaceExtra"][];
+    };
+    PlaceChange: {
+      name: string;
+      description?: string | null;
+      rules?: string | null;
+      slot_minutes: number;
+      /** @description How many times in a row one booking can have */
+      max_slots: number;
+      /** @description Time to clean after each booking */
+      gap_minutes: number;
+      bookings_at_once: number;
+      max_people: number;
+      /**
+       * Format: int64
+       * @description For one time
+       */
+      price_minor: number;
+      /**
+       * Format: uuid
+       * @description The income that the price counts as. Only for those who manage places
+       */
+      account_id?: string | null;
+      /** Format: int64 */
+      deposit_minor: number;
+      needs_approval: boolean;
+      book_ahead_days: number;
+      /** @description How often one home can book it in a month */
+      max_per_month?: number | null;
+      can_repeat: boolean;
+      free_cancel_hours: number;
+      keep_percent: number;
+      hours: components["schemas"]["PlaceHours"][];
+      prices: components["schemas"]["PlacePrice"][];
+      extras: components["schemas"]["PlaceExtra"][];
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    PlaceClosure: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      reason: string;
+    };
+    Place: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      description: string | null;
+      rules: string | null;
+      slot_minutes: number;
+      /** @description How many times in a row one booking can have */
+      max_slots: number;
+      /** @description Time to clean after each booking */
+      gap_minutes: number;
+      bookings_at_once: number;
+      max_people: number;
+      /**
+       * Format: int64
+       * @description For one time
+       */
+      price_minor: number;
+      /**
+       * Format: uuid
+       * @description The income that the price counts as. Only for those who manage places
+       */
+      account_id: string | null;
+      /** Format: int64 */
+      deposit_minor: number;
+      needs_approval: boolean;
+      book_ahead_days: number;
+      /** @description How often one home can book it in a month */
+      max_per_month: number | null;
+      can_repeat: boolean;
+      free_cancel_hours: number;
+      keep_percent: number;
+      hours: components["schemas"]["PlaceHours"][];
+      prices: components["schemas"]["PlacePrice"][];
+      extras: components["schemas"]["PlaceExtra"][];
+      closures: components["schemas"]["PlaceClosure"][];
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    Places: {
+      currency: string;
+      items: components["schemas"]["Place"][];
+      can: ("manage" | "book_for_others" | "approve" | "see_all")[];
+    };
+    PlaceSlot: {
+      /**
+       * Format: date
+       * @description The day at the society
+       */
+      day: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      /** @enum {string} */
+      state: "free" | "taken" | "past" | "closed";
+      free: number;
+      /** Format: int64 */
+      price_minor: number;
+      /** @description The home of the reader has booked it */
+      yours: boolean;
+      note: string | null;
+    };
+    PlaceAvailability: {
+      /** Format: date */
+      from: string;
+      /**
+       * Format: date
+       * @description How far ahead residents can book
+       */
+      last_day: string;
+      slots: components["schemas"]["PlaceSlot"][];
+    };
+    NewPlaceClosure: {
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      reason: string;
+      cancel_bookings?: boolean;
+    };
+    PlaceExtraWanted: {
+      name: string;
+      quantity: number;
+    };
+    NewPlaceBooking: {
+      /** Format: uuid */
+      unit_id: string;
+      /** Format: date-time */
+      starts_at: string;
+      slots: number;
+      people: number;
+      purpose?: string | null;
+      extras?: components["schemas"]["PlaceExtraWanted"][];
+      /**
+       * Format: int64
+       * @description What the person was told that each time costs
+       */
+      price_minor: number;
+      /** @description How often it is booked */
+      weeks: number;
+      /** @description Books the free weeks when some are not */
+      skip_taken?: boolean;
+    };
+    PlaceBookingItem: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      place_id: string;
+      place_name: string;
+      unit_code: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      people: number;
+      /** @enum {string} */
+      status: "requested" | "booked" | "declined" | "cancelled";
+      /** Format: int64 */
+      price_minor: number;
+      /**
+       * Format: int64
+       * @description What goes on the bill
+       */
+      charge_minor: number;
+      /** Format: int64 */
+      deposit_minor: number;
+      /**
+       * Format: int64
+       * @description Empty until the office has taken it
+       */
+      deposit_held_minor: number | null;
+      repeats: boolean;
+      billed: boolean;
+    };
+    PlaceBookings: {
+      currency: string;
+      items: components["schemas"]["PlaceBookingItem"][];
+      /** @description There are more than this list holds */
+      more: boolean;
+    };
+    PlaceBookingLine: {
+      description: string;
+      quantity: number;
+      /** Format: int64 */
+      amount_minor: number;
+      extra: boolean;
+    };
+    PlaceBookingStep: {
+      /** @enum {string} */
+      kind: "requested" | "booked" | "approved" | "declined" | "cancelled" | "lowered";
+      reason: string | null;
+      /** Format: int64 */
+      kept_minor: number | null;
+      /** Format: date-time */
+      at: string;
+      /** @description Empty when nobody decided in time */
+      by: string | null;
+    };
+    PlaceBookingSibling: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** @enum {string} */
+      status: "requested" | "booked" | "declined" | "cancelled";
+    };
+    PlaceBooking: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      place_id: string;
+      place_name: string;
+      unit_code: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      people: number;
+      /** @enum {string} */
+      status: "requested" | "booked" | "declined" | "cancelled";
+      /** Format: int64 */
+      price_minor: number;
+      /**
+       * Format: int64
+       * @description What goes on the bill
+       */
+      charge_minor: number;
+      /** Format: int64 */
+      deposit_minor: number;
+      /**
+       * Format: int64
+       * @description Empty until the office has taken it
+       */
+      deposit_held_minor: number | null;
+      repeats: boolean;
+      billed: boolean;
+      currency: string;
+      purpose: string | null;
+      place_rules: string | null;
+      free_cancel_hours: number;
+      keep_percent: number;
+      booked_by: string;
+      items: components["schemas"]["PlaceBookingLine"][];
+      steps: components["schemas"]["PlaceBookingStep"][];
+      series: components["schemas"]["PlaceBookingSibling"][];
+      /**
+       * Format: int64
+       * @description What the home pays when it cancels now
+       */
+      cancel_costs_minor: number;
+      /**
+       * Format: int64
+       * @description The same for this and all later ones
+       */
+      series_cancel_costs_minor: number;
+      /** Format: uuid */
+      invoice_id: string | null;
+      invoice_number: number | null;
+      /** Format: uuid */
+      deposit_id: string | null;
+      deposit_number: number | null;
+      /** Format: uuid */
+      unit_id: string;
+      can: ("approve" | "decline" | "cancel" | "cancel_for_home" | "lower_costs")[];
+    };
+    PlaceBookingReason: {
+      reason: string;
+    };
+    PlaceCancellation: {
+      reason?: string | null;
+      /** Format: int64 */
+      keep_minor: number;
+      /** @description Cancels all later ones of a series too */
+      later?: boolean;
+    };
     Deadlines: {
       /** @enum {string} */
       priority: "normal" | "urgent" | "emergency";
@@ -13934,6 +14542,8 @@ export interface components {
       around_the_clock: boolean;
       reply: components["schemas"]["Target"];
       resolve: components["schemas"]["Target"];
+      manager: components["schemas"]["Target"];
+      committee: components["schemas"]["Target"];
     };
     Holiday: {
       /** Format: date */
@@ -13948,6 +14558,8 @@ export interface components {
       until_minute: number;
       holidays: components["schemas"]["Holiday"][];
       policies: components["schemas"]["Deadlines"][];
+      /** @description New requests go to whoever of the team has the least open work */
+      auto_assign: boolean;
       /** @description 0 until the society has set its own */
       version: number;
     };
@@ -15317,7 +15929,7 @@ export interface components {
     };
     BillLine: {
       /** @enum {string} */
-      kind: "charge" | "tax" | "late_fee" | "extra";
+      kind: "charge" | "tax" | "late_fee" | "extra" | "booking";
       description: string;
       /** Format: int64 */
       amount_minor: number;
@@ -15725,6 +16337,11 @@ export interface components {
       received_on: string;
       /** Format: int64 */
       amount_minor: number;
+      /**
+       * Format: uuid
+       * @description The booking of a shared place that it is for
+       */
+      booking_id?: string | null;
     };
     PaymentClaimListItem: {
       /** Format: uuid */
@@ -26292,6 +26909,439 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["DepartmentChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPlaceSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlaceSettings"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setPlaceSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaceSettingsChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listPlaces: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Places"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addPlace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaceRules"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updatePlace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaceChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPlaceAvailability: {
+    parameters: {
+      query?: {
+        /** @description The first day. Today, if it is left out */
+        from?: string;
+        days?: number;
+      };
+      header?: never;
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlaceAvailability"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  closePlace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPlaceClosure"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  reopenPlace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeClosureId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listPlaceBookings: {
+    parameters: {
+      query?: {
+        /** @description The first day. Today, if it is left out */
+        from?: string;
+        until?: string;
+        place_id?: string;
+        /** @description Only those that wait for a decision */
+        waiting?: boolean;
+        /** @description Cancelled and declined ones too */
+        ended?: boolean;
+        /** @description Only those of the home of the reader */
+        mine?: boolean;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlaceBookings"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  bookPlace: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPlaceBooking"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPlaceBooking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeBookingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlaceBooking"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  approvePlaceBooking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeBookingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  declinePlaceBooking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeBookingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaceBookingReason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelPlaceBooking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeBookingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaceCancellation"];
       };
     };
     responses: {

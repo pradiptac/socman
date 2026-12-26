@@ -39,6 +39,8 @@ func newHouse(t *testing.T) *house {
 		d := scalar[uuid.UUID](e, `INSERT INTO organization.departments (tenant_id, society_id, name) VALUES ($1, $2, $3) RETURNING id`, h.tenant, h.society, name)
 		return d, scalar[uuid.UUID](e, `INSERT INTO maintenance.categories (tenant_id, society_id, name, department_id) VALUES ($1, $2, $3, $4) RETURNING id`, h.tenant, h.society, kind, d)
 	}
+	// Most tests say themselves who does the work.
+	h.autoAssign(false)
 	h.plumbing, h.water = team("Plumbing", "Water")
 	h.electrical, h.light = team("Electrical", "Light")
 	staff := func(name, role string, team uuid.UUID) (person, *client) {
@@ -60,6 +62,11 @@ func newHouse(t *testing.T) *house {
 	h.ritaPerson, h.ritaRecord, h.unit, h.ritaMember, h.rita = lives("rita", "A-101")
 	_, _, _, _, h.neighbour = lives("nila", "A-102")
 	return h
+}
+
+func (h *house) autoAssign(on bool) {
+	h.exec(`INSERT INTO maintenance.settings (tenant_id, society_id, weekdays, from_minute, until_minute, auto_assign) VALUES ($1, $2, '{1,2,3,4,5,6}', 540, 1080, $3)
+		ON CONFLICT (society_id) DO UPDATE SET auto_assign = EXCLUDED.auto_assign`, h.tenant, h.society, on)
 }
 
 func (h *house) in(what string) string { return "/societies/" + h.society.String() + "/" + what }
@@ -473,7 +480,11 @@ func TestDeadlinesOfARequest(t *testing.T) {
 	pass("reply_due_at", "reply_missed")
 	manager := person{ID: scalar[uuid.UUID](h.env, `SELECT id FROM identity.users WHERE display_name = 'mira'`)}
 	wantTitle(t, h.told(h.bossPerson), "Nobody has replied to maintenance request 1 in time")
-	wantTitle(t, h.told(manager), "Nobody has replied to maintenance request 1 in time")
+	if titles := h.told(manager); strings.Contains(strings.Join(titles, "|"), "in time") {
+		t.Errorf("the manager heard of it before their turn: %v", titles)
+	}
+	h.exec(`UPDATE integrations.outbox_events SET available_at = now() WHERE aggregate_id = $1 AND payload ->> 'kind' = 'reply_manager' AND processed_at IS NULL`, id)
+	wantTitle(t, h.told(manager), "Still nobody has replied to maintenance request 1")
 	if !h.show(h.boss, id).Late {
 		t.Error("it is not shown as late")
 	}
@@ -493,6 +504,7 @@ func TestDeadlinesOfARequest(t *testing.T) {
 func TestMaintenanceSettings(t *testing.T) {
 	t.Parallel()
 	h := newHouse(t)
+	h.exec(`DELETE FROM maintenance.settings`)
 	h.boss.do("GET", h.in("maintenance-settings"), nil).want(403)
 	type target struct {
 		Amount int    `json:"amount"`
@@ -503,6 +515,8 @@ func TestMaintenanceSettings(t *testing.T) {
 		AroundTheClock bool   `json:"around_the_clock"`
 		Reply          target `json:"reply"`
 		Resolve        target `json:"resolve"`
+		Manager        target `json:"manager"`
+		Committee      target `json:"committee"`
 	}
 	type settings struct {
 		Weekdays    []int    `json:"weekdays"`
@@ -510,13 +524,14 @@ func TestMaintenanceSettings(t *testing.T) {
 		UntilMinute int      `json:"until_minute"`
 		Holidays    []object `json:"holidays"`
 		Policies    []policy `json:"policies"`
+		AutoAssign  bool     `json:"auto_assign"`
 		Version     int      `json:"version"`
 	}
 	get := func() settings {
 		return data[settings](h.manager.do("GET", h.in("maintenance-settings"), nil).want(200))
 	}
 	was := get()
-	if was.Version != 0 || len(was.Policies) != 3 || was.Policies[0] != (policy{"emergency", true, target{1, "hours"}, target{4, "hours"}}) {
+	if was.Version != 0 || !was.AutoAssign || len(was.Policies) != 3 || was.Policies[0] != (policy{"emergency", true, target{1, "hours"}, target{4, "hours"}, target{1, "hours"}, target{4, "hours"}}) {
 		t.Fatalf("got %+v", was)
 	}
 	set := func(change func(*settings)) response {
@@ -528,6 +543,7 @@ func TestMaintenanceSettings(t *testing.T) {
 	set(func(s *settings) { s.UntilMinute = s.FromMinute }).want(422)
 	set(func(s *settings) { s.Policies = s.Policies[:2] }).want(422)
 	set(func(s *settings) { s.Policies[1].Resolve = target{1, "hours"} }).want(422)
+	set(func(s *settings) { s.Policies[0].Committee = target{30, "minutes"} }).want(422)
 	set(func(s *settings) {
 		s.Holidays = []object{{"day": "2027-01-26", "name": "Republic Day"}, {"day": "2027-01-26", "name": "Again"}}
 	}).want(422)
@@ -535,7 +551,7 @@ func TestMaintenanceSettings(t *testing.T) {
 	promised := h.show(h.boss, earlier).ResolveDueAt
 	set(func(s *settings) {
 		s.Holidays = []object{{"day": "2027-01-26", "name": "Republic Day"}}
-		s.Policies[2] = policy{"normal", true, target{2, "hours"}, target{2, "days"}}
+		s.Policies[2] = policy{"normal", true, target{2, "hours"}, target{2, "days"}, target{1, "days"}, target{2, "days"}}
 	}).want(204)
 	h.manager.do("PUT", h.in("maintenance-settings"), was).wantCode(409, "STALE_VERSION")
 	id := h.ask(h.rita)
