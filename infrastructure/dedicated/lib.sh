@@ -57,3 +57,5 @@ counts="SELECT 'migration ' || version FROM schema_migrations
   UNION ALL SELECT 'people ' || count(*) FROM identity.users
   UNION ALL SELECT 'files ' || count(*) FROM documents.files"
 stored="SELECT storage_key FROM documents.files"
+# The scripts beside this one use them.
+export counts stored
