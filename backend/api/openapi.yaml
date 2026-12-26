@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CommunityOS API
-  version: 0.10.0
+  version: 0.11.0
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
   description: |
     Every operation states who may call it:
@@ -23,6 +23,10 @@ tags:
   - {name: Sign-in, description: 'Sessions, passwords and two-step verification'}
   - {name: Me, description: The signed-in user}
   - {name: Platform, description: 'Customer accounts, managed by platform staff'}
+  - {name: Billing, description: 'Plans, prices, and the invoices and payments of customers'}
+  - {name: Plan, description: 'What an account can use, what it uses and what it pays'}
+  - {name: Support, description: 'Our own staff looking into a society, after the customer agreed'}
+  - {name: Installations, description: Customers with an installation of their own}
   - {name: Societies, description: Societies of a customer account}
   - {name: Property, description: 'Buildings, units, and who owns and lives in them'}
   - {name: Residents, description: The register of people and organisations}
@@ -495,6 +499,649 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
+  /platform/plans:
+    get:
+      operationId: listPlans
+      tags: [Billing]
+      summary: List the plans with what they include and cost
+      x-access: permitted
+      x-permission: platform.billing.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PlanCatalogue'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /platform/plans/{planId}:
+    parameters:
+      - {name: planId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: updatePlan
+      tags: [Billing]
+      summary: Change what a plan includes
+      description: Customers get at once what was added. What was taken out they keep until their period ends.
+      x-access: permitted
+      x-permission: platform.plan.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlanChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/plans/{planId}/prices:
+    parameters:
+      - {name: planId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: setPlanPrice
+      tags: [Billing]
+      summary: Set what a plan costs
+      description: Counts for customers who start or renew from now on. `BILLING_NOT_SET_UP` until the billing settings are filled in.
+      x-access: permitted
+      x-permission: platform.plan.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPrice'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/billing-settings:
+    get:
+      operationId: getBillingSettings
+      tags: [Billing]
+      summary: Who sends the invoices, and how long customers have
+      x-access: permitted
+      x-permission: platform.billing.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/BillingSettings'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    put:
+      operationId: updateBillingSettings
+      tags: [Billing]
+      summary: Change the billing settings
+      x-access: permitted
+      x-permission: platform.plan.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BillingSettingsChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/tenants/{tenantId}/subscription:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getTenantSubscription
+      tags: [Billing]
+      summary: See what a customer has and can choose
+      x-access: permitted
+      x-permission: platform.billing.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Subscription'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: chooseTenantPlan
+      tags: [Billing]
+      summary: Choose a plan for a customer who asked for it
+      x-access: permitted
+      x-permission: platform.billing.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlanChoice'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/tenants/{tenantId}/trial:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: extendTrial
+      tags: [Billing]
+      summary: Set the last day of a trial
+      x-access: permitted
+      x-permission: platform.billing.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TrialChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/tenants/{tenantId}/usage:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getTenantUsage
+      tags: [Billing]
+      summary: See what a customer uses
+      x-access: permitted
+      x-permission: platform.billing.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Usage'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /platform/tenants/{tenantId}/payments:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPlatformPayments
+      tags: [Billing]
+      summary: List the transfers of a customer
+      x-access: permitted
+      x-permission: platform.billing.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PlatformPayment'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: recordPlatformPayment
+      tags: [Billing]
+      summary: Enter a transfer that arrived
+      description: It pays the oldest invoices first. What is left waits for the next one.
+      x-access: permitted
+      x-permission: platform.billing.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPlatformPayment'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/payments/{paymentId}/cancel:
+    parameters:
+      - {name: paymentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelPlatformPayment
+      tags: [Billing]
+      summary: Take back a transfer that was entered wrongly
+      description: The invoices that it paid are open again.
+      x-access: permitted
+      x-permission: platform.billing.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/resellers:
+    get:
+      operationId: listResellers
+      tags: [Billing]
+      summary: List the resellers
+      x-access: permitted
+      x-permission: platform.billing.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Named'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /platform/tenants/{tenantId}/reseller:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setReseller
+      tags: [Billing]
+      summary: Say through whom a customer came
+      description: The reseller gets the invoices from now on.
+      x-access: permitted
+      x-permission: platform.billing.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ResellerChoice'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/invoices:
+    get:
+      operationId: listPlatformInvoices
+      tags: [Billing]
+      summary: List the invoices to customers
+      x-access: permitted
+      x-permission: platform.billing.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - {name: customer_id, in: query, schema: {type: string, format: uuid}}
+        - {name: open, in: query, description: Only those that are not fully paid, schema: {type: boolean}}
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SubscriptionInvoice'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /platform/invoices/{invoiceId}:
+    parameters:
+      - {name: invoiceId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPlatformInvoice
+      tags: [Billing]
+      summary: See an invoice
+      x-access: permitted
+      x-permission: platform.billing.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/SubscriptionInvoiceDetail'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /platform/invoices/{invoiceId}/cancel:
+    parameters:
+      - {name: invoiceId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelPlatformInvoice
+      tags: [Billing]
+      summary: Cancel an invoice
+      description: With `replace`, a new one for the same time asks for the units of today. Otherwise the customer does not have to pay.
+      x-access: permitted
+      x-permission: platform.billing.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InvoiceCancel'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/support-access:
+    get:
+      operationId: listSupportAccess
+      tags: [Support]
+      summary: List the requests to look into societies
+      x-access: permitted
+      x-permission: platform.support.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SupportAccess'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /platform/support-access/{accessId}/looks:
+    parameters:
+      - {name: accessId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listLooks
+      tags: [Support]
+      summary: See what was opened
+      x-access: permitted
+      x-permission: platform.support.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SupportLook'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /platform/tenants/{tenantId}/societies:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listSocietyNames
+      tags: [Support]
+      summary: List the names of the societies of a customer
+      x-access: permitted
+      x-permission: platform.support.request
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Named'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /platform/tenants/{tenantId}/support-access:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: askForSupportAccess
+      tags: [Support]
+      summary: Ask a customer to let you look into a society
+      description: An administrator of the customer has to agree. Then you can read, but not change anything, and each look is recorded.
+      x-access: permitted
+      x-permission: platform.support.request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewSupportAccess'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/support-access/{accessId}/end:
+    parameters:
+      - {name: accessId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: leaveSupportAccess
+      tags: [Support]
+      summary: End your look, or withdraw your request
+      x-access: permitted
+      x-permission: platform.support.request
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /platform/manifest:
+    get:
+      operationId: getManifest
+      tags: [Installations]
+      summary: See which software runs here
+      x-access: permitted
+      x-permission: platform.installation.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Manifest'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /platform/installations:
+    get:
+      operationId: listInstallations
+      tags: [Installations]
+      summary: List the installations that customers have to themselves
+      x-access: permitted
+      x-permission: platform.installation.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Installation'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: addInstallation
+      tags: [Installations]
+      summary: Add an installation to the list
+      x-access: permitted
+      x-permission: platform.installation.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewInstallation'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/installations/{installationId}:
+    parameters:
+      - {name: installationId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateInstallation
+      tags: [Installations]
+      summary: Change an installation in the list
+      x-access: permitted
+      x-permission: platform.installation.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InstallationChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/installations/{installationId}/releases:
+    parameters:
+      - {name: installationId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addInstallationRelease
+      tags: [Installations]
+      summary: Enter which release was installed
+      description: Copy it from what the installation shows about itself.
+      x-access: permitted
+      x-permission: platform.installation.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewInstallationRelease'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
   /tenants/{tenantId}/societies:
     parameters:
       - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -13283,6 +13930,300 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
+  /tenants/{tenantId}/subscription:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getSubscription
+      tags: [Plan]
+      summary: See the plan of the account and what it includes
+      description: A customer of a reseller sees no prices.
+      x-access: permitted
+      x-permission: tenant.subscription.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Subscription'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: choosePlan
+      tags: [Plan]
+      summary: Choose a plan
+      description: A larger plan starts at once and is charged for the days that are left. Anything else starts with the next period.
+      x-access: permitted
+      x-permission: tenant.subscription.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlanChoice'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tenants/{tenantId}/usage:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getUsage
+      tags: [Plan]
+      summary: See how many units and how much storage the account uses
+      x-access: permitted
+      x-permission: tenant.subscription.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Usage'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tenants/{tenantId}/subscription-invoices:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listSubscriptionInvoices
+      tags: [Plan]
+      summary: List the invoices of the account
+      x-access: permitted
+      x-permission: tenant.subscription.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SubscriptionInvoice'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /subscription-invoices/{invoiceId}:
+    parameters:
+      - {name: invoiceId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getSubscriptionInvoice
+      tags: [Plan]
+      summary: See an invoice
+      x-access: permitted
+      x-permission: tenant.subscription.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/SubscriptionInvoiceDetail'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tenants/{tenantId}/customers:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listCustomers
+      tags: [Plan]
+      summary: List the customers of a reseller
+      x-access: permitted
+      x-permission: tenant.subscription.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ResellerCustomer'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tenants/{tenantId}/customers/{customerId}/subscription:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: customerId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getCustomerSubscription
+      tags: [Plan]
+      summary: See the plan of a customer
+      x-access: permitted
+      x-permission: tenant.subscription.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Subscription'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: chooseCustomerPlan
+      tags: [Plan]
+      summary: Choose the plan of a customer
+      x-access: permitted
+      x-permission: tenant.subscription.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlanChoice'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tenants/{tenantId}/support-access:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listOurSupportAccess
+      tags: [Support]
+      summary: List when support asked to look into the account
+      x-access: permitted
+      x-permission: tenant.support.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SupportAccess'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /support-access/{accessId}/looks:
+    parameters:
+      - {name: accessId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listOurLooks
+      tags: [Support]
+      summary: See what support opened
+      x-access: permitted
+      x-permission: tenant.support.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SupportLook'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /support-access/{accessId}/approve:
+    parameters:
+      - {name: accessId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveSupportAccess
+      tags: [Support]
+      summary: Let support look into a society
+      x-access: permitted
+      x-permission: tenant.support.decide
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /support-access/{accessId}/decline:
+    parameters:
+      - {name: accessId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineSupportAccess
+      tags: [Support]
+      summary: Decline a request of support
+      x-access: permitted
+      x-permission: tenant.support.decide
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /support-access/{accessId}/end:
+    parameters:
+      - {name: accessId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endSupportAccess
+      tags: [Support]
+      summary: End a look of support before its time
+      x-access: permitted
+      x-permission: tenant.support.decide
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
 components:
   securitySchemes:
     session: {type: apiKey, in: cookie, name: cos_access}
@@ -13302,7 +14243,7 @@ components:
       description: 'No live session, or wrong credentials'
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     Forbidden:
-      description: '`FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `SELF_ASSIGNMENT`, `SELF_APPROVAL`, `OWN_RECORD` or `CROSS_ORIGIN`'
+      description: '`FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `NOT_IN_PLAN`, `SUPPORT_READ_ONLY`, `SELF_ASSIGNMENT`, `SELF_APPROVAL`, `OWN_RECORD` or `CROSS_ORIGIN`'
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     NotFound:
       description: 'No such record in the active workspace'
@@ -13434,7 +14375,7 @@ components:
     ActiveContext:
       type: object
       additionalProperties: false
-      required: [kind, tenant_id, tenant_name, society_id, society_name, read_only]
+      required: [kind, tenant_id, tenant_name, society_id, society_name, read_only, support_until]
       properties:
         kind: {type: string, enum: [none, platform, tenant, society]}
         tenant_id: {type: [string, 'null'], format: uuid}
@@ -13442,6 +14383,7 @@ components:
         society_id: {type: [string, 'null'], format: uuid}
         society_name: {type: string}
         read_only: {type: boolean, description: True while the account is suspended}
+        support_until: {type: [string, 'null'], format: date-time, description: Set for our own staff while a customer lets them look}
     SwitchContext:
       type: object
       additionalProperties: false
@@ -13494,7 +14436,7 @@ components:
     TenantListItem:
       type: object
       additionalProperties: false
-      required: [id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at, society_count]
+      required: [id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at, society_count, subscription_status, plan_name]
       properties:
         id: {type: string, format: uuid}
         code: {type: string}
@@ -13507,6 +14449,8 @@ components:
         version: {type: integer}
         created_at: {type: string, format: date-time}
         society_count: {type: integer}
+        subscription_status: {type: string, enum: [trial, active, grace, suspended, included]}
+        plan_name: {type: [string, 'null']}
     NewTenant:
       type: object
       additionalProperties: false
@@ -19081,3 +20025,424 @@ components:
         lines: {type: [integer, 'null']}
         created_at: {type: string, format: date-time}
         expires_at: {type: [string, 'null'], format: date-time}
+    PlanCatalogue:
+      type: object
+      additionalProperties: false
+      required: [modules, plans]
+      properties:
+        modules: {type: array, items: {$ref: '#/components/schemas/PlanModule'}}
+        plans: {type: array, items: {$ref: '#/components/schemas/Plan'}}
+    PlanModule:
+      type: object
+      additionalProperties: false
+      required: [code, name, description, always, needs]
+      properties:
+        code: {type: string}
+        name: {type: string}
+        description: {type: string}
+        always: {type: boolean, description: Every plan has it}
+        needs: {type: array, items: {type: string}}
+    Plan:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, modules, prices, version]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        modules: {type: array, items: {type: string}}
+        prices: {type: array, items: {$ref: '#/components/schemas/PlanPrice'}}
+        version: {type: integer}
+    PlanPrice:
+      type: object
+      additionalProperties: false
+      required: [currency, term, unit_minor, minimum_minor, since]
+      properties:
+        currency: {type: string}
+        term: {type: string, enum: [monthly, yearly]}
+        unit_minor: {type: integer, description: 'For one unit and one month, also in a yearly term'}
+        minimum_minor: {type: integer, description: The least that a society costs in a month}
+        since: {type: string, format: date-time}
+    PlanChange:
+      type: object
+      additionalProperties: false
+      required: [name, description, modules, version]
+      properties:
+        name: {type: string}
+        description: {type: string}
+        modules: {type: array, items: {type: string}}
+        version: {type: integer}
+    NewPrice:
+      type: object
+      additionalProperties: false
+      required: [currency, term, unit_minor, minimum_minor]
+      properties:
+        currency: {type: string}
+        term: {type: string, enum: [monthly, yearly]}
+        unit_minor: {type: integer}
+        minimum_minor: {type: integer}
+    BillingSettings:
+      type: object
+      additionalProperties: false
+      required: [seller_name, seller_address, how_to_pay, trial_days, pay_within_days, grace_days, number_prefix, version]
+      properties:
+        seller_name: {type: [string, 'null']}
+        seller_address: {type: [string, 'null']}
+        how_to_pay: {type: [string, 'null']}
+        trial_days: {type: integer}
+        pay_within_days: {type: integer}
+        grace_days: {type: integer}
+        number_prefix: {type: string}
+        version: {type: integer}
+    BillingSettingsChange:
+      type: object
+      additionalProperties: false
+      required: [seller_name, seller_address, how_to_pay, trial_days, pay_within_days, grace_days, number_prefix, version]
+      properties:
+        seller_name: {type: string}
+        seller_address: {type: string}
+        how_to_pay: {type: string}
+        trial_days: {type: integer}
+        pay_within_days: {type: integer}
+        grace_days: {type: integer}
+        number_prefix: {type: string}
+        version: {type: integer}
+    Subscription:
+      type: object
+      additionalProperties: false
+      required: [status, trial_ends_on, plan_name, term, period_starts_on, period_ends_on, next_plan_name, next_term, grace_ends_on, suspended_on, currency, units, open_minor, reseller_id, reseller_name, may_choose, parts, offers, told, version]
+      properties:
+        status: {type: string, enum: [trial, active, grace, suspended, included]}
+        trial_ends_on: {type: [string, 'null'], format: date}
+        plan_name: {type: [string, 'null']}
+        term: {type: [string, 'null'], enum: [monthly, yearly, null]}
+        period_starts_on: {type: [string, 'null'], format: date}
+        period_ends_on: {type: [string, 'null'], format: date}
+        next_plan_name: {type: [string, 'null']}
+        next_term: {type: [string, 'null'], enum: [monthly, yearly, null]}
+        grace_ends_on: {type: [string, 'null'], format: date, description: 'The last day on which everything works, while something is wrong'}
+        suspended_on: {type: [string, 'null'], format: date}
+        currency: {type: string}
+        units: {type: integer}
+        open_minor: {type: integer}
+        reseller_id: {type: [string, 'null'], format: uuid}
+        reseller_name: {type: [string, 'null']}
+        may_choose: {type: boolean}
+        parts: {type: array, items: {$ref: '#/components/schemas/SubscriptionPart'}}
+        offers: {type: array, items: {$ref: '#/components/schemas/PlanOffer'}}
+        told: {type: array, items: {$ref: '#/components/schemas/SubscriptionNotice'}}
+        version: {type: integer}
+    SubscriptionPart:
+      type: object
+      additionalProperties: false
+      required: [code, name, description, access]
+      properties:
+        code: {type: string}
+        name: {type: string}
+        description: {type: string}
+        access: {type: string, enum: [full, read, none], description: 'With read, what is there can be opened but not changed'}
+    PlanOffer:
+      type: object
+      additionalProperties: false
+      required: [plan_id, name, description, parts, term, unit_minor, minimum_minor, monthly_minor, starts, current, next, loses]
+      properties:
+        plan_id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        parts: {type: array, items: {type: string}}
+        term: {type: string, enum: [monthly, yearly]}
+        unit_minor: {type: integer}
+        minimum_minor: {type: integer}
+        monthly_minor: {type: integer, description: What it would cost in a month with the units of today}
+        starts: {type: string, enum: [now, after_trial, next_period]}
+        current: {type: boolean}
+        next: {type: boolean}
+        loses: {type: array, items: {type: string}, description: Parts that can no longer be used once it starts}
+    SubscriptionNotice:
+      type: object
+      additionalProperties: false
+      required: [kind, at]
+      properties:
+        kind: {type: string}
+        at: {type: string, format: date-time}
+    PlanChoice:
+      type: object
+      additionalProperties: false
+      required: [plan_id, term, version]
+      properties:
+        plan_id: {type: string, format: uuid}
+        term: {type: string}
+        version: {type: integer}
+    TrialChange:
+      type: object
+      additionalProperties: false
+      required: [ends_on, reason]
+      properties:
+        ends_on: {type: string, format: date}
+        reason: {type: string}
+    Usage:
+      type: object
+      additionalProperties: false
+      required: [societies, months]
+      properties:
+        societies: {type: array, items: {$ref: '#/components/schemas/SocietyUsage'}}
+        months: {type: array, items: {$ref: '#/components/schemas/MonthUsage'}}
+    SocietyUsage:
+      type: object
+      additionalProperties: false
+      required: [society_id, society_name, counted_on, units, stored_bytes]
+      properties:
+        society_id: {type: string, format: uuid}
+        society_name: {type: string}
+        counted_on: {type: string, format: date}
+        units: {type: integer}
+        stored_bytes: {type: integer}
+    MonthUsage:
+      type: object
+      additionalProperties: false
+      required: [month, units, stored_bytes]
+      properties:
+        month: {type: string, format: date}
+        units: {type: integer}
+        stored_bytes: {type: integer}
+    SubscriptionInvoice:
+      type: object
+      additionalProperties: false
+      required: [id, number, payer_name, customer_id, customer_name, kind, plan_name, term, currency, covers_from, covers_until, issued_on, due_on, total_minor, paid_minor, open_minor, cancelled]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: string}
+        payer_name: {type: string}
+        customer_id: {type: string, format: uuid}
+        customer_name: {type: string}
+        kind: {type: string, enum: [period, larger_plan, added_units]}
+        plan_name: {type: string}
+        term: {type: string, enum: [monthly, yearly]}
+        currency: {type: string}
+        covers_from: {type: string, format: date}
+        covers_until: {type: string, format: date}
+        issued_on: {type: string, format: date}
+        due_on: {type: string, format: date}
+        total_minor: {type: integer}
+        paid_minor: {type: integer}
+        open_minor: {type: integer}
+        cancelled: {type: boolean}
+    SubscriptionInvoiceDetail:
+      type: object
+      additionalProperties: false
+      required: [id, number, payer_name, customer_id, customer_name, kind, plan_name, term, currency, covers_from, covers_until, issued_on, due_on, total_minor, paid_minor, open_minor, cancelled, seller_name, seller_address, how_to_pay, cancel_reason, replaced, lines, payments]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: string}
+        payer_name: {type: string}
+        customer_id: {type: string, format: uuid}
+        customer_name: {type: string}
+        kind: {type: string, enum: [period, larger_plan, added_units]}
+        plan_name: {type: string}
+        term: {type: string, enum: [monthly, yearly]}
+        currency: {type: string}
+        covers_from: {type: string, format: date}
+        covers_until: {type: string, format: date}
+        issued_on: {type: string, format: date}
+        due_on: {type: string, format: date}
+        total_minor: {type: integer}
+        paid_minor: {type: integer}
+        open_minor: {type: integer}
+        cancelled: {type: boolean}
+        seller_name: {type: string}
+        seller_address: {type: string}
+        how_to_pay: {type: string}
+        cancel_reason: {type: [string, 'null']}
+        replaced: {type: boolean}
+        lines: {type: array, items: {$ref: '#/components/schemas/SubscriptionInvoiceLine'}}
+        payments: {type: array, items: {$ref: '#/components/schemas/SubscriptionInvoicePayment'}}
+    SubscriptionInvoiceLine:
+      type: object
+      additionalProperties: false
+      required: [society_name, counted_on, units, unit_minor, minimum_minor, billed_minor, monthly_minor, months, days, of_days, amount_minor]
+      properties:
+        society_name: {type: string}
+        counted_on: {type: string, format: date}
+        units: {type: integer}
+        unit_minor: {type: integer}
+        minimum_minor: {type: integer}
+        billed_minor: {type: integer, description: What other invoices already ask for each month}
+        monthly_minor: {type: integer}
+        months: {type: integer}
+        days: {type: integer}
+        of_days: {type: integer}
+        amount_minor: {type: integer}
+    SubscriptionInvoicePayment:
+      type: object
+      additionalProperties: false
+      required: [received_on, reference, amount_minor]
+      properties:
+        received_on: {type: string, format: date}
+        reference: {type: string}
+        amount_minor: {type: integer}
+    InvoiceCancel:
+      type: object
+      additionalProperties: false
+      required: [reason, replace]
+      properties:
+        reason: {type: string}
+        replace: {type: boolean}
+    PlatformPayment:
+      type: object
+      additionalProperties: false
+      required: [id, amount_minor, currency, received_on, reference, left_minor, created_by_name, created_at, cancel_reason]
+      properties:
+        id: {type: string, format: uuid}
+        amount_minor: {type: integer}
+        currency: {type: string}
+        received_on: {type: string, format: date}
+        reference: {type: string}
+        left_minor: {type: integer, description: What has not paid an invoice yet}
+        created_by_name: {type: string}
+        created_at: {type: string, format: date-time}
+        cancel_reason: {type: [string, 'null']}
+    NewPlatformPayment:
+      type: object
+      additionalProperties: false
+      required: [amount_minor, received_on, reference]
+      properties:
+        amount_minor: {type: integer}
+        received_on: {type: string, format: date}
+        reference: {type: string}
+    Named:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    ResellerChoice:
+      type: object
+      additionalProperties: false
+      required: [reseller_id]
+      properties:
+        reseller_id: {type: [string, 'null'], format: uuid}
+    ResellerCustomer:
+      type: object
+      additionalProperties: false
+      required: [id, name, status, trial_ends_on, plan_name, term, period_ends_on, next_plan_name, units]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string, enum: [trial, active, grace, suspended, included]}
+        trial_ends_on: {type: [string, 'null'], format: date}
+        plan_name: {type: [string, 'null']}
+        term: {type: [string, 'null'], enum: [monthly, yearly, null]}
+        period_ends_on: {type: [string, 'null'], format: date}
+        next_plan_name: {type: [string, 'null']}
+        units: {type: integer}
+    SupportAccess:
+      type: object
+      additionalProperties: false
+      required: [id, tenant_id, tenant_name, society_id, society_name, requested_by_name, mine, reason, hours, requested_at, status, decided_by_name, decided_at, expires_at, ended_at, looks]
+      properties:
+        id: {type: string, format: uuid}
+        tenant_id: {type: string, format: uuid}
+        tenant_name: {type: string}
+        society_id: {type: string, format: uuid}
+        society_name: {type: string}
+        requested_by_name: {type: string}
+        mine: {type: boolean}
+        reason: {type: string}
+        hours: {type: integer}
+        requested_at: {type: string, format: date-time}
+        status: {type: string, enum: [requested, approved, declined, withdrawn, ended, over]}
+        decided_by_name: {type: [string, 'null']}
+        decided_at: {type: [string, 'null'], format: date-time}
+        expires_at: {type: [string, 'null'], format: date-time}
+        ended_at: {type: [string, 'null'], format: date-time}
+        looks: {type: integer}
+    SupportLook:
+      type: object
+      additionalProperties: false
+      required: [at, what]
+      properties:
+        at: {type: string, format: date-time}
+        what: {type: string}
+    NewSupportAccess:
+      type: object
+      additionalProperties: false
+      required: [society_id, reason, hours]
+      properties:
+        society_id: {type: string, format: uuid}
+        reason: {type: string}
+        hours: {type: integer}
+    Manifest:
+      type: object
+      additionalProperties: false
+      required: [release, schema_version, kind, modules]
+      properties:
+        release: {type: string}
+        schema_version: {type: integer}
+        kind: {type: string, enum: [shared, dedicated]}
+        modules: {type: array, items: {type: string}}
+    Installation:
+      type: object
+      additionalProperties: false
+      required: [id, tenant_id, tenant_name, name, web_address, region, modules, upgrades, keep_backups_days, note, status, version, releases]
+      properties:
+        id: {type: string, format: uuid}
+        tenant_id: {type: string, format: uuid}
+        tenant_name: {type: string}
+        name: {type: string}
+        web_address: {type: string}
+        region: {type: string}
+        modules: {type: array, items: {type: string}}
+        upgrades: {type: string, enum: [each_release, on_request]}
+        keep_backups_days: {type: integer}
+        note: {type: [string, 'null']}
+        status: {type: string, enum: [planned, running, retired]}
+        version: {type: integer}
+        releases: {type: array, items: {$ref: '#/components/schemas/InstallationRelease'}}
+    InstallationRelease:
+      type: object
+      additionalProperties: false
+      required: [release, schema_version, installed_on, note, by_name]
+      properties:
+        release: {type: string}
+        schema_version: {type: integer}
+        installed_on: {type: string, format: date}
+        note: {type: [string, 'null']}
+        by_name: {type: string}
+    NewInstallation:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, name, web_address, region, modules, upgrades, keep_backups_days]
+      properties:
+        tenant_id: {type: string, format: uuid}
+        name: {type: string}
+        web_address: {type: string}
+        region: {type: string}
+        modules: {type: array, items: {type: string}}
+        upgrades: {type: string, enum: [each_release, on_request]}
+        keep_backups_days: {type: integer}
+        note: {type: [string, 'null']}
+    InstallationChange:
+      type: object
+      additionalProperties: false
+      required: [name, web_address, region, modules, upgrades, keep_backups_days, status, version]
+      properties:
+        name: {type: string}
+        web_address: {type: string}
+        region: {type: string}
+        modules: {type: array, items: {type: string}}
+        upgrades: {type: string, enum: [each_release, on_request]}
+        keep_backups_days: {type: integer}
+        note: {type: [string, 'null']}
+        status: {type: string}
+        version: {type: integer}
+    NewInstallationRelease:
+      type: object
+      additionalProperties: false
+      required: [release, schema_version, installed_on, backup_checked]
+      properties:
+        release: {type: string}
+        schema_version: {type: integer}
+        installed_on: {type: string, format: date}
+        backup_checked: {type: boolean}
+        note: {type: [string, 'null']}

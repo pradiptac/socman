@@ -269,6 +269,33 @@ works for a vendor or here today, and access follows from them. `procurement.com
 - History is kept by dated rows, never by overwriting.
 - Later domains are specified in blueprint §5.3 and corrected by `blueprint-review.md`.
 
+## Phase 11 tables
+
+```mermaid
+erDiagram
+  MODULES ||--o{ PERMISSIONS : contains
+  SUBSCRIPTION_PLANS ||--o{ PLAN_MODULES : includes
+  MODULES ||--o{ PLAN_MODULES : "is in"
+  SUBSCRIPTION_PLANS ||--o{ PLAN_PRICES : costs
+  TENANTS ||--|| SUBSCRIPTIONS : has
+  TENANTS ||--o{ SUBSCRIPTION_ENTITLEMENTS : "may use"
+  TENANTS ||--o{ TENANTS : resells
+  SOCIETIES ||--o{ USAGE_COUNTERS : "is counted in"
+  SUBSCRIPTIONS ||--o{ SUBSCRIPTION_INVOICES : "is billed by"
+  SUBSCRIPTION_INVOICES ||--|{ SUBSCRIPTION_INVOICE_LINES : "consists of"
+  SUBSCRIPTION_PAYMENTS ||--o{ SUBSCRIPTION_ALLOCATIONS : pays
+  SUBSCRIPTION_INVOICES ||--o{ SUBSCRIPTION_ALLOCATIONS : "is paid by"
+  SOCIETIES ||--o{ SUPPORT_ACCESS : "is looked into by"
+  TENANTS ||--o{ DEPLOYMENT_PROFILES : "runs on its own"
+  DEPLOYMENT_PROFILES ||--o{ DEPLOYMENT_RELEASES : "was brought to"
+```
+
+- All are in the schema `platform`. Plans, prices, settings and installations have no tenant: only platform staff change them.
+- `platform.installation` has one row, which says whether this database serves many customers or one. The application can only read it.
+- Sent invoices, their lines, payments and allocations never change. A mistake is cancelled.
+- `subscription_bills` and `subscription_credits` are views of what is open and what is left over. Neither is stored.
+- `platform.current_support` is the view of visits that are open now. Sessions ask it at every request.
+
 ## Phase 10 tables
 
 ```mermaid

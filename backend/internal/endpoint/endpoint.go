@@ -149,6 +149,21 @@ func Mine[T any](fn func(context.Context, *authorization.Principal) (T, error)) 
 	}
 }
 
+// MineCreate is Create for a record that belongs to nothing else.
+func MineCreate[In any](fn func(context.Context, *authorization.Principal, In) (uuid.UUID, error)) httpx.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		in, err := httpx.Decode[In](w, r)
+		if err != nil {
+			return err
+		}
+		id, err := fn(r.Context(), authorization.FromContext(r.Context()), in)
+		if err != nil {
+			return err
+		}
+		return httpx.OK(w, r, http.StatusCreated, authorization.Created{ID: id})
+	}
+}
+
 // MineAct is Act for something of the signed-in person.
 func MineAct[In any](fn func(context.Context, *authorization.Principal, In) error) httpx.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {

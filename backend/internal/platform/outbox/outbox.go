@@ -60,6 +60,9 @@ type Handler struct {
 	// System gives the handler a transaction that sees every tenant. Otherwise it sees only the
 	// event's own tenant.
 	System bool
+	// Part is the part of the product that the work belongs to. While an account cannot use it, its events
+	// wait. Leave it empty for work that has to be done in any case.
+	Part string
 	// Run must do its database work through q, so that the work commits with the event's completion.
 	Run func(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEvent) error
 }
@@ -170,6 +173,15 @@ func (r *Runner) Handle(ctx context.Context, id uuid.UUID, final bool) error {
 		h, ok := r.handlers[locked.EventType]
 		if !ok {
 			return fmt.Errorf("no handler for event type %q", locked.EventType)
+		}
+		if h.Part != "" && locked.TenantID != nil {
+			works, err := q.PartWorks(ctx, dbgen.PartWorksParams{Module: h.Part, TenantID: *locked.TenantID})
+			if err != nil {
+				return err
+			}
+			if !works {
+				return q.HoldEvent(ctx, id)
+			}
 		}
 		if err := h.Run(ctx, q, locked); err != nil {
 			return err

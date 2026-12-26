@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import type { Bill } from "@/lib/api/client";
 import { Badge, Button, Panel } from "@/components/ui";
 
 /** A bill or receipt, laid out so that it can be printed as it is. */
@@ -11,7 +10,12 @@ export function Sheet({
   facts,
   children,
 }: {
-  issuer: Bill["issuer"];
+  issuer: {
+    name: string;
+    address?: string;
+    registration_number?: string | null;
+    tax_number?: string | null;
+  };
   name: string;
   badge?: [words: string, attention: boolean];
   facts: [string, ReactNode][];
@@ -21,6 +25,9 @@ export function Sheet({
     <Panel className="max-w-3xl p-6 sm:p-10 print:max-w-none print:border-0 print:p-0">
       <div className="mb-8 border-b-3 border-accent pb-5">
         <p className="text-xl font-semibold">{issuer.name}</p>
+        {issuer.address && (
+          <p className="text-sm whitespace-pre-line text-muted">{issuer.address}</p>
+        )}
         <p className="text-sm text-muted">
           {[
             issuer.registration_number && `Registration number ${issuer.registration_number}`,

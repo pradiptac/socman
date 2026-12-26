@@ -1,0 +1,16 @@
+# EDGE_OPTIONS is empty on a real server. The test sets "local_certs", because its names are not on the internet.
+{
+	{$EDGE_OPTIONS}
+}
+
+# The site itself is the same as everywhere.
+import site.caddy
+
+# Photos and documents load straight from the storage, through links that are signed and soon end.
+{$FILES_ADDRESS} {
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+	@others not method GET HEAD PUT OPTIONS
+	respond @others 405
+	reverse_proxy storage:7070
+}

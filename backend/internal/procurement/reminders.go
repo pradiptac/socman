@@ -31,8 +31,8 @@ const (
 // Handlers returns the background jobs of this package.
 func Handlers() map[string]outbox.Handler {
 	return map[string]outbox.Handler{
-		eventContract: {Run: remindContract}, eventDocument: {Run: remindDocument}, eventQuotations: {Run: openQuotations},
-		eventDelivery: {Run: remindDelivery}, eventPayment: {Run: remindPayment},
+		eventContract: {Part: "purchasing", Run: remindContract}, eventDocument: {Part: "purchasing", Run: remindDocument}, eventQuotations: {Part: "purchasing", Run: openQuotations},
+		eventDelivery: {Part: "purchasing", Run: remindDelivery}, eventPayment: {Part: "purchasing", Run: remindPayment},
 	}
 }
 

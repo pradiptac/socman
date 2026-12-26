@@ -11,7 +11,7 @@ TEST_REDIS_URL ?= redis://localhost:6379/9
 LOAD_ENV := set -a; source .env; set +a;
 
 .DEFAULT_GOAL := help
-.PHONY: help setup services services-scanner dev test test-integration test-e2e smoke lint format migrate-up migrate-down seed generate openapi check-generated build
+.PHONY: help setup services services-scanner dev test test-integration test-e2e smoke lint format migrate-up migrate-down seed generate openapi check-generated images test-dedicated build
 
 help: ## Show this list
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 20
@@ -74,6 +74,14 @@ openapi: ## Regenerate the web client's types from backend/api/openapi.yaml
 
 check-generated: generate ## Fail if generated files are out of date
 	git diff --exit-code -- backend/internal/dbgen $(WEB)/lib/api/schema.d.ts
+
+RELEASE ?= development
+images: ## Build the images of a release: make images RELEASE=0.11.0
+	docker build -q --build-arg RELEASE=$(RELEASE) -t communityos-backend:$(RELEASE) -f infrastructure/docker/backend.Dockerfile backend
+	docker build -q -t communityos-web:$(RELEASE) -f infrastructure/docker/web.Dockerfile $(WEB)
+
+test-dedicated: ## Set up, upgrade, back up and restore a separate installation on this machine
+	bash infrastructure/dedicated/test.sh
 
 build: ## Build every binary and the web application
 	mkdir -p bin && cd backend && go build -trimpath -o ../bin/ ./cmd/... ./tools/...

@@ -22,6 +22,9 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
 )
 
+// suspended is the state of an account, a society or a subscription in which nothing can be changed.
+const suspended = "suspended"
+
 const (
 	accessTTL    = 10 * time.Minute
 	refreshTTL   = 7 * 24 * time.Hour  // Ends a session nobody uses.
@@ -196,7 +199,10 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (*author
 		if row.ActiveSocietyID != nil {
 			p.SocietyID = *row.ActiveSocietyID
 		}
-		p.ReadOnly = row.TenantStatus == "suspended" || row.SocietyStatus == "suspended"
+		p.ReadOnly = row.TenantStatus == suspended || row.SocietyStatus == suspended || row.SubscriptionStatus == suspended
+		if row.SupportID != nil {
+			p.SupportID, p.SupportUntil = *row.SupportID, row.SupportUntil
+		}
 		return authorization.LoadGrants(ctx, q, p)
 	})
 	return p, err

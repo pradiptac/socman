@@ -377,13 +377,19 @@ WITH held AS (
         UNION ALL SELECT 'employee', e.tenant_id, e.society_id, e.club_id FROM hr.current_staff e WHERE e.user_id = $1) w
     JOIN iam.roles r ON r.code = w.code
     WHERE w.tenant_id = $2::uuid AND w.society_id = $3::uuid
+    UNION
+    SELECT r.id, 'society', c.tenant_id, c.society_id, NULL::uuid
+    FROM platform.current_support c JOIN iam.roles r ON r.code = 'support_visitor'
+    WHERE c.user_id = $1 AND c.tenant_id = $2::uuid AND c.society_id = $3::uuid
 )
 SELECT r.code AS role_code, r.requires_mfa, h.scope_type, h.tenant_id,
-    h.society_id, h.scope_id, p.code AS permission, p.is_read, p.inherits_to_club, rp.access
+    h.society_id, h.scope_id, p.code AS permission, p.is_read, p.inherits_to_club, p.when_suspended, rp.access,
+    (CASE WHEN p.module = 'core' THEN 'full' ELSE COALESCE(e.access, 'none') END)::text AS in_plan
 FROM held h
 JOIN iam.roles r ON r.id = h.role_id
 JOIN iam.role_permissions rp ON rp.role_id = r.id
 JOIN iam.permissions p ON p.id = rp.permission_id
+LEFT JOIN platform.subscription_entitlements e ON e.tenant_id = h.tenant_id AND e.module = p.module
 `
 
 type ListGrantsParams struct {
@@ -402,12 +408,16 @@ type ListGrantsRow struct {
 	Permission     string
 	IsRead         bool
 	InheritsToClub bool
+	WhenSuspended  bool
 	Access         string
+	InPlan         string
 }
 
 // Grants that count in the given context: assignments that are current, unrevoked and backed by an active
-// membership, the resident role for whoever owns or lives in a unit of the society today, and the roles of
-// vendors and staff for as long as their records say so. The last two count in a club if the record is there.
+// membership, the resident role for whoever owns or lives in a unit of the society today, the roles of vendors
+// and staff for as long as their records say so, and that of our support staff while the customer lets them
+// look. Vendors and staff count in a club if the record is there. in_plan says what the account may do with
+// the part of the product to which a permission belongs: full, read or none.
 func (q *Queries) ListGrants(ctx context.Context, arg ListGrantsParams) ([]ListGrantsRow, error) {
 	rows, err := q.db.Query(ctx, listGrants, arg.UserID, arg.TenantID, arg.SocietyID)
 	if err != nil {
@@ -427,7 +437,9 @@ func (q *Queries) ListGrants(ctx context.Context, arg ListGrantsParams) ([]ListG
 			&i.Permission,
 			&i.IsRead,
 			&i.InheritsToClub,
+			&i.WhenSuspended,
 			&i.Access,
+			&i.InPlan,
 		); err != nil {
 			return nil, err
 		}

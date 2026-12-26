@@ -90,6 +90,14 @@ Scope: Phases 1 to 10. Extend it in each phase. "Tested" names where the control
 | A stolen database gives out card numbers | Only keyed hashes and the last 4 characters | `tests/devices_test.go` |
 | Someone opens a barrier and denies it | Each opening names the person or reader, is audited, and cannot be changed | `tests/devices_test.go` |
 | Cameras follow where people drive | Only plates of registered vehicles and expected visitors are kept, as long as visits | `tests/devices_test.go` |
+| A customer uses parts that they do not pay for | The plan is asked with every permission, on the server and in the worker | `tests/subscription_test.go` |
+| A billing mistake or a late payment closes a gate | What the gate needs goes on while an account is suspended | `tests/subscription_test.go`, `tests/devices_test.go` |
+| Support staff look into the data of a customer unasked, or longer than agreed | The customer agrees for one person, one society and 24 hours at most; the end is checked at every request | `tests/support_test.go`, `subscription.spec.ts` |
+| Support staff change something, or deny that they looked | Anything but reading is refused first; each look is recorded before the answer goes out | `tests/support_test.go` |
+| A reseller reads the data of its customers | It sees names, plans, units and invoices only | `tests/subscription_test.go` |
+| An invoice to a customer is changed afterwards, or a transfer counted twice | The database refuses both | `tests/subscription_test.go` |
+| Someone turns on more parts in a separate installation | Only the login that owns the schema can | `tests/installation_test.go` |
+| A backup is stolen, or turns out to be useless | Encrypted with a key that is not in it; each one is opened and counted after it was made | `infrastructure/dedicated/test.sh` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
@@ -129,4 +137,6 @@ Scope: Phases 1 to 10. Extend it in each phase. "Tested" names where the control
 - What a technician types stays readable on the phone until it is sent or they sign out (ADR-0016).
 - Residents write free text and send photos, which can show or name other people. The form says who sees them.
 - Email carries the title of a notice or meeting. Titles should not name people; nothing enforces that.
-- Support staff have no route into customer data. The approved, time-limited route is Phase 11.
+- If an account has no administrator left, nobody can agree to a visit of support or choose a plan. Naming a new one needs a safe procedure (Phase 12).
+- Whoever runs the server of a separate installation can read its settings, keys and database. Only our operations staff have a login there.
+- A super admin can change prices and record payments alone. The audit trail shows both.

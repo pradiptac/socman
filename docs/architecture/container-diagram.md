@@ -24,7 +24,7 @@ flowchart TB
 | `web` | UI, PWA shell. In development it also forwards `/api/v1` | None |
 | `api` | All business operations, authentication, authorization | None |
 | `worker` | Relays the outbox to Redis, runs jobs | None |
-| `migrate` | Schema migrations, bootstrap admin, development seed | None |
+| `migrate` | Schema migrations, bootstrap admin, development seed, and what a separate installation includes | None |
 | PostgreSQL | Source of truth, including every business event | Durable |
 | File storage | Uploaded documents, in a private bucket that speaks the S3 protocol | Durable |
 | ClamAV | Looks for viruses in uploads. While it is down, new files stay closed | Disposable |
@@ -35,3 +35,6 @@ does not stop sign-in or weaken brute-force protection.
 
 `api`, `worker` and `migrate` are three commands in one Go module and one image. Metrics and health
 endpoints listen on a separate operations port that must not be exposed publicly.
+
+A customer with an installation of their own has all of these once more, on their own server, from the same images
+([ADR-0032](../decisions/ADR-0032-separate-installations.md)).

@@ -34,7 +34,7 @@ const (
 func Handlers() map[string]outbox.Handler {
 	return map[string]outbox.Handler{
 		// Sessions belong to a person and not to a tenant.
-		eventLeft: {System: true, Run: afterLeaving}, eventDocument: {Run: remindDocument}, eventLeave: {Run: remindLeave},
+		eventLeft: {System: true, Run: afterLeaving}, eventDocument: {Part: "staff", Run: remindDocument}, eventLeave: {Part: "staff", Run: remindLeave},
 	}
 }
 

@@ -2,8 +2,9 @@
 
 Runs housing societies: people, units, owners, committees, notices, gates, visitors, maintenance, accounts, purchasing, staff,
 clubs, documents and reports, and an app for residents. One installation serves many management companies and societies, kept strictly apart.
+A customer who wants one of their own gets the same software on their own server.
 
-**Status:** Phases 1 to 10 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
+**Status:** Phases 1 to 11 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
 owners and occupants with their history, committees, meetings, resolutions, notices, and management companies; for
 residents an installable app with messages, neighbours, vehicles and requests to the office; at the gates shifts,
 visitor passes with QR codes, household help, parcels, incidents and work without a connection; for maintenance requests
@@ -11,8 +12,9 @@ with photos and deadlines, teams, equipment, regular work, contracts and spare p
 bills, payments, expenses, corrections, comparison with the bank and reports; clubs with memberships, member
 cards, bookings, waiting lists, events, classes, a restaurant and books of their own; for purchases vendors with their own login,
 prices, orders, contracts, bills, budgets and approvals by amount; for staff a roster, attendance, leave and monthly pay records;
-shared documents with a virus check, messages on devices and phones, and reports with files; and a connection for QR and card readers,
-barriers and attendance machines, tried with simulators because no make is chosen yet.
+shared documents with a virus check, messages on devices and phones, and reports with files; a connection for QR and card readers,
+barriers and attendance machines, tried with simulators because no make is chosen yet; and plans with prices, trials, invoices to customers, resellers,
+separate installations, and support staff who look into a society only when its administrator agrees.
 
 - Plan: [master blueprint](docs/master-development-blueprint.md), and
   [what the review changed in it](docs/architecture/blueprint-review.md)
@@ -37,6 +39,9 @@ Every seeded person has the password `communityos-dev`:
 | Sign in as | To see |
 | --- | --- |
 | `platform@example.com` | All customer accounts |
+| `prices@example.com`, `billing@example.com`, `support@example.com` | Who sets plans and prices, who records payments of customers, and who asks to look inside |
+| `coastal.admin@example.com`, `maple.admin@example.com` | A reseller, and its customer |
+| `hilltop.admin@example.com` | A customer whose trial is over, with some days left to choose a plan |
 | `manager@example.com` | A management company with two societies |
 | `lakeview.admin@example.com`, `lakeview.office@example.com`, `palm.admin@example.com` | One society of that company each |
 | `joint.admin@example.com` | Who connects devices and gives out gate cards, see [devices](docs/runbooks/devices.md) |
@@ -64,6 +69,8 @@ Every seeded person has the password `communityos-dev`:
 | `sunrise.admin@example.com` | A society of another customer |
 | `bright.admin@example.com` | A management company that Sunrise could hire |
 
+The prices in the seed are invented. The owner enters the real ones under Plans and prices.
+
 Before real money is recorded, an accountant has to confirm the points in
 [ADR-0003](docs/decisions/ADR-0003-accounting-boundary.md). Pay records contain no legal deductions, see
 [ADR-0024](docs/decisions/ADR-0024-staff.md). Nothing is deleted until a lawyer has confirmed the periods in
@@ -80,6 +87,7 @@ To run everything in containers instead: `docker compose --profile app up --buil
 make test               # unit tests
 make test-integration   # against PostgreSQL, Redis and file storage
 make build test-e2e     # browser tests, on a database of their own
+make test-dedicated     # sets up, upgrades and restores a separate installation in containers
 make lint
 make help               # everything else
 ```

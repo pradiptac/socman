@@ -31,7 +31,7 @@ type billsEvent struct {
 
 // Handlers returns the background jobs of this package.
 func Handlers() map[string]outbox.Handler {
-	return map[string]outbox.Handler{eventBills: {Run: tellAboutBills}}
+	return map[string]outbox.Handler{eventBills: {Part: "accounts", Run: tellAboutBills}}
 }
 
 // scheduleReminders tells the owners at once, and those who have not paid shortly before the bills are due,

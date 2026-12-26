@@ -4,6 +4,9 @@ package schema
 import (
 	"errors"
 	"fmt"
+	"io/fs"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/golang-migrate/migrate/v4"
@@ -42,4 +45,14 @@ func Up(url string) error {
 	}
 	sourceErr, dbErr := m.Close()
 	return errors.Join(err, sourceErr, dbErr)
+}
+
+// Latest is the version that a database has after every migration of this release.
+func Latest() (int, error) {
+	files, err := fs.Glob(migrations.FS, "*.up.sql")
+	if err != nil || len(files) == 0 {
+		return 0, errors.Join(err, errors.New("this build has no migrations"))
+	}
+	number, _, _ := strings.Cut(slices.Max(files), "_")
+	return strconv.Atoi(number)
 }

@@ -10,9 +10,12 @@ import { WorkspaceList } from "@/features/auth/workspace-list";
 import { clearDevice } from "@/features/gate/offline/sync";
 import { forgetDrafts } from "@/features/maintenance/use-draft";
 import { useUnread } from "@/features/messages/messages";
+import { useSubscription } from "@/features/subscription/plan";
+import { standing } from "@/features/subscription/words";
 import { errorMessage, type Me } from "@/lib/api/client";
 import { contextKey, contextLabel, useContexts, useSwitchContext } from "@/lib/contexts";
 import { navigation, requiredStep } from "@/lib/navigation";
+import { formatDateTime } from "@/lib/format";
 import { useMe, useSignOut } from "@/lib/session";
 
 /** Lets in only people with a complete session, and shows where they are on every screen. */
@@ -144,12 +147,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
         className="min-w-0 px-4 py-8 outline-none print:p-0 sm:px-8 lg:px-12"
       >
         <div className="max-w-5xl space-y-6">
-          {me.context.read_only && (
-            <Notice tone="warning">
-              <strong className="font-semibold">This account is suspended.</strong> You can read
-              everything, but nothing can be changed until it is active again.
-            </Notice>
-          )}
+          <AccountState me={me} />
           {me.mfa.needed && !me.mfa.enrolled && path !== "/security" && (
             <Notice tone="warning">
               <p>
@@ -180,6 +178,47 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
         </Dialog>
       )}
     </div>
+  );
+}
+
+/** What holds for the whole account, and so stands above every screen. */
+function AccountState({ me }: { me: Me }) {
+  const path = usePathname();
+  const { kind, read_only, support_until } = me.context;
+  const pays = kind === "tenant" && me.permissions.includes("tenant.subscription.view");
+  const subscription = useSubscription(pays);
+  if (support_until) {
+    return (
+      <Notice tone="warning">
+        <strong className="font-semibold">You are here as support</strong> until{" "}
+        {formatDateTime(support_until)}. You can look, but change nothing. What you open is recorded
+        and shown to the customer.
+      </Notice>
+    );
+  }
+  const plan = pays && path !== "/plan" && (
+    <Link href="/plan" className="link">
+      See plan and invoices
+    </Link>
+  );
+  if (read_only) {
+    return (
+      <Notice tone="warning">
+        <p>
+          <strong className="font-semibold">This account is suspended.</strong> You can read
+          everything, but nothing can be changed until it is active again. The gate keeps working.
+        </p>
+        {plan}
+      </Notice>
+    );
+  }
+  // The screen of the plan says it itself.
+  if (subscription.data?.status !== "grace" || path === "/plan") return null;
+  return (
+    <Notice tone="warning">
+      <p>{standing(subscription.data)}</p>
+      {plan}
+    </Notice>
   );
 }
 

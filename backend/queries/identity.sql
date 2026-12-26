@@ -38,6 +38,8 @@ SELECT s.id, s.user_id, s.mfa_verified_at, s.active_context, s.active_tenant_id,
     u.display_name, u.primary_email,
     COALESCE(t.name, '') AS tenant_name, COALESCE(t.status, '') AS tenant_status,
     COALESCE(c.name, '') AS society_name, COALESCE(c.status, '') AS society_status,
+    COALESCE(b.status, '') AS subscription_status,
+    v.id AS support_id, v.expires_at AS support_until,
     EXISTS (SELECT 1 FROM identity.mfa_factors f
         WHERE f.user_id = s.user_id AND f.confirmed_at IS NOT NULL) AS mfa_enrolled,
     EXISTS (SELECT 1 FROM iam.user_contexts uc
@@ -47,9 +49,12 @@ SELECT s.id, s.user_id, s.mfa_verified_at, s.active_context, s.active_tenant_id,
 FROM identity.sessions s
 JOIN identity.users u ON u.id = s.user_id AND u.status = 'active'
 LEFT JOIN platform.tenants t ON t.id = s.active_tenant_id
+LEFT JOIN platform.subscriptions b ON b.tenant_id = s.active_tenant_id
 LEFT JOIN platform.societies c ON c.id = s.active_society_id
+LEFT JOIN platform.current_support v ON v.user_id = s.user_id AND v.society_id = s.active_society_id
 WHERE s.access_token_hash = @access_token_hash AND s.revoked_at IS NULL
-    AND s.access_expires_at > now() AND s.expires_at > now();
+    AND s.access_expires_at > now() AND s.expires_at > now()
+ORDER BY v.expires_at DESC NULLS LAST LIMIT 1;
 
 -- name: TouchSession :exec
 UPDATE identity.sessions SET last_seen_at = now()

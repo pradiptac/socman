@@ -23,6 +23,7 @@ function person(kind: ContextKind, permissions: string[] = [], mfa: Partial<Me["
       society_id: "s",
       society_name: "S",
       read_only: false,
+      support_until: null,
     },
     roles: [],
     permissions,
@@ -36,6 +37,18 @@ describe("navigation", () => {
   it("shows only the home screen without permissions", () => {
     expect(labels(person("society"))).toEqual(["Home", "Messages"]);
     expect(labels(person("tenant"))).toEqual([]);
+  });
+
+  it("keeps our own invoices apart from the plan of a customer", () => {
+    const billing = ["platform.tenant.view", "platform.billing.view", "platform.support.view"];
+    expect(labels(person("platform", billing))).toEqual([
+      "Customer accounts",
+      "Invoices",
+      "Plans and prices",
+      "Support access",
+    ]);
+    const admin = person("tenant", ["tenant.subscription.view", "tenant.support.view"]);
+    expect(labels(admin)).toEqual(["Plan and invoices", "Support access"]);
   });
 
   it("calls a resident's own units theirs", () => {

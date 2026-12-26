@@ -7,7 +7,7 @@ import { Button, Empty, Facts, Loaded, Notice, PageHeader, Panel, Section } from
 import { atTime, helperKinds } from "@/features/gate/words";
 import { api, call, type GateCode, type Helper } from "@/lib/api/client";
 import { formatDate } from "@/lib/format";
-import { useCurrent } from "@/lib/session";
+import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { CodeDialog } from "./code";
@@ -25,7 +25,7 @@ export function HelperDetails({ id }: { id: string }) {
     queryFn: async () => (await call(api.GET("/helpers/{helperId}", path))).data,
   });
   const { open, done, show, close, finish } = useDialogs<Open>();
-  const writes = !me.context.read_only;
+  const writes = gateGoesOn(me);
   return (
     <Loaded query={query}>
       {(helper) => (

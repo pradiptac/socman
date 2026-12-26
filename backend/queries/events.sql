@@ -31,6 +31,21 @@ SET attempts = attempts + 1, last_error = @last_error::text,
     dead_lettered_at = CASE WHEN @final::boolean THEN now() END
 WHERE id = @id;
 
+-- name: PartWorks :one
+-- Whether an account can use a part of the product now, rather than only read what is there.
+SELECT EXISTS (SELECT 1 FROM platform.subscriptions b
+    JOIN platform.tenants t ON t.id = b.tenant_id AND t.status NOT IN ('suspended', 'closed')
+    JOIN platform.subscription_entitlements e ON e.tenant_id = b.tenant_id AND e.module = @module AND e.access = 'full'
+    WHERE b.tenant_id = @tenant_id AND b.status <> 'suspended');
+
+-- name: HoldEvent :exec
+UPDATE integrations.outbox_events
+SET published_at = NULL, replays = replays + 1, held = true, available_at = now() + interval '1 day'
+WHERE id = @id;
+
+-- name: ReleaseEvents :exec
+UPDATE integrations.outbox_events SET held = false, available_at = now() WHERE tenant_id = @tenant_id AND held AND published_at IS NULL;
+
 -- name: ReplayEvent :execrows
 UPDATE integrations.outbox_events
 SET published_at = NULL, dead_lettered_at = NULL, replays = replays + 1

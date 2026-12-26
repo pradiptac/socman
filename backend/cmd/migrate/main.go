@@ -3,11 +3,13 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/golang-migrate/migrate/v4"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/devseed"
 	"github.com/pradiptac/socman/backend/internal/document"
 	"github.com/pradiptac/socman/backend/internal/identity"
+	"github.com/pradiptac/socman/backend/internal/installation"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
@@ -29,9 +32,11 @@ const usage = `Usage: migrate <command>
   version                 Show the current schema version
   platform-user           Make someone platform staff and email them an invitation
       -email a@b.c -name "Full Name" [-role platform_super_admin]
+  dedicate -modules a,b   Make a new installation that of one customer, with the parts in their agreement
+  manifest                Show which software runs here and which parts it has, as JSON
   seed                    Add invented development data (refused in production)
 
-up, down and version use MIGRATION_DATABASE_URL, the login that owns the schema.
+up, down, version, dedicate and manifest use MIGRATION_DATABASE_URL, the login that owns the schema.
 `
 
 func main() {
@@ -51,6 +56,8 @@ func run(ctx context.Context, args []string) error {
 		return migrateSchema(args)
 	case "platform-user", "seed":
 		return people(ctx, args)
+	case "dedicate", "manifest":
+		return install(ctx, args)
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		return fmt.Errorf("unknown command %q", args[0])
@@ -102,6 +109,40 @@ func migrateSchema(args []string) (err error) {
 		return errors.New("the last migration failed part-way; see docs/runbooks/migrations.md")
 	}
 	return nil
+}
+
+// install says what this installation is, or changes it.
+func install(ctx context.Context, args []string) error {
+	// The login of the API may read this but not change it.
+	url := os.Getenv("MIGRATION_DATABASE_URL")
+	if url == "" {
+		return errors.New("MIGRATION_DATABASE_URL is not set")
+	}
+	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
+	modules := flags.String("modules", "", "parts, with commas between them")
+	if err := flags.Parse(args[1:]); err != nil {
+		return err
+	}
+	db, err := database.Open(ctx, url)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	var here installation.Manifest
+	if err := db.SystemTx(ctx, func(q *dbgen.Queries) (err error) {
+		if args[0] == "dedicate" {
+			if err := installation.Dedicate(ctx, q, strings.FieldsFunc(*modules, func(r rune) bool { return r == ',' || r == ' ' })); err != nil {
+				return err
+			}
+		}
+		here, err = installation.Describe(ctx, q)
+		return err
+	}); err != nil {
+		return err
+	}
+	out := json.NewEncoder(os.Stdout)
+	out.SetIndent("", "  ")
+	return out.Encode(here)
 }
 
 func people(ctx context.Context, args []string) error {

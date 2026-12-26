@@ -1,0 +1,119 @@
+# The system of one customer, on a server of its own. It runs the same images as the shared installation, by
+# their release. Use the scripts beside this file; docs/runbooks/dedicated-installation.md says when.
+name: ${INSTALLATION:?}
+
+x-common: &common
+  restart: unless-stopped
+  logging: {driver: json-file, options: {max-size: 20m, max-file: "5"}}
+
+x-backend: &backend
+  <<: *common
+  image: ${BACKEND_IMAGE:?}:${RELEASE:?}
+  networks: [inside, outside]
+
+# What the application needs to know. It gets neither the superuser of the database nor the key of the backups.
+x-settings: &settings
+  APP_ENV: production
+  LOG_LEVEL: info
+  DATABASE_URL: postgres://communityos_api:${API_DB_PASSWORD:?}@postgres:5432/communityos?sslmode=disable
+  REDIS_URL: redis://redis:6379/0
+  PUBLIC_URL: https://${DOMAIN:?}${HTTPS_SUFFIX:-}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+  # Only the edge can reach the api: no port of it is open to the outside.
+  TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+  S3_ENDPOINT: http://storage:7070
+  S3_PUBLIC_ENDPOINT: https://files.${DOMAIN:?}${HTTPS_SUFFIX:-}
+  S3_BUCKET: communityos
+  S3_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?}
+  S3_SECRET_KEY: ${STORAGE_SECRET_KEY:?}
+  SMTP_ADDR: ${SMTP_ADDR:?}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  MAIL_FROM: ${MAIL_FROM:?}
+  CLAMAV_ADDR: scanner:3310
+  PUSH_PROVIDER: webpush
+
+services:
+  postgres:
+    <<: *common
+    image: postgres:18-alpine
+    environment: {POSTGRES_DB: communityos, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?}"}
+    networks: [inside]
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck: {test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U postgres -d communityos], interval: 2s, retries: 60}
+
+  redis:
+    <<: *common
+    image: redis:8-alpine
+    networks: [inside]
+    healthcheck: {test: [CMD, redis-cli, ping], interval: 2s, retries: 30}
+
+  storage:
+    <<: *common
+    image: versity/versitygw:v1.12.0
+    # What it knows about each file lies in files beside them, so that a plain copy holds everything.
+    entrypoint: [sh, -c, "mkdir -p /data/files/communityos /data/about && exec versitygw --health /health posix --sidecar /data/about /data/files"]
+    environment: {ROOT_ACCESS_KEY: "${STORAGE_ACCESS_KEY:?}", ROOT_SECRET_KEY: "${STORAGE_SECRET_KEY:?}"}
+    networks: [inside]
+    volumes: ["storage:/data"]
+    healthcheck: {test: [CMD, wget, -qO-, "http://127.0.0.1:7070/health"], interval: 2s, retries: 30}
+
+  # Fetches new signatures by itself each day. Until it has started, new files stay closed.
+  scanner:
+    <<: *common
+    image: clamav/clamav:stable
+    profiles: [scanner]
+    networks: [inside, outside]
+    volumes: ["scanner:/var/lib/clamav"]
+    healthcheck: {test: [CMD, clamdcheck.sh], interval: 30s, retries: 10, start_period: 5m}
+
+  # Runs once for each command that the scripts give it.
+  migrate:
+    <<: *backend
+    restart: "no"
+    profiles: [tools]
+    environment:
+      <<: *settings
+      MIGRATION_DATABASE_URL: postgres://communityos_owner:${OWNER_DB_PASSWORD:?}@postgres:5432/communityos?sslmode=disable
+    depends_on: {postgres: {condition: service_healthy}}
+
+  api:
+    <<: *backend
+    command: [api]
+    environment: *settings
+    depends_on: {postgres: {condition: service_healthy}, storage: {condition: service_healthy}}
+
+  worker:
+    <<: *backend
+    command: [worker]
+    environment: *settings
+    depends_on: {postgres: {condition: service_healthy}, redis: {condition: service_healthy}}
+
+  web:
+    <<: *common
+    image: ${WEB_IMAGE:?}:${RELEASE:?}
+    environment: {S3_PUBLIC_ENDPOINT: "https://files.${DOMAIN:?}${HTTPS_SUFFIX:-}"}
+    networks: [inside]
+
+  edge:
+    <<: *common
+    image: caddy:2-alpine
+    environment: {SITE_ADDRESS: "${DOMAIN:?}", FILES_ADDRESS: "files.${DOMAIN:?}", EDGE_OPTIONS: "${EDGE_OPTIONS:-}"}
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    networks: [inside, outside]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../docker/Caddyfile:/etc/caddy/site.caddy:ro
+      - certificates:/data
+    depends_on: [api, web]
+
+networks:
+  # Has no way out, and nothing on it can be reached from outside.
+  inside: {internal: true}
+  outside:
+
+volumes:
+  postgres:
+  storage:
+  scanner:
+  certificates:

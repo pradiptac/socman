@@ -26,7 +26,7 @@ The memory file holds the key of the simulated device. Do not commit it.
 | `401 DEVICE_UNKNOWN` | It was removed, or another device took its place. Make a new code |
 | `409 CLOCK_WRONG` | Its clock is more than 5 minutes off. Turn on automatic time |
 | `429 TOO_MANY_EVENTS` | More than 300 readings in a minute. It continues by itself; look for a stuck reader |
-| `403 NOT_IN_USE` | The society is suspended |
+| `403 NOT_IN_USE` | Our staff closed the society, or devices are not in its plan any more. An account that is only late with its payment keeps its devices |
 | Silent | No exchange for 10 minutes: power, network, or the program beside it |
 | "The barrier did not answer" | The barrier was silent for the 15 seconds after the order |
 

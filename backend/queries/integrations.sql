@@ -40,8 +40,7 @@ UPDATE integrations.devices SET opens_id = NULL, version = version + 1 WHERE ope
 
 -- name: FindDeviceByPairingCode :one
 SELECT d.* FROM integrations.devices d
-JOIN platform.societies s ON s.id = d.society_id AND s.status IN ('onboarding', 'active')
-JOIN platform.tenants t ON t.id = d.tenant_id AND t.status = 'active'
+JOIN integrations.places_with_devices w ON w.society_id = d.society_id
 WHERE d.pairing_hash = @pairing_hash::bytea AND d.pairing_until > now() AND d.removed_at IS NULL
 FOR NO KEY UPDATE OF d;
 
@@ -51,11 +50,10 @@ UPDATE integrations.devices SET public_key = @public_key::bytea, paired_at = now
 WHERE id = @id;
 
 -- name: IdentifyDevice :one
--- Whose key a message has to be signed with, for devices that are connected and in use.
-SELECT d.id, d.tenant_id, d.society_id, d.public_key, (s.status IN ('onboarding', 'active') AND t.status = 'active')::boolean AS active
+-- Whose key a message has to be signed with, for devices that are connected.
+SELECT d.id, d.tenant_id, d.society_id, d.public_key,
+    EXISTS (SELECT 1 FROM integrations.places_with_devices w WHERE w.society_id = d.society_id) AS active
 FROM integrations.devices d
-JOIN platform.societies s ON s.id = d.society_id
-JOIN platform.tenants t ON t.id = d.tenant_id
 WHERE d.id = @id AND d.removed_at IS NULL AND d.public_key IS NOT NULL;
 
 -- name: HearDevice :exec
@@ -67,8 +65,8 @@ WHERE id = @id;
 -- name: MarkSilentDevices :many
 -- Those that have just been silent for too long. Each is returned once until it answers again.
 UPDATE integrations.devices d SET silent_since = d.last_seen_at
-FROM platform.societies s, platform.tenants t
-WHERE s.id = d.society_id AND t.id = d.tenant_id AND s.status IN ('onboarding', 'active') AND t.status = 'active'
+FROM integrations.places_with_devices w
+WHERE w.society_id = d.society_id
     AND d.removed_at IS NULL AND d.public_key IS NOT NULL AND d.silent_since IS NULL AND d.last_seen_at < @heard_before::timestamptz
 RETURNING d.*;
 

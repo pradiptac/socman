@@ -14,7 +14,7 @@ import {
   visitStatus,
 } from "@/features/gate/words";
 import { api, call, type Visit } from "@/lib/api/client";
-import { useCurrent } from "@/lib/session";
+import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { Answer } from "./answer";
@@ -32,7 +32,7 @@ export function VisitDetails({ id }: { id: string }) {
   return (
     <Loaded query={query}>
       {(visit) => {
-        const answers = visit.can_answer && !me.context.read_only;
+        const answers = visit.can_answer && gateGoesOn(me);
         return (
           <>
             <PageHeader

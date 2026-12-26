@@ -75,7 +75,7 @@ func (q *Queries) ClaimIdempotencyKey(ctx context.Context, arg ClaimIdempotencyK
 }
 
 const getEvent = `-- name: GetEvent :one
-SELECT id, tenant_id, aggregate_type, aggregate_id, event_type, payload, occurred_at, published_at, processed_at, dead_lettered_at, attempts, replays, last_error, available_at FROM integrations.outbox_events WHERE id = $1
+SELECT id, tenant_id, aggregate_type, aggregate_id, event_type, payload, occurred_at, published_at, processed_at, dead_lettered_at, attempts, replays, last_error, available_at, held FROM integrations.outbox_events WHERE id = $1
 `
 
 func (q *Queries) GetEvent(ctx context.Context, id uuid.UUID) (IntegrationsOutboxEvent, error) {
@@ -96,6 +96,7 @@ func (q *Queries) GetEvent(ctx context.Context, id uuid.UUID) (IntegrationsOutbo
 		&i.Replays,
 		&i.LastError,
 		&i.AvailableAt,
+		&i.Held,
 	)
 	return i, err
 }
@@ -130,8 +131,19 @@ func (q *Queries) GetIdempotentResponse(ctx context.Context, arg GetIdempotentRe
 	return i, err
 }
 
+const holdEvent = `-- name: HoldEvent :exec
+UPDATE integrations.outbox_events
+SET published_at = NULL, replays = replays + 1, held = true, available_at = now() + interval '1 day'
+WHERE id = $1
+`
+
+func (q *Queries) HoldEvent(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, holdEvent, id)
+	return err
+}
+
 const lockPendingEvent = `-- name: LockPendingEvent :one
-SELECT id, tenant_id, aggregate_type, aggregate_id, event_type, payload, occurred_at, published_at, processed_at, dead_lettered_at, attempts, replays, last_error, available_at FROM integrations.outbox_events WHERE id = $1 AND processed_at IS NULL FOR UPDATE
+SELECT id, tenant_id, aggregate_type, aggregate_id, event_type, payload, occurred_at, published_at, processed_at, dead_lettered_at, attempts, replays, last_error, available_at, held FROM integrations.outbox_events WHERE id = $1 AND processed_at IS NULL FOR UPDATE
 `
 
 // Returns no row when the event is already processed.
@@ -153,6 +165,7 @@ func (q *Queries) LockPendingEvent(ctx context.Context, id uuid.UUID) (Integrati
 		&i.Replays,
 		&i.LastError,
 		&i.AvailableAt,
+		&i.Held,
 	)
 	return i, err
 }
@@ -247,6 +260,26 @@ func (q *Queries) OutboxBacklog(ctx context.Context) (OutboxBacklogRow, error) {
 	return i, err
 }
 
+const partWorks = `-- name: PartWorks :one
+SELECT EXISTS (SELECT 1 FROM platform.subscriptions b
+    JOIN platform.tenants t ON t.id = b.tenant_id AND t.status NOT IN ('suspended', 'closed')
+    JOIN platform.subscription_entitlements e ON e.tenant_id = b.tenant_id AND e.module = $1 AND e.access = 'full'
+    WHERE b.tenant_id = $2 AND b.status <> 'suspended')
+`
+
+type PartWorksParams struct {
+	Module   string
+	TenantID uuid.UUID
+}
+
+// Whether an account can use a part of the product now, rather than only read what is there.
+func (q *Queries) PartWorks(ctx context.Context, arg PartWorksParams) (bool, error) {
+	row := q.db.QueryRow(ctx, partWorks, arg.Module, arg.TenantID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const purgeExpiredIdempotencyKeys = `-- name: PurgeExpiredIdempotencyKeys :execrows
 DELETE FROM integrations.idempotency_keys WHERE expires_at <= now()
 `
@@ -257,6 +290,15 @@ func (q *Queries) PurgeExpiredIdempotencyKeys(ctx context.Context) (int64, error
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const releaseEvents = `-- name: ReleaseEvents :exec
+UPDATE integrations.outbox_events SET held = false, available_at = now() WHERE tenant_id = $1 AND held AND published_at IS NULL
+`
+
+func (q *Queries) ReleaseEvents(ctx context.Context, tenantID *uuid.UUID) error {
+	_, err := q.db.Exec(ctx, releaseEvents, tenantID)
+	return err
 }
 
 const replayEvent = `-- name: ReplayEvent :execrows

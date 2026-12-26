@@ -18,6 +18,17 @@ const (
 	PlatformTenantManage  = "platform.tenant.manage"
 	PlatformTenantSuspend = "platform.tenant.suspend"
 	PlatformAuditView     = "platform.audit.view"
+	BillingView           = "platform.billing.view"
+	BillingManage         = "platform.billing.manage"
+	PlanCatalogueManage   = "platform.plan.manage"
+	SupportView           = "platform.support.view"
+	SupportRequest        = "platform.support.request"
+	InstallationView      = "platform.installation.view"
+	InstallationManage    = "platform.installation.manage"
+	SubscriptionView      = "tenant.subscription.view"
+	SubscriptionManage    = "tenant.subscription.manage"
+	SupportAccessView     = "tenant.support.view"
+	SupportAccessDecide   = "tenant.support.decide"
 	TenantSocietyView     = "tenant.society.view"
 	TenantSocietyCreate   = "tenant.society.create"
 	RoleView              = "iam.role.view"
@@ -211,6 +222,13 @@ const (
 	AccessAssigned = "assigned"
 )
 
+// What an account may do with the part of the product to which a permission belongs. Anything else means that
+// its plan does not include the part.
+const (
+	PartFull = "full" // In the plan.
+	PartRead = "read" // No longer in the plan. What was entered can be read.
+)
+
 // Grant is one permission a user holds through one role assignment.
 type Grant struct {
 	Role           string
@@ -218,11 +236,15 @@ type Grant struct {
 	Permission     string
 	Read           bool
 	InheritsToClub bool
-	Access         string
-	Scope          string
-	TenantID       uuid.UUID
-	SocietyID      uuid.UUID
-	ScopeID        uuid.UUID
+	// WhenSuspended is set for what a gate needs, which works whether or not the account is paid for.
+	WhenSuspended bool
+	// InPlan is PartFull, PartRead or something else.
+	InPlan    string
+	Access    string
+	Scope     string
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	ScopeID   uuid.UUID
 }
 
 // Principal is the signed-in user in their active context.
@@ -237,8 +259,11 @@ type Principal struct {
 	TenantName  string
 	SocietyID   uuid.UUID
 	SocietyName string
-	// ReadOnly is set while the tenant or society is suspended.
+	// ReadOnly is set while the tenant or society is suspended, or its account is not paid for.
 	ReadOnly bool
+	// SupportID is set for our own staff whom the customer lets look, until SupportUntil.
+	SupportID    uuid.UUID
+	SupportUntil *time.Time
 
 	MFAEnrolled   bool
 	MFAVerifiedAt *time.Time
@@ -313,13 +338,19 @@ func (p *Principal) decide(permission string, applies func(Grant) bool) error {
 	if slices.Contains(p.Denied, permission) {
 		return apperr.Forbidden(permission)
 	}
-	needsMFA, suspended := false, false
+	needsMFA, suspended, partGone, notInPlan := false, false, false, false
 	for _, g := range p.Grants {
 		switch {
 		case g.Permission != permission || !applies(g):
 		case g.Scope == ScopePlatform && !strings.HasPrefix(permission, "platform."):
 			// Platform staff hold nothing inside a customer's data, whatever a role may list.
-		case p.ReadOnly && !g.Read:
+		case p.SupportID != uuid.Nil && !g.Read:
+			// Whoever looks for support changes nothing, whatever else they are here.
+		case g.InPlan != PartFull && g.InPlan != PartRead:
+			notInPlan = true
+		case g.InPlan == PartRead && !g.Read:
+			partGone = true
+		case p.ReadOnly && !g.Read && !g.WhenSuspended:
 			suspended = true
 		case g.RequiresMFA && p.MFAVerifiedAt == nil:
 			needsMFA = true
@@ -327,13 +358,20 @@ func (p *Principal) decide(permission string, applies func(Grant) bool) error {
 			return nil
 		}
 	}
+	refused := func(code, message string) error {
+		e := apperr.Forbidden(permission)
+		e.Code, e.Message = code, message
+		return e
+	}
 	switch {
 	case suspended:
-		e := apperr.Forbidden(permission)
-		e.Code, e.Message = "ACCOUNT_SUSPENDED", "This account is suspended. You can view records but not change them."
-		return e
+		return refused("ACCOUNT_SUSPENDED", "This account is suspended. You can view records but not change them.")
 	case needsMFA:
 		return apperr.MFARequired(permission)
+	case partGone:
+		return refused("NOT_IN_PLAN", "This is no longer part of the plan of your account. You can view the records but not change them.")
+	case notInPlan:
+		return refused("NOT_IN_PLAN", "This is not part of the plan of your account.")
 	default:
 		return apperr.Forbidden(permission)
 	}

@@ -7,7 +7,7 @@ import { Badge, Button, Facts, Loaded, PageHeader, Panel } from "@/components/ui
 import { passStatus, people, purposes } from "@/features/gate/words";
 import { api, call, type GateCode } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
-import { useCurrent } from "@/lib/session";
+import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { CodeDialog } from "./code";
@@ -44,7 +44,7 @@ export function PassDetails({ id }: { id: string }) {
                 ["Invited by", `${pass.created_by_name}, ${formatDateTime(pass.created_at)}`],
               ]}
             />
-            {pass.can_change && pass.status === "active" && !me.context.read_only && (
+            {pass.can_change && pass.status === "active" && gateGoesOn(me) && (
               <div className="flex flex-wrap gap-3">
                 <Button onClick={() => show({ name: "renew" })}>Make a new code</Button>
                 <Button variant="danger" onClick={() => show({ name: "cancel" })}>

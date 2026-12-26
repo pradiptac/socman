@@ -81,6 +81,9 @@ jobs:
       - run: docker compose --profile app up -d --build --wait-timeout 180
       - run: docker compose --profile app run --rm migrate migrate seed
       - run: make smoke
+      # The same images, set up, upgraded, backed up and restored as the system of one customer.
+      - run: shellcheck -x -P SCRIPTDIR infrastructure/dedicated/*.sh
+      - run: make test-dedicated
       - run: docker compose --profile app logs --tail 200
         if: failure()
 

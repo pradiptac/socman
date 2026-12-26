@@ -11,6 +11,8 @@ const profileChanged = new Set([
   "UNAUTHENTICATED",
   "MFA_REQUIRED",
   "ACCOUNT_SUSPENDED",
+  "NOT_IN_PLAN",
+  "SUPPORT_READ_ONLY",
   "FORBIDDEN",
 ]);
 

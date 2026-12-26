@@ -9,9 +9,11 @@ A request is allowed only if every step passes:
 
 1. The session is live and the user active.
 2. The resource is inside the session's tenant and society.
-3. The tenant and society are not suspended, or the action only reads.
-4. No deny policy matches.
-5. Some assignment grants the permission, its scope covers the resource, its dates are current, its
+3. The plan of the account has the part that the permission belongs to. Of a part that it lost, it can still read (ADR-0030).
+4. The tenant and society are not suspended, or the action only reads, or it is one that goes on: the gate, and choosing a plan.
+5. A visit of support staff only reads (ADR-0031).
+6. No deny policy matches.
+7. Some assignment grants the permission, its scope covers the resource, its dates are current, its
    membership is active, and its access condition holds. If its role requires MFA, it counts only in
    an MFA-verified session.
 
@@ -221,6 +223,23 @@ team or for the whole society, which is chosen when the role is given.
 
 Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant, club manager,
 purchasing manager, staff manager.
+
+## Added in Phase 11
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `platform.billing.view` | Plans, usage and invoices of all customers | All platform roles except support |
+| `platform.billing.manage` | Record payments, cancel invoices, choose a plan for a customer, link customers to a reseller | Super admin, platform accounts |
+| `platform.plan.manage` | Plans, prices, and what stands on the invoices | Super admin |
+| `platform.support.view`, `platform.support.request` | See the visits of support staff; ask for one | See: all except platform accounts. Ask: super admin, support |
+| `platform.installation.view`, `platform.installation.manage` | The list of separate installations | See: also the auditor. Both: super admin, operations |
+| `tenant.subscription.view`, `tenant.subscription.manage` | Plan, usage and invoices; choose the plan, for a reseller also those of its customers | Tenant admin; the tenant auditor sees |
+| `tenant.support.view`, `tenant.support.decide` | Visits of support staff; agree and end them | Tenant admin; the tenant auditor sees |
+
+- **New roles:** `platform_billing` for the accounts of the platform, and `support_visitor`, which comes with a visit that the customer agreed to and cannot be given by hand.
+- **Each permission belongs to one part** (`iam.permissions.module`), and those that go on while an account is suspended are marked `when_suspended`. A new
+  permission needs both decided in its migration.
+- A society admin cannot let support in. It is the account that agrees, not one society.
 
 ## Added in Phase 10
 

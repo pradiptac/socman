@@ -79,6 +79,8 @@ type meUser struct {
 type meContext struct {
 	Context
 	ReadOnly bool `json:"read_only"`
+	// SupportUntil is set for our own staff while the customer lets them look.
+	SupportUntil *time.Time `json:"support_until"`
 }
 
 type meMFA struct {
@@ -94,7 +96,7 @@ func describe(p *authorization.Principal) Me {
 		Context: meContext{Context{
 			p.Context, authorization.Ref(p.TenantID), p.TenantName,
 			authorization.Ref(p.SocietyID), p.SocietyName,
-		}, p.ReadOnly},
+		}, p.ReadOnly, p.SupportUntil},
 		Roles:       p.Roles(),
 		Permissions: p.Permissions(),
 		MFA:         meMFA{p.MFAEnrolled, p.MFAVerifiedAt != nil, p.MFANeeded() || p.MFAPending()},

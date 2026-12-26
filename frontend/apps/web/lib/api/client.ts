@@ -198,6 +198,17 @@ export type FailedDelivery = Schemas["FailedDelivery"];
 export type ReportOffer = Schemas["ReportOffer"];
 export type Report = Schemas["Report"];
 export type ReportExport = Schemas["ReportExport"];
+export type Subscription = Schemas["Subscription"];
+export type PlanOffer = Schemas["PlanOffer"];
+export type PlanCatalogue = Schemas["PlanCatalogue"];
+export type Plan = Schemas["Plan"];
+export type BillingSettings = Schemas["BillingSettings"];
+export type SubscriptionInvoice = Schemas["SubscriptionInvoice"];
+export type PlatformPayment = Schemas["PlatformPayment"];
+export type Usage = Schemas["Usage"];
+export type SupportAccess = Schemas["SupportAccess"];
+export type Installation = Schemas["Installation"];
+export type TenantListItem = Schemas["TenantListItem"];
 export type FieldError = Schemas["FieldError"];
 
 export const api = createClient<paths>({

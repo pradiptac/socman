@@ -69,7 +69,8 @@ func LoadGrants(ctx context.Context, q *dbgen.Queries, p *Principal) error {
 	for _, r := range rows {
 		p.Grants = append(p.Grants, Grant{
 			Role: r.RoleCode, RequiresMFA: r.RequiresMfa, Permission: r.Permission,
-			Read: r.IsRead, InheritsToClub: r.InheritsToClub, Access: r.Access, Scope: r.ScopeType,
+			Read: r.IsRead, InheritsToClub: r.InheritsToClub, WhenSuspended: r.WhenSuspended, InPlan: r.InPlan,
+			Access: r.Access, Scope: r.ScopeType,
 			TenantID: deref(r.TenantID), SocietyID: deref(r.SocietyID), ScopeID: deref(r.ScopeID),
 		})
 	}

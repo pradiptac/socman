@@ -31,7 +31,7 @@ func code(err error) string {
 }
 
 func society(perm string) Grant {
-	return Grant{Permission: perm, Access: AccessAny, Scope: ScopeSociety, TenantID: tenantA, SocietyID: societyA1}
+	return Grant{Permission: perm, Access: AccessAny, InPlan: PartFull, Scope: ScopeSociety, TenantID: tenantA, SocietyID: societyA1}
 }
 
 func with(g Grant, change func(*Grant)) Grant { change(&g); return g }
@@ -50,6 +50,10 @@ func TestRequire(t *testing.T) {
 	inherits := with(society(perm), func(g *Grant) { g.InheritsToClub = true })
 	mfa := with(society(perm), func(g *Grant) { g.RequiresMFA = true })
 	read := with(society(perm), func(g *Grant) { g.Read = true })
+	gate247 := with(society(perm), func(g *Grant) { g.WhenSuspended = true })
+	part := func(g Grant, inPlan string) Grant { return with(g, func(g *Grant) { g.InPlan = inPlan }) }
+	readOnly := func(p *Principal) { p.ReadOnly = true }
+	support := func(p *Principal) { p.SupportID = id }
 	inClub := Resource{TenantID: tenantA, SocietyID: societyA1, ClubID: clubX}
 
 	for _, tc := range []struct {
@@ -105,6 +109,16 @@ func TestRequire(t *testing.T) {
 		{"deny wins over a grant", society(perm), here, func(p *Principal) { p.Denied = []string{perm} }, "FORBIDDEN"},
 		{"suspended account cannot change", society(perm), here, func(p *Principal) { p.ReadOnly = true }, "ACCOUNT_SUSPENDED"},
 		{"suspended account can read", read, here, func(p *Principal) { p.ReadOnly = true }, "OK"},
+		{"suspended account can do what a gate needs", gate247, here, readOnly, "OK"},
+		{"part outside the plan", part(society(perm), ""), here, nil, "NOT_IN_PLAN"},
+		{"part outside the plan cannot be read", part(read, ""), here, nil, "NOT_IN_PLAN"},
+		{"part that was lost can be read", part(read, PartRead), here, nil, "OK"},
+		{"part that was lost cannot be changed", part(society(perm), PartRead), here, nil, "NOT_IN_PLAN"},
+		{"a suspension does not give back a lost part", part(gate247, PartRead), here, readOnly, "NOT_IN_PLAN"},
+		{"the plan says nothing about an uncovered record", part(society(perm), ""), Resource{TenantID: tenantA, SocietyID: societyA2}, nil, "FORBIDDEN"},
+		{"support can read", read, here, support, "OK"},
+		{"support cannot change", society(perm), here, support, "FORBIDDEN"},
+		{"support cannot do what a gate needs", gate247, here, support, "FORBIDDEN"},
 		{"privileged role without MFA", mfa, here, nil, "MFA_REQUIRED"},
 		{"privileged role with MFA", mfa, here, func(p *Principal) { p.MFAVerifiedAt = &now }, "OK"},
 		{"MFA hint is not given for an uncovered record", mfa, Resource{TenantID: tenantA, SocietyID: societyA2}, nil, "FORBIDDEN"},
@@ -122,7 +136,9 @@ func TestRequire(t *testing.T) {
 }
 
 func TestPlatformGrantsStayOnThePlatform(t *testing.T) {
-	grant := func(perm string) Grant { return Grant{Permission: perm, Access: AccessAny, Scope: ScopePlatform} }
+	grant := func(perm string) Grant {
+		return Grant{Permission: perm, Access: AccessAny, InPlan: PartFull, Scope: ScopePlatform}
+	}
 	staff := &Principal{
 		UserID: alice, Context: ContextPlatform,
 		Grants: []Grant{grant(PlatformTenantView), grant("finance.journal.view")},

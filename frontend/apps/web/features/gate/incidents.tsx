@@ -20,7 +20,7 @@ import { api, call, type IncidentListItem } from "@/lib/api/client";
 import { chosen, optionalText, text } from "@/lib/forms";
 import { formatDateTime, localDateTime } from "@/lib/format";
 import { onlyGuard } from "@/lib/navigation";
-import { useCurrent } from "@/lib/session";
+import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 import { usePages } from "@/lib/use-pages";
@@ -133,7 +133,7 @@ export function IncidentDetails({ id }: { id: string }) {
             }
             action={
               incident.can_update &&
-              !me.context.read_only && (
+              gateGoesOn(me) && (
                 <Button variant="primary" onClick={() => show({ name: "update" })}>
                   Add a note
                 </Button>
@@ -169,7 +169,7 @@ export function IncidentDetails({ id }: { id: string }) {
                 title="Cameras"
                 action={
                   incident.cameras.length > 0 &&
-                  !me.context.read_only && (
+                  gateGoesOn(me) && (
                     <Button onClick={() => show({ name: "camera" })}>Note a camera</Button>
                   )
                 }

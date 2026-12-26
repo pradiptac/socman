@@ -14,6 +14,13 @@ export function navigation(me: Me): NavItem[] {
   const items: (NavItem | false)[] = [
     kind === "platform" &&
       can("platform.tenant.view") && { href: "/accounts", label: "Customer accounts" },
+    kind === "platform" && can("platform.billing.view") && { href: "/invoices", label: "Invoices" },
+    kind === "platform" &&
+      can("platform.billing.view") && { href: "/pricing", label: "Plans and prices" },
+    kind === "platform" &&
+      can("platform.support.view") && { href: "/support", label: "Support access" },
+    kind === "platform" &&
+      can("platform.installation.view") && { href: "/installations", label: "Installations" },
     kind === "tenant" && can("tenant.society.view") && { href: "/societies", label: "Societies" },
     kind === "tenant" && can("tenant.society.view") && { href: "/companies", label: "Companies" },
     kind === "tenant" &&
@@ -21,6 +28,10 @@ export function navigation(me: Me): NavItem[] {
         href: "/managed-societies",
         label: "Societies of others",
       },
+    kind === "tenant" &&
+      can("tenant.subscription.view") && { href: "/plan", label: "Plan and invoices" },
+    kind === "tenant" &&
+      can("tenant.support.view") && { href: "/support-access", label: "Support access" },
     ...(kind === "society" ? societyScreens(me, can) : []),
     kind === "society" &&
       can("society.settings.view") && {

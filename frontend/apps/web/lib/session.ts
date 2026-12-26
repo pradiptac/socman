@@ -21,6 +21,11 @@ export function useMe() {
   });
 }
 
+/** Whether the gate can be worked. A suspension does not stop it, but support staff only look. */
+export const gateGoesOn = (me: Me) => !me.context.support_until;
+
+const atGate = (permission: string) => /^(visitor|security|resident\.helper)\./.test(permission);
+
 /** For screens inside the shell, which renders them only once the profile has loaded. */
 export function useCurrent() {
   const { data } = useMe();
@@ -29,8 +34,9 @@ export function useCurrent() {
   return {
     me: data,
     can,
-    /** Like `can`, for what changes something: nothing can change while the account is suspended. */
-    may: (permission: string) => can(permission) && !data.context.read_only,
+    /** Like `can`, for what changes something. While the account is suspended only the gate goes on. */
+    may: (permission: string) =>
+      can(permission) && (!data.context.read_only || (gateGoesOn(data) && atGate(permission))),
     societyId: data.context.society_id ?? "",
   };
 }

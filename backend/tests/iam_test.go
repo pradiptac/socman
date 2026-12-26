@@ -44,6 +44,9 @@ func TestRBACMatrix(t *testing.T) {
 		for _, r := range roles {
 			t.Run(r.Code, func(t *testing.T) {
 				t.Parallel()
+				if r.Code == "support_visitor" {
+					return // It comes from a request that a customer approved: see TestSupportSeesOnlyWhatItMay.
+				}
 				e := *e // Each role reports for itself.
 				e.t = t
 				p := e.person("p-" + r.Code)
@@ -313,8 +316,8 @@ func TestRegistryEndpoints(t *testing.T) {
 	e := newEnv(t)
 	tenant := e.tenant("acme")
 	c := e.signIn(e.tenantPerson("tina", tenant, "tenant_auditor"))
-	if n := len(data[[]map[string]any](c.do("GET", "/iam/roles", nil).want(200))); n != 27 {
-		t.Errorf("got %d roles, want 27", n)
+	if n := len(data[[]map[string]any](c.do("GET", "/iam/roles", nil).want(200))); n != 29 {
+		t.Errorf("got %d roles, want 29", n)
 	}
 	if n := len(data[[]map[string]any](c.do("GET", "/iam/permissions", nil).want(200))); n < 60 {
 		t.Errorf("got only %d permissions", n)

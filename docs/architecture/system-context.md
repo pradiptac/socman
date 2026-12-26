@@ -19,7 +19,7 @@ flowchart LR
 | Actor | Trust | Notes |
 |---|---|---|
 | Browser / PWA | Untrusted | Never decides authorization; IDs it sends are only requests |
-| Platform staff | Privileged, MFA required | Manage tenants. No access to customer data by default |
+| Platform staff | Privileged, MFA required | Manage tenants, plans and invoices. They see customer data only if the customer agrees, for some hours, without changing anything |
 | External providers | Semi-trusted | Callbacks must be signed and idempotent |
 | Gate devices | Untrusted network | They call a restricted gateway, never the database. We never call them. No make is chosen yet |
 

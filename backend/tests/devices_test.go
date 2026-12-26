@@ -711,8 +711,12 @@ func TestDevicesCannotFloodTheServer(t *testing.T) {
 		t.Errorf("it hears %q", got)
 	}
 
-	// A society that is suspended hears nothing from its devices either.
+	// A suspension does not stop what opens a gate. A plan without devices does.
 	y.exec(`UPDATE platform.societies SET status = 'suspended' WHERE id = $1`, y.society)
+	if got := y.exchange(d); strings.Contains(got, "NOT_IN_USE") {
+		t.Errorf("it hears %q", got)
+	}
+	y.exec(`DELETE FROM platform.subscription_entitlements WHERE module = 'devices'`)
 	_, err = d.Exchange(t.Context(), 0)
 	refusedWith(t, err, 403, "NOT_IN_USE")
 }

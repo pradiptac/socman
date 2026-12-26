@@ -8,8 +8,13 @@ browser ── https ── edge (Caddy) ─┬─ /api/v1/* ── api ──�
 ```
 
 `docker-compose.yml` runs this topology locally (`--profile app`). It is not a production configuration: its
-passwords are public, and it has no backups. No hosting provider has been chosen yet, so infrastructure code
-comes with Phase 11.
+passwords are public, and it has no backups. No hosting provider has been chosen yet for the shared installation.
+
+**The system of one customer** has scripts for all of it, on one server: `infrastructure/dedicated`, and the
+[runbook](../runbooks/dedicated-installation.md). They follow the rules below, and are the example for any other installation.
+
+`make images RELEASE=0.11.0` builds the images of a release. The name is written into the program, so that `migrate manifest` can tell what runs. Every
+installation starts these same images.
 
 ## Rules that security depends on
 
@@ -80,5 +85,5 @@ To go back, deploy the previous images. The schema stays.
 
 ## Not there yet
 
-Backups with restore drills, alerting and tracing (Phase 12); deleting what is past its period (ADR-0025).
-Until then, back up the bucket together with the database.
+Backups with restore drills for the shared installation, alerting and tracing (Phase 12); deleting what is past its period (ADR-0025).
+Until then, back up the bucket together with the database, or use the scripts of `infrastructure/dedicated`.

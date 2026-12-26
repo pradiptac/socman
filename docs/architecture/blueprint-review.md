@@ -252,5 +252,27 @@ staff manager if it is an attendance machine.
 | Visits by a guard | By a guard or a reader | The record says who or what let someone in |
 | Pictures of cameras in incidents | The camera and the time | The owner does not want recordings here |
 
+## 14. What Phase 11 built differently
+
+The owner approved on 2026-12-26: three plans, Basic with units, residents, notices and the gate, Standard with maintenance, accounts and documents too, Complete with clubs, purchasing, staff
+and devices too, which our staff can change; a price for each unit and month with a minimum, entered by the owner, paid monthly or yearly; 30 days of trial with
+everything and without payment details; for a late payment reminders, then 15 days in which everything works, then reading only, and nothing is deleted; the gate always keeps working; payment by
+bank transfer, recorded by our staff; no GST on our invoices until the accountant gives rates and wording; a reseller gets the invoices for all its customers and bills them itself, without commission; a smaller plan starts with the
+next period, and data of lost parts stays readable; a separate installation for those who ask and pay, set up by our staff with a written procedure; and support
+staff look into a society only after the customer's administrator agrees, for 24 hours at most, reading only, with every look recorded.
+
+| Blueprint | Built | Why |
+|---|---|---|
+| Feature flags for each customer | Parts, linked to permissions | One check on the server covers screens, API and background work (ADR-0030) |
+| Suspension blocks new operations | It does, except at the gate | People must be able to come in |
+| Online payment of subscriptions | Bank transfer only | The owner wants it later |
+| Tax on invoices | No place for it yet | Waits for the accountant |
+| Commission of resellers | Not calculated | The owner does not want it yet |
+| Domains of customers (`tenant_domains`) | With their own installation only | In the shared one, sign-in and cookies rely on one address |
+| Name and logo of a customer | Not built | Address, sender, storage, keys and periods are settings already |
+| Terraform for dedicated customers | Scripts for one server, tested in CI | No hosting provider is chosen |
+| One installation that controls the others | A list that our staff keep | The shared installation should not hold keys to the others (ADR-0032) |
+| Support acts as the customer | Support reads with a role of its own | Nobody can act in the name of someone else |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

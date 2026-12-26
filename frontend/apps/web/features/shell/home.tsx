@@ -32,7 +32,7 @@ import {
   onlyResident,
   onlyWorker,
 } from "@/lib/navigation";
-import { useCurrent } from "@/lib/session";
+import { gateGoesOn, useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 import { useQuery } from "@tanstack/react-query";
 
@@ -119,7 +119,7 @@ function AtTheGate() {
                 </span>
               </p>
               {/* Whoever has another role as well may see visitors of others. They answer on the next screen. */}
-              {!me.context.read_only && onlyResident(me) && (
+              {gateGoesOn(me) && onlyResident(me) && (
                 <Answer visitId={visit.id} name={visit.visitor_name} onDone={setDone} />
               )}
             </li>

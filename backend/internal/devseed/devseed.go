@@ -101,6 +101,9 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 		); err != nil {
 			return err
 		}
+		if err := customers(ctx, q, members, staff, tenant, society, member, &people); err != nil {
+			return err
+		}
 		if err := register(ctx, q, greenfield, lakeview, palm, &people); err != nil {
 			return err
 		}
@@ -174,6 +177,9 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 		return nil
 	}
 	if err != nil {
+		return err
+	}
+	if err := plans(ctx, db); err != nil {
 		return err
 	}
 	if err := accounts(ctx, db); err != nil {

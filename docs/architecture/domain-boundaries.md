@@ -21,6 +21,9 @@ Each module owns its tables. Another module reads them through the owner's Go se
 | Procurement, HR | `procurement`, `hr` | same names | Business operations | 8 |
 | Reporting | `reporting` | `reporting` | Platform | 9 |
 | Device integrations | `integration` | `integrations` | Platform | 10 |
+| Plans, usage, our invoices | `subscription` | `platform` | Platform | 11 |
+| Visits of support staff | `support` | `platform` | Platform | 11 |
+| Separate installations | `installation` | `platform` | Platform operations | 11 |
 
 ## Rules
 
@@ -48,3 +51,5 @@ Each module owns its tables. Another module reads them through the owner's Go se
 12. `integration` talks to devices and knows no rules. It hands what a reader noticed to `security` and what an attendance machine noticed to `hr`, each of which
     decides and writes in the same transaction. `security` asks `integration` to open a barrier. Only `internal/integration/adapter` knows a make of device.
 13. A file belongs to the module that stores it, through `document`. Only `document` hands out links, after the virus check.
+14. `subscription` counts units and knows nothing else about a society. It never posts to `accounting`, whose books belong to customers. No other
+   module asks for a plan: `authorization` answers what an account may use, and background work asks it the same.

@@ -47,8 +47,8 @@ type contractEnding struct {
 // Handlers returns the background jobs of this package.
 func Handlers() map[string]outbox.Handler {
 	return map[string]outbox.Handler{
-		eventDeadline: {Run: watchDeadline}, eventAutoClose: {Run: closeUnanswered},
-		eventPlanDue: {Run: runPlan}, eventContractEnding: {Run: tellEnding},
+		eventDeadline: {Part: "maintenance", Run: watchDeadline}, eventAutoClose: {Part: "maintenance", Run: closeUnanswered},
+		eventPlanDue: {Part: "maintenance", Run: runPlan}, eventContractEnding: {Part: "maintenance", Run: tellEnding},
 	}
 }
 

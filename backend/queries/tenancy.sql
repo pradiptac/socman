@@ -7,8 +7,11 @@ RETURNING *;
 SELECT * FROM platform.tenants WHERE id = @id;
 
 -- name: ListTenants :many
-SELECT t.*, (SELECT count(*) FROM platform.societies s WHERE s.tenant_id = t.id) AS society_count
+SELECT sqlc.embed(t), (SELECT count(*) FROM platform.societies s WHERE s.tenant_id = t.id) AS society_count,
+    COALESCE(b.status, '')::text AS subscription_status, p.name AS plan_name
 FROM platform.tenants t
+LEFT JOIN platform.subscriptions b ON b.tenant_id = t.id
+LEFT JOIN platform.subscription_plans p ON p.id = b.plan_id
 WHERE (t.created_at, t.id) < (@before_at::timestamptz, @before_id::uuid)
 ORDER BY t.created_at DESC, t.id DESC
 LIMIT @row_limit;

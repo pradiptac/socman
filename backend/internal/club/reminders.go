@@ -36,7 +36,9 @@ type reminder struct {
 
 // Handlers returns the background jobs of this package.
 func Handlers() map[string]outbox.Handler {
-	return map[string]outbox.Handler{eventTerm: {Run: remindTerm}, eventBill: {Run: remindBill}}
+	return map[string]outbox.Handler{
+		eventTerm: {Part: "clubs", Run: remindTerm}, eventBill: {Part: "clubs", Run: remindBill},
+	}
 }
 
 type later struct {

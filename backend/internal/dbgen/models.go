@@ -1102,6 +1102,8 @@ type IamPermission struct {
 	Description    string
 	IsRead         bool
 	InheritsToClub bool
+	Module         string
+	WhenSuspended  bool
 }
 
 type IamRole struct {
@@ -1324,6 +1326,12 @@ type IntegrationsOutboxEvent struct {
 	Replays        int32
 	LastError      *string
 	AvailableAt    time.Time
+	Held           bool
+}
+
+type IntegrationsPlacesWithDevice struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
 }
 
 type MaintenanceAsset struct {
@@ -1759,6 +1767,76 @@ type OrganizationResolution struct {
 	PublishedAt *time.Time
 }
 
+type PlatformBillingSetting struct {
+	OnlyRow       bool
+	SellerName    *string
+	SellerAddress *string
+	HowToPay      *string
+	TrialDays     int16
+	PayWithinDays int16
+	GraceDays     int16
+	NumberPrefix  string
+	NextNumber    int32
+	Version       int32
+	UpdatedAt     time.Time
+}
+
+type PlatformCurrentPrice struct {
+	ID           uuid.UUID
+	PlanID       uuid.UUID
+	Currency     string
+	Term         string
+	UnitMinor    int64
+	MinimumMinor int64
+	CreatedBy    *uuid.UUID
+	CreatedAt    time.Time
+}
+
+type PlatformCurrentSupport struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	ExpiresAt *time.Time
+}
+
+type PlatformDeploymentProfile struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	Name            string
+	WebAddress      string
+	Region          string
+	Status          string
+	Modules         []string
+	Upgrades        string
+	KeepBackupsDays int16
+	Note            *string
+	Version         int32
+	CreatedBy       uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type PlatformDeploymentRelease struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	ProfileID     uuid.UUID
+	Release       string
+	SchemaVersion int32
+	InstalledOn   pgtype.Date
+	BackupChecked bool
+	Note          *string
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+}
+
+type PlatformInstallation struct {
+	OnlyRow   bool
+	Kind      string
+	Modules   []string
+	UpdatedAt time.Time
+}
+
 type PlatformManagementLink struct {
 	ID              uuid.UUID
 	TenantID        uuid.UUID
@@ -1774,6 +1852,15 @@ type PlatformManagementLink struct {
 	EndReason       *string
 }
 
+type PlatformModule struct {
+	Code        string
+	Name        string
+	Description string
+	Position    int16
+	Always      bool
+	Needs       []string
+}
+
 type PlatformOrganization struct {
 	ID               uuid.UUID
 	TenantID         uuid.UUID
@@ -1783,6 +1870,22 @@ type PlatformOrganization struct {
 	Version          int32
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
+}
+
+type PlatformPlanModule struct {
+	PlanID uuid.UUID
+	Module string
+}
+
+type PlatformPlanPrice struct {
+	ID           uuid.UUID
+	PlanID       uuid.UUID
+	Currency     string
+	Term         string
+	UnitMinor    int64
+	MinimumMinor int64
+	CreatedBy    *uuid.UUID
+	CreatedAt    time.Time
 }
 
 type PlatformSociety struct {
@@ -1804,6 +1907,186 @@ type PlatformSociety struct {
 	UpdatedAt          time.Time
 }
 
+type PlatformSubscription struct {
+	TenantID       uuid.UUID
+	Status         string
+	TrialEndsOn    pgtype.Date
+	PlanID         *uuid.UUID
+	Term           *string
+	PriceID        *uuid.UUID
+	AnchorOn       pgtype.Date
+	PeriodStartsOn pgtype.Date
+	PeriodEndsOn   pgtype.Date
+	MonthsChecked  int16
+	NextPlanID     *uuid.UUID
+	NextTerm       *string
+	GraceEndsOn    pgtype.Date
+	SuspendedOn    pgtype.Date
+	CheckedOn      pgtype.Date
+	Version        int32
+	UpdatedAt      time.Time
+}
+
+type PlatformSubscriptionAllocation struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	CustomerID  uuid.UUID
+	PaymentID   uuid.UUID
+	InvoiceID   uuid.UUID
+	AmountMinor int64
+	CreatedAt   time.Time
+}
+
+type PlatformSubscriptionBill struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	CustomerID     uuid.UUID
+	Number         string
+	Kind           string
+	Currency       string
+	PayerName      string
+	CustomerName   string
+	PlanName       string
+	SellerName     string
+	SellerAddress  string
+	HowToPay       string
+	PriceID        uuid.UUID
+	Term           string
+	PeriodStartsOn pgtype.Date
+	CoversFrom     pgtype.Date
+	CoversUntil    pgtype.Date
+	Months         int16
+	Days           int16
+	IssuedOn       pgtype.Date
+	DueOn          pgtype.Date
+	CreatedAt      time.Time
+	ReplacesID     *uuid.UUID
+	CancelledAt    *time.Time
+	CancelledBy    *uuid.UUID
+	CancelReason   *string
+	Replaced       bool
+	TotalMinor     int64
+	PaidMinor      int64
+	OpenMinor      int64
+}
+
+type PlatformSubscriptionCredit struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	Currency     string
+	AmountMinor  int64
+	ReceivedOn   pgtype.Date
+	Reference    string
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	CancelledAt  *time.Time
+	CancelledBy  *uuid.UUID
+	CancelReason *string
+	LeftMinor    int64
+}
+
+type PlatformSubscriptionEntitlement struct {
+	TenantID uuid.UUID
+	Module   string
+	Access   string
+	Since    time.Time
+}
+
+type PlatformSubscriptionInvoice struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	CustomerID     uuid.UUID
+	Number         string
+	Kind           string
+	Currency       string
+	PayerName      string
+	CustomerName   string
+	PlanName       string
+	SellerName     string
+	SellerAddress  string
+	HowToPay       string
+	PriceID        uuid.UUID
+	Term           string
+	PeriodStartsOn pgtype.Date
+	CoversFrom     pgtype.Date
+	CoversUntil    pgtype.Date
+	Months         int16
+	Days           int16
+	IssuedOn       pgtype.Date
+	DueOn          pgtype.Date
+	CreatedAt      time.Time
+	ReplacesID     *uuid.UUID
+	CancelledAt    *time.Time
+	CancelledBy    *uuid.UUID
+	CancelReason   *string
+	Replaced       bool
+}
+
+type PlatformSubscriptionInvoiceLine struct {
+	InvoiceID    uuid.UUID
+	TenantID     uuid.UUID
+	CustomerID   uuid.UUID
+	SocietyID    uuid.UUID
+	SocietyName  string
+	CountedOn    pgtype.Date
+	Units        int32
+	UnitMinor    int64
+	MinimumMinor int64
+	BilledMinor  int64
+	MonthlyMinor int64
+	Months       int16
+	Days         int16
+	OfDays       int16
+	AmountMinor  int64
+}
+
+type PlatformSubscriptionNotice struct {
+	TenantID  uuid.UUID
+	Kind      string
+	About     string
+	CreatedAt time.Time
+}
+
+type PlatformSubscriptionPayment struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	Currency     string
+	AmountMinor  int64
+	ReceivedOn   pgtype.Date
+	Reference    string
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	CancelledAt  *time.Time
+	CancelledBy  *uuid.UUID
+	CancelReason *string
+}
+
+type PlatformSubscriptionPlan struct {
+	ID          uuid.UUID
+	Code        string
+	Name        string
+	Description string
+	Position    int16
+	Version     int32
+	UpdatedAt   time.Time
+}
+
+type PlatformSupportAccess struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	RequestedBy uuid.UUID
+	Reason      string
+	Hours       int16
+	RequestedAt time.Time
+	Status      string
+	DecidedBy   *uuid.UUID
+	DecidedAt   *time.Time
+	ExpiresAt   *time.Time
+	EndedBy     *uuid.UUID
+	EndedAt     *time.Time
+}
+
 type PlatformTenant struct {
 	ID              uuid.UUID
 	Code            string
@@ -1816,6 +2099,16 @@ type PlatformTenant struct {
 	Version         int32
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	ResellerID      *uuid.UUID
+}
+
+type PlatformUsageCounter struct {
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Day         pgtype.Date
+	Units       int32
+	StoredBytes int64
+	CountedAt   time.Time
 }
 
 type ProcurementCommitment struct {

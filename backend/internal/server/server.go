@@ -8,9 +8,11 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -25,6 +27,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/finance"
 	"github.com/pradiptac/socman/backend/internal/hr"
 	"github.com/pradiptac/socman/backend/internal/identity"
+	"github.com/pradiptac/socman/backend/internal/installation"
 	"github.com/pradiptac/socman/backend/internal/integration"
 	"github.com/pradiptac/socman/backend/internal/integration/adapter"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
@@ -40,6 +43,8 @@ import (
 	"github.com/pradiptac/socman/backend/internal/reporting"
 	"github.com/pradiptac/socman/backend/internal/resident"
 	"github.com/pradiptac/socman/backend/internal/security"
+	"github.com/pradiptac/socman/backend/internal/subscription"
+	"github.com/pradiptac/socman/backend/internal/support"
 	"github.com/pradiptac/socman/backend/internal/tenancy"
 )
 
@@ -88,7 +93,8 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 			document.NewService(db, files).Routes(), reporting.NewService(db, files).Routes(),
 			gates.Routes(), integration.NewService(db, box, signer, gates, adapter.Known(), log).Routes(), maintenance.NewService(db, files).Routes(),
 			accounting.NewService(db).Routes(), finance.NewService(db, files).Routes(), club.NewService(db, box).Routes(),
-			procurement.NewService(db, files, box, members).Routes(), hr.NewService(db, files, members).Routes()),
+			procurement.NewService(db, files, box, members).Routes(), hr.NewService(db, files, members).Routes(),
+			subscription.NewService(db).Routes(), support.NewService(db).Routes(), installation.NewService(db).Routes()),
 		duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
 			Name: "http_request_duration_seconds",
 			Help: "Time to answer API requests.", Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 1.5, 2.5, 5, 10},
@@ -171,6 +177,10 @@ func (s *Server) admit(ctx context.Context, route httpx.Route, r *http.Request) 
 	if p.MFAPending() && route.Access != httpx.HalfSignedIn {
 		return p, apperr.MFARequired(route.Permission)
 	}
+	looks := p.SupportID != uuid.Nil && route.Path != "/me" && !strings.HasPrefix(route.Path, "/me/") && !strings.HasPrefix(route.Path, "/auth/")
+	if looks && route.Method != http.MethodGet {
+		return p, apperr.New(http.StatusForbidden, "SUPPORT_READ_ONLY", "You are here for support. You can look but not change anything.")
+	}
 	if route.Access == httpx.Permitted {
 		err := p.RequireSomewhere(route.Permission)
 		if err != nil && route.InClub != "" {
@@ -178,9 +188,25 @@ func (s *Server) admit(ctx context.Context, route httpx.Route, r *http.Request) 
 				return p, inClub
 			}
 		}
-		return p, err
+		if err != nil {
+			return p, err
+		}
+	}
+	if looks {
+		return p, s.recordLook(ctx, p, route)
 	}
 	return p, nil
+}
+
+// recordLook keeps what our own staff opened in the audit trail of the customer. Without the record there is
+// no look.
+func (s *Server) recordLook(ctx context.Context, p *authorization.Principal, route httpx.Route) error {
+	return s.db.SystemTx(ctx, func(q *dbgen.Queries) error {
+		return audit.Record(ctx, q, audit.Event{
+			TenantID: &p.TenantID, SocietyID: &p.SocietyID, ActorID: &p.UserID, Action: "support.look", ResourceType: "support_access",
+			ResourceID: &p.SupportID, Outcome: audit.Success, Metadata: map[string]any{"route": route.Path, "permission": route.Permission},
+		})
+	})
 }
 
 // recordDenial keeps a trace of every refused permission.

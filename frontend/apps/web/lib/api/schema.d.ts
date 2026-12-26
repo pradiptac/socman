@@ -327,6 +327,457 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/platform/plans": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the plans with what they include and cost */
+    get: operations["listPlans"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/plans/{planId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        planId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change what a plan includes
+     * @description Customers get at once what was added. What was taken out they keep until their period ends.
+     */
+    put: operations["updatePlan"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/plans/{planId}/prices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        planId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set what a plan costs
+     * @description Counts for customers who start or renew from now on. `BILLING_NOT_SET_UP` until the billing settings are filled in.
+     */
+    post: operations["setPlanPrice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/billing-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Who sends the invoices, and how long customers have */
+    get: operations["getBillingSettings"];
+    /** Change the billing settings */
+    put: operations["updateBillingSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/tenants/{tenantId}/subscription": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /** See what a customer has and can choose */
+    get: operations["getTenantSubscription"];
+    /** Choose a plan for a customer who asked for it */
+    put: operations["chooseTenantPlan"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/tenants/{tenantId}/trial": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Set the last day of a trial */
+    put: operations["extendTrial"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/tenants/{tenantId}/usage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /** See what a customer uses */
+    get: operations["getTenantUsage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/tenants/{tenantId}/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /** List the transfers of a customer */
+    get: operations["listPlatformPayments"];
+    put?: never;
+    /**
+     * Enter a transfer that arrived
+     * @description It pays the oldest invoices first. What is left waits for the next one.
+     */
+    post: operations["recordPlatformPayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/payments/{paymentId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take back a transfer that was entered wrongly
+     * @description The invoices that it paid are open again.
+     */
+    post: operations["cancelPlatformPayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/resellers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the resellers */
+    get: operations["listResellers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/tenants/{tenantId}/reseller": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Say through whom a customer came
+     * @description The reseller gets the invoices from now on.
+     */
+    put: operations["setReseller"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/invoices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the invoices to customers */
+    get: operations["listPlatformInvoices"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/invoices/{invoiceId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invoiceId: string;
+      };
+      cookie?: never;
+    };
+    /** See an invoice */
+    get: operations["getPlatformInvoice"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/invoices/{invoiceId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invoiceId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel an invoice
+     * @description With `replace`, a new one for the same time asks for the units of today. Otherwise the customer does not have to pay.
+     */
+    post: operations["cancelPlatformInvoice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/support-access": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the requests to look into societies */
+    get: operations["listSupportAccess"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/support-access/{accessId}/looks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    /** See what was opened */
+    get: operations["listLooks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/tenants/{tenantId}/societies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /** List the names of the societies of a customer */
+    get: operations["listSocietyNames"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/tenants/{tenantId}/support-access": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask a customer to let you look into a society
+     * @description An administrator of the customer has to agree. Then you can read, but not change anything, and each look is recorded.
+     */
+    post: operations["askForSupportAccess"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/support-access/{accessId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End your look, or withdraw your request */
+    post: operations["leaveSupportAccess"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/manifest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** See which software runs here */
+    get: operations["getManifest"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/installations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the installations that customers have to themselves */
+    get: operations["listInstallations"];
+    put?: never;
+    /** Add an installation to the list */
+    post: operations["addInstallation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/installations/{installationId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        installationId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change an installation in the list */
+    patch: operations["updateInstallation"];
+    trace?: never;
+  };
+  "/platform/installations/{installationId}/releases": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        installationId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enter which release was installed
+     * @description Copy it from what the installation shows about itself.
+     */
+    post: operations["addInstallationRelease"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/tenants/{tenantId}/societies": {
     parameters: {
       query?: never;
@@ -8795,6 +9246,224 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/tenants/{tenantId}/subscription": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * See the plan of the account and what it includes
+     * @description A customer of a reseller sees no prices.
+     */
+    get: operations["getSubscription"];
+    /**
+     * Choose a plan
+     * @description A larger plan starts at once and is charged for the days that are left. Anything else starts with the next period.
+     */
+    put: operations["choosePlan"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenants/{tenantId}/usage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /** See how many units and how much storage the account uses */
+    get: operations["getUsage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenants/{tenantId}/subscription-invoices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /** List the invoices of the account */
+    get: operations["listSubscriptionInvoices"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/subscription-invoices/{invoiceId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invoiceId: string;
+      };
+      cookie?: never;
+    };
+    /** See an invoice */
+    get: operations["getSubscriptionInvoice"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenants/{tenantId}/customers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /** List the customers of a reseller */
+    get: operations["listCustomers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenants/{tenantId}/customers/{customerId}/subscription": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+        customerId: string;
+      };
+      cookie?: never;
+    };
+    /** See the plan of a customer */
+    get: operations["getCustomerSubscription"];
+    /** Choose the plan of a customer */
+    put: operations["chooseCustomerPlan"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenants/{tenantId}/support-access": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    /** List when support asked to look into the account */
+    get: operations["listOurSupportAccess"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/support-access/{accessId}/looks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    /** See what support opened */
+    get: operations["listOurLooks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/support-access/{accessId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Let support look into a society */
+    post: operations["approveSupportAccess"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/support-access/{accessId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decline a request of support */
+    post: operations["declineSupportAccess"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/support-access/{accessId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End a look of support before its time */
+    post: operations["endSupportAccess"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8886,6 +9555,11 @@ export interface components {
       society_name: string;
       /** @description True while the account is suspended */
       read_only: boolean;
+      /**
+       * Format: date-time
+       * @description Set for our own staff while a customer lets them look
+       */
+      support_until: string | null;
     };
     SwitchContext: {
       /** @enum {string} */
@@ -8947,6 +9621,9 @@ export interface components {
       /** Format: date-time */
       created_at: string;
       society_count: number;
+      /** @enum {string} */
+      subscription_status: "trial" | "active" | "grace" | "suspended" | "included";
+      plan_name: string | null;
     };
     NewTenant: {
       code: string;
@@ -15382,6 +16059,404 @@ export interface components {
       /** Format: date-time */
       expires_at: string | null;
     };
+    PlanCatalogue: {
+      modules: components["schemas"]["PlanModule"][];
+      plans: components["schemas"]["Plan"][];
+    };
+    PlanModule: {
+      code: string;
+      name: string;
+      description: string;
+      /** @description Every plan has it */
+      always: boolean;
+      needs: string[];
+    };
+    Plan: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      description: string;
+      modules: string[];
+      prices: components["schemas"]["PlanPrice"][];
+      version: number;
+    };
+    PlanPrice: {
+      currency: string;
+      /** @enum {string} */
+      term: "monthly" | "yearly";
+      /** @description For one unit and one month, also in a yearly term */
+      unit_minor: number;
+      /** @description The least that a society costs in a month */
+      minimum_minor: number;
+      /** Format: date-time */
+      since: string;
+    };
+    PlanChange: {
+      name: string;
+      description: string;
+      modules: string[];
+      version: number;
+    };
+    NewPrice: {
+      currency: string;
+      /** @enum {string} */
+      term: "monthly" | "yearly";
+      unit_minor: number;
+      minimum_minor: number;
+    };
+    BillingSettings: {
+      seller_name: string | null;
+      seller_address: string | null;
+      how_to_pay: string | null;
+      trial_days: number;
+      pay_within_days: number;
+      grace_days: number;
+      number_prefix: string;
+      version: number;
+    };
+    BillingSettingsChange: {
+      seller_name: string;
+      seller_address: string;
+      how_to_pay: string;
+      trial_days: number;
+      pay_within_days: number;
+      grace_days: number;
+      number_prefix: string;
+      version: number;
+    };
+    Subscription: {
+      /** @enum {string} */
+      status: "trial" | "active" | "grace" | "suspended" | "included";
+      /** Format: date */
+      trial_ends_on: string | null;
+      plan_name: string | null;
+      /** @enum {string|null} */
+      term: "monthly" | "yearly" | null;
+      /** Format: date */
+      period_starts_on: string | null;
+      /** Format: date */
+      period_ends_on: string | null;
+      next_plan_name: string | null;
+      /** @enum {string|null} */
+      next_term: "monthly" | "yearly" | null;
+      /**
+       * Format: date
+       * @description The last day on which everything works, while something is wrong
+       */
+      grace_ends_on: string | null;
+      /** Format: date */
+      suspended_on: string | null;
+      currency: string;
+      units: number;
+      open_minor: number;
+      /** Format: uuid */
+      reseller_id: string | null;
+      reseller_name: string | null;
+      may_choose: boolean;
+      parts: components["schemas"]["SubscriptionPart"][];
+      offers: components["schemas"]["PlanOffer"][];
+      told: components["schemas"]["SubscriptionNotice"][];
+      version: number;
+    };
+    SubscriptionPart: {
+      code: string;
+      name: string;
+      description: string;
+      /**
+       * @description With read, what is there can be opened but not changed
+       * @enum {string}
+       */
+      access: "full" | "read" | "none";
+    };
+    PlanOffer: {
+      /** Format: uuid */
+      plan_id: string;
+      name: string;
+      description: string;
+      parts: string[];
+      /** @enum {string} */
+      term: "monthly" | "yearly";
+      unit_minor: number;
+      minimum_minor: number;
+      /** @description What it would cost in a month with the units of today */
+      monthly_minor: number;
+      /** @enum {string} */
+      starts: "now" | "after_trial" | "next_period";
+      current: boolean;
+      next: boolean;
+      /** @description Parts that can no longer be used once it starts */
+      loses: string[];
+    };
+    SubscriptionNotice: {
+      kind: string;
+      /** Format: date-time */
+      at: string;
+    };
+    PlanChoice: {
+      /** Format: uuid */
+      plan_id: string;
+      term: string;
+      version: number;
+    };
+    TrialChange: {
+      /** Format: date */
+      ends_on: string;
+      reason: string;
+    };
+    Usage: {
+      societies: components["schemas"]["SocietyUsage"][];
+      months: components["schemas"]["MonthUsage"][];
+    };
+    SocietyUsage: {
+      /** Format: uuid */
+      society_id: string;
+      society_name: string;
+      /** Format: date */
+      counted_on: string;
+      units: number;
+      stored_bytes: number;
+    };
+    MonthUsage: {
+      /** Format: date */
+      month: string;
+      units: number;
+      stored_bytes: number;
+    };
+    SubscriptionInvoice: {
+      /** Format: uuid */
+      id: string;
+      number: string;
+      payer_name: string;
+      /** Format: uuid */
+      customer_id: string;
+      customer_name: string;
+      /** @enum {string} */
+      kind: "period" | "larger_plan" | "added_units";
+      plan_name: string;
+      /** @enum {string} */
+      term: "monthly" | "yearly";
+      currency: string;
+      /** Format: date */
+      covers_from: string;
+      /** Format: date */
+      covers_until: string;
+      /** Format: date */
+      issued_on: string;
+      /** Format: date */
+      due_on: string;
+      total_minor: number;
+      paid_minor: number;
+      open_minor: number;
+      cancelled: boolean;
+    };
+    SubscriptionInvoiceDetail: {
+      /** Format: uuid */
+      id: string;
+      number: string;
+      payer_name: string;
+      /** Format: uuid */
+      customer_id: string;
+      customer_name: string;
+      /** @enum {string} */
+      kind: "period" | "larger_plan" | "added_units";
+      plan_name: string;
+      /** @enum {string} */
+      term: "monthly" | "yearly";
+      currency: string;
+      /** Format: date */
+      covers_from: string;
+      /** Format: date */
+      covers_until: string;
+      /** Format: date */
+      issued_on: string;
+      /** Format: date */
+      due_on: string;
+      total_minor: number;
+      paid_minor: number;
+      open_minor: number;
+      cancelled: boolean;
+      seller_name: string;
+      seller_address: string;
+      how_to_pay: string;
+      cancel_reason: string | null;
+      replaced: boolean;
+      lines: components["schemas"]["SubscriptionInvoiceLine"][];
+      payments: components["schemas"]["SubscriptionInvoicePayment"][];
+    };
+    SubscriptionInvoiceLine: {
+      society_name: string;
+      /** Format: date */
+      counted_on: string;
+      units: number;
+      unit_minor: number;
+      minimum_minor: number;
+      /** @description What other invoices already ask for each month */
+      billed_minor: number;
+      monthly_minor: number;
+      months: number;
+      days: number;
+      of_days: number;
+      amount_minor: number;
+    };
+    SubscriptionInvoicePayment: {
+      /** Format: date */
+      received_on: string;
+      reference: string;
+      amount_minor: number;
+    };
+    InvoiceCancel: {
+      reason: string;
+      replace: boolean;
+    };
+    PlatformPayment: {
+      /** Format: uuid */
+      id: string;
+      amount_minor: number;
+      currency: string;
+      /** Format: date */
+      received_on: string;
+      reference: string;
+      /** @description What has not paid an invoice yet */
+      left_minor: number;
+      created_by_name: string;
+      /** Format: date-time */
+      created_at: string;
+      cancel_reason: string | null;
+    };
+    NewPlatformPayment: {
+      amount_minor: number;
+      /** Format: date */
+      received_on: string;
+      reference: string;
+    };
+    Named: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+    };
+    ResellerChoice: {
+      /** Format: uuid */
+      reseller_id: string | null;
+    };
+    ResellerCustomer: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      status: "trial" | "active" | "grace" | "suspended" | "included";
+      /** Format: date */
+      trial_ends_on: string | null;
+      plan_name: string | null;
+      /** @enum {string|null} */
+      term: "monthly" | "yearly" | null;
+      /** Format: date */
+      period_ends_on: string | null;
+      next_plan_name: string | null;
+      units: number;
+    };
+    SupportAccess: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      tenant_id: string;
+      tenant_name: string;
+      /** Format: uuid */
+      society_id: string;
+      society_name: string;
+      requested_by_name: string;
+      mine: boolean;
+      reason: string;
+      hours: number;
+      /** Format: date-time */
+      requested_at: string;
+      /** @enum {string} */
+      status: "requested" | "approved" | "declined" | "withdrawn" | "ended" | "over";
+      decided_by_name: string | null;
+      /** Format: date-time */
+      decided_at: string | null;
+      /** Format: date-time */
+      expires_at: string | null;
+      /** Format: date-time */
+      ended_at: string | null;
+      looks: number;
+    };
+    SupportLook: {
+      /** Format: date-time */
+      at: string;
+      what: string;
+    };
+    NewSupportAccess: {
+      /** Format: uuid */
+      society_id: string;
+      reason: string;
+      hours: number;
+    };
+    Manifest: {
+      release: string;
+      schema_version: number;
+      /** @enum {string} */
+      kind: "shared" | "dedicated";
+      modules: string[];
+    };
+    Installation: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      tenant_id: string;
+      tenant_name: string;
+      name: string;
+      web_address: string;
+      region: string;
+      modules: string[];
+      /** @enum {string} */
+      upgrades: "each_release" | "on_request";
+      keep_backups_days: number;
+      note: string | null;
+      /** @enum {string} */
+      status: "planned" | "running" | "retired";
+      version: number;
+      releases: components["schemas"]["InstallationRelease"][];
+    };
+    InstallationRelease: {
+      release: string;
+      schema_version: number;
+      /** Format: date */
+      installed_on: string;
+      note: string | null;
+      by_name: string;
+    };
+    NewInstallation: {
+      /** Format: uuid */
+      tenant_id: string;
+      name: string;
+      web_address: string;
+      region: string;
+      modules: string[];
+      /** @enum {string} */
+      upgrades: "each_release" | "on_request";
+      keep_backups_days: number;
+      note?: string | null;
+    };
+    InstallationChange: {
+      name: string;
+      web_address: string;
+      region: string;
+      modules: string[];
+      /** @enum {string} */
+      upgrades: "each_release" | "on_request";
+      keep_backups_days: number;
+      note?: string | null;
+      status: string;
+      version: number;
+    };
+    NewInstallationRelease: {
+      release: string;
+      schema_version: number;
+      /** Format: date */
+      installed_on: string;
+      backup_checked: boolean;
+      note?: string | null;
+    };
   };
   responses: {
     /** @description The request could not be read */
@@ -15402,7 +16477,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description `FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `SELF_ASSIGNMENT`, `SELF_APPROVAL`, `OWN_RECORD` or `CROSS_ORIGIN` */
+    /** @description `FORBIDDEN`, `MFA_REQUIRED`, `ACCOUNT_SUSPENDED`, `NOT_IN_PLAN`, `SUPPORT_READ_ONLY`, `SELF_ASSIGNMENT`, `SELF_APPROVAL`, `OWN_RECORD` or `CROSS_ORIGIN` */
     Forbidden: {
       headers: {
         [name: string]: unknown;
@@ -16016,6 +17091,790 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
+    };
+  };
+  listPlans: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlanCatalogue"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  updatePlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        planId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  setPlanPrice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        planId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPrice"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getBillingSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BillingSettings"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  updateBillingSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BillingSettingsChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getTenantSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Subscription"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  chooseTenantPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanChoice"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  extendTrial: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TrialChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getTenantUsage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Usage"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listPlatformPayments: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlatformPayment"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  recordPlatformPayment: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPlatformPayment"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelPlatformPayment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listResellers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Named"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  setReseller: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResellerChoice"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listPlatformInvoices: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        customer_id?: string;
+        /** @description Only those that are not fully paid */
+        open?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SubscriptionInvoice"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  getPlatformInvoice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invoiceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SubscriptionInvoiceDetail"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  cancelPlatformInvoice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invoiceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InvoiceCancel"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listSupportAccess: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SupportAccess"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  listLooks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SupportLook"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listSocietyNames: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Named"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  askForSupportAccess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewSupportAccess"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  leaveSupportAccess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  getManifest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Manifest"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  listInstallations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Installation"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  addInstallation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewInstallation"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateInstallation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        installationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstallationChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addInstallationRelease: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        installationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewInstallationRelease"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
     };
   };
   listSocieties: {
@@ -31681,6 +33540,374 @@ export interface operations {
             meta: components["schemas"]["Meta"];
           };
         };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  getSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Subscription"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  choosePlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanChoice"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getUsage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Usage"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listSubscriptionInvoices: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SubscriptionInvoice"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getSubscriptionInvoice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invoiceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SubscriptionInvoiceDetail"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listCustomers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ResellerCustomer"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getCustomerSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+        customerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Subscription"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  chooseCustomerPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenantId: string;
+        customerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanChoice"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listOurSupportAccess: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        tenantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SupportAccess"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listOurLooks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SupportLook"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  approveSupportAccess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  declineSupportAccess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  endSupportAccess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        accessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];

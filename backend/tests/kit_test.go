@@ -113,6 +113,10 @@ func setup(ctx context.Context) (func(), error) {
 			return nil, err
 		}
 	}
+	// These databases are thrown away, so nothing has to wait until the disk has it.
+	if err := adminExec(ctx, "ALTER ROLE "+apiLogin+" SET synchronous_commit = off"); err != nil {
+		return nil, err
+	}
 	if err := adminExec(ctx, "CREATE DATABASE "+templateDB+" OWNER "+ownerLogin); err != nil {
 		return nil, err
 	}
@@ -483,7 +487,31 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	maps.Copy(ids, e.clubRecords(tenant, society, by))
 	maps.Copy(ids, e.purchasingRecords(tenant, society, books, part, file, by))
 	maps.Copy(ids, e.staffRecords(tenant, society, file, by))
+	maps.Copy(ids, e.customerRecords(tenant, society, by))
 	return ids
+}
+
+// customerRecords is what we keep about an account as our customer.
+func (e *env) customerRecords(tenant, society uuid.UUID, by person) map[string]uuid.UUID {
+	e.t.Helper()
+	e.exec(`INSERT INTO platform.usage_counters (tenant_id, society_id, day, units, stored_bytes) VALUES ($1, $2, '2026-01-01', 10, 0)`, tenant, society)
+	invoice := scalar[uuid.UUID](e, `WITH price AS (INSERT INTO platform.plan_prices (plan_id, currency, term, unit_minor, minimum_minor)
+			SELECT id, 'INR', 'monthly', 100, 0 FROM platform.subscription_plans ORDER BY position LIMIT 1 RETURNING id)
+		INSERT INTO platform.subscription_invoices (tenant_id, customer_id, number, kind, currency, payer_name, customer_name, plan_name, seller_name, seller_address,
+			how_to_pay, price_id, term, period_starts_on, covers_from, covers_until, months, issued_on, due_on)
+		SELECT $1::uuid, $1::uuid, $1::uuid::text, 'period', 'INR', 'x', 'x', 'x', 'x', 'x', 'x', id, 'monthly', '2026-01-01', '2026-01-01', '2026-01-31', 1, '2026-01-01', '2099-01-16' FROM price RETURNING id`, tenant)
+	e.exec(`INSERT INTO platform.subscription_invoice_lines (invoice_id, tenant_id, customer_id, society_id, society_name, counted_on, units, unit_minor, minimum_minor,
+		monthly_minor, months, days, of_days, amount_minor) VALUES ($1, $2, $2, $3, 'x', '2026-01-01', 10, 100, 0, 1000, 1, 0, 1, 1000)`, invoice, tenant, society)
+	payment := scalar[uuid.UUID](e, `INSERT INTO platform.subscription_payments (tenant_id, currency, amount_minor, received_on, reference, created_by)
+		VALUES ($1, 'INR', 400, '2026-01-02', 'x', $2) RETURNING id`, tenant, by.ID)
+	e.exec(`INSERT INTO platform.subscription_allocations (tenant_id, customer_id, payment_id, invoice_id, amount_minor) VALUES ($1, $1, $2, $3, 400)`, tenant, payment, invoice)
+	e.exec(`INSERT INTO platform.subscription_notices (tenant_id, kind, about) VALUES ($1, 'invoice', 'x')`, tenant)
+	access := scalar[uuid.UUID](e, `INSERT INTO platform.support_access (tenant_id, society_id, requested_by, reason, hours) VALUES ($1, $2, $3, 'x', 1) RETURNING id`, tenant, society, by.ID)
+	profile := scalar[uuid.UUID](e, `INSERT INTO platform.deployment_profiles (tenant_id, name, web_address, region, modules, keep_backups_days, created_by)
+		VALUES ($1, 'x', 'https://' || $1::uuid || '.example.com', 'x', '{core}', 30, $2) RETURNING id`, tenant, by.ID)
+	e.exec(`INSERT INTO platform.deployment_releases (tenant_id, profile_id, release, schema_version, installed_on, backup_checked, created_by)
+		VALUES ($1, $2, 'x', 19, '2026-01-01', true, $3)`, tenant, profile, by.ID)
+	return map[string]uuid.UUID{"/subscription-invoices/{invoiceId}": invoice, "{accessId}": access, "{customerId}": tenant}
 }
 
 // club makes a club with its own book, straight in the database.

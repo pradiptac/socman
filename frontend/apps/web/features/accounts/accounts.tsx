@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -21,13 +22,14 @@ import {
   PageHeader,
   Panel,
 } from "@/components/ui";
-import { api, call, type Tenant } from "@/lib/api/client";
+import { StatusBadge } from "@/features/subscription/view";
+import { api, call, type Tenant, type TenantListItem } from "@/lib/api/client";
 import { code, currency, email, showErrors, text, useIdempotencyKey } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
-const typeNames: Record<Tenant["tenant_type"], string> = {
+export const typeNames: Record<Tenant["tenant_type"], string> = {
   direct_customer: "Single society",
   management_company: "Management company",
   reseller: "Reseller",
@@ -88,6 +90,7 @@ export function Accounts() {
                     <th scope="col">Account</th>
                     <th scope="col">Societies</th>
                     <th scope="col">Since</th>
+                    <th scope="col">Plan</th>
                     <th scope="col">Status</th>
                     <th scope="col">
                       <span className="sr-only">Actions</span>
@@ -98,13 +101,18 @@ export function Accounts() {
                   {rows.map((tenant) => (
                     <tr key={tenant.id}>
                       <td>
-                        <p className="font-semibold">{tenant.name}</p>
+                        <Link href={`/accounts/${tenant.id}`} className="link">
+                          {tenant.name}
+                        </Link>
                         <p className="text-sm text-muted">
                           {typeNames[tenant.tenant_type]}, code {tenant.code}
                         </p>
                       </td>
                       <td data-label="Societies">{tenant.society_count}</td>
                       <td data-label="Since">{formatDate(tenant.created_at)}</td>
+                      <td data-label="Plan">
+                        <PlanOf tenant={tenant} />
+                      </td>
                       <td data-label="Status">
                         <Status tenant={tenant} />
                       </td>
@@ -160,6 +168,17 @@ export function Accounts() {
           onDone={() => finish(`${open.tenant.name} is active.`)}
         />
       )}
+    </>
+  );
+}
+
+function PlanOf({ tenant }: { tenant: TenantListItem }) {
+  // A reseller has customers, and no plan of its own.
+  if (tenant.tenant_type === "reseller") return "None needed";
+  return (
+    <>
+      {tenant.plan_name && <p>{tenant.plan_name}</p>}
+      <StatusBadge status={tenant.subscription_status} />
     </>
   );
 }
@@ -314,7 +333,7 @@ function SuspendAccount({
       <form onSubmit={submit} noValidate className="space-y-4">
         <p>
           Its people can still sign in and read their records, but nobody can change anything until
-          you activate the account again.
+          you activate the account again. Their gates keep working.
         </p>
         <FormError message={errors.root?.message} />
         <Field

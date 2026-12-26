@@ -47,6 +47,9 @@ func toTenant(t dbgen.PlatformTenant) Tenant {
 type TenantListItem struct {
 	Tenant
 	SocietyCount int64 `json:"society_count"`
+	// Subscription is the state of what they pay for.
+	Subscription string  `json:"subscription_status"`
+	PlanName     *string `json:"plan_name"`
 }
 
 func (s *Service) Tenants(ctx context.Context, p *authorization.Principal, c httpx.Cursor) (page httpx.PageOf[TenantListItem], err error) {
@@ -56,12 +59,11 @@ func (s *Service) Tenants(ctx context.Context, p *authorization.Principal, c htt
 	err = s.db.SystemTx(ctx, func(q *dbgen.Queries) error {
 		rows, err := q.ListTenants(ctx, dbgen.ListTenantsParams{BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch()})
 		page = httpx.NewPage(rows, c,
-			func(r dbgen.ListTenantsRow) (time.Time, uuid.UUID) { return r.CreatedAt, r.ID },
+			func(r dbgen.ListTenantsRow) (time.Time, uuid.UUID) {
+				return r.PlatformTenant.CreatedAt, r.PlatformTenant.ID
+			},
 			func(r dbgen.ListTenantsRow) TenantListItem {
-				return TenantListItem{Tenant{
-					r.ID, r.Code, r.Name, r.TenantType, r.Status, r.StatusReason, r.Timezone,
-					r.DefaultCurrency, r.Version, r.CreatedAt,
-				}, r.SocietyCount}
+				return TenantListItem{toTenant(r.PlatformTenant), r.SocietyCount, r.SubscriptionStatus, r.PlanName}
 			})
 		return err
 	})

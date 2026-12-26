@@ -61,7 +61,7 @@ func (q *Queries) CreateSociety(ctx context.Context, arg CreateSocietyParams) (P
 const createTenant = `-- name: CreateTenant :one
 INSERT INTO platform.tenants (code, name, tenant_type, timezone, default_currency)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at, updated_at
+RETURNING id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at, updated_at, reseller_id
 `
 
 type CreateTenantParams struct {
@@ -93,6 +93,7 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Pla
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ResellerID,
 	)
 	return i, err
 }
@@ -126,7 +127,7 @@ func (q *Queries) GetSociety(ctx context.Context, id uuid.UUID) (PlatformSociety
 }
 
 const getTenant = `-- name: GetTenant :one
-SELECT id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at, updated_at FROM platform.tenants WHERE id = $1
+SELECT id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at, updated_at, reseller_id FROM platform.tenants WHERE id = $1
 `
 
 func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (PlatformTenant, error) {
@@ -144,6 +145,7 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (PlatformTenant, 
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ResellerID,
 	)
 	return i, err
 }
@@ -205,8 +207,11 @@ func (q *Queries) ListSocieties(ctx context.Context, arg ListSocietiesParams) ([
 }
 
 const listTenants = `-- name: ListTenants :many
-SELECT t.id, t.code, t.name, t.tenant_type, t.status, t.status_reason, t.timezone, t.default_currency, t.version, t.created_at, t.updated_at, (SELECT count(*) FROM platform.societies s WHERE s.tenant_id = t.id) AS society_count
+SELECT t.id, t.code, t.name, t.tenant_type, t.status, t.status_reason, t.timezone, t.default_currency, t.version, t.created_at, t.updated_at, t.reseller_id, (SELECT count(*) FROM platform.societies s WHERE s.tenant_id = t.id) AS society_count,
+    COALESCE(b.status, '')::text AS subscription_status, p.name AS plan_name
 FROM platform.tenants t
+LEFT JOIN platform.subscriptions b ON b.tenant_id = t.id
+LEFT JOIN platform.subscription_plans p ON p.id = b.plan_id
 WHERE (t.created_at, t.id) < ($1::timestamptz, $2::uuid)
 ORDER BY t.created_at DESC, t.id DESC
 LIMIT $3
@@ -219,18 +224,10 @@ type ListTenantsParams struct {
 }
 
 type ListTenantsRow struct {
-	ID              uuid.UUID
-	Code            string
-	Name            string
-	TenantType      string
-	Status          string
-	StatusReason    *string
-	Timezone        string
-	DefaultCurrency string
-	Version         int32
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	SocietyCount    int64
+	PlatformTenant     PlatformTenant
+	SocietyCount       int64
+	SubscriptionStatus string
+	PlanName           *string
 }
 
 func (q *Queries) ListTenants(ctx context.Context, arg ListTenantsParams) ([]ListTenantsRow, error) {
@@ -243,18 +240,21 @@ func (q *Queries) ListTenants(ctx context.Context, arg ListTenantsParams) ([]Lis
 	for rows.Next() {
 		var i ListTenantsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.Code,
-			&i.Name,
-			&i.TenantType,
-			&i.Status,
-			&i.StatusReason,
-			&i.Timezone,
-			&i.DefaultCurrency,
-			&i.Version,
-			&i.CreatedAt,
-			&i.UpdatedAt,
+			&i.PlatformTenant.ID,
+			&i.PlatformTenant.Code,
+			&i.PlatformTenant.Name,
+			&i.PlatformTenant.TenantType,
+			&i.PlatformTenant.Status,
+			&i.PlatformTenant.StatusReason,
+			&i.PlatformTenant.Timezone,
+			&i.PlatformTenant.DefaultCurrency,
+			&i.PlatformTenant.Version,
+			&i.PlatformTenant.CreatedAt,
+			&i.PlatformTenant.UpdatedAt,
+			&i.PlatformTenant.ResellerID,
 			&i.SocietyCount,
+			&i.SubscriptionStatus,
+			&i.PlanName,
 		); err != nil {
 			return nil, err
 		}
@@ -270,7 +270,7 @@ const setTenantStatus = `-- name: SetTenantStatus :one
 UPDATE platform.tenants
 SET status = $1, status_reason = $2, version = version + 1, updated_at = now()
 WHERE id = $3 AND status = ANY($4::text[])
-RETURNING id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at, updated_at
+RETURNING id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at, updated_at, reseller_id
 `
 
 type SetTenantStatusParams struct {
@@ -300,6 +300,7 @@ func (q *Queries) SetTenantStatus(ctx context.Context, arg SetTenantStatusParams
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ResellerID,
 	)
 	return i, err
 }
@@ -356,7 +357,7 @@ const updateTenant = `-- name: UpdateTenant :one
 UPDATE platform.tenants
 SET name = $1, timezone = $2, version = version + 1, updated_at = now()
 WHERE id = $3 AND version = $4
-RETURNING id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at, updated_at
+RETURNING id, code, name, tenant_type, status, status_reason, timezone, default_currency, version, created_at, updated_at, reseller_id
 `
 
 type UpdateTenantParams struct {
@@ -386,6 +387,7 @@ func (q *Queries) UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Pla
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ResellerID,
 	)
 	return i, err
 }

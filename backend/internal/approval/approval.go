@@ -125,7 +125,7 @@ type waiting struct {
 
 // Handlers returns the background jobs of this package.
 func Handlers() map[string]outbox.Handler {
-	return map[string]outbox.Handler{eventWaiting: {Run: remind}}
+	return map[string]outbox.Handler{eventWaiting: {Part: "core", Run: remind}}
 }
 
 func remind(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEvent) error {

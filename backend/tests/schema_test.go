@@ -65,6 +65,7 @@ func TestDatabaseRules(t *testing.T) {
 	part := scalar[uuid.UUID](e, `INSERT INTO maintenance.spare_parts (tenant_id, society_id, name, unit) VALUES ($1, $2, 'Washer', 'pieces') RETURNING id`, a, mine)
 	e.purchasingRecords(a, mine, money, part, file, p)
 	e.staffRecords(a, mine, file, p)
+	e.customerRecords(a, mine, p)
 	e.exec(`UPDATE finance.journals SET narration = 'Final', status = 'posted', number = 1, posted_by = created_by, posted_at = now()`)
 	e.exec(`INSERT INTO finance.periods (tenant_id, society_id, book_id, fiscal_year_id, starts_on, ends_on, status, closed_by, closed_at)
 		SELECT tenant_id, society_id, book_id, id, '2026-02-01', '2026-02-28', 'closed', $1, now() FROM finance.fiscal_years`, p.ID)
@@ -132,6 +133,17 @@ func TestDatabaseRules(t *testing.T) {
 		{"platform role inside a tenant", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type, tenant_id) SELECT $1, id, 'platform', $2 FROM iam.roles LIMIT 1`, []any{p.ID, a}},
 		{"tenant role without a tenant", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type) SELECT $1, id, 'tenant' FROM iam.roles LIMIT 1`, []any{p.ID}},
 		{"self-granted role", `INSERT INTO iam.role_assignments (user_id, role_id, scope_type, granted_by) SELECT $1, id, 'platform', $1 FROM iam.roles LIMIT 1`, []any{p.ID}},
+		{"change of an invoice to a customer", `UPDATE platform.subscription_invoices SET plan_name = 'y'`, nil},
+		{"removal of an invoice to a customer", `DELETE FROM platform.subscription_invoices`, nil},
+		{"change of a line of an invoice to a customer", `UPDATE platform.subscription_invoice_lines SET amount_minor = 1`, nil},
+		{"line that asks for more than its units cost", `INSERT INTO platform.subscription_invoice_lines SELECT invoice_id, tenant_id, customer_id, $1, society_name, counted_on, units,
+			unit_minor, minimum_minor, billed_minor, monthly_minor, months, days, of_days, amount_minor + 1 FROM platform.subscription_invoice_lines`, []any{mine}},
+		{"change of a count that was billed", `UPDATE platform.usage_counters SET units = 11`, nil},
+		{"change of a transfer of a customer", `UPDATE platform.subscription_payments SET amount_minor = 9`, nil},
+		{"change of a price", `UPDATE platform.plan_prices SET unit_minor = 1`, nil},
+		{"approval of one's own support request", `UPDATE platform.support_access SET status = 'approved', decided_by = requested_by, decided_at = now(), expires_at = now()`, nil},
+		{"support for longer than was agreed", `UPDATE platform.support_access SET status = 'approved', decided_by = $1, decided_at = now(), expires_at = now() + interval '2 hours'`, []any{e.person("other").ID}},
+		{"reseller below itself", `UPDATE platform.tenants SET reseller_id = id`, nil},
 		{"same email in another case", `INSERT INTO identity.users (display_name, primary_email) VALUES ('x', 'RITA@example.com')`, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -195,7 +207,7 @@ func TestEveryTableIsProtected(t *testing.T) {
 	open, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	must(t, err)
 	// The registry is the same for everyone and holds nothing about any customer.
-	if got := strings.Join(open, " "); got != "iam.permissions iam.role_permissions iam.roles" {
+	if got := strings.Join(open, " "); got != "iam.permissions iam.role_permissions iam.roles platform.modules" {
 		t.Errorf("tables without row security: %s", got)
 	}
 }
