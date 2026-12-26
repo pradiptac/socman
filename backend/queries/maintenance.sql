@@ -77,7 +77,7 @@ SELECT user_id::uuid AS user_id FROM maintenance.ticket_owners WHERE ticket_id =
 SELECT * FROM maintenance.ticket_details t
 WHERE t.society_id = @society_id
     AND (@everything::boolean OR t.department_id = ANY(@departments::uuid[]) OR t.assignee_id = sqlc.narg('assignee_id')::uuid
-        OR EXISTS (SELECT 1 FROM maintenance.ticket_owners o WHERE o.ticket_id = t.id AND o.user_id = sqlc.narg('owner_id')::uuid))
+        OR t.id = ANY(ARRAY(SELECT o.ticket_id FROM maintenance.ticket_owners o WHERE o.user_id = sqlc.narg('owner_id')::uuid)))
     AND (sqlc.narg('ended')::boolean IS NULL OR (t.ended_at IS NOT NULL) = sqlc.narg('ended')::boolean)
     AND (t.created_at, t.id) < (@before_at::timestamptz, @before_id::uuid)
 ORDER BY t.created_at DESC, t.id DESC

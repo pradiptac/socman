@@ -1702,7 +1702,7 @@ const listTickets = `-- name: ListTickets :many
 SELECT id, tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id, household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, rating, category_name, department_name, unit_code, asset_code, asset_name, assignee_name, created_by_name FROM maintenance.ticket_details t
 WHERE t.society_id = $1
     AND ($2::boolean OR t.department_id = ANY($3::uuid[]) OR t.assignee_id = $4::uuid
-        OR EXISTS (SELECT 1 FROM maintenance.ticket_owners o WHERE o.ticket_id = t.id AND o.user_id = $5::uuid))
+        OR t.id = ANY(ARRAY(SELECT o.ticket_id FROM maintenance.ticket_owners o WHERE o.user_id = $5::uuid)))
     AND ($6::boolean IS NULL OR (t.ended_at IS NOT NULL) = $6::boolean)
     AND (t.created_at, t.id) < ($7::timestamptz, $8::uuid)
 ORDER BY t.created_at DESC, t.id DESC

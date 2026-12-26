@@ -173,7 +173,7 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (*author
 		return nil, apperr.Unauthenticated()
 	}
 	var p *authorization.Principal
-	err := s.db.SystemTx(ctx, func(q *dbgen.Queries) error {
+	err := s.db.SystemLookupTx(ctx, func(q *dbgen.Queries) error {
 		row, err := q.GetLiveSession(ctx, secure.HashToken(accessToken))
 		if database.IsNoRows(err) {
 			return apperr.Unauthenticated()

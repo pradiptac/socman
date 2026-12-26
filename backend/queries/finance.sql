@@ -168,6 +168,7 @@ WHERE i.book_id = @book_id AND i.status <> 'draft' AND (i.created_at, i.id) < (@
         ELSE i.status = 'cancelled' END)
     AND (@search::text = '' OR strpos(lower(u.code), lower(@search::text)) > 0 OR i.number::text = @search::text
         OR strpos(lower(COALESCE(i.bill_to, '')), lower(@search::text)) > 0)
+    AND (sqlc.narg('only_for')::uuid IS NULL OR i.unit_id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = sqlc.narg('only_for')::uuid)))
     AND (sqlc.narg('only_for')::uuid IS NULL OR EXISTS (
         SELECT 1 FROM finance.invoice_readers x WHERE x.invoice_id = i.id AND x.user_id = sqlc.narg('only_for')::uuid))
 ORDER BY i.created_at DESC, i.id DESC LIMIT @row_limit;
@@ -226,6 +227,7 @@ WHERE p.book_id = @book_id AND (p.created_at, p.id) < (@before_at, @before_id::u
     AND (sqlc.narg('unit_id')::uuid IS NULL OR p.unit_id = sqlc.narg('unit_id')::uuid)
     AND (@search::text = '' OR strpos(lower(u.code), lower(@search::text)) > 0 OR p.number::text = @search::text
         OR strpos(lower(p.payer), lower(@search::text)) > 0 OR strpos(lower(COALESCE(p.reference, '')), lower(@search::text)) > 0)
+    AND (sqlc.narg('only_for')::uuid IS NULL OR p.unit_id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = sqlc.narg('only_for')::uuid)))
     AND (sqlc.narg('only_for')::uuid IS NULL OR EXISTS (
         SELECT 1 FROM finance.payment_readers x WHERE x.payment_id = p.id AND x.user_id = sqlc.narg('only_for')::uuid))
 ORDER BY p.created_at DESC, p.id DESC LIMIT @row_limit;
@@ -241,9 +243,10 @@ FROM property.units u,
     LATERAL (SELECT COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor), 0)::bigint AS credit_minor
         FROM finance.payments p WHERE p.book_id = @book_id AND p.unit_id = u.id AND p.status = 'received') p
 WHERE u.society_id = @society_id
+    AND (sqlc.narg('only_for')::uuid IS NULL OR u.id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = sqlc.narg('only_for')::uuid)))
     AND (sqlc.narg('unit_id')::uuid IS NULL OR u.id = sqlc.narg('unit_id')::uuid)
     AND (sqlc.narg('only_for')::uuid IS NULL AND (i.due_minor > 0 OR p.credit_minor > 0 OR sqlc.narg('unit_id')::uuid IS NOT NULL)
-        OR EXISTS (SELECT 1 FROM property.unit_owners o WHERE o.unit_id = u.id AND o.user_id = sqlc.narg('only_for')::uuid))
+        OR sqlc.narg('only_for')::uuid IS NOT NULL)
 ORDER BY u.code;
 
 -- name: ListUnitOwnerLogins :many

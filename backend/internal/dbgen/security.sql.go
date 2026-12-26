@@ -681,7 +681,7 @@ SELECT u.id, u.code, b.name AS building_name,
 FROM property.units u JOIN property.buildings b ON b.id = u.building_id
 WHERE u.society_id = $1 AND u.status = 'active'
     AND (strpos(lower(u.code::text), lower($2::text)) > 0
-        OR EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = u.id AND strpos(lower(h.display_name), lower($2::text)) > 0))
+        OR u.id = ANY(ARRAY(SELECT h.unit_id FROM property.unit_hosts h WHERE h.society_id = $1 AND strpos(lower(h.display_name), lower($2::text)) > 0)))
 ORDER BY lower(u.code::text) = lower($2::text) DESC, u.code
 LIMIT 20
 `
@@ -1230,7 +1230,7 @@ func (q *Queries) GetParcel(ctx context.Context, id uuid.UUID) (SecurityParcel, 
 const getPass = `-- name: GetPass :one
 SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, u.code AS unit_code, c.display_name AS created_by_name,
     EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
-    EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since) AS household_here
+    COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
 FROM security.passes ps
 JOIN property.units u ON u.id = ps.unit_id
 JOIN identity.users c ON c.id = ps.created_by
@@ -1321,8 +1321,7 @@ func (q *Queries) GetShift(ctx context.Context, id uuid.UUID) (SecurityShift, er
 
 const getVisit = `-- name: GetVisit :one
 SELECT v.id, v.tenant_id, v.society_id, v.kind, v.pass_id, v.helper_id, v.unit_id, v.household_since, v.visitor_name, v.purpose, v.party_size, v.registration, v.phone_sealed, v.phone_hash, v.status, v.answer_by, v.answered_at, v.answered_by, v.entered_at, v.entry_gate_id, v.left_at, v.exit_gate_id, v.created_by, v.created_at, v.reader_id, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name,
-    COALESCE(v.unit_id IS NULL OR EXISTS (SELECT 1 FROM property.unit_hosts h
-        WHERE h.unit_id = v.unit_id AND h.since = v.household_since), false)::boolean AS household_here
+    COALESCE(v.unit_id IS NULL OR property.household_since(v.unit_id) = v.household_since, false)::boolean AS household_here
 FROM security.visits v
 LEFT JOIN property.units u ON u.id = v.unit_id
 LEFT JOIN security.gates eg ON eg.id = v.entry_gate_id
@@ -1634,7 +1633,7 @@ JOIN security.credentials c ON c.pass_id = ps.id AND c.replaced_at IS NULL
 JOIN property.units u ON u.id = ps.unit_id
 WHERE ps.society_id = $1 AND ps.revoked_at IS NULL
     AND ps.first_day <= $2::date AND ps.last_day >= $3::date
-    AND EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since)
+    AND property.household_since(ps.unit_id) = ps.household_since
     AND NOT (ps.single_use AND EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL))
     AND NOT EXISTS (SELECT 1 FROM security.blocklist b WHERE b.society_id = ps.society_id AND b.removed_at IS NULL
         AND (b.phone_hash = ps.phone_hash OR b.registration = ps.registration))
@@ -1759,7 +1758,7 @@ JOIN property.units u ON u.id = c.unit_id
 JOIN resident.residents r ON r.id = c.resident_id
 WHERE c.society_id = $1
     AND ($2::uuid IS NULL OR c.unit_id = $2::uuid
-        AND EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = c.unit_id AND h.since = c.household_since))
+        AND property.household_since(c.unit_id) = c.household_since)
     AND (c.issued_at, c.id) < ($3::timestamptz, $4::uuid)
 ORDER BY c.issued_at DESC, c.id DESC
 LIMIT $5
@@ -2150,8 +2149,8 @@ SELECT h.id, h.name, h.kind, h.created_at, h.blocked_at,
 FROM security.helpers h
 WHERE h.society_id = $1
     AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM security.current_engagements e
-        JOIN property.unit_hosts uh ON uh.unit_id = e.unit_id AND uh.since = e.household_since
-        WHERE e.helper_id = h.id AND uh.user_id = $2::uuid))
+        JOIN property.homes_of($2::uuid) uh ON uh.unit_id = e.unit_id AND uh.since = e.household_since
+        WHERE e.helper_id = h.id))
     AND (h.created_at, h.id) < ($3::timestamptz, $4::uuid)
 ORDER BY h.created_at DESC, h.id DESC
 LIMIT $5
@@ -2457,8 +2456,9 @@ JOIN property.units u ON u.id = pc.unit_id
 JOIN security.gates g ON g.id = pc.gate_id
 WHERE pc.society_id = $1
     AND ($2::uuid IS NULL OR pc.gate_id = $2::uuid AND pc.status = 'at_gate')
-    AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM property.unit_hosts h
-        WHERE h.unit_id = pc.unit_id AND h.since = pc.household_since AND h.user_id = $3::uuid))
+    AND ($3::uuid IS NULL OR pc.unit_id = ANY(ARRAY(SELECT h.unit_id FROM property.homes_of($3::uuid) h)))
+    AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM property.homes_of($3::uuid) h
+        WHERE h.unit_id = pc.unit_id AND h.since = pc.household_since))
     AND (pc.received_at, pc.id) < ($4::timestamptz, $5::uuid)
 ORDER BY pc.received_at DESC, pc.id DESC
 LIMIT $6
@@ -2531,13 +2531,14 @@ SELECT ps.id, ps.unit_id, u.code AS unit_code, ps.visitor_name, ps.purpose, ps.p
     ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_at, ps.revoked_at,
     c.display_name AS created_by_name,
     EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
-    EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since) AS household_here
+    COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
 FROM security.passes ps
 JOIN property.units u ON u.id = ps.unit_id
 JOIN identity.users c ON c.id = ps.created_by
 WHERE ps.society_id = $1
-    AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM property.unit_hosts h
-        WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since AND h.user_id = $2::uuid))
+    AND ($2::uuid IS NULL OR ps.unit_id = ANY(ARRAY(SELECT h.unit_id FROM property.homes_of($2::uuid) h)))
+    AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM property.homes_of($2::uuid) h
+        WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since))
     AND (ps.created_at, ps.id) < ($3::timestamptz, $4::uuid)
 ORDER BY ps.created_at DESC, ps.id DESC
 LIMIT $5
@@ -2622,7 +2623,7 @@ const listPassesByPlate = `-- name: ListPassesByPlate :many
 SELECT ps.id, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute FROM security.passes ps
 WHERE ps.society_id = $1 AND ps.registration = $2::text AND ps.revoked_at IS NULL
     AND ps.first_day <= $3::date AND ps.last_day >= $4::date
-    AND EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since)
+    AND property.household_since(ps.unit_id) = ps.household_since
     AND NOT (ps.single_use AND EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL))
 ORDER BY ps.first_day, ps.id
 `
@@ -2801,8 +2802,9 @@ LEFT JOIN property.units u ON u.id = v.unit_id
 LEFT JOIN security.gates eg ON eg.id = v.entry_gate_id
 LEFT JOIN security.gates xg ON xg.id = v.exit_gate_id
 WHERE v.society_id = $1
-    AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM property.unit_hosts h
-        WHERE h.unit_id = v.unit_id AND h.since = v.household_since AND h.user_id = $2::uuid))
+    AND ($2::uuid IS NULL OR v.unit_id = ANY(ARRAY(SELECT h.unit_id FROM property.homes_of($2::uuid) h)))
+    AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM property.homes_of($2::uuid) h
+        WHERE h.unit_id = v.unit_id AND h.since = v.household_since))
     AND (NOT $3::boolean OR v.status = 'waiting' AND v.created_at > $4::timestamptz)
     AND (v.created_at, v.id) < ($5::timestamptz, $6::uuid)
 ORDER BY v.created_at DESC, v.id DESC

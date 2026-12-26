@@ -608,24 +608,33 @@ func (q *Queries) ReportVendorPayments(ctx context.Context, arg ReportVendorPaym
 }
 
 const reportVisitors = `-- name: ReportVisitors :many
-SELECT d.day::date AS day, i.guests, i.deliveries, i.services, i.helpers, i.others, i.people, r.refused, i.without_answer
-FROM platform.societies s, generate_series($1::date, $2::date, interval '1 day') AS d (day),
-    LATERAL (SELECT count(*) FILTER (WHERE v.purpose = 'guest') AS guests, count(*) FILTER (WHERE v.purpose = 'delivery') AS deliveries,
-            count(*) FILTER (WHERE v.purpose = 'service') AS services, count(*) FILTER (WHERE v.purpose = 'helper') AS helpers,
-            count(*) FILTER (WHERE v.purpose IN ('emergency', 'other')) AS others, COALESCE(sum(v.party_size), 0)::bigint AS people,
-            count(*) FILTER (WHERE v.kind = 'override') AS without_answer
-        FROM security.visits v WHERE v.society_id = s.id AND v.entered_at >= d.day::timestamp AT TIME ZONE s.timezone
-            AND v.entered_at < (d.day + interval '1 day')::timestamp AT TIME ZONE s.timezone) i,
-    LATERAL (SELECT count(*) AS refused FROM security.visits v WHERE v.society_id = s.id AND v.status IN ('denied', 'turned_away')
-            AND v.created_at >= d.day::timestamp AT TIME ZONE s.timezone AND v.created_at < (d.day + interval '1 day')::timestamp AT TIME ZONE s.timezone) r
-WHERE s.id = $3
+WITH came AS (
+    SELECT (v.entered_at AT TIME ZONE $1::text)::date AS day, count(*) FILTER (WHERE v.purpose = 'guest') AS guests,
+        count(*) FILTER (WHERE v.purpose = 'delivery') AS deliveries, count(*) FILTER (WHERE v.purpose = 'service') AS services,
+        count(*) FILTER (WHERE v.purpose = 'helper') AS helpers, count(*) FILTER (WHERE v.purpose IN ('emergency', 'other')) AS others,
+        sum(v.party_size) AS people, count(*) FILTER (WHERE v.kind = 'override') AS without_answer
+    FROM security.visits v WHERE v.society_id = $2
+        AND v.entered_at >= $3::date::timestamp AT TIME ZONE $1::text AND v.entered_at < ($4::date + 1)::timestamp AT TIME ZONE $1::text
+    GROUP BY 1
+), refused AS (
+    SELECT (v.created_at AT TIME ZONE $1::text)::date AS day, count(*) AS refused
+    FROM security.visits v WHERE v.society_id = $2 AND v.status IN ('denied', 'turned_away')
+        AND v.created_at >= $3::date::timestamp AT TIME ZONE $1::text AND v.created_at < ($4::date + 1)::timestamp AT TIME ZONE $1::text
+    GROUP BY 1
+)
+SELECT d.day::date AS day, COALESCE(c.guests, 0)::bigint AS guests, COALESCE(c.deliveries, 0)::bigint AS deliveries, COALESCE(c.services, 0)::bigint AS services,
+    COALESCE(c.helpers, 0)::bigint AS helpers, COALESCE(c.others, 0)::bigint AS others, COALESCE(c.people, 0)::bigint AS people,
+    COALESCE(r.refused, 0)::bigint AS refused, COALESCE(c.without_answer, 0)::bigint AS without_answer
+FROM generate_series($3::date, $4::date, interval '1 day') AS d (day)
+LEFT JOIN came c ON c.day = d.day::date LEFT JOIN refused r ON r.day = d.day::date
 ORDER BY d.day
 `
 
 type ReportVisitorsParams struct {
+	Timezone  string
+	SocietyID uuid.UUID
 	FromDay   pgtype.Date
 	UntilDay  pgtype.Date
-	SocietyID uuid.UUID
 }
 
 type ReportVisitorsRow struct {
@@ -642,7 +651,12 @@ type ReportVisitorsRow struct {
 
 // Day by day, how many came in and for what. It counts, and names nobody.
 func (q *Queries) ReportVisitors(ctx context.Context, arg ReportVisitorsParams) ([]ReportVisitorsRow, error) {
-	rows, err := q.db.Query(ctx, reportVisitors, arg.FromDay, arg.UntilDay, arg.SocietyID)
+	rows, err := q.db.Query(ctx, reportVisitors,
+		arg.Timezone,
+		arg.SocietyID,
+		arg.FromDay,
+		arg.UntilDay,
+	)
 	if err != nil {
 		return nil, err
 	}

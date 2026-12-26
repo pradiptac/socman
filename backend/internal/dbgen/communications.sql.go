@@ -280,7 +280,7 @@ SELECT d.id, d.status, d.channel, n.id AS notification_id, n.title, n.body, n.pa
     s.name AS society_name, u.display_name, u.primary_email, h.number_sealed,
     (u.status = 'active' AND communications.still_matters(n.subject_type, n.subject_id)
         AND communications.reaches(d.channel, n.user_id, n.society_id, n.topic, n.always_email, n.urgent)
-        AND EXISTS (SELECT 1 FROM iam.user_contexts c WHERE c.user_id = n.user_id AND c.society_id = n.society_id))::boolean AS wanted
+        AND iam.may_enter(n.user_id, n.society_id))::boolean AS wanted
 FROM communications.deliveries d
 JOIN communications.notifications n ON n.id = d.notification_id
 JOIN platform.societies s ON s.id = n.society_id
@@ -445,6 +445,8 @@ WITH held AS (
     UNION
     SELECT c.user_id, r.id FROM property.current_access c, iam.roles r
     WHERE r.code = 'resident' AND c.society_id = $4 AND num_nonnulls($2::uuid, $3::uuid) = 0
+        AND (SELECT EXISTS (SELECT 1 FROM iam.roles w JOIN iam.role_permissions x ON x.role_id = w.id AND x.access = 'any'
+            JOIN iam.permissions y ON y.id = x.permission_id AND y.code = $6 WHERE w.code = 'resident'))
 )
 SELECT DISTINCT h.user_id FROM held h
 JOIN iam.role_permissions rp ON rp.role_id = h.role_id AND rp.access = 'any'

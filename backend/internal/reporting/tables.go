@@ -158,7 +158,7 @@ func vendorPayments(ctx context.Context, q *dbgen.Queries, at place, d Days) (Ta
 }
 
 func visitors(ctx context.Context, q *dbgen.Queries, at place, d Days) (Table, error) {
-	rows, err := q.ReportVisitors(ctx, dbgen.ReportVisitorsParams{FromDay: accounting.Day(d.From), UntilDay: accounting.Day(d.Until), SocietyID: at.society.ID})
+	rows, err := q.ReportVisitors(ctx, dbgen.ReportVisitorsParams{FromDay: accounting.Day(d.From), UntilDay: accounting.Day(d.Until), SocietyID: at.society.ID, Timezone: at.society.Timezone})
 	return table([]Column{
 		{"Day", date},
 		{"Guests", count},

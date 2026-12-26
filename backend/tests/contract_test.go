@@ -73,10 +73,10 @@ func TestContractMatchesRoutes(t *testing.T) {
 func TestSystemTransactionsAreRare(t *testing.T) {
 	t.Parallel()
 	allowed := []string{
-		"cmd/migrate", "cmd/worker",
+		"cmd/migrate", "cmd/worker", "tools/loadtest",
 		"internal/authorization", "internal/devseed", "internal/identity", "internal/integration/deviceauth", "internal/server", "internal/tenancy",
 		// The platform's own business with its customers, and support, which crosses into an account that agreed.
-		"internal/installation", "internal/auditcopy", "internal/recovery", "internal/subscription", "internal/support",
+		"internal/installation", "internal/auditcopy", "internal/datacheck", "internal/recovery", "internal/subscription", "internal/support",
 		"internal/platform/database", "internal/platform/outbox",
 	}
 	files := token.NewFileSet()
@@ -90,8 +90,8 @@ func TestSystemTransactionsAreRare(t *testing.T) {
 		}
 		dir, _ := filepath.Rel("..", filepath.Dir(path))
 		ast.Inspect(f, func(n ast.Node) bool {
-			if s, ok := n.(*ast.SelectorExpr); ok && s.Sel.Name == "SystemTx" && !slices.Contains(allowed, filepath.ToSlash(dir)) {
-				t.Errorf("%s uses SystemTx", files.Position(n.Pos()))
+			if s, ok := n.(*ast.SelectorExpr); ok && (s.Sel.Name == "SystemTx" || s.Sel.Name == "SystemLookupTx") && !slices.Contains(allowed, filepath.ToSlash(dir)) {
+				t.Errorf("%s uses %s", files.Position(n.Pos()), s.Sel.Name)
 			}
 			return true
 		})

@@ -77,8 +77,10 @@ INSERT INTO finance.accounts (tenant_id, society_id, book_id, code, name, type, 
 VALUES (@tenant_id, @society_id, @book_id, @code, @name, @type, @purpose) RETURNING *;
 
 -- name: ListAccounts :many
-SELECT a.*, (SELECT COALESCE(sum(l.change_minor), 0) FROM finance.ledger l WHERE l.account_id = a.id)::bigint AS balance_minor
-FROM finance.accounts a WHERE a.book_id = @book_id ORDER BY a.code;
+SELECT a.*, COALESCE(l.balance, 0)::bigint AS balance_minor
+FROM finance.accounts a LEFT JOIN (
+    SELECT g.account_id, sum(g.change_minor) AS balance FROM finance.ledger g WHERE g.book_id = @book_id GROUP BY g.account_id) l ON l.account_id = a.id
+WHERE a.book_id = @book_id ORDER BY a.code;
 
 -- name: GetAccount :one
 SELECT * FROM finance.accounts WHERE id = @id;
@@ -183,14 +185,15 @@ ORDER BY j.created_at DESC, j.id DESC LIMIT @row_limit;
 
 -- name: AccountTotals :many
 -- What every account held before a period, and what moved in it.
-SELECT a.id, a.code, a.name, a.type,
-    COALESCE(sum(l.change_minor) FILTER (WHERE l.posted_on < @from_day::date), 0)::bigint AS before_minor,
-    COALESCE(sum(l.debit_minor) FILTER (WHERE l.posted_on >= @from_day::date), 0)::bigint AS debit_minor,
-    COALESCE(sum(l.credit_minor) FILTER (WHERE l.posted_on >= @from_day::date), 0)::bigint AS credit_minor
-FROM finance.accounts a
-LEFT JOIN finance.ledger l ON l.account_id = a.id AND l.posted_on <= @until_day::date
-WHERE a.book_id = @book_id
-GROUP BY a.id ORDER BY a.code;
+SELECT a.id, a.code, a.name, a.type, COALESCE(l.before, 0)::bigint AS before_minor,
+    COALESCE(l.debit, 0)::bigint AS debit_minor, COALESCE(l.credit, 0)::bigint AS credit_minor
+FROM finance.accounts a LEFT JOIN (
+    SELECT g.account_id, sum(g.change_minor) FILTER (WHERE g.posted_on < @from_day::date) AS before,
+        sum(g.debit_minor) FILTER (WHERE g.posted_on >= @from_day::date) AS debit,
+        sum(g.credit_minor) FILTER (WHERE g.posted_on >= @from_day::date) AS credit
+    FROM finance.ledger g WHERE g.book_id = @book_id AND g.posted_on <= @until_day::date
+    GROUP BY g.account_id) l ON l.account_id = a.id
+WHERE a.book_id = @book_id ORDER BY a.code;
 
 -- name: AccountLedger :many
 SELECT l.journal_id, l.number::integer AS number, l.posted_on, l.narration, l.note, l.debit_minor, l.credit_minor, u.code AS unit_code

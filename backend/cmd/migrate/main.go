@@ -11,11 +11,13 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/golang-migrate/migrate/v4"
 
 	"github.com/pradiptac/socman/backend/internal/auditcopy"
 	"github.com/pradiptac/socman/backend/internal/authorization"
+	"github.com/pradiptac/socman/backend/internal/datacheck"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/devseed"
 	"github.com/pradiptac/socman/backend/internal/document"
@@ -37,6 +39,7 @@ const usage = `Usage: migrate <command>
   dedicate -modules a,b   Make a new installation that of one customer, with the parts in their agreement
   manifest                Show which software runs here and which parts it has, as JSON
   audit-check             Compare the locked copies of the audit trail with the database
+  check                   Look whether records and files are complete and agree, for example after a restore
   seed                    Add invented development data (refused in production)
 
 up, down, version, dedicate and manifest use MIGRATION_DATABASE_URL, the login that owns the schema.
@@ -61,6 +64,8 @@ func run(ctx context.Context, args []string) error {
 		return people(ctx, args)
 	case "audit-check":
 		return checkAudit(ctx)
+	case "check":
+		return checkData(ctx)
 	case "dedicate", "manifest":
 		return install(ctx, args)
 	default:
@@ -175,6 +180,35 @@ func checkAudit(ctx context.Context) error {
 	fmt.Printf("%d days with %d events, up to %s\n", report.Days, report.Events, report.Until)
 	if n := len(report.Problems); n > 0 {
 		return fmt.Errorf("the copies and the database differ in %d places; see docs/runbooks/incident-response.md", n)
+	}
+	return nil
+}
+
+// checkData says whether the records and files are complete and agree with each other.
+func checkData(ctx context.Context) error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	db, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	files, err := document.NewS3(document.S3Config(cfg.Storage))
+	if err != nil {
+		return err
+	}
+	report, err := datacheck.Check(ctx, db, files)
+	if err != nil {
+		return err
+	}
+	for _, p := range report.Problems {
+		fmt.Println(p)
+	}
+	fmt.Printf("looked at %d files; the newest record is from %s\n", report.Files, report.Newest.UTC().Format(time.RFC3339))
+	if len(report.Problems) > 0 {
+		return errors.New("the data is not as it must be; see docs/runbooks/disaster-recovery.md")
 	}
 	return nil
 }

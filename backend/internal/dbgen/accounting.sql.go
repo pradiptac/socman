@@ -119,20 +119,21 @@ func (q *Queries) AccountLedger(ctx context.Context, arg AccountLedgerParams) ([
 }
 
 const accountTotals = `-- name: AccountTotals :many
-SELECT a.id, a.code, a.name, a.type,
-    COALESCE(sum(l.change_minor) FILTER (WHERE l.posted_on < $1::date), 0)::bigint AS before_minor,
-    COALESCE(sum(l.debit_minor) FILTER (WHERE l.posted_on >= $1::date), 0)::bigint AS debit_minor,
-    COALESCE(sum(l.credit_minor) FILTER (WHERE l.posted_on >= $1::date), 0)::bigint AS credit_minor
-FROM finance.accounts a
-LEFT JOIN finance.ledger l ON l.account_id = a.id AND l.posted_on <= $2::date
-WHERE a.book_id = $3
-GROUP BY a.id ORDER BY a.code
+SELECT a.id, a.code, a.name, a.type, COALESCE(l.before, 0)::bigint AS before_minor,
+    COALESCE(l.debit, 0)::bigint AS debit_minor, COALESCE(l.credit, 0)::bigint AS credit_minor
+FROM finance.accounts a LEFT JOIN (
+    SELECT g.account_id, sum(g.change_minor) FILTER (WHERE g.posted_on < $1::date) AS before,
+        sum(g.debit_minor) FILTER (WHERE g.posted_on >= $1::date) AS debit,
+        sum(g.credit_minor) FILTER (WHERE g.posted_on >= $1::date) AS credit
+    FROM finance.ledger g WHERE g.book_id = $2 AND g.posted_on <= $3::date
+    GROUP BY g.account_id) l ON l.account_id = a.id
+WHERE a.book_id = $2 ORDER BY a.code
 `
 
 type AccountTotalsParams struct {
 	FromDay  pgtype.Date
-	UntilDay pgtype.Date
 	BookID   uuid.UUID
+	UntilDay pgtype.Date
 }
 
 type AccountTotalsRow struct {
@@ -147,7 +148,7 @@ type AccountTotalsRow struct {
 
 // What every account held before a period, and what moved in it.
 func (q *Queries) AccountTotals(ctx context.Context, arg AccountTotalsParams) ([]AccountTotalsRow, error) {
-	rows, err := q.db.Query(ctx, accountTotals, arg.FromDay, arg.UntilDay, arg.BookID)
+	rows, err := q.db.Query(ctx, accountTotals, arg.FromDay, arg.BookID, arg.UntilDay)
 	if err != nil {
 		return nil, err
 	}
@@ -898,8 +899,10 @@ func (q *Queries) LastReconciledOn(ctx context.Context, moneyAccountID uuid.UUID
 }
 
 const listAccounts = `-- name: ListAccounts :many
-SELECT a.id, a.tenant_id, a.society_id, a.book_id, a.code, a.name, a.type, a.purpose, a.status, a.version, a.created_at, (SELECT COALESCE(sum(l.change_minor), 0) FROM finance.ledger l WHERE l.account_id = a.id)::bigint AS balance_minor
-FROM finance.accounts a WHERE a.book_id = $1 ORDER BY a.code
+SELECT a.id, a.tenant_id, a.society_id, a.book_id, a.code, a.name, a.type, a.purpose, a.status, a.version, a.created_at, COALESCE(l.balance, 0)::bigint AS balance_minor
+FROM finance.accounts a LEFT JOIN (
+    SELECT g.account_id, sum(g.change_minor) AS balance FROM finance.ledger g WHERE g.book_id = $1 GROUP BY g.account_id) l ON l.account_id = a.id
+WHERE a.book_id = $1 ORDER BY a.code
 `
 
 type ListAccountsRow struct {

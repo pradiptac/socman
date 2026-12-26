@@ -1245,6 +1245,7 @@ WHERE i.book_id = $1 AND i.status <> 'draft' AND (i.created_at, i.id) < ($2, $3:
         ELSE i.status = 'cancelled' END)
     AND ($7::text = '' OR strpos(lower(u.code), lower($7::text)) > 0 OR i.number::text = $7::text
         OR strpos(lower(COALESCE(i.bill_to, '')), lower($7::text)) > 0)
+    AND ($8::uuid IS NULL OR i.unit_id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = $8::uuid)))
     AND ($8::uuid IS NULL OR EXISTS (
         SELECT 1 FROM finance.invoice_readers x WHERE x.invoice_id = i.id AND x.user_id = $8::uuid))
 ORDER BY i.created_at DESC, i.id DESC LIMIT $9
@@ -1557,6 +1558,7 @@ WHERE p.book_id = $1 AND (p.created_at, p.id) < ($2, $3::uuid)
     AND ($4::uuid IS NULL OR p.unit_id = $4::uuid)
     AND ($5::text = '' OR strpos(lower(u.code), lower($5::text)) > 0 OR p.number::text = $5::text
         OR strpos(lower(p.payer), lower($5::text)) > 0 OR strpos(lower(COALESCE(p.reference, '')), lower($5::text)) > 0)
+    AND ($6::uuid IS NULL OR p.unit_id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = $6::uuid)))
     AND ($6::uuid IS NULL OR EXISTS (
         SELECT 1 FROM finance.payment_readers x WHERE x.payment_id = p.id AND x.user_id = $6::uuid))
 ORDER BY p.created_at DESC, p.id DESC LIMIT $7
@@ -1705,9 +1707,10 @@ FROM property.units u,
     LATERAL (SELECT COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor), 0)::bigint AS credit_minor
         FROM finance.payments p WHERE p.book_id = $2 AND p.unit_id = u.id AND p.status = 'received') p
 WHERE u.society_id = $3
-    AND ($4::uuid IS NULL OR u.id = $4::uuid)
-    AND ($5::uuid IS NULL AND (i.due_minor > 0 OR p.credit_minor > 0 OR $4::uuid IS NOT NULL)
-        OR EXISTS (SELECT 1 FROM property.unit_owners o WHERE o.unit_id = u.id AND o.user_id = $5::uuid))
+    AND ($4::uuid IS NULL OR u.id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = $4::uuid)))
+    AND ($5::uuid IS NULL OR u.id = $5::uuid)
+    AND ($4::uuid IS NULL AND (i.due_minor > 0 OR p.credit_minor > 0 OR $5::uuid IS NOT NULL)
+        OR $4::uuid IS NOT NULL)
 ORDER BY u.code
 `
 
@@ -1715,8 +1718,8 @@ type ListUnitBalancesParams struct {
 	Today     pgtype.Date
 	BookID    uuid.UUID
 	SocietyID uuid.UUID
-	UnitID    *uuid.UUID
 	OnlyFor   *uuid.UUID
+	UnitID    *uuid.UUID
 }
 
 type ListUnitBalancesRow struct {
@@ -1734,8 +1737,8 @@ func (q *Queries) ListUnitBalances(ctx context.Context, arg ListUnitBalancesPara
 		arg.Today,
 		arg.BookID,
 		arg.SocietyID,
-		arg.UnitID,
 		arg.OnlyFor,
+		arg.UnitID,
 	)
 	if err != nil {
 		return nil, err

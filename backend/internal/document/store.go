@@ -24,6 +24,8 @@ type Store interface {
 	Put(ctx context.Context, key, contentType string, body []byte) error
 	// Get is for checking a file. People get a Link.
 	Get(ctx context.Context, key string) (io.ReadCloser, error)
+	// Size is the number of bytes, or an error when there is no such file.
+	Size(ctx context.Context, key string) (int64, error)
 	// Remove deletes the bytes. It is no mistake when there are none.
 	Remove(ctx context.Context, key string) error
 	// Link returns an address that downloads the file under the given name until LinkLifetime passes.
@@ -80,6 +82,14 @@ func (s *s3) Get(ctx context.Context, key string) (io.ReadCloser, error) {
 		return nil, fmt.Errorf("read file: %w", err)
 	}
 	return file, nil
+}
+
+func (s *s3) Size(ctx context.Context, key string) (int64, error) {
+	about, err := s.write.StatObject(ctx, s.bucket, key, minio.StatObjectOptions{})
+	if err != nil {
+		return 0, fmt.Errorf("look at file: %w", err)
+	}
+	return about.Size, nil
 }
 
 func (s *s3) Ping(ctx context.Context) error {

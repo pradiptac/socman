@@ -38,7 +38,7 @@ FROM held h
 JOIN iam.roles r ON r.id = h.role_id
 JOIN iam.role_permissions rp ON rp.role_id = r.id
 JOIN iam.permissions p ON p.id = rp.permission_id
-LEFT JOIN platform.subscription_entitlements e ON e.tenant_id = h.tenant_id AND e.module = p.module;
+LEFT JOIN platform.subscription_entitlements e ON e.tenant_id = h.tenant_id AND e.tenant_id = sqlc.narg('tenant_id')::uuid AND e.module = p.module;
 
 -- name: ListDenies :many
 SELECT p.code AS permission, d.society_id
