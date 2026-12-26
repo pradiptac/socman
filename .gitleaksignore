@@ -1,2 +1,4 @@
 # The sample from RFC 8291, section 5, in an earlier version of a browser test. It opens nothing.
 6757fb5f1cbd5f78999577c2e34fa870388704cc:frontend/apps/web/tests/e2e/push.spec.ts:generic-api-key:20
+# A search for a test email in the mailbox for tests. It reads "--data-urlencode" as "-u" with a login.
+331f379d455b73925b2250ca18c3f35afbff6997:infrastructure/monitoring/test.sh:curl-auth-user:49
