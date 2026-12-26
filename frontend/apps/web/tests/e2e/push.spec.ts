@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import { expect, inspect, signIn, test } from "./kit";
 
 // The light browser of the other tests never allows notifications.
@@ -6,7 +8,7 @@ test.use({ channel: "chromium" });
 test("messages show on a device after its person turned them on", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ permissions: ["notifications"] });
   // A browser without a push service cannot subscribe, so this one pretends. The rest is real.
-  await context.addInitScript(() => {
+  await context.addInitScript((auth) => {
     let made: object | null = null;
     PushManager.prototype.getSubscription = async () => made as PushSubscription | null;
     PushManager.prototype.subscribe = async () =>
@@ -17,11 +19,11 @@ test("messages show on a device after its person turned them on", async ({ brows
           keys: {
             p256dh:
               "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
-            auth: "BTBZMqHH6r4Tts7J_aSIgg",
+            auth,
           },
         }),
       }) as unknown as PushSubscription;
-  });
+  }, randomBytes(16).toString("base64url"));
   const page = await context.newPage();
   await signIn(page, "electrical@example.com");
   await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();

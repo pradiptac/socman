@@ -1,0 +1,2 @@
+# The sample from RFC 8291, section 5, in an earlier version of a browser test. It opens nothing.
+6757fb5f1cbd5f78999577c2e34fa870388704cc:frontend/apps/web/tests/e2e/push.spec.ts:generic-api-key:20
