@@ -230,7 +230,8 @@ test("the desk of a building sees who came in at the gate", async ({ browser }) 
   await expect(desk.getByRole("heading", { name: "Start your shift" })).toBeVisible();
 
   await host.reload();
-  await host.getByRole("link", { name: "Aunt Asha" }).last().click();
+  const came = host.getByRole("region", { name: "Who came" });
+  await came.getByRole("link", { name: "Aunt Asha" }).click();
   await expect(host.getByText("Overnight", { exact: true })).toBeVisible();
   await inspect(host, "phone-visit-overnight");
 });

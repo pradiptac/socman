@@ -20,6 +20,9 @@ async function hostPhone(browser: Browser) {
   return page;
 }
 
+/** The gate asks for news every five seconds. */
+const news = { timeout: 12_000 };
+
 async function go(page: Page, name: string) {
   await expect(page.locator("#content")).toBeVisible();
   const menu = page.getByRole("button", { name: "Menu" });
@@ -148,7 +151,8 @@ test("an invited visitor comes in with the code and leaves", async ({ browser, p
 
   // The household sees who came, and can cancel an invitation.
   await host.reload();
-  await host.getByRole("link", { name: "Vikram Visitor" }).last().click();
+  const came = host.getByRole("region", { name: "Who came" });
+  await came.getByRole("link", { name: "Vikram Visitor" }).click();
   await expect(host.getByText("Left", { exact: true }).first()).toBeVisible();
   await inspect(host, "phone-visit");
   await go(host, "Visitors");
@@ -227,7 +231,7 @@ test("the household answers for a visitor without a code", async ({ browser }) =
   await inspect(host, "phone-waiting");
   await host.getByRole("button", { name: "Let in Speedy Parcels", exact: true }).click();
   await expect(host.getByText("The gate lets Speedy Parcels in.")).toBeVisible();
-  await expect(guard.getByText("The household said yes.", { exact: true })).toBeVisible();
+  await expect(guard.getByText("The household said yes.", { exact: true })).toBeVisible(news);
   await inspect(guard, "tablet-approved");
   await guard.getByRole("button", { name: "Let in Speedy Parcels" }).click();
   await dialog.getByRole("button", { name: "Let in" }).click();
@@ -237,7 +241,7 @@ test("the household answers for a visitor without a code", async ({ browser }) =
   await dialog.getByRole("button", { name: "Ask the household" }).click();
   await host.reload();
   await host.getByRole("button", { name: "Do not let in Salesperson" }).click();
-  await expect(guard.getByText("The household said no.", { exact: true })).toBeVisible();
+  await expect(guard.getByText("The household said no.", { exact: true })).toBeVisible(news);
   await expect(guard.getByRole("button", { name: "Let in Salesperson" })).toHaveCount(0);
   await guard.getByRole("button", { name: "Did not come in Salesperson" }).click();
   await dialog.getByRole("button", { name: "Take off the list" }).click();

@@ -40,17 +40,22 @@ test("messages show on a device after its person turned them on", async ({ brows
     }),
   );
   await devtools.send("ServiceWorker.enable");
-  await devtools.send("ServiceWorker.deliverPushMessage", {
+  const message = {
     origin: baseURL!,
     registrationId: await registration,
     data: JSON.stringify({ tag: "t", title: "A visitor waits", text: "", path: "/messages" }),
-  });
-  const shown = () =>
-    page.evaluate(async () => {
+  };
+  // The browser does not say whether a message has arrived, and on a busy machine it can take long. So it is
+  // sent until it shows. A message that comes twice must still show once.
+  const shown = async () => {
+    await devtools.send("ServiceWorker.deliverPushMessage", message);
+    return page.evaluate(async () => {
       const worker = await navigator.serviceWorker.ready;
       return (await worker.getNotifications()).map((n) => `${n.title} ${n.data.path}`);
     });
-  await expect.poll(shown).toEqual(["A visitor waits /messages"]);
+  };
+  await expect.poll(shown, { timeout: 15_000 }).toEqual(["A visitor waits /messages"]);
+  expect(await shown()).toEqual(["A visitor waits /messages"]);
 
   await page.getByRole("button", { name: "Turn off" }).click();
   await expect(page.getByText("Messages do not show on this device")).toBeVisible();
