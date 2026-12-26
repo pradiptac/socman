@@ -389,6 +389,37 @@ func (q *Queries) InsertUserIfNew(ctx context.Context, arg InsertUserIfNewParams
 	return i, err
 }
 
+const isPasswordLinkGood = `-- name: IsPasswordLinkGood :one
+SELECT EXISTS (
+    SELECT 1 FROM identity.password_links l JOIN identity.users u ON u.id = l.user_id
+    WHERE l.token_hash = $1 AND l.used_at IS NULL AND l.expires_at > now() AND u.status IN ('pending', 'active'))
+`
+
+func (q *Queries) IsPasswordLinkGood(ctx context.Context, tokenHash []byte) (bool, error) {
+	row := q.db.QueryRow(ctx, isPasswordLinkGood, tokenHash)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const isPasswordStill = `-- name: IsPasswordStill :one
+SELECT password_hash = $1::text FROM identity.credentials
+WHERE user_id = $2 AND credential_type = 'password' FOR SHARE
+`
+
+type IsPasswordStillParams struct {
+	PasswordHash string
+	UserID       uuid.UUID
+}
+
+// The lock makes a sign-in wait for a password change that is under way, and the other way round.
+func (q *Queries) IsPasswordStill(ctx context.Context, arg IsPasswordStillParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isPasswordStill, arg.PasswordHash, arg.UserID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const listLiveSessions = `-- name: ListLiveSessions :many
 SELECT id, created_at, last_seen_at, expires_at, ip_address, user_agent
 FROM identity.sessions

@@ -111,7 +111,9 @@ type Helper struct {
 	// Days are when they came and went in the last 31 days.
 	Days      []Attendance `json:"days"`
 	CanChange bool         `json:"can_change"`
-	CanBlock  bool         `json:"can_block"`
+	// CanRenew is false for a household that shares the helper with others.
+	CanRenew bool `json:"can_renew"`
+	CanBlock bool `json:"can_block"`
 }
 
 func (s *Service) Helper(ctx context.Context, p *authorization.Principal, id uuid.UUID) (out Helper, err error) {
@@ -130,12 +132,22 @@ func (s *Service) Helper(ctx context.Context, p *authorization.Principal, id uui
 		if err != nil {
 			return err
 		}
+		if !p.Holds(authorization.HelperView, everyone) {
+			// When they came before they worked here is the business of others.
+			visits = slices.DeleteFunc(visits, func(v dbgen.ListHelperVisitsRow) bool {
+				return !slices.ContainsFunc(work, func(e dbgen.ListEngagementsRow) bool { return !v.EnteredAt.Before(e.CreatedAt) })
+			})
+		}
+		renews, err := mayRenew(ctx, q, p, h, at)
+		if err != nil {
+			return err
+		}
 		out = Helper{
 			HelperListItem: HelperListItem{h.ID, h.Name, h.Kind, engagementsOf(work, id), h.BlockedAt != nil, nil, h.CreatedAt},
 			Days: httpx.Convert(visits, func(v dbgen.ListHelperVisitsRow) Attendance {
 				return Attendance{v.ID, v.EnteredAt, v.LeftAt}
 			}),
-			CanChange: p.Holds(authorization.HelperManage, at), CanBlock: p.Holds(authorization.BlocklistManage, at),
+			CanChange: p.Holds(authorization.HelperManage, at), CanRenew: renews, CanBlock: p.Holds(authorization.BlocklistManage, at),
 		}
 		if len(visits) > 0 && visits[0].LeftAt == nil {
 			out.InsideSince = &visits[0].EnteredAt
@@ -149,6 +161,20 @@ func (s *Service) Helper(ctx context.Context, p *authorization.Principal, id uui
 		return err
 	})
 	return out, err
+}
+
+// mayRenew keeps a household from taking the card away from someone who works for others too. They all rely on it, and
+// a phone number is all that it takes to register them once more.
+func mayRenew(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, h dbgen.SecurityHelper, at authorization.Resource) (bool, error) {
+	if !p.Holds(authorization.HelperManage, at) {
+		return false, nil
+	}
+	at.Owners = nil
+	if p.Holds(authorization.HelperManage, at) {
+		return true, nil
+	}
+	work, err := q.ListEngagements(ctx, []uuid.UUID{h.ID})
+	return len(work) <= 1, err
 }
 
 func loadHelper(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.SecurityHelper, authorization.Resource, error) {
@@ -250,12 +276,17 @@ func (s *Service) AddHelper(ctx context.Context, p *authorization.Principal, uni
 // RenewHelperCode replaces a lost card. The old one stops working at once.
 func (s *Service) RenewHelperCode(ctx context.Context, p *authorization.Principal, id uuid.UUID) (out Code, err error) {
 	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
-		h, _, err := loadHelper(ctx, q, p, id, authorization.HelperManage)
+		h, at, err := loadHelper(ctx, q, p, id, authorization.HelperManage)
 		if err != nil {
 			return err
 		}
 		if _, err := q.LockHelper(ctx, id); err != nil {
 			return err
+		}
+		if allowed, err := mayRenew(ctx, q, p, h, at); err != nil {
+			return err
+		} else if !allowed {
+			return apperr.Conflict("WORKS_FOR_OTHERS", "This person works for another household too. Ask the office for a new code.")
 		}
 		if out, err = s.newCode(ctx, q, dbgen.AddCredentialParams{TenantID: h.TenantID, SocietyID: h.SocietyID, HelperID: &id}); err != nil {
 			return err

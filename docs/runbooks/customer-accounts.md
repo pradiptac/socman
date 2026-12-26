@@ -39,3 +39,7 @@ The worker looks at each account once a day. If it was down it catches up by its
 ## Support has to see something
 
 Open the account, "Ask to look inside". Until their administrator agrees you see nothing (ADR-0031). Write a reason that they understand: they read it.
+
+## The account has no administrator any more, or somebody lost their second step
+
+Two of us: [account recovery](account-recovery.md).

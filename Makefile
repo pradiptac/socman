@@ -11,7 +11,7 @@ TEST_REDIS_URL ?= redis://localhost:6379/9
 LOAD_ENV := set -a; source .env; set +a;
 
 .DEFAULT_GOAL := help
-.PHONY: help setup services services-scanner dev test test-integration test-e2e smoke lint format migrate-up migrate-down seed generate openapi check-generated images test-dedicated test-monitoring build
+.PHONY: help setup services services-scanner dev test test-integration test-e2e smoke lint format migrate-up migrate-down seed generate openapi check-generated images test-dedicated test-monitoring test-recovery test-load test-rollback build
 
 help: ## Show this list
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 20
@@ -82,6 +82,16 @@ images: ## Build the images of a release: make images RELEASE=0.11.0
 
 test-dedicated: ## Set up, upgrade, back up and restore a separate installation on this machine
 	bash infrastructure/dedicated/test.sh
+
+test-recovery: ## Lose a database on purpose and put it back twice (after `make build services`)
+	bash infrastructure/recovery/drill.sh
+
+test-rollback: ## Run the previous release on this schema: make test-rollback PREVIOUS=<commit>
+	bash infrastructure/recovery/rollback.sh $(PREVIOUS)
+
+test-load: ## Fill a database with 200 societies and use it like 1,000 people (after `make build services`)
+	bash backend/tools/loadtest/test.sh fill
+	bash backend/tools/loadtest/test.sh run
 
 test-monitoring: ## Try the monitoring on the containers of `docker compose --profile app`
 	bash infrastructure/monitoring/test.sh

@@ -47,11 +47,12 @@ func (q *Queries) FirstAuditDay(ctx context.Context) (pgtype.Timestamp, error) {
 }
 
 const lastAuditCopy = `-- name: LastAuditCopy :one
-SELECT day, object_key, events, sha256, locked_until, created_at FROM audit.copies ORDER BY day DESC LIMIT 1
+SELECT day, object_key, events, sha256, locked_until, created_at FROM audit.copies WHERE day < $1::date ORDER BY day DESC LIMIT 1
 `
 
-func (q *Queries) LastAuditCopy(ctx context.Context) (AuditCopy, error) {
-	row := q.db.QueryRow(ctx, lastAuditCopy)
+// Days that are not over yet can only have been written by somebody who wants the copies to stop.
+func (q *Queries) LastAuditCopy(ctx context.Context, today pgtype.Date) (AuditCopy, error) {
+	row := q.db.QueryRow(ctx, lastAuditCopy, today)
 	var i AuditCopy
 	err := row.Scan(
 		&i.Day,

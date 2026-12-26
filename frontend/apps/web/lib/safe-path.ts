@@ -3,7 +3,9 @@ export function safePath(next: string | null | undefined): string {
   if (!next?.startsWith("/")) return "/";
   try {
     const url = new URL(next, "http://site.invalid");
-    return url.host === "site.invalid" ? url.pathname + url.search : "/";
+    // The parser takes "." and ".." out, which can leave two slashes: the address of another site.
+    const inside = url.host === "site.invalid" && !url.pathname.startsWith("//");
+    return inside ? url.pathname + url.search : "/";
   } catch {
     return "/";
   }

@@ -17,6 +17,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
+	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
 )
 
@@ -100,6 +101,9 @@ func (s *Service) VerifyMFA(ctx context.Context, p *authorization.Principal, cod
 				return err
 			}
 			if err := q.RevokeOtherSessions(ctx, dbgen.RevokeOtherSessionsParams{Reason: "mfa_changed", UserID: p.UserID, KeepID: &p.SessionID}); err != nil {
+				return err
+			}
+			if err := outbox.Add(ctx, q, outbox.Event{Type: EventSecondStepAdded, AggregateType: "user", AggregateID: p.UserID}); err != nil {
 				return err
 			}
 		}

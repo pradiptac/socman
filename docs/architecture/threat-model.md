@@ -98,16 +98,23 @@ Scope: Phases 1 to 10. Extend it in each phase. "Tested" names where the control
 | An invoice to a customer is changed afterwards, or a transfer counted twice | The database refuses both | `tests/subscription_test.go` |
 | Someone turns on more parts in a separate installation | Only the login that owns the schema can | `tests/installation_test.go` |
 | A backup is stolen, or turns out to be useless | Encrypted with a key that is not in it; each one is opened and counted after it was made | `infrastructure/dedicated/test.sh` |
+| One of our staff takes over an account | Two people are needed, neither for themselves, in the service and in the database; the owner of the account hears about it first | `tests/recovery_test.go`, `recovery.spec.ts` |
+| Somebody uses a password that was stolen elsewhere | New passwords are compared with a list of stolen ones, of which only the start of a hash leaves us, and with names and words around the person | `tests/auth_test.go`, `breached` unit tests |
+| Somebody with the database hides their traces | A daily copy in storage that is locked, each naming the one before; a command compares both | `tests/auditcopy_test.go` |
+| Something stops and nobody notices | Alerts to two people, tested by stopping real parts; one message each day that proves the alerts work | `infrastructure/monitoring/test.sh` |
+| The database is lost, or damaged by mistake | The log is sent away every 5 minutes; a drill loses one and puts it back twice, on every change | `infrastructure/recovery/drill.sh` |
+| One busy customer makes it slow for all | Queries start from one person or unit, limited connections, 30 seconds at most | `backend/tools/loadtest`, `docs/operations/load-test.md` |
+| Nonsense makes the program fail | Every endpoint is sent values that nobody should send | `tests/garbage_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
 ## Accepted for now
 
-- Anyone with a database owner login can alter audit rows. Off-site audit export is planned for Phase 12.
+- Anyone with a database owner login can alter the audit rows of the last day before anybody notices. Older days have a copy that nobody can change (ADR-0034).
 - A targeted attacker can lock one account for 15 minutes by failing often enough from many addresses.
-- Passwords are not checked against a breach list. Planned for Phase 12.
-- Nobody can reset another person's two-step verification. Someone who loses both phone and recovery codes
-  needs a database operator. A safe procedure is needed before go-live (Phase 12 at the latest).
+- If the list of stolen passwords does not answer, a new password is checked only against the short list in the program. An alert tells us.
+- Two of our staff who act together can take over an account that has a second step, or name an administrator. The person and the administrators hear about it when it is asked (ADR-0033).
+- Our check of who somebody is happens by phone and can be fooled. The runbook asks for two independent signs.
 - When the connection breaks at the very moment a session is renewed, the person has to sign in again, because the
   renewal token counts once. Handing out a new one for a few seconds would avoid it and weaken that rule.
 - The treasurer alone can open the last closed month again. The reason stays in the audit trail.
@@ -115,7 +122,14 @@ Scope: Phases 1 to 10. Extend it in each phase. "Tested" names where the control
   the bank are there to notice.
 - A club manager can lower a bill and record that money was paid back, alone. The accountant of the club, the reason and the
   audit trail are there to notice.
-- An expense can still be recorded without an order. It needs its receipt, and above a limit someone else (ADR-0018).
+- An expense can be recorded without an order, by one person and of any size, and its receipt can be missing. It records money that has already left the bank, so it does not wait. Above the
+  limit for own entries, the treasurer and the president are told at once, and the screen shows what has no receipt. The owner decides whether such expenses should wait for a second person.
+- The treasurer can raise that limit alone. The president is told.
+- A purchase can be split into several below a limit. Each still needs another person, and the approver sees who asked.
+- A staff manager who registers somebody as an employee can end the roles which that person has here, except offices. It is recorded.
+- Whoever administers a customer account and knows the email address of a person sees the name with which that person signs in elsewhere.
+- Before the first two-step verification is set up, the password alone is enough. The person gets an email when it is set up and when the password changes. Administrators should set it up on the first day.
+- A guard can send what a colleague recorded without a connection. It is marked for the supervisor, and the audit trail names the sender.
 - Whoever types in a quotation from paper knows its price before the others arrive.
 - The proof of a bank account shows the full number to whoever may approve it. Each look is audited.
 - Someone can check in on their phone without being there. The place is not recorded; the supervisor sees who is here.
@@ -137,6 +151,5 @@ Scope: Phases 1 to 10. Extend it in each phase. "Tested" names where the control
 - What a technician types stays readable on the phone until it is sent or they sign out (ADR-0016).
 - Residents write free text and send photos, which can show or name other people. The form says who sees them.
 - Email carries the title of a notice or meeting. Titles should not name people; nothing enforces that.
-- If an account has no administrator left, nobody can agree to a visit of support or choose a plan. Naming a new one needs a safe procedure (Phase 12).
 - Whoever runs the server of a separate installation can read its settings, keys and database. Only our operations staff have a login there.
 - A super admin can change prices and record payments alone. The audit trail shows both.

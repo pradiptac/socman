@@ -183,6 +183,9 @@ func (s *Server) serve(route httpx.Route) http.Handler {
 
 // admit applies the route's declared requirement.
 func (s *Server) admit(ctx context.Context, route httpx.Route, r *http.Request) (*authorization.Principal, error) {
+	if strings.Contains(r.URL.RawQuery, "%00") {
+		return nil, httpx.ErrNUL()
+	}
 	if route.Access == httpx.Public || route.Access == httpx.ByDevice {
 		return nil, nil
 	}
@@ -232,10 +235,15 @@ func (s *Server) recordDenial(ctx context.Context, p *authorization.Principal, r
 		return
 	}
 	if err := s.db.SystemTx(ctx, func(q *dbgen.Queries) error {
+		// The trail keeps everything for ever, so somebody who tries again and again must not fill it.
+		times, err := q.CountAuthAttempt(ctx, dbgen.CountAuthAttemptParams{Key: "denied:" + p.UserID.String() + ":" + p.SocietyID.String() + ":" + route.Method + route.Path, TimeWindow: time.Hour})
+		if err != nil || !slices.Contains([]int32{1, 10, 100, 1000, 10000, 100000}, times.Attempts) {
+			return err
+		}
 		return audit.Record(ctx, q, audit.Event{
 			TenantID: authorization.Ref(p.TenantID), SocietyID: authorization.Ref(p.SocietyID),
 			ActorID: &p.UserID, Action: e.Denied, ResourceType: "route", Outcome: audit.Denied,
-			Metadata: map[string]any{"method": route.Method, "route": route.Path, "code": e.Code},
+			Metadata: map[string]any{"method": route.Method, "route": route.Path, "code": e.Code, "times": times.Attempts},
 		})
 	}); err != nil {
 		s.log.ErrorContext(ctx, "could not record a denied request", "error", err)

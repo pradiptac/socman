@@ -6,6 +6,7 @@ package auditcopy
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -67,6 +68,10 @@ func (c *Copier) At(now func() time.Time) *Copier { c.now = now; return c }
 
 func (c *Copier) On() bool { return c.store != nil }
 
+func (c *Copier) today() pgtype.Date {
+	return pgtype.Date{Time: c.now().UTC().Truncate(day), Valid: true}
+}
+
 func keyOf(d time.Time) string { return folder + d.Format("2006/2006-01-02") + ".jsonl.gz" }
 
 // header is the first line of each copy. It names the copy before, so that none can be taken out unseen.
@@ -94,7 +99,7 @@ func (c *Copier) next(ctx context.Context) (more bool, err error) {
 			return err
 		}
 		var from time.Time
-		last, err := q.LastAuditCopy(ctx)
+		last, err := q.LastAuditCopy(ctx, c.today())
 		switch {
 		case err == nil:
 			from = last.Day.Time.Add(day)
@@ -224,7 +229,8 @@ func (c *Copier) Check(ctx context.Context) (r Report, err error) {
 		rows, err := q.ListAuditCopies(ctx, pgtype.Date{Time: time.Time{}, Valid: true})
 		for _, row := range rows {
 			recorded[row.ObjectKey] = row
-			if _, ok := kept[row.ObjectKey]; !ok && row.LockedUntil.After(c.now()) {
+			// The database may lie about the date until which it was locked.
+			if _, ok := kept[row.ObjectKey]; !ok && (row.LockedUntil.After(c.now()) || row.Day.Time.After(c.now().Add(day-c.keep))) {
 				problem("%s: the copy is gone", row.ObjectKey)
 			}
 		}
@@ -272,6 +278,16 @@ func (c *Copier) Check(ctx context.Context) (r Report, err error) {
 		r.Days, r.Events, r.Until = r.Days+1, r.Events+len(lines), head.Day
 		if err := c.compare(ctx, at, lines, func(format string, args ...any) { problem(head.Day+": "+format, args...) }); err != nil {
 			return r, err
+		}
+	}
+	// Copies that end early hide everything after them. Yesterday may still be on its way.
+	if late := c.today().Time.Add(-day); expected.Before(late) {
+		var first pgtype.Timestamp
+		if err := c.db.SystemTx(ctx, func(q *dbgen.Queries) (err error) { first, err = q.FirstAuditDay(ctx); return err }); err != nil {
+			return r, err
+		}
+		if len(keys) > 0 || first.Valid && first.Time.Before(late) {
+			problem("nothing has been copied since %s", cmp.Or(r.Until, "the beginning"))
 		}
 	}
 	return r, nil
@@ -368,7 +384,7 @@ func (c *Copier) Collect(ch chan<- prometheus.Metric) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	if err := c.db.SystemTx(ctx, func(q *dbgen.Queries) error {
-		last, err := q.LastAuditCopy(ctx)
+		last, err := q.LastAuditCopy(ctx, c.today())
 		if database.IsNoRows(err) {
 			ch <- prometheus.MustNewConstMetric(untilDesc, prometheus.GaugeValue, 0)
 			return nil

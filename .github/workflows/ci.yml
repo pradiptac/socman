@@ -29,6 +29,9 @@ jobs:
       - run: make services test-integration
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
         working-directory: backend
+      # Loses a database and puts it back, then checks that the records add up.
+      - run: mkdir -p bin && cd backend && go build -trimpath -o ../bin/ ./cmd/...
+      - run: make test-recovery
 
   web:
     runs-on: ubuntu-latest
@@ -79,12 +82,18 @@ jobs:
       - uses: actions/checkout@v4
       - run: sed "s|^ENCRYPTION_KEY=$|ENCRYPTION_KEY=$(openssl rand -base64 32)|" .env.example > .env
       - run: docker compose --profile app up -d --build --wait-timeout 180
+      # Known faults for which there is a newer version.
+      - run: |
+          for image in communityos-backend communityos-web; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 \
+              image --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 $image
+          done
       - run: docker compose --profile app run --rm migrate migrate seed
       - run: make smoke
       - run: docker run --rm --entrypoint promtool -v "$PWD/infrastructure/monitoring:/w" -w /w prom/prometheus:v3.17.0 test rules rules_test.yml
       - run: make test-monitoring
       # The same images, set up, upgraded, backed up and restored as the system of one customer.
-      - run: shellcheck -x -P SCRIPTDIR infrastructure/dedicated/*.sh infrastructure/monitoring/*.sh
+      - run: shellcheck -x -P SCRIPTDIR infrastructure/*/*.sh backend/tools/loadtest/*.sh
       - run: make test-dedicated
       - run: docker compose --profile app logs --tail 200
         if: failure()

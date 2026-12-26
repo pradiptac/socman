@@ -139,8 +139,10 @@ type Member struct {
 	// Pending members have been invited but have not set a password.
 	Pending bool `json:"pending"`
 	// FromCompany marks someone whom the management company sent. They leave when it does.
-	FromCompany bool      `json:"from_company"`
-	CreatedAt   time.Time `json:"created_at"`
+	FromCompany bool `json:"from_company"`
+	// AddedByCompany marks someone whom those people added. They stay when the company leaves.
+	AddedByCompany bool      `json:"added_by_company"`
+	CreatedAt      time.Time `json:"created_at"`
 }
 
 func (s *Service) Members(ctx context.Context, p *Principal, c httpx.Cursor) (page httpx.PageOf[Member], err error) {
@@ -155,7 +157,7 @@ func (s *Service) Members(ctx context.Context, p *Principal, c httpx.Cursor) (pa
 		page = httpx.NewPage(rows, c,
 			func(r dbgen.ListMembershipsRow) (time.Time, uuid.UUID) { return r.CreatedAt, r.ID },
 			func(r dbgen.ListMembershipsRow) Member {
-				return Member{r.ID, r.UserID, r.DisplayName, r.PrimaryEmail, r.UserStatus == "pending", r.FromCompany, r.CreatedAt}
+				return Member{r.ID, r.UserID, r.DisplayName, r.PrimaryEmail, r.UserStatus == "pending", r.FromCompany, r.AddedByCompany, r.CreatedAt}
 			})
 		return err
 	})
@@ -261,9 +263,10 @@ func (s *Service) RegisterLogin(ctx context.Context, p *Principal, fn func(*dbge
 // RemoveMember ends a membership and every role that depended on it. Access stops on the person's next
 // request.
 func (s *Service) RemoveMember(ctx context.Context, p *Principal, id uuid.UUID) error {
-	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+	// Someone who leaves a company also leaves the societies of others that it runs.
+	return s.db.SystemTx(ctx, func(q *dbgen.Queries) error {
 		m, err := q.GetMembership(ctx, id)
-		if database.IsNoRows(err) || err == nil && deref(m.SocietyID) != p.SocietyID {
+		if database.IsNoRows(err) || err == nil && (m.TenantID != p.TenantID || deref(m.SocietyID) != p.SocietyID) {
 			return apperr.NotFound("member")
 		}
 		if err != nil {
@@ -286,11 +289,30 @@ func (s *Service) RemoveMember(ctx context.Context, p *Principal, id uuid.UUID) 
 		if err != nil {
 			return err
 		}
-		return audit.Record(ctx, q, audit.Event{
-			TenantID: &m.TenantID, SocietyID: m.SocietyID, ActorID: &p.UserID,
-			Action: "iam.membership.end", ResourceType: "membership", ResourceID: &m.ID, Outcome: audit.Success,
-			Metadata: map[string]any{"user_id": m.UserID, "roles_revoked": revoked},
-		})
+		if err := recordEnd(ctx, q, p, m.ID, m.TenantID, m.SocietyID, map[string]any{"user_id": m.UserID, "roles_revoked": revoked}); err != nil || m.SocietyID != nil {
+			return err
+		}
+		elsewhere, err := q.EndStaffSentOut(ctx, dbgen.EndStaffSentOutParams{ManagerTenantID: m.TenantID, UserID: m.UserID})
+		if err != nil {
+			return err
+		}
+		for _, sent := range elsewhere {
+			revoked, err := q.RevokeUncoveredAssignments(ctx, dbgen.RevokeUncoveredAssignmentsParams{RevokedBy: &p.UserID, UserID: m.UserID, TenantID: &sent.TenantID})
+			if err != nil {
+				return err
+			}
+			if err := recordEnd(ctx, q, p, sent.ID, sent.TenantID, sent.SocietyID, map[string]any{"user_id": m.UserID, "roles_revoked": revoked, "reason": "left the company"}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func recordEnd(ctx context.Context, q *dbgen.Queries, p *Principal, id, tenantID uuid.UUID, societyID *uuid.UUID, facts map[string]any) error {
+	return audit.Record(ctx, q, audit.Event{
+		TenantID: &tenantID, SocietyID: societyID, ActorID: &p.UserID,
+		Action: "iam.membership.end", ResourceType: "membership", ResourceID: &id, Outcome: audit.Success, Metadata: facts,
 	})
 }
 

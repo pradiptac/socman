@@ -74,6 +74,21 @@ The api and worker must never use the owner: row security does not apply to it.
 
 To go back, deploy the previous images. The schema stays.
 
+If something is wrong only later: [take a release back](../runbooks/rollback.md).
+
+## Size
+
+| | At first | Why |
+|---|---|---|
+| api | 2 copies, 1 processor and 512 MB each | One can be replaced or fail |
+| worker | 2 copies, half a processor and 512 MB each | The same |
+| web | 2 copies, half a processor and 512 MB each | The same |
+| PostgreSQL | 4 processors, 16 GB, 100 GB of disk, a second one that takes over | [Load test](load-test.md): 200 societies need 7 GB of disk |
+| Redis | 512 MB, `maxmemory-policy noeviction` | It holds the queue |
+
+Each api and worker uses up to 12 connections; `pool_max_conns` in the address changes that. All together must stay below `max_connections` of PostgreSQL. **A pooler such as PgBouncer has to work per
+session**, because prepared statements are kept.
+
 ## Watch
 
 | Signal | Meaning |
@@ -83,7 +98,19 @@ To go back, deploy the previous images. The schema stays.
 | A device is silent | The app tells the supervisor. If many are silent at once, look at the edge and the worker: see [devices](../runbooks/devices.md) |
 | Rising `5xx` in the api request metrics | Search the log for the `request_id` shown to the user |
 
+Alerts say all of this by themselves: [monitoring](monitoring.md).
+
+## Copies of the shared installation
+
+- **Database:** point-in-time recovery of 14 days at least, with the log sent away every 5 minutes at most, into another region. `infrastructure/recovery/postgresql.conf` has the settings for a server of
+  our own.
+- **Files:** versions kept for 30 days, and a copy in another region with a key of its own.
+- **Audit trail:** `AUDIT_S3_*`, a bucket with Object Lock in an account of its own. `AUDIT_KEEP_DAYS` cannot be undone for files that are written.
+- **Keys:** `ENCRYPTION_KEY` in the password store of the company, not beside the backups.
+- How to put it back, and how often to practise: [disaster recovery](../runbooks/disaster-recovery.md).
+
+New passwords are compared with `LEAKED_PASSWORDS_URL`. Allow the api to reach `api.pwnedpasswords.com`, or set `off` in an installation without internet.
+
 ## Not there yet
 
-Backups with restore drills for the shared installation, alerting and tracing (Phase 12); deleting what is past its period (ADR-0025).
-Until then, back up the bucket together with the database, or use the scripts of `infrastructure/dedicated`.
+Deleting what is past its period (ADR-0025), and everything that the owner has to decide first: [release readiness](release-readiness.md).

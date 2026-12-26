@@ -77,6 +77,13 @@ VALUES (@user_id, @tenant_id, @society_id::uuid, @created_by, @management_link_i
 ON CONFLICT (user_id, tenant_id, society_id) WHERE status <> 'ended' DO NOTHING
 RETURNING id;
 
+-- name: EndStaffSentOut :many
+-- Whoever leaves a company leaves its societies for good, and does not come back to them with the next contract.
+UPDATE iam.memberships m SET status = 'ended', valid_until = GREATEST(now(), m.valid_from + interval '1 microsecond')
+FROM platform.management_links l
+WHERE l.id = m.management_link_id AND l.manager_tenant_id = @manager_tenant_id AND m.user_id = @user_id AND m.status <> 'ended'
+RETURNING m.id, m.tenant_id, m.society_id;
+
 -- name: EndLinkedMemberships :many
 UPDATE iam.memberships SET status = 'ended', valid_until = GREATEST(now(), valid_from + interval '1 microsecond')
 WHERE management_link_id = @management_link_id AND status <> 'ended'

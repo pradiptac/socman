@@ -1,0 +1,19 @@
+# User guides
+
+One page for each kind of person. The words are those on the screens. What someone does not see is not in their role, or not in the plan of the society.
+
+- [Residents and owners](residents.md)
+- [Guards and their supervisor](guards.md)
+- [Office and committee](office.md)
+- [Accounts](accounts.md)
+- [Maintenance, purchasing, staff and clubs](teams.md)
+- [Our own staff](platform.md)
+
+## For everyone
+
+- **First sign-in:** the invitation comes by email. Its link works once. Choose a password of at least 12 characters; one that was stolen somewhere before is refused.
+- **Two-step verification:** needed for people who look after money, people or settings. Any authenticator app will do. **Keep the recovery codes on paper**: they are the way in if the phone is lost.
+- **Several societies:** the plate at the top shows where you are. Click it to change.
+- **On the phone:** open the address in the browser and choose "Add to home screen". It is then an app.
+- **Messages** come in the app always, and by email or on the phone as you choose under Messages.
+- **Forgot the password?** The sign-in page. **Lost phone and codes?** Call the office; two people of our staff let you in again.

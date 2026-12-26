@@ -6,7 +6,8 @@ SELECT pg_try_advisory_xact_lock(hashtextextended('audit copies', 0));
 SELECT * FROM audit.copies WHERE day > @after::date ORDER BY day;
 
 -- name: LastAuditCopy :one
-SELECT * FROM audit.copies ORDER BY day DESC LIMIT 1;
+-- Days that are not over yet can only have been written by somebody who wants the copies to stop.
+SELECT * FROM audit.copies WHERE day < @today::date ORDER BY day DESC LIMIT 1;
 
 -- name: FirstAuditDay :one
 SELECT ((SELECT min(occurred_at) FROM (SELECT occurred_at FROM audit.audit_events UNION ALL SELECT occurred_at FROM audit.security_events) e) AT TIME ZONE 'UTC')::timestamp;

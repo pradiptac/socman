@@ -15,6 +15,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/document"
 	"github.com/pradiptac/socman/backend/internal/endpoint"
+	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
@@ -120,6 +121,14 @@ func spend(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b 
 		Lines: []accounting.Line{accounting.Debit(in.AccountID, in.AmountMinor), accounting.CreditTo(money, in.AmountMinor)},
 	}); err != nil {
 		return uuid.Nil, err
+	}
+	// The money has left, so the record cannot wait for anybody. But one person must not be the only one who knows.
+	if in.AmountMinor > b.OwnEntryLimitMinor {
+		if err := accounting.TellDeciders(ctx, q, p, b, notification.Announcement{
+			Title: fmt.Sprintf("Expense %d was recorded without an order. Have a look at it", number), Path: "/expenses/" + e.ID.String(), SubjectType: "expense", SubjectID: e.ID,
+		}); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	return e.ID, accounting.Record(ctx, q, p, b, "finance.expense.record", "expense", e.ID, fmt.Sprintf("Expense %d to %s", number, in.Payee),
 		map[string]any{"amount_minor": in.AmountMinor, "paid_on": in.PaidOn, "method": in.Method})

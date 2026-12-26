@@ -87,7 +87,12 @@ WHERE id = @id AND status <> 'ended';
 -- name: ListMemberships :many
 -- A null society lists tenant-wide members only.
 SELECT m.id, m.user_id, m.society_id, m.status, m.created_at, u.display_name, u.primary_email,
-    u.status AS user_status, (m.management_link_id IS NOT NULL)::boolean AS from_company
+    u.status AS user_status, (m.management_link_id IS NOT NULL)::boolean AS from_company,
+    -- Added by somebody whom the company sent. They stay when it leaves, so the society has to see them.
+    (m.management_link_id IS NULL AND EXISTS (
+        SELECT 1 FROM iam.memberships c
+        WHERE c.user_id = m.created_by AND c.tenant_id = m.tenant_id AND c.society_id = m.society_id AND c.management_link_id IS NOT NULL
+    ))::boolean AS added_by_company
 FROM iam.memberships m
 JOIN identity.users u ON u.id = m.user_id
 WHERE m.tenant_id = @tenant_id AND m.society_id IS NOT DISTINCT FROM sqlc.narg('society_id')::uuid

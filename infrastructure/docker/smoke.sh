@@ -15,5 +15,5 @@ json=(-H 'Content-Type: application/json')
   fail "sign-in does not work"
 address=$(docker compose exec -T postgres psql -U postgres communityos -Atc \
   "SELECT ip_address FROM audit.security_events WHERE event_type = 'login' ORDER BY occurred_at DESC LIMIT 1")
-[ -n "$address" ] && [ "$address" != 203.0.113.9 ] || fail "a client can choose the address on record: $address"
+if [ -z "$address" ] || [ "$address" = 203.0.113.9 ]; then fail "a client can choose the address on record: $address"; fi
 echo "smoke test: passed"

@@ -7,8 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Plate } from "@/components/plate";
 import { Button, Dialog, FormError, Loaded, Notice, PageHeader } from "@/components/ui";
 import { WorkspaceList } from "@/features/auth/workspace-list";
-import { clearDevice } from "@/features/gate/offline/sync";
-import { forgetDrafts } from "@/features/maintenance/use-draft";
+import { useLeave } from "@/features/auth/use-leave";
 import { useUnread } from "@/features/messages/messages";
 import { useSubscription } from "@/features/subscription/plan";
 import { standing } from "@/features/subscription/words";
@@ -16,7 +15,7 @@ import { errorMessage, type Me } from "@/lib/api/client";
 import { contextKey, contextLabel, useContexts, useSwitchContext } from "@/lib/contexts";
 import { navigation, requiredStep } from "@/lib/navigation";
 import { formatDateTime } from "@/lib/format";
-import { useMe, useSignOut } from "@/lib/session";
+import { useMe } from "@/lib/session";
 
 /** Lets in only people with a complete session, and shows where they are on every screen. */
 export function Shell({ children }: { children: ReactNode }) {
@@ -41,13 +40,7 @@ export function Shell({ children }: { children: ReactNode }) {
 function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
-  const signOut = useSignOut();
-  const leave = async () => {
-    forgetDrafts();
-    // Entries that cannot be sent now stay, encrypted, for the next guard.
-    await clearDevice().catch(() => {});
-    await signOut();
-  };
+  const leave = useLeave();
   const [switching, setSwitching] = useState(false);
   const [menuAt, setMenuAt] = useState<string>(); // The menu closes by itself when the path changes.
   const menuOpen = menuAt === path;

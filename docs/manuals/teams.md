@@ -1,0 +1,28 @@
+# Maintenance, purchasing, staff and clubs
+
+## Maintenance
+
+- **Requests** come from residents and the office. The supervisor gives each to a person. Red ones are late.
+- **Work** is the list of a technician. It works without a connection. Write what was done, add photos, take parts from the store.
+- **Regular work**: what has to be done every month or year. The request then comes by itself.
+- **Equipment** has papers, a history and what it cost. **Contracts** says when one ends.
+
+## Purchasing
+
+1. **Requests**: what is needed, how much, and why.
+2. Ask vendors for prices. They enter them themselves, and nobody sees them before the time is over.
+3. **Orders**: the best one, not always the cheapest; then a reason is needed. By the amount one, two or a resolution of the committee approve.
+4. Record what arrives. **Bills of vendors**: a bill above what arrived needs a reason.
+5. New bank details of a vendor need a proof and a second person. **Call the vendor on the number you know**: this is how fraud begins.
+
+## Staff
+
+- **People** with contract and documents, **Roster**, **Attendance**, **Leave**, **Pay**.
+- Staff check in on their phone or at a machine, ask for leave and see their own pay slips.
+- **Pay has no deductions** for provident fund, insurance or tax. A specialist has to add these.
+- On the last day, end the employment. The day after, the person cannot sign in any more.
+
+## Clubs
+
+- **Members** with plans and a card. **Reception** checks the card and takes payments. **Book a place**, **Events and classes** with waiting lists, **Restaurant**, **Stock**, **Bills**, **Report**.
+- Two people cannot get the same place. Whoever cancels in time makes room for the next on the list.

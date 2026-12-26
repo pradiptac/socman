@@ -10,7 +10,7 @@ trap 'git -C "$root" worktree remove --force "$old/code"' EXIT
 git -C "$root" worktree add --quiet --detach "$old/code" "$previous"
 cd "$old/code"
 mkdir -p bin
-(cd backend && go build -trimpath -o ../bin/ ./cmd/...) &
+(cd backend && go build -trimpath -o ../bin/ ./cmd/... ./tools/...) &
 (cd frontend/apps/web && pnpm install --frozen-lockfile --prefer-offline --silent && pnpm build > /dev/null) &
 wait %1
 wait %2

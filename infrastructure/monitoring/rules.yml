@@ -146,7 +146,7 @@ groups:
         labels: {severity: urgent}
         annotations: {summary: "The database does not send its log away. What happens from now on would be lost in a disaster."}
       - alert: AuditCopyLate
-        expr: time() - max(audit_copied_until_timestamp_seconds) > 36 * 3600
+        expr: time() - max(audit_copied_until_timestamp_seconds) > 36 * 3600 or max(audit_copied_until_timestamp_seconds) > time() + 3600
         for: 1h
         labels: {severity: soon}
         annotations: {summary: "The audit trail has no copy for the last {{ $value | humanizeDuration }}."}

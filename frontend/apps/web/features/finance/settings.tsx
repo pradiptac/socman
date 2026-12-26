@@ -485,7 +485,7 @@ function RulesForm({
               name="own_entry_limit_minor"
               inputMode="decimal"
               label={`Own entries can be posted up to, in ${currency}`}
-              hint="Above this, someone else has to post what a person wrote."
+              hint="Above this, someone else has to post what a person wrote, and the treasurer and president hear of expenses."
             />
             {!ofClub && (
               <Select

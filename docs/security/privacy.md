@@ -1,0 +1,50 @@
+# Personal data
+
+**A lawyer has to confirm this page before the first real customer**, above all the periods, the notices to residents and the contract with societies. Nothing here is legal advice.
+
+## Who is responsible
+
+The society decides why and how data of its people is used. We work for it, on its instructions. Under the Digital Personal Data Protection Act that is likely "Data Fiduciary" and "Data Processor"; the
+contract has to say so. For our own customers' contacts and invoices we are responsible ourselves.
+
+## What, why, how long
+
+| Data | For | Who sees it | Kept |
+|---|---|---|---|
+| Name, email, phone of residents | Living together, bills, messages | The office; neighbours only if the person agreed | As long as they live there; after that no period yet |
+| Units, ownership with proof | Bills, votes | The office, the owner | No period yet |
+| Visitors: name, purpose, vehicle, times | Safety at the gate | The household, guards on shift, supervisor | 1 year, the society can change it |
+| Phone of visitors | Calling them back at the gate | Encrypted. The gate and the household | With the visit |
+| Household help | Coming and going | The households, guards | No period yet |
+| Requests, photos | Repairs | The household, the team | 3 years |
+| Bills, payments | Accounts | The owner, the accounts office | 8 years |
+| Staff: contract, attendance, leave, pay | Employment | The person, the staff manager; the treasurer sees sums only | No period yet |
+| Bank accounts of vendors | Paying them | Encrypted. The last 4 digits; the proof for whoever approves | No period yet |
+| Sign-ins, audit trail | Safety, proof | Administrators, the auditor | 1 year outside the database |
+
+**Not collected at all:** Aadhaar, PAN and other identity numbers of residents, faces and fingerprints, video, photos of visitors, health, religion, where a phone is.
+
+## Rules in the software
+
+- Agreement is asked for each purpose: calls from the gate, SMS and WhatsApp, the list of neighbours. It can be taken back at any time in the app, and counts at once.
+- **Children:** members of a household can be entered without a login or contact. A login for a child would need a parent's agreement in a form that the lawyer names; none is offered.
+- Nothing personal is in emails or messages beyond a title, in metrics, in traces, or in addresses of web pages.
+- Of a new password, the first 5 characters of a hash go to the list of stolen passwords. Neither the password nor the person can be found from them.
+
+## When someone asks
+
+| They want | Do |
+|---|---|
+| To see their data | They see nearly all of it in the app. The office can add the rest from Residents and Reports |
+| A correction | "Household requests" in the app, or the office |
+| To be deleted | The office ends the stay and the login. **Real deletion waits for the periods from the lawyer** ([ADR-0025](../decisions/ADR-0025-documents.md)) |
+
+## Where data goes
+
+| To | What |
+|---|---|
+| Hosting company, in India | Everything. Contract for processing data needed |
+| Email company | Address, title, link |
+| Push services of Google, Mozilla, Apple and Microsoft | An encrypted title |
+| SMS and WhatsApp company | None chosen yet |
+| `api.pwnedpasswords.com` | The start of a hash, see above |

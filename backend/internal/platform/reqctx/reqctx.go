@@ -22,6 +22,16 @@ func From(ctx context.Context) Info {
 	return info
 }
 
+// Network is what limits count by. Whoever has one IPv6 address has a whole /64 of them, so they count together.
+func (i Info) Network() string {
+	if ip := i.IP.Unmap(); ip.Is6() {
+		if p, err := ip.WithZone("").Prefix(64); err == nil {
+			return p.String()
+		}
+	}
+	return i.IP.Unmap().String()
+}
+
 // Columns returns the values as nullable database columns.
 func (i Info) Columns() (requestID *string, ip *netip.Addr, userAgent *string) {
 	if i.RequestID != "" {

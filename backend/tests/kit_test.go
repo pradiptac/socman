@@ -761,6 +761,7 @@ func (c *client) send(method, path, contentType string, body []byte) response {
 		if ok, problems := contract.ValidateHttpResponse(req, res); !ok {
 			for _, p := range problems {
 				t.Errorf("%s %s → %d breaks the contract: %s: %s %v", method, path, res.StatusCode, p.Message, p.Reason, p.SchemaValidationErrors)
+				t.Logf("the answer: %.300s", b)
 			}
 		}
 	}
@@ -827,6 +828,8 @@ func (e *env) signIn(p person) *client {
 	if scalar[bool](e, `SELECT EXISTS (SELECT 1 FROM iam.role_assignments a JOIN iam.roles r ON r.id = a.role_id
 		WHERE a.user_id = (SELECT id FROM identity.users WHERE lower(primary_email) = lower($1)) AND r.requires_mfa)`, p.Email) {
 		c.enrol()
+		// The email about it has a test of its own, and would be in the way of others.
+		e.exec(`DELETE FROM integrations.outbox_events WHERE event_type = 'identity.second_step_added'`)
 	}
 	return c
 }

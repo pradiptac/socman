@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -155,6 +156,37 @@ func TestCompanyRecallsItsPeople(t *testing.T) {
 	if got := data[me](w.do("GET", "/me", nil).want(200)); len(got.Roles) != 1 || got.Roles[0] != "treasurer" {
 		t.Errorf("the roles are %v", got.Roles)
 	}
+
+	// Whoever leaves the company does not come back into the society with the next contract.
+	members := data[[]struct {
+		ID     uuid.UUID
+		UserID uuid.UUID `json:"user_id"`
+	}](head.do("GET", "/iam/memberships", nil).want(200))
+	for _, m := range members {
+		if m.UserID == worker.ID {
+			head.do("DELETE", "/iam/memberships/"+m.ID.String(), nil).want(204)
+		}
+	}
+	h.join(worker, company, nil)
+	if n := scalar[int](h.env, `SELECT count(*) FROM iam.current_memberships WHERE user_id = $1 AND tenant_id = $2`, worker.ID, h.tenant); n != 0 {
+		t.Error("somebody who left the company and came back is in the society again")
+	}
+	if n := scalar[int](h.env, `SELECT count(*) FROM audit.audit_events WHERE tenant_id = $1 AND action = 'iam.membership.end' AND metadata->>'reason' = 'left the company'`, h.tenant); n != 1 {
+		t.Errorf("the society has %d records of it", n)
+	}
+
+	// People whom the company's staff added stay when the company leaves, so the society has to know them.
+	second := h.tenantPerson("wes", company)
+	head.do("POST", at+"/staff", map[string]any{"user_id": second.ID, "role": "society_admin"}).want(201)
+	inside := h.signIn(second)
+	inside.enter("society", &h.tenant, &h.society).want(200)
+	inside.do("POST", "/iam/memberships", map[string]any{"email": "cousin@example.com", "display_name": "Cousin", "roles": []string{}}).want(201)
+	if body := string(h.admin.do("GET", "/iam/memberships", nil).want(200).body); strings.Count(body, `"added_by_company":true`) != 1 {
+		t.Errorf("the society does not see whom the company added: %s", body)
+	}
+	head.do("POST", at+"/staff", map[string]any{"user_id": worker.ID, "role": "treasurer"}).want(201)
+	w = h.signIn(worker)
+	w.enter("society", &h.tenant, &h.society).want(200)
 	head.do("POST", at+"/decline", map[string]any{"reason": "Too far away"}).want(204)
 	w.do("GET", h.at, nil).want(403)
 }

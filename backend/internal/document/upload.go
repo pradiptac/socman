@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 
@@ -36,8 +37,50 @@ type Upload struct {
 	redrawn bool
 }
 
+// Files at the same time, for everyone and for one person.
+const (
+	manyUploads = 24
+	ownUploads  = 4
+)
+
+type uploads struct {
+	sync.Mutex
+	all int
+	of  map[uuid.UUID]int
+}
+
+var under = uploads{of: map[uuid.UUID]int{}}
+
+// enter makes room for one upload until the request ends.
+func (u *uploads) enter(ctx context.Context) error {
+	var id uuid.UUID
+	if p := authorization.FromContext(ctx); p != nil {
+		id = p.UserID
+	}
+	u.Lock()
+	defer u.Unlock()
+	if u.of[id] >= ownUploads || u.all >= manyUploads {
+		return apperr.New(http.StatusTooManyRequests, "TOO_MANY_UPLOADS", "Too many files are being sent at the moment. Try again shortly.")
+	}
+	u.all++
+	u.of[id]++
+	context.AfterFunc(ctx, func() {
+		u.Lock()
+		defer u.Unlock()
+		u.all--
+		if u.of[id]--; u.of[id] == 0 {
+			delete(u.of, id)
+		}
+	})
+	return nil
+}
+
 // Receive reads the single part named "file" of a multipart form.
+// It stays in memory until the request ends, so only a few can arrive at the same time.
 func Receive(w http.ResponseWriter, r *http.Request) (Upload, error) {
+	if err := under.enter(r.Context()); err != nil {
+		return Upload{}, err
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, MaxSize+64<<10)
 	form, err := r.MultipartReader()
 	if err != nil {

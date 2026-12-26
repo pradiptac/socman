@@ -6,14 +6,15 @@ import { useEffect } from "react";
 import { Button, Loaded } from "@/components/ui";
 import { requiredStep } from "@/lib/navigation";
 import { safePath } from "@/lib/safe-path";
-import { useMe, useSignOut } from "@/lib/session";
+import { useLeave } from "./use-leave";
+import { useMe } from "@/lib/session";
 
 import { WorkspaceList } from "./workspace-list";
 
 export function WorkspacePicker() {
   const router = useRouter();
   const query = useMe();
-  const signOut = useSignOut();
+  const signOut = useLeave();
   const step = query.data === undefined ? undefined : requiredStep(query.data);
 
   useEffect(() => {

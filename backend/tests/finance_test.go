@@ -664,6 +664,10 @@ func TestExpenses(t *testing.T) {
 	h.accountant.do("POST", h.of("expenses"), with(body, object{"account_id": h.account["1100"]})).want(422)
 	id := data[created](h.accountant.do("POST", h.of("expenses"), body).want(201)).ID
 	path := "/expenses/" + id.String()
+	h.work()
+	if inbox := string(h.president.do("GET", "/notifications", nil).want(200).body); !strings.Contains(inbox, "was recorded without an order") {
+		t.Errorf("nobody else heard of the expense: %s", inbox)
+	}
 	h.accountant.do("GET", path+"/receipt", nil).want(404)
 	h.accountant.upload("PUT", path+"/receipt", "bill.pdf", []byte("no picture")).want(422)
 	h.accountant.upload("PUT", path+"/receipt", "bill.pdf", []byte("%PDF-1.7 x")).want(204)

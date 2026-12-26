@@ -33,15 +33,15 @@ func (s Shelf) Attach(rec endpoint.Record,
 			return err
 		}
 		ctx, p := r.Context(), authorization.FromContext(r.Context())
-		up, err := Receive(w, r)
-		if err != nil {
-			return err
-		}
 		var societyID uuid.UUID
 		if err := s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) (err error) {
 			societyID, err = check(ctx, q, p, id)
 			return err
 		}); err != nil {
+			return err
+		}
+		up, err := Receive(w, r)
+		if err != nil {
 			return err
 		}
 		// The upload may take a while, so no transaction is open during it.

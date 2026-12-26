@@ -26,7 +26,9 @@ test("two of our staff let somebody back in who lost their phone", async ({ page
   await dialog.getByRole("button", { name: "Ask a colleague" }).click();
   await expect(page.getByText("The person was told, and a colleague has to decide.")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Let in/ })).toHaveCount(0);
-  expect(await emailed("auditor@example.com")).toContain("If it was not you, sign in as usual now");
+  expect(
+    await emailed("auditor@example.com", "asked to remove your two-step verification"),
+  ).toContain("If it was not you, sign in as usual now");
 
   await page.getByRole("link", { name: "Customer accounts" }).click();
   await page.getByRole("link", { name: "Coastal Property Services" }).click();

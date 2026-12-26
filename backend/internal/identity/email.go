@@ -17,7 +17,28 @@ func (s *Service) Handlers(sender mail.Sender) map[string]outbox.Handler {
 	h := outbox.Handler{System: true, Run: func(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEvent) error {
 		return s.sendPasswordLink(ctx, q, sender, e)
 	}}
-	return map[string]outbox.Handler{EventInvited: h, EventResetRequested: h}
+	tell := outbox.Handler{System: true, Run: func(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEvent) error {
+		return s.tellOwner(ctx, q, sender, e)
+	}}
+	return map[string]outbox.Handler{EventInvited: h, EventResetRequested: h, EventPasswordChanged: tell, EventSecondStepAdded: tell}
+}
+
+// tellOwner makes sure that nobody takes over a login without its owner hearing about it.
+func (s *Service) tellOwner(ctx context.Context, q *dbgen.Queries, sender mail.Sender, e dbgen.IntegrationsOutboxEvent) error {
+	user, err := q.GetUser(ctx, e.AggregateID)
+	if database.IsNoRows(err) || err == nil && (user.PrimaryEmail == nil || user.Status != "active") {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	subject, what := "Your CommunityOS password was changed", "The password of your CommunityOS account was just changed."
+	if e.EventType == EventSecondStepAdded {
+		subject, what = "Two-step verification was set up", "An authenticator app was just set up for your CommunityOS account. Other devices were signed out."
+	}
+	return sender.Send(ctx, mail.Message{To: *user.PrimaryEmail, Subject: subject, Text: fmt.Sprintf(
+		"Hello %s,\n\n%s\n\nWas it you? Then there is nothing to do.\n\nIf not, somebody knows your password. Choose a new one at once with “Forgot password” on %s, and call the office of your society or your administrator.\n",
+		user.DisplayName, what, s.publicURL.JoinPath("login"))})
 }
 
 // sendPasswordLink creates the link here rather than when the event was written, so that the secret is

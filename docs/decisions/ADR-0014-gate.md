@@ -24,3 +24,5 @@
   works. Barriers and readers are Phase 10.
 - **No photographs, and no copies of documents**, until somebody has decided how long they are kept and on what legal
   ground. The same decision is open for the visitor log itself, which is kept without an end for now.
+- **Someone who works for several households gets a new code only from the office or the supervisor** (added in Phase 12). A phone number is enough to register them for one more
+  household, which must not be able to take the card away from the others. A household sees only the days since the person came to it.

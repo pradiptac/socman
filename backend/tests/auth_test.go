@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -308,4 +309,60 @@ func TestMalformedRequests(t *testing.T) {
 	}
 	c.do("GET", "/nowhere", nil).wantCode(404, "NOT_FOUND")
 	c.do("GET", "/auth/login", nil).wantCode(405, "METHOD_NOT_ALLOWED")
+}
+
+// TestOwnersHearOfChanges is how somebody notices that another person has their password.
+func TestOwnersHearOfChanges(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	p := resident(e)
+	c := e.signIn(p)
+	c.enrol()
+	e.work()
+	if m := e.mail.messages; len(m) != 1 || m[0].To != p.Email || m[0].Subject != "Two-step verification was set up" {
+		t.Fatalf("unexpected emails: %+v", m)
+	}
+	e.requestReset(p)
+	e.work()
+	e.client().do("POST", "/auth/password/reset", object{"token": e.mail.lastLink(t), "password": "another good password"}).want(204)
+	e.work()
+	if m := e.mail.messages[len(e.mail.messages)-1]; m.Subject != "Your CommunityOS password was changed" {
+		t.Errorf("the last email is %q", m.Subject)
+	}
+}
+
+// TestSignInDuringAPasswordChange signs in with the old password while the new one is being saved.
+func TestSignInDuringAPasswordChange(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	p := e.person("rita")
+	tx, err := e.owner.Begin(t.Context())
+	must(t, err)
+	_, err = tx.Exec(t.Context(), `UPDATE identity.credentials SET password_hash = 'changed' WHERE user_id = $1`, p.ID)
+	must(t, err)
+	done := make(chan response)
+	go func() { done <- e.client().login(p) }()
+	select {
+	case <-done:
+		t.Error("the sign-in did not wait for the change")
+	case <-time.After(time.Second):
+	}
+	must(t, tx.Commit(t.Context()))
+	(<-done).wantCode(401, "INVALID_CREDENTIALS")
+	if n := scalar[int](e, `SELECT count(*) FROM identity.sessions`); n != 0 {
+		t.Errorf("%d sessions outlived the change", n)
+	}
+}
+
+func TestInvitationsDoNotFillAMailbox(t *testing.T) {
+	t.Parallel()
+	h := newHome(t)
+	invite := func() response {
+		h.exec(`UPDATE iam.memberships SET status = 'ended', valid_until = now() + interval '1 second' WHERE user_id IN (SELECT id FROM identity.users WHERE primary_email = 'nina@example.com')`)
+		return h.admin.do("POST", "/iam/memberships", object{"email": "nina@example.com", "display_name": "Nina", "roles": []string{}})
+	}
+	for range 5 {
+		invite().want(201)
+	}
+	invite().wantCode(409, "INVITED_TOO_OFTEN")
 }

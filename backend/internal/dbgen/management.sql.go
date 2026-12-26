@@ -134,6 +134,45 @@ func (q *Queries) EndManagementLink(ctx context.Context, arg EndManagementLinkPa
 	return result.RowsAffected(), nil
 }
 
+const endStaffSentOut = `-- name: EndStaffSentOut :many
+UPDATE iam.memberships m SET status = 'ended', valid_until = GREATEST(now(), m.valid_from + interval '1 microsecond')
+FROM platform.management_links l
+WHERE l.id = m.management_link_id AND l.manager_tenant_id = $1 AND m.user_id = $2 AND m.status <> 'ended'
+RETURNING m.id, m.tenant_id, m.society_id
+`
+
+type EndStaffSentOutParams struct {
+	ManagerTenantID uuid.UUID
+	UserID          uuid.UUID
+}
+
+type EndStaffSentOutRow struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID *uuid.UUID
+}
+
+// Whoever leaves a company leaves its societies for good, and does not come back to them with the next contract.
+func (q *Queries) EndStaffSentOut(ctx context.Context, arg EndStaffSentOutParams) ([]EndStaffSentOutRow, error) {
+	rows, err := q.db.Query(ctx, endStaffSentOut, arg.ManagerTenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []EndStaffSentOutRow{}
+	for rows.Next() {
+		var i EndStaffSentOutRow
+		if err := rows.Scan(&i.ID, &i.TenantID, &i.SocietyID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const findManagementCompany = `-- name: FindManagementCompany :one
 SELECT id, name FROM platform.tenants
 WHERE code = $1 AND tenant_type IN ('management_company', 'reseller') AND status = 'active'

@@ -1,0 +1,94 @@
+# Is it ready?
+
+State of 2026-12-26.
+
+**Ready for a pilot rehearsal with invented data. Not yet for real people and real money.** The software does what it should and was tested hard. What is missing cannot be written in code: a hosting
+company, an independent security test, an accountant, a lawyer, and two people who get the alerts.
+
+## Before the first real customer
+
+| | Who | Why |
+|---|---|---|
+| 1. Choose a hosting company in India with a managed PostgreSQL 18, storage with versions and object lock, and email | Owner | Everything below needs it |
+| 2. Name two people for alerts, and who leads when something serious happens | Owner | An alert that nobody gets is none |
+| 3. Independent security test, and correct what it finds | Owner orders it | Our own review is no proof |
+| 4. Accountant confirms [how the books work](../decisions/ADR-0003-accounting-boundary.md) | Owner | Before any real money |
+| 5. Lawyer confirms [personal data](../security/privacy.md): periods, notices, contracts, whom to tell of an incident | Owner | The law |
+| 6. Set it up there, practise [disaster recovery](../runbooks/disaster-recovery.md) with a clock, and repeat the [load test](load-test.md) | We, with the two people | The numbers here come from one small machine |
+| 7. Enter prices and what stands on our invoices | Owner | Those in the seed are invented |
+| 8. Try it on real phones and, if there are any, with the real barriers and readers | We, with one gate | Only simulated so far |
+| 9. One month with one or two societies: [pilot](../runbooks/pilot.md) | All | Then everyone else |
+
+Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductions.
+
+## The checklist
+
+### Functions
+
+| | State | Evidence |
+|---|---|---|
+| Each module works from beginning to end | Yes | Browser tests of each workspace |
+| Menus follow the rights | Yes | `lib/navigation.test.ts`, browser tests |
+| Several roles and societies | Yes | `tests/iam_test.go`, `management_test.go` |
+| Books of society and club apart | Yes | `TestClubBooksAreApart` |
+| No place booked twice | Yes | `tests/club_test.go`, many at once |
+| A pass cannot be used twice | Yes | `TestOnePassAtTwoGates` |
+| Gate without internet | Yes, in a browser | `TestOfflineGate`, browser test. Not on a real tablet |
+| Failed messages are seen | Yes | Delivery screen, alert `WorkGaveUp` |
+| Reports agree with the records | Yes | `TestReportsAgree`, `migrate check` |
+
+### Security
+
+| | State | Evidence |
+|---|---|---|
+| Two-step verification for people with power | Yes | `TestRBACMatrix`, `mfa_test.go` |
+| Customers apart; rights on each record | Yes | `isolation_test.go`, `schema_test.go` |
+| No critical or high fault open | **Ours: yes. Independent: missing** | [Review](../security/review.md) |
+| Secrets outside the source | Yes | `gitleaks` in CI |
+| Sensitive fields protected | Yes | Encrypted, `TestSecretsStayOutOfTheLog` |
+| Audit trail cannot be changed | Yes | `TestAuditCopies` |
+| Links to files end | Yes, after a minute | `documents_test.go` |
+| Limits on requests | On sign-in, links, codes, invitations, devices, uploads and exports | **A general limit against floods has to come from the hosting company** |
+| Packages and images checked | Yes | CI |
+
+### Database and accounts
+
+| | State | Evidence |
+|---|---|---|
+| Migrations from nothing, and back | Yes | CI |
+| A backup was put back | Yes | `make test-recovery`, `make test-dedicated` in CI |
+| Posted entries stay, and both sides agree | Yes | Triggers, `schema_test.go`, load test |
+| No payment counts twice | Yes | Load test: each payment sent three times |
+| Bank comparison, closing months | Yes | `finance_test.go` |
+
+### Operations
+
+| | State | Evidence |
+|---|---|---|
+| Health, numbers, dashboard, alerts | Yes | `make test-monitoring` stops real parts and waits for the email |
+| Database, Redis, storage, queue, backups watched | Yes | The same |
+| Two people who get the alerts | **Missing** | |
+| No secrets in logs | Yes | `TestSecretsStayOutOfTheLog` |
+| Runbooks: [incident](../runbooks/incident-response.md), [going back](../runbooks/rollback.md), [disaster](../runbooks/disaster-recovery.md), [alerts](../runbooks/alerts.md) | Yes | |
+
+### Speed and failures
+
+| Aim | Measured | |
+|---|---|---|
+| 95 of 100 ordinary answers within 500 ms | See [load test](load-test.md) | |
+| 99 of 100 within 1.5 s | The same | |
+| No payment recorded twice | None | |
+| At most 15 minutes lost in a disaster | A few seconds in the drill, with the log sent every 5 s. In operation every 5 minutes | Repeat with the provider |
+| Running again within 4 hours | Seconds for a small database in the drill | Repeat with the provider and real size |
+| Works when SMS, email or storage fail | Messages wait and go out later; screens go on | `worker_test.go`, `channels_test.go` |
+| 99.9 % available | Not measured | Do not promise it yet |
+
+## Known limits
+
+- No real SMS or WhatsApp company, no online payment, no real device, and messages on phones not tried on real ones.
+- Nothing is deleted at the end of its period until the lawyer has confirmed the periods.
+- Pay has no deductions and is not posted to the accounts. Taxes on bills of vendors are not split off. No GST on our own invoices.
+- A visit counts as entered even if the barrier did not open. Cheap gate cards can be copied.
+- A new `ENCRYPTION_KEY` means that devices and cards have to be connected again.
+- Customers' own domains only with an installation of their own. No name or logo of a customer yet.
+- What MyGate has and we do not: [comparison](../product/mygate-gap-analysis.md).

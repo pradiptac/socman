@@ -59,6 +59,7 @@ export const flags: Record<NonNullable<GateEvent["flag"]>, string> = {
   offline_expired: "Recorded outside the time for which the device was prepared",
   offline_clock: "Clock of the device was wrong",
   offline_unknown: "Does not match any visitor",
+  offline_other: "Sent by someone else than the guard on shift",
 };
 
 export const refusals: Record<string, string> = {

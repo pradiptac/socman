@@ -110,6 +110,11 @@ export function People() {
                               <Badge>Sent by the management company</Badge>
                             </p>
                           )}
+                          {member.added_by_company && (
+                            <p className="mt-1">
+                              <Badge>Added by the management company</Badge>
+                            </p>
+                          )}
                           {member.pending && (
                             <p className="mt-1">
                               <Badge attention>Has not set a password yet</Badge>

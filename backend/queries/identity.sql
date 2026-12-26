@@ -20,6 +20,11 @@ WHERE id = @id AND status IN ('pending', 'active');
 SELECT password_hash::text FROM identity.credentials
 WHERE user_id = @user_id AND credential_type = 'password';
 
+-- name: IsPasswordStill :one
+-- The lock makes a sign-in wait for a password change that is under way, and the other way round.
+SELECT password_hash = @password_hash::text FROM identity.credentials
+WHERE user_id = @user_id AND credential_type = 'password' FOR SHARE;
+
 -- name: SetPassword :exec
 INSERT INTO identity.credentials (user_id, credential_type, password_hash)
 VALUES (@user_id, 'password', @password_hash::text)
@@ -145,6 +150,11 @@ WHERE user_id = @user_id AND code_hash = @code_hash AND used_at IS NULL;
 -- name: CreatePasswordLink :exec
 INSERT INTO identity.password_links (user_id, purpose, token_hash, expires_at)
 VALUES (@user_id, @purpose, @token_hash, now() + @ttl::interval);
+
+-- name: IsPasswordLinkGood :one
+SELECT EXISTS (
+    SELECT 1 FROM identity.password_links l JOIN identity.users u ON u.id = l.user_id
+    WHERE l.token_hash = @token_hash AND l.used_at IS NULL AND l.expires_at > now() AND u.status IN ('pending', 'active'));
 
 -- name: ClaimPasswordLink :one
 UPDATE identity.password_links l SET used_at = now()

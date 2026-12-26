@@ -4,7 +4,7 @@ Runs housing societies: people, units, owners, committees, notices, gates, visit
 clubs, documents and reports, and an app for residents. One installation serves many management companies and societies, kept strictly apart.
 A customer who wants one of their own gets the same software on their own server.
 
-**Status:** Phases 1 to 11 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
+**Status:** all 12 phases are built. It is **not open for real customers yet**: [what is still missing](docs/operations/release-readiness.md). What it does: sign-in, customer accounts, roles and audit trail; buildings and units,
 owners and occupants with their history, committees, meetings, resolutions, notices, and management companies; for
 residents an installable app with messages, neighbours, vehicles and requests to the office; at the gates shifts,
 visitor passes with QR codes, household help, parcels, incidents and work without a connection; for maintenance requests
@@ -22,7 +22,10 @@ separate installations, and support staff who look into a society only when its 
   [domains](docs/architecture/domain-boundaries.md), [threats](docs/architecture/threat-model.md),
   [roles](docs/architecture/rbac-matrix.md), [decisions](docs/decisions)
 - API: [backend/api/openapi.yaml](backend/api/openapi.yaml)
-- Running it: [deployment](docs/operations/deployment.md), [runbooks](docs/runbooks)
+- Using it: [guides for each kind of person](docs/manuals/README.md)
+- Running it: [deployment](docs/operations/deployment.md), [monitoring](docs/operations/monitoring.md), [load test](docs/operations/load-test.md), [runbooks](docs/runbooks)
+- Keeping it safe: [security](docs/security/README.md), [personal data](docs/security/privacy.md)
+- What it is for: [requirements](docs/product/requirements.md), and [what is missing compared with MyGate](docs/product/mygate-gap-analysis.md)
 
 ## Start
 

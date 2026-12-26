@@ -161,7 +161,7 @@ test("support looks into a society only after its administrator agrees", async (
   await expect(page.getByText("Waits for an answer")).toBeVisible();
   await expect(page.getByRole("button", { name: /Look inside/ })).toHaveCount(0);
 
-  expect(await emailed("maple.admin@example.com")).toContain("You told us that a unit is missing");
+  expect(await emailed("maple.admin@example.com", "support asks to look into")).toContain("You told us that a unit is missing");
   const customer = await (await browser.newContext()).newPage();
   const answer = customer.getByRole("dialog");
   await signIn(customer, "maple.admin@example.com");

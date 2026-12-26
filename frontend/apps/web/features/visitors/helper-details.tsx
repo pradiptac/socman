@@ -52,9 +52,9 @@ export function HelperDetails({ id }: { id: string }) {
                   ...(helper.phone ? ([["Phone", helper.phone]] satisfies [string, string][]) : []),
                 ]}
               />
-              {writes && (helper.can_change || helper.can_block) && (
+              {writes && (helper.can_renew || helper.can_block) && (
                 <div className="flex flex-wrap gap-3">
-                  {helper.can_change && (
+                  {helper.can_renew && (
                     <Button onClick={() => show({ name: "renew" })}>Make a new code</Button>
                   )}
                   {helper.can_block && !helper.blocked && (

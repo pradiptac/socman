@@ -54,7 +54,7 @@ func (s Service) Pair(ctx context.Context, codeHash, publicKey []byte) (d dbgen.
 	// Counted before it is judged, and for the address, because nothing else is known yet.
 	tooMany := false
 	if err := s.db.SystemTx(ctx, func(q *dbgen.Queries) error {
-		row, err := q.CountAuthAttempt(ctx, dbgen.CountAuthAttemptParams{Key: "pair:" + reqctx.From(ctx).IP.String(), TimeWindow: window})
+		row, err := q.CountAuthAttempt(ctx, dbgen.CountAuthAttemptParams{Key: "pair:" + reqctx.From(ctx).Network(), TimeWindow: window})
 		tooMany = row.Attempts > attempts
 		return err
 	}); err != nil {

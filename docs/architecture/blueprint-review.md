@@ -274,5 +274,23 @@ staff look into a society only after the customer's administrator agrees, for 24
 | One installation that controls the others | A list that our staff keep | The shared installation should not hold keys to the others (ADR-0032) |
 | Support acts as the customer | Support reads with a role of its own | Nobody can act in the name of someone else |
 
+## 15. What Phase 12 built differently
+
+The owner approved on 2026-12-26: hosting in India with a large provider that offers a managed database, which the owner chooses; a test with 200 societies, 50,000 units and
+1,000 people at the same time; in a disaster at most 15 minutes of work lost in the shared installation and one day in a separate one, and running again within 4 hours or one
+working day; alerts to two named people by email first; our own security checks now, and an independent company before the first real customer; somebody who lost phone and recovery codes, or an
+account without an administrator, is helped by two of our staff together, after they checked who it is, and the customer is told; stolen passwords are refused without sending the
+password anywhere; a daily copy of the audit trail where nobody can change it; and a start with one or two friendly societies for a month.
+
+| Blueprint | Built | Why |
+|---|---|---|
+| Penetration test | A review of our own, and a plan for the independent one | Nobody tests their own work well enough |
+| Recovery objective demonstrated | In a drill with containers, on every change | No provider is chosen. It is repeated there before the first customer |
+| Operational ownership assigned | The places for two names | The owner names them |
+| Load test on production hardware | On one small machine | The same reason. The tool and the data are ready |
+| Trace of every request to a central place | Only if an address is set | It needs a receiver, which costs money and memory |
+| WAF and general limits against floods | Not built | The hosting company offers them |
+| Expenses above a limit wait for approval | They are recorded, and others are told | The money has already left. The owner decides |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

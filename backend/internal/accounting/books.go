@@ -11,6 +11,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
@@ -432,6 +433,14 @@ func (s *Service) UpdateBook(ctx context.Context, p *authorization.Principal, id
 			Name: in.LegalEntity.Name, RegistrationNumber: in.LegalEntity.RegistrationNumber, TaxNumber: in.LegalEntity.TaxNumber, ID: b.LegalEntityID,
 		}); err != nil {
 			return err
+		}
+		if in.OwnEntryLimitMinor > b.OwnEntryLimitMinor {
+			// Whoever raises the limit may be the one whom it holds back.
+			if err := TellDeciders(ctx, q, p, b, notification.Announcement{
+				Title: "The limit up to which people post their own entries was raised", Path: "/book-settings", SubjectType: "book", SubjectID: id,
+			}); err != nil {
+				return err
+			}
 		}
 		return Record(ctx, q, p, b, "finance.book.update", "book", id, b.Name, map[string]any{
 			"payment_details_changed": deref(b.PaymentDetails) != deref(in.PaymentDetails), "due_days": in.DueDays,

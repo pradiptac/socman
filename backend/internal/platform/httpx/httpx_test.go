@@ -9,6 +9,15 @@ import (
 	"github.com/google/uuid"
 )
 
+func TestTextWithNUL(t *testing.T) {
+	t.Parallel()
+	for body, want := range map[string]bool{`{"a": "x\u0000"}`: true, `{"a": "\\u0000"}`: false, `{"a": "\\\u0000"}`: true, `{"a": "\u0001 u0000"}`: false, `\`: false} {
+		if got := holdsNUL([]byte(body)); got != want {
+			t.Errorf("%s: %v", body, got)
+		}
+	}
+}
+
 func TestClientIP(t *testing.T) {
 	trusted := []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}
 	for _, tc := range []struct{ name, remote, forwarded, want string }{

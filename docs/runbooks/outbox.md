@@ -29,11 +29,4 @@ Replaying is safe. An event that was handled is marked in the same transaction a
 the second time. The one exception is an email accepted by the mail server just before a crash, which may arrive
 twice; the newest link is the one to use.
 
-If Redis lost its data, events that were queued but not handled stay behind:
-
-```sql
-SELECT id FROM integrations.outbox_events
-WHERE published_at < now() - interval '1 day' AND processed_at IS NULL AND dead_lettered_at IS NULL;
-```
-
-Setting their `published_at` to null makes the worker queue them again.
+If Redis lost its data, nothing has to be done: the worker compares the queue with the database and queues again whatever has been missing for 15 minutes.

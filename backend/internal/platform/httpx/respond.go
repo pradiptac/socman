@@ -2,6 +2,7 @@
 package httpx
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
@@ -68,17 +69,41 @@ func Fail(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error) {
 // Decode reads exactly one JSON object and rejects fields the endpoint does not know.
 func Decode[T any](w http.ResponseWriter, r *http.Request) (T, error) {
 	var v T
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
+	var tooBig *http.MaxBytesError
+	if errors.As(err, &tooBig) {
+		return v, apperr.New(http.StatusRequestEntityTooLarge, "BODY_TOO_LARGE", "The request is too large.")
+	}
+	if err != nil {
+		return v, apperr.BadRequest("The request did not arrive completely. Try again.")
+	}
+	if holdsNUL(body) {
+		return v, ErrNUL()
+	}
+	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&v); err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			return v, apperr.New(http.StatusRequestEntityTooLarge, "BODY_TOO_LARGE", "The request is too large.")
-		}
 		return v, apperr.BadRequest("The request body is not valid JSON for this endpoint.")
 	}
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
 		return v, apperr.BadRequest("The request body must hold a single JSON object.")
 	}
 	return v, nil
+}
+
+// ErrNUL is about the one character that PostgreSQL cannot store in a text.
+func ErrNUL() error { return apperr.BadRequest("A text holds a character that cannot be stored.") }
+
+// holdsNUL finds \u0000 in JSON. A backslash that is itself written as two starts nothing.
+func holdsNUL(body []byte) bool {
+	for i := 0; i < len(body)-1; i++ {
+		if body[i] != '\\' {
+			continue
+		}
+		if bytes.HasPrefix(body[i+1:], []byte("u0000")) {
+			return true
+		}
+		i++
+	}
+	return false
 }

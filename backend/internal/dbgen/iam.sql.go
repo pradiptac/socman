@@ -453,7 +453,12 @@ func (q *Queries) ListGrants(ctx context.Context, arg ListGrantsParams) ([]ListG
 
 const listMemberships = `-- name: ListMemberships :many
 SELECT m.id, m.user_id, m.society_id, m.status, m.created_at, u.display_name, u.primary_email,
-    u.status AS user_status, (m.management_link_id IS NOT NULL)::boolean AS from_company
+    u.status AS user_status, (m.management_link_id IS NOT NULL)::boolean AS from_company,
+    -- Added by somebody whom the company sent. They stay when it leaves, so the society has to see them.
+    (m.management_link_id IS NULL AND EXISTS (
+        SELECT 1 FROM iam.memberships c
+        WHERE c.user_id = m.created_by AND c.tenant_id = m.tenant_id AND c.society_id = m.society_id AND c.management_link_id IS NOT NULL
+    ))::boolean AS added_by_company
 FROM iam.memberships m
 JOIN identity.users u ON u.id = m.user_id
 WHERE m.tenant_id = $1 AND m.society_id IS NOT DISTINCT FROM $2::uuid
@@ -471,15 +476,16 @@ type ListMembershipsParams struct {
 }
 
 type ListMembershipsRow struct {
-	ID           uuid.UUID
-	UserID       uuid.UUID
-	SocietyID    *uuid.UUID
-	Status       string
-	CreatedAt    time.Time
-	DisplayName  string
-	PrimaryEmail *string
-	UserStatus   string
-	FromCompany  bool
+	ID             uuid.UUID
+	UserID         uuid.UUID
+	SocietyID      *uuid.UUID
+	Status         string
+	CreatedAt      time.Time
+	DisplayName    string
+	PrimaryEmail   *string
+	UserStatus     string
+	FromCompany    bool
+	AddedByCompany bool
 }
 
 // A null society lists tenant-wide members only.
@@ -508,6 +514,7 @@ func (q *Queries) ListMemberships(ctx context.Context, arg ListMembershipsParams
 			&i.PrimaryEmail,
 			&i.UserStatus,
 			&i.FromCompany,
+			&i.AddedByCompany,
 		); err != nil {
 			return nil, err
 		}

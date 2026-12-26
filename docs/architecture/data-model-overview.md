@@ -269,6 +269,19 @@ works for a vendor or here today, and access follows from them. `procurement.com
 - History is kept by dated rows, never by overwriting.
 - Later domains are specified in blueprint §5.3 and corrected by `blueprint-review.md`.
 
+## Phase 12 tables
+
+```mermaid
+erDiagram
+  USERS ||--o{ ACCOUNT_RECOVERIES : "is let back in by"
+  TENANTS ||--o{ ACCOUNT_RECOVERIES : "gets an administrator by"
+  AUDIT_EVENTS }o--|| AUDIT_COPIES : "are kept elsewhere in"
+```
+
+- `platform.account_recoveries` holds the request, how the person was checked, and who agreed. Never the number or a picture of an ID.
+- `audit.copies` has one row for each day that was copied: its hash and until when the storage keeps it.
+- `property.homes_of`, `property.household_since` and `iam.may_enter` are functions with the same answers as the views. They start from one person or unit, which keeps them fast with 50,000 units.
+
 ## Phase 11 tables
 
 ```mermaid

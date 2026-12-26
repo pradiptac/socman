@@ -24,6 +24,9 @@ Each module owns its tables. Another module reads them through the owner's Go se
 | Plans, usage, our invoices | `subscription` | `platform` | Platform | 11 |
 | Visits of support staff | `support` | `platform` | Platform | 11 |
 | Separate installations | `installation` | `platform` | Platform operations | 11 |
+| Letting people back in | `recovery` | `platform` | Platform operations | 12 |
+| Copy of the audit trail | `auditcopy` | `audit` | Platform operations | 12 |
+| Whether the records add up | `datacheck` | none | Platform operations | 12 |
 
 ## Rules
 
@@ -53,3 +56,5 @@ Each module owns its tables. Another module reads them through the owner's Go se
 13. A file belongs to the module that stores it, through `document`. Only `document` hands out links, after the virus check.
 14. `subscription` counts units and knows nothing else about a society. It never posts to `accounting`, whose books belong to customers. No other
    module asks for a plan: `authorization` answers what an account may use, and background work asks it the same.
+15. `recovery` resets a second step through `identity` and names an administrator through `authorization`. It never touches a password.
+16. `auditcopy` and `datacheck` read across customers and change no business data. `datacheck` runs only from the command line.

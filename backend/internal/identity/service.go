@@ -31,8 +31,9 @@ const (
 	sessionTTL   = 30 * 24 * time.Hour // Ends every session.
 	refreshGrace = 10 * time.Second    // Two tabs refreshing together are not a theft.
 
-	resetTTL      = time.Hour
-	invitationTTL = 72 * time.Hour
+	resetTTL        = time.Hour
+	invitationTTL   = 72 * time.Hour
+	invitationsADay = 5
 
 	minPassword = 12
 	maxPassword = 128
@@ -40,8 +41,10 @@ const (
 
 // Event types.
 const (
-	EventInvited        = "identity.user_invited"
-	EventResetRequested = "identity.password_reset_requested"
+	EventInvited         = "identity.user_invited"
+	EventResetRequested  = "identity.password_reset_requested"
+	EventPasswordChanged = "identity.password_changed"
+	EventSecondStepAdded = "identity.second_step_added"
 )
 
 var (
@@ -106,10 +109,17 @@ func (s *Service) Login(ctx context.Context, email, password string) (Tokens, *a
 
 	var tokens Tokens
 	err = s.db.SystemTx(ctx, func(q *dbgen.Queries) error {
+		// The password may have been changed while this one was checked. That change ended all sessions, so none may follow.
+		same, err := q.IsPasswordStill(ctx, dbgen.IsPasswordStillParams{UserID: user.ID, PasswordHash: hash})
+		if err != nil {
+			return err
+		}
+		if !same {
+			return errBadLogin
+		}
 		if err := release(ctx, q); err != nil {
 			return err
 		}
-		var err error
 		tokens, err = s.openSession(ctx, q, user.ID)
 		if err != nil {
 			return err
@@ -381,6 +391,14 @@ func (s *Service) Invite(ctx context.Context, q *dbgen.Queries, tenantID uuid.UU
 	if user.Status != "pending" {
 		return user.ID, nil
 	}
+	// An invitation can be repeated, but nobody's mailbox is to be filled.
+	tries, err := q.CountAuthAttempt(ctx, dbgen.CountAuthAttemptParams{Key: "invite:" + user.ID.String(), TimeWindow: 24 * time.Hour})
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if tries.Attempts > invitationsADay {
+		return uuid.Nil, apperr.Conflict("INVITED_TOO_OFTEN", "This person was invited several times today. Try again tomorrow, or ask them to look among unwanted emails.")
+	}
 	return user.ID, outbox.Add(ctx, q, outbox.Event{
 		TenantID: authorization.Ref(tenantID), Type: EventInvited,
 		AggregateType: "user", AggregateID: user.ID,
@@ -419,6 +437,16 @@ func (s *Service) SetPassword(ctx context.Context, link, password string) error 
 	if err := checkPassword(password); err != nil {
 		return err
 	}
+	// Working out a hash is expensive. Nobody without a link may make us do it.
+	if err := s.db.SystemTx(ctx, func(q *dbgen.Queries) error {
+		good, err := q.IsPasswordLinkGood(ctx, secure.HashToken(link))
+		if err == nil && !good {
+			err = errBadLink
+		}
+		return err
+	}); err != nil {
+		return err
+	}
 	if s.Leaks.Leaked(ctx, password) {
 		return badPassword("This password was stolen from another website and is on a public list. Choose a different one.")
 	}
@@ -444,6 +472,11 @@ func (s *Service) SetPassword(ctx context.Context, link, password string) error 
 		}
 		if guessable(password, user.DisplayName, email) {
 			return badPassword("This password is easy to guess, because it is mostly your name or ours. A few unrelated words work well.")
+		}
+		if user.Status == "active" {
+			if err := outbox.Add(ctx, q, outbox.Event{Type: EventPasswordChanged, AggregateType: "user", AggregateID: userID}); err != nil {
+				return err
+			}
 		}
 		return errors.Join(
 			q.SetPassword(ctx, dbgen.SetPasswordParams{UserID: userID, PasswordHash: hash}),

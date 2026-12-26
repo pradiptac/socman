@@ -245,4 +245,13 @@ func TestDeniedRequestsAreAudited(t *testing.T) {
 	if len(events) != 1 || events[0].Action != "iam.membership.view" || events[0].Outcome != "denied" || events[0].ActorName != "rita" {
 		t.Fatalf("unexpected trail: %+v", events)
 	}
+
+	// Trying again and again does not fill the trail, which nobody can empty.
+	sam := e.signIn(e.societyPerson("sam", tenant, lake, "resident"))
+	for range 12 {
+		sam.do("GET", "/iam/memberships", nil).want(403)
+	}
+	if got := scalar[string](e, `SELECT string_agg(metadata->>'times', ' ' ORDER BY occurred_at) FROM audit.audit_events a JOIN identity.users u ON u.id = a.actor_user_id WHERE u.display_name = 'sam'`); got != "1 10" {
+		t.Errorf("12 refusals left the records %s", got)
+	}
 }

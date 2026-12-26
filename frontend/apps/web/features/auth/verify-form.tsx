@@ -12,7 +12,8 @@ import { api, call } from "@/lib/api/client";
 import { showErrors } from "@/lib/forms";
 import { requiredStep } from "@/lib/navigation";
 import { safePath } from "@/lib/safe-path";
-import { startAs, useMe, useSignOut } from "@/lib/session";
+import { useLeave } from "./use-leave";
+import { startAs, useMe } from "@/lib/session";
 
 const schema = z.object({ code: z.string().trim().min(1, "Enter a code.") });
 
@@ -20,7 +21,7 @@ export function VerifyForm() {
   const router = useRouter();
   const client = useQueryClient();
   const query = useMe();
-  const signOut = useSignOut();
+  const signOut = useLeave();
   const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { code: "" },

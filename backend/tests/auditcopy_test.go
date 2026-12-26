@@ -86,6 +86,19 @@ func TestAuditCopies(t *testing.T) {
 		}
 	}
 
+	// Someone tells the copier that it has copied the future. It goes on, and a check sees when it does not.
+	at = at.Add(24 * time.Hour)
+	if got := check(); got != "" {
+		t.Errorf("found %s one day later", got)
+	}
+	e.exec(`INSERT INTO audit.copies (day, object_key, events, sha256, locked_until) VALUES ('2099-01-01', 'audit/x', 0, decode(repeat('00', 32), 'hex'), '2020-01-01')`)
+	at = at.Add(24 * time.Hour)
+	if got := check(); !strings.Contains(got, "nothing has been copied since 2026-03-03") {
+		t.Errorf("found %q", got)
+	}
+	e.exec(`ALTER TABLE audit.copies DISABLE TRIGGER USER; DELETE FROM audit.copies WHERE day = '2099-01-01'`)
+	at = at.Add(-48 * time.Hour)
+
 	// Someone with every right over the database rewrites history.
 	e.exec(`ALTER TABLE audit.audit_events DISABLE TRIGGER USER; UPDATE audit.audit_events SET action = 'harmless' WHERE id = '` + first.String() + `'`)
 	if got := check(); got != "2026-03-01: event "+first.String()+" has another action in the database" {

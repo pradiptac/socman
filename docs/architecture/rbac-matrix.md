@@ -224,6 +224,16 @@ team or for the whole society, which is chosen when the role is given.
 Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant, club manager,
 purchasing manager, staff manager.
 
+## Added in Phase 12
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `platform.recovery.view` | See who asked to be let back in, and what became of it | Super admin, operations, support, platform auditor |
+| `platform.recovery.request` | Ask, after checking who it is | Super admin, operations, support |
+| `platform.recovery.approve` | Agree to what a colleague asked | Super admin, operations |
+
+- Nobody approves what they asked for, or anything about themselves. The database refuses it too (ADR-0033).
+
 ## Added in Phase 11
 
 | Permission | Allows | Given to |

@@ -15,6 +15,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/endpoint"
+	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
@@ -113,6 +114,16 @@ var inClub = map[string]string{
 
 // InClub is the permission of a club that stands for one of the society, or "".
 func InClub(permission string) string { return inClub[permission] }
+
+// TellDeciders tells those who decide about corrections in a book, except the person who did it.
+func TellDeciders(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b dbgen.FinanceBook, a notification.Announcement) error {
+	a.SocietyID, a.Topic, a.ClubID, a.AccountWide, a.Except = b.SocietyID, notification.Bills, b.ClubID, b.ClubID == nil, p.UserID
+	a.Permission = authorization.CorrectionApprove
+	if b.ClubID != nil {
+		a.Permission = InClub(a.Permission)
+	}
+	return notification.Announce(ctx, q, b.TenantID, a)
+}
 
 // May reports whether the principal can use the permission in a book.
 func May(p *authorization.Principal, b dbgen.FinanceBook, permission string) bool {

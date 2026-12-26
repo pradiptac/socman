@@ -79,6 +79,7 @@ export const payrollStates: Record<PayrollRun["status"], State> = {
   draft: ["Being prepared", false],
   waiting: ["Waits for approval", true],
   approved: ["Approved", false],
+  discarded: ["Discarded", false],
 };
 
 /** How a time came into the list, so that everyone can tell who says so. */

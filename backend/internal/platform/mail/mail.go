@@ -14,6 +14,7 @@ import (
 	"net/mail"
 	"net/smtp"
 	"net/textproto"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -80,26 +81,41 @@ func (s SMTP) Send(ctx context.Context, m Message) error {
 		}
 	}
 	if err := c.Mail(from.Address); err != nil {
-		return err
+		return without(err)
 	}
 	if err := c.Rcpt(to.Address); err != nil {
 		var answer *textproto.Error
 		if errors.As(err, &answer) && answer.Code/100 == 5 {
-			return fmt.Errorf("%w: %w", ErrRefused, err)
+			return fmt.Errorf("%w: %w", ErrRefused, without(err))
 		}
-		return err
+		return without(err)
 	}
 	w, err := c.Data()
 	if err != nil {
-		return err
+		return without(err)
 	}
 	if _, err := w.Write(render(from, to, m, time.Now())); err != nil {
 		return err
 	}
 	if err := w.Close(); err != nil {
-		return err
+		return without(err)
 	}
 	return c.Quit()
+}
+
+var enhanced = regexp.MustCompile(`^[245]\.\d{1,3}\.\d{1,3}$`)
+
+// without takes the words out of what a mail server answered. They often repeat the address, which belongs in no log.
+func without(err error) error {
+	var answer *textproto.Error
+	if !errors.As(err, &answer) {
+		return err
+	}
+	code, _, _ := strings.Cut(answer.Msg, " ")
+	if !enhanced.MatchString(code) {
+		return fmt.Errorf("the mail server answered %d", answer.Code)
+	}
+	return fmt.Errorf("the mail server answered %d %s", answer.Code, code)
 }
 
 func render(from, to *mail.Address, m Message, now time.Time) []byte {

@@ -29,7 +29,7 @@ func account(email string) string {
 }
 
 func loginLimits(ctx context.Context, email string) []limit {
-	ip, acct := reqctx.From(ctx).IP.String(), account(email)
+	ip, acct := reqctx.From(ctx).Network(), account(email)
 	return []limit{
 		{"login:" + acct + ":" + ip, 10, true},
 		// Higher, so that one attacker cannot easily lock a user out from elsewhere.
@@ -39,11 +39,11 @@ func loginLimits(ctx context.Context, email string) []limit {
 }
 
 func resetLimits(ctx context.Context, email string) []limit {
-	return []limit{{"reset:" + account(email), 5, false}, {"reset:" + reqctx.From(ctx).IP.String(), 50, false}}
+	return []limit{{"reset:" + account(email), 5, false}, {"reset:" + reqctx.From(ctx).Network(), 50, false}}
 }
 
 func linkLimits(ctx context.Context) []limit {
-	return []limit{{"link:" + reqctx.From(ctx).IP.String(), 50, false}}
+	return []limit{{"link:" + reqctx.From(ctx).Network(), 50, false}}
 }
 
 func mfaLimits(userID uuid.UUID) []limit { return []limit{{"mfa:" + userID.String(), 10, true}} }

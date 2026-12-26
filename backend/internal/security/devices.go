@@ -350,7 +350,7 @@ func (s *Service) Sync(ctx context.Context, p *authorization.Principal, id uuid.
 		if err != nil {
 			return err
 		}
-		job := sync{s: s, q: q, device: d, gate: dbgen.SecurityGate{ID: d.GateID, TenantID: d.TenantID, SocietyID: d.SocietyID}, bundle: bundle, society: society, off: time.Since(batch.SentAt)}
+		job := sync{s: s, q: q, device: d, gate: dbgen.SecurityGate{ID: d.GateID, TenantID: d.TenantID, SocietyID: d.SocietyID}, bundle: bundle, society: society, off: time.Since(batch.SentAt), sender: p.UserID}
 		added, flagged := 0, 0
 		for i := range batch.Events {
 			flag, isNew, err := job.take(ctx, &batch.Events[i])
@@ -391,6 +391,8 @@ type sync struct {
 	society dbgen.PlatformSociety
 	// off is how far the clock of the device is behind.
 	off time.Duration
+	// sender is who sends it, often the next guard.
+	sender uuid.UUID
 }
 
 // take records one event unless it is known, and returns its flag.
@@ -443,13 +445,15 @@ func (j sync) take(ctx context.Context, e *OfflineEvent) (flag *string, isNew bo
 
 func flagged(word string) *string { return &word }
 
-// doubt questions the time of an event rather than what happened.
+// doubt questions when an event was, or who says so, rather than what happened.
 func (j sync) doubt(at time.Time) *string {
 	switch {
 	case at.Before(j.bundle.FirstIssuedAt.Add(-drift)), at.After(j.bundle.ExpiresAt.Add(drift)), j.bundle.EndedAt != nil && at.After(j.bundle.EndedAt.Add(drift)):
 		return flagged("offline_expired")
 	case j.off.Abs() > drift:
 		return flagged("offline_clock")
+	case j.sender != j.bundle.UserID:
+		return flagged("offline_other")
 	default:
 		return nil
 	}

@@ -5596,6 +5596,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
     post:
       operationId: issueAccessCard
       tags: [Devices]
@@ -5623,6 +5624,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
   /access-cards/{cardId}/block:
     parameters:
@@ -15499,7 +15501,7 @@ components:
     Member:
       type: object
       additionalProperties: false
-      required: [id, user_id, display_name, email, pending, from_company, created_at]
+      required: [id, user_id, display_name, email, pending, from_company, added_by_company, created_at]
       properties:
         id: {type: string, format: uuid}
         user_id: {type: string, format: uuid}
@@ -15507,6 +15509,7 @@ components:
         email: {type: [string, 'null']}
         pending: {type: boolean}
         from_company: {type: boolean, description: Sent by a management company}
+        added_by_company: {type: boolean, description: Added by somebody whom a management company sent. They stay when the company leaves}
         created_at: {type: string, format: date-time}
     NewMember:
       type: object
@@ -15845,7 +15848,7 @@ components:
         id: {type: string, format: uuid}
         kind: {type: string, enum: [asked, approved, denied, entered, left, turned_away, refused]}
         reason: {type: [string, 'null']}
-        flag: {type: [string, 'null'], enum: [emergency, no_answer, offline_used, offline_revoked, offline_closed, offline_blocked, offline_expired, offline_clock, offline_unknown, null], description: Why a supervisor has to look at it}
+        flag: {type: [string, 'null'], enum: [emergency, no_answer, offline_used, offline_revoked, offline_closed, offline_blocked, offline_expired, offline_clock, offline_unknown, offline_other, null], description: Why a supervisor has to look at it}
         occurred_at: {type: string, format: date-time}
         offline: {type: boolean, description: 'Recorded without a connection, so the server had confirmed nothing'}
         gate_name: {type: [string, 'null']}
@@ -15894,7 +15897,7 @@ components:
         id: {type: string, format: uuid}
         kind: {type: string, enum: [asked, approved, denied, entered, left, turned_away, refused]}
         reason: {type: [string, 'null'], description: 'For a refusal one of unknown, used, cancelled, closed, inside, blocked and no_work'}
-        flag: {type: [string, 'null'], enum: [emergency, no_answer, offline_used, offline_revoked, offline_closed, offline_blocked, offline_expired, offline_clock, offline_unknown, null], description: Why a supervisor has to look at it}
+        flag: {type: [string, 'null'], enum: [emergency, no_answer, offline_used, offline_revoked, offline_closed, offline_blocked, offline_expired, offline_clock, offline_unknown, offline_other, null], description: Why a supervisor has to look at it}
         occurred_at: {type: string, format: date-time}
         received_at: {type: string, format: date-time}
         visit_id: {type: [string, 'null'], format: uuid}
@@ -15943,7 +15946,7 @@ components:
     Helper:
       type: object
       additionalProperties: false
-      required: [id, name, kind, engagements, blocked, inside_since, created_at, phone, blocked_reason, days, can_change, can_block]
+      required: [id, name, kind, engagements, blocked, inside_since, created_at, phone, blocked_reason, days, can_change, can_renew, can_block]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -15956,6 +15959,7 @@ components:
         blocked_reason: {type: [string, 'null']}
         days: {type: array, items: {$ref: '#/components/schemas/Attendance'}}
         can_change: {type: boolean}
+        can_renew: {type: boolean, description: 'Whether the reader may make a new code. For someone who works for several households, only the office may'}
         can_block: {type: boolean}
     NewHelper:
       type: object
@@ -16456,7 +16460,7 @@ components:
       required: [id, flag]
       properties:
         id: {type: string, format: uuid}
-        flag: {type: [string, 'null'], enum: [emergency, no_answer, offline_used, offline_revoked, offline_closed, offline_blocked, offline_expired, offline_clock, offline_unknown, null], description: Why a supervisor has to look at it}
+        flag: {type: [string, 'null'], enum: [emergency, no_answer, offline_used, offline_revoked, offline_closed, offline_blocked, offline_expired, offline_clock, offline_unknown, offline_other, null], description: Why a supervisor has to look at it}
     SyncedEvents:
       type: object
       additionalProperties: false
@@ -19158,7 +19162,7 @@ components:
         club_name: {type: [string, 'null']}
         currency: {type: string}
         month: {type: string, format: date}
-        status: {type: string, enum: [draft, waiting, approved]}
+        status: {type: string, enum: [draft, waiting, approved, discarded]}
         created_by: {type: [string, 'null']}
         approved_by: {type: [string, 'null']}
         approved_at: {type: [string, 'null'], format: date-time}
@@ -19178,7 +19182,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         month: {type: string, format: date}
-        status: {type: string, enum: [draft, waiting, approved]}
+        status: {type: string, enum: [draft, waiting, approved, discarded]}
         approved_at: {type: [string, 'null'], format: date-time}
         people: {type: integer}
         total_minor: {type: integer, format: int64}

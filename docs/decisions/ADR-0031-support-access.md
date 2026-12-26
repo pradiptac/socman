@@ -18,5 +18,5 @@ Platform staff have no route into the data of customers (ADR-0002). Sometimes th
 - Someone who belongs to the society already cannot ask. What they do as a member there would otherwise count as support.
 - There is no way around it for emergencies. If an account has no active administrator, nobody can agree, and support is told so.
 
-**Consequences.** Support cannot repair anything for a customer. They tell them what to do, or the software is corrected. An account whose last administrator is gone
-needs a safe procedure for a new one before go-live (Phase 12), like the loss of two-step verification.
+**Consequences.** Support cannot repair anything for a customer. They tell them what to do, or the software is corrected. For an account whose last administrator is gone,
+two of our staff name a new one (ADR-0033).

@@ -529,7 +529,9 @@ func TestHouseholdHelp(t *testing.T) {
 		t.Errorf("the supervisor sees too little: %+v", h)
 	}
 
-	fresh := data[gateCode](s.rita.do("POST", path+"/code", nil).want(200))
+	// The neighbour relies on the same card, so one household alone cannot make it worthless.
+	s.rita.do("POST", path+"/code", nil).wantCode(409, "WORKS_FOR_OTHERS")
+	fresh := data[gateCode](s.boss.do("POST", path+"/code", nil).want(200))
 	s.guard.do("POST", s.at(s.main, "checks"), object{"token": first.Code.Token}).wantCode(409, "CODE_UNKNOWN")
 	s.rita.do("POST", path+"/block", object{"reason": "x"}).want(403)
 	s.boss.do("POST", path+"/block", object{"reason": "Under investigation"}).want(204)
@@ -539,6 +541,11 @@ func TestHouseholdHelp(t *testing.T) {
 	s.neighbour.do("POST", "/helper-engagements/"+h.Engagements[0].ID.String()+"/end", nil).want(404)
 	s.rita.do("POST", "/helper-engagements/"+h.Engagements[0].ID.String()+"/end", nil).want(204)
 	s.rita.do("GET", path, nil).want(404)
+	s.exec(`UPDATE security.helper_engagements SET created_at = now() + interval '1 second' WHERE unit_id = $1`, theirs)
+	if h := data[helper](s.neighbour.do("GET", path, nil).want(200)); len(h.Days) != 0 {
+		t.Errorf("a household sees days before the helper came to it: %+v", h.Days)
+	}
+	fresh = data[gateCode](s.neighbour.do("POST", path+"/code", nil).want(200))
 	s.guard.do("POST", s.at(s.main, "checks"), object{"token": fresh.Token}).want(200)
 	s.exec(`UPDATE property.occupancies SET valid_until = current_date - 1 WHERE unit_id = $1`, theirs)
 	s.guard.do("POST", s.at(s.main, "checks"), object{"token": fresh.Token}).wantCode(409, "NO_WORK")
@@ -820,5 +827,21 @@ func TestSameBatchTwiceAtOnce(t *testing.T) {
 	wg.Wait()
 	if n := scalar[int](s.env, `SELECT count(*) FROM security.visits WHERE pass_id = $1`, code.ID); n != 1 {
 		t.Errorf("%d visits, want 1", n)
+	}
+}
+
+// TestNextGuardSendsWhatIsLeft lets somebody else send the entries of a shift, but not unseen.
+func TestNextGuardSendsWhatIsLeft(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	code := s.invite()
+	d := s.tablet()
+	d.load()
+	next := s.societyPerson("vikram", s.tenant, s.society)
+	s.role(next, "gate_guard", "gate", &s.tenant, &s.society, &s.main)
+	d.c = s.signIn(next)
+	entry := security.OfflineEvent{ID: uuid.New(), Kind: "entered", At: time.Now(), CredentialID: &d.scan(code).CredentialID}
+	if got := flags(d.sync(entry)); got != "offline_other" {
+		t.Errorf("unexpected flags: %s", got)
 	}
 }

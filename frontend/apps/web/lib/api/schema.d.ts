@@ -10695,6 +10695,8 @@ export interface components {
       pending: boolean;
       /** @description Sent by a management company */
       from_company: boolean;
+      /** @description Added by somebody whom a management company sent. They stay when the company leaves */
+      added_by_company: boolean;
       /** Format: date-time */
       created_at: string;
     };
@@ -11088,6 +11090,7 @@ export interface components {
         | "offline_expired"
         | "offline_clock"
         | "offline_unknown"
+        | "offline_other"
         | null;
       /** Format: date-time */
       occurred_at: string;
@@ -11156,6 +11159,7 @@ export interface components {
         | "offline_expired"
         | "offline_clock"
         | "offline_unknown"
+        | "offline_other"
         | null;
       /** Format: date-time */
       occurred_at: string;
@@ -11223,6 +11227,8 @@ export interface components {
       blocked_reason: string | null;
       days: components["schemas"]["Attendance"][];
       can_change: boolean;
+      /** @description Whether the reader may make a new code. For someone who works for several households, only the office may */
+      can_renew: boolean;
       can_block: boolean;
     };
     NewHelper: {
@@ -11825,6 +11831,7 @@ export interface components {
         | "offline_expired"
         | "offline_clock"
         | "offline_unknown"
+        | "offline_other"
         | null;
     };
     SyncedEvents: {
@@ -15087,7 +15094,7 @@ export interface components {
       /** Format: date */
       month: string;
       /** @enum {string} */
-      status: "draft" | "waiting" | "approved";
+      status: "draft" | "waiting" | "approved" | "discarded";
       created_by: string | null;
       approved_by: string | null;
       /** Format: date-time */
@@ -15113,7 +15120,7 @@ export interface components {
       /** Format: date */
       month: string;
       /** @enum {string} */
-      status: "draft" | "waiting" | "approved";
+      status: "draft" | "waiting" | "approved" | "discarded";
       /** Format: date-time */
       approved_at: string | null;
       people: number;
@@ -23424,6 +23431,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   issueAccessCard: {
@@ -23457,6 +23465,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
     };
   };
