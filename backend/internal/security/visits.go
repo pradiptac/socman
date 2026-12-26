@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/pradiptac/socman/backend/internal/audit"
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/notification"
@@ -92,7 +93,7 @@ func (s *Service) atTheGate(ctx context.Context, p *authorization.Principal, gat
 	}
 	if err := s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
 		id, err := q.AddGateEvent(ctx, dbgen.AddGateEventParams{
-			TenantID: g.TenantID, SocietyID: g.SocietyID, GateID: &g.ID, Kind: refused, ActorID: p.UserID, Reason: &r.word,
+			TenantID: g.TenantID, SocietyID: g.SocietyID, GateID: &g.ID, Kind: refused, ActorID: &p.UserID, Reason: &r.word,
 		})
 		if err != nil {
 			return err
@@ -125,7 +126,7 @@ type admission struct {
 
 // recognise finds what a code stands for, and locks it so that two gates decide one after another.
 func (s *Service) recognise(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, g dbgen.SecurityGate, in Shown) (admission, error) {
-	n, err := q.CountUnknownCodes(ctx, dbgen.CountUnknownCodesParams{ActorID: p.UserID, Since: time.Now().Add(-guessWindow)})
+	n, err := q.CountUnknownCodes(ctx, dbgen.CountUnknownCodesParams{ActorID: &p.UserID, Since: time.Now().Add(-guessWindow)})
 	if err != nil {
 		return admission{}, err
 	}
@@ -340,12 +341,12 @@ func (s *Service) ask(ctx context.Context, q *dbgen.Queries, p *authorization.Pr
 	id, err := q.CreateVisit(ctx, dbgen.CreateVisitParams{
 		TenantID: g.TenantID, SocietyID: g.SocietyID, Kind: walkIn, UnitID: &in.UnitID, HouseholdSince: people.since(),
 		VisitorName: in.VisitorName, Purpose: in.Purpose, PartySize: in.PartySize, Registration: in.Registration,
-		PhoneSealed: sealed, PhoneHash: hash, Status: waiting, AnswerBy: &until, CreatedBy: p.UserID,
+		PhoneSealed: sealed, PhoneHash: hash, Status: waiting, AnswerBy: &until, CreatedBy: &p.UserID,
 	})
 	if err != nil {
 		return id, err
 	}
-	if err := happened(ctx, q, p, g, id, asked, nil, nil); err != nil {
+	if err := happened(ctx, q, by(p), g, id, asked, nil, nil); err != nil {
 		return id, err
 	}
 	return id, tell(ctx, q, notification.Announcement{
@@ -366,9 +367,16 @@ func (s *Service) unitOf(ctx context.Context, q *dbgen.Queries, g dbgen.Security
 	return hosts(ctx, q, unitID)
 }
 
+// author is who records something: a person, or a reader that recognised somebody by itself.
+type author struct{ person, reader *uuid.UUID }
+
+func by(p *authorization.Principal) author { return author{person: &p.UserID} }
+
 // happened adds to the log of the gates, and to the audit trail with it.
-func happened(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, g dbgen.SecurityGate, visitID uuid.UUID, kind string, reason, flag *string) error {
-	row := dbgen.AddGateEventParams{TenantID: g.TenantID, SocietyID: g.SocietyID, VisitID: &visitID, Kind: kind, ActorID: p.UserID, Reason: reason, Flag: flag}
+func happened(ctx context.Context, q *dbgen.Queries, who author, g dbgen.SecurityGate, visitID uuid.UUID, kind string, reason, flag *string) error {
+	row := dbgen.AddGateEventParams{
+		TenantID: g.TenantID, SocietyID: g.SocietyID, VisitID: &visitID, Kind: kind, ActorID: who.person, ReaderID: who.reader, Reason: reason, Flag: flag,
+	}
 	if g.ID != uuid.Nil {
 		row.GateID = &g.ID
 	}
@@ -379,7 +387,13 @@ func happened(ctx context.Context, q *dbgen.Queries, p *authorization.Principal,
 	if flag != nil {
 		meta["flag"] = *flag
 	}
-	return record(ctx, q, p, "visitor.visit."+kind, "visit", g.SocietyID, visitID, meta)
+	if who.reader != nil {
+		meta["reader_id"] = *who.reader
+	}
+	return audit.Record(ctx, q, audit.Event{
+		TenantID: &g.TenantID, SocietyID: &g.SocietyID, ActorID: who.person, Action: "visitor.visit." + kind,
+		ResourceType: "visit", ResourceID: &visitID, Outcome: audit.Success, Metadata: meta,
+	})
 }
 
 // lockVisit reads a visit of the gate's society that is not over yet, and keeps others from deciding on it.
@@ -481,8 +495,7 @@ func (s *Service) enterWithCode(ctx context.Context, q *dbgen.Queries, p *author
 	if err != nil {
 		return uuid.Nil, err
 	}
-	now := time.Now()
-	row := a.visitRow(g, p.UserID, now)
+	row := a.visitRow(g, by(p), time.Now())
 	if in.Registration != nil {
 		row.Registration = in.Registration
 	}
@@ -495,11 +508,16 @@ func (s *Service) enterWithCode(ctx context.Context, q *dbgen.Queries, p *author
 	if err := a.refuse(ctx, q, society, row.Registration); err != nil {
 		return uuid.Nil, err
 	}
+	return a.comeIn(ctx, q, by(p), g, row)
+}
+
+// comeIn records the visit of someone who may come in, and tells whoever invited them.
+func (a admission) comeIn(ctx context.Context, q *dbgen.Queries, who author, g dbgen.SecurityGate, row dbgen.CreateVisitParams) (uuid.UUID, error) {
 	id, err := q.CreateVisit(ctx, row)
 	if err != nil {
 		return id, err
 	}
-	if err := happened(ctx, q, p, g, id, entered, nil, nil); err != nil {
+	if err := happened(ctx, q, who, g, id, entered, nil, nil); err != nil {
 		return id, err
 	}
 	// Helpers come every day. Their household looks at the list of days instead.
@@ -512,13 +530,15 @@ func (s *Service) enterWithCode(ctx context.Context, q *dbgen.Queries, p *author
 	}
 	return id, tell(ctx, q, notification.Announcement{
 		SocietyID: g.SocietyID, Title: "Your visitor has come in", Path: "/visits/" + id.String(),
-		SubjectType: "visit", SubjectID: id, Except: p.UserID,
+		SubjectType: "visit", SubjectID: id, Except: deref(who.person),
 	}, g.TenantID, slices.DeleteFunc(people.logins(), func(u uuid.UUID) bool { return u != a.pass.CreatedBy }))
 }
 
 // visitRow is the visit of someone who comes in with a code.
-func (a admission) visitRow(g dbgen.SecurityGate, guard uuid.UUID, at time.Time) dbgen.CreateVisitParams {
-	row := dbgen.CreateVisitParams{TenantID: g.TenantID, SocietyID: g.SocietyID, Status: inside, EnteredAt: &at, EntryGateID: &g.ID, CreatedBy: guard}
+func (a admission) visitRow(g dbgen.SecurityGate, who author, at time.Time) dbgen.CreateVisitParams {
+	row := dbgen.CreateVisitParams{
+		TenantID: g.TenantID, SocietyID: g.SocietyID, Status: inside, EnteredAt: &at, EntryGateID: &g.ID, CreatedBy: who.person, ReaderID: who.reader,
+	}
 	if ps := a.pass; ps != nil {
 		row.Kind, row.PassID, row.UnitID, row.HouseholdSince = byPass, &ps.ID, &ps.UnitID, ps.HouseholdSince
 		row.VisitorName, row.Purpose, row.PartySize, row.Registration = ps.VisitorName, ps.Purpose, ps.PartySize, ps.Registration
@@ -570,7 +590,7 @@ func (s *Service) enterAsked(ctx context.Context, q *dbgen.Queries, p *authoriza
 	if err := q.EnterVisit(ctx, row); err != nil {
 		return err
 	}
-	if err := happened(ctx, q, p, g, v.ID, entered, reason, flag); err != nil || flag == nil {
+	if err := happened(ctx, q, by(p), g, v.ID, entered, reason, flag); err != nil || flag == nil {
 		return err
 	}
 	people, err := hosts(ctx, q, *v.UnitID)
@@ -620,7 +640,7 @@ func (s *Service) Override(ctx context.Context, p *authorization.Principal, gate
 					return id, err
 				}
 				flag := flagEmergency
-				if err := happened(ctx, q, p, g, id, entered, &in.Reason, &flag); err != nil {
+				if err := happened(ctx, q, by(p), g, id, entered, &in.Reason, &flag); err != nil {
 					return id, err
 				}
 				return id, tellReviewers(ctx, q, p, g, "A guard let someone in without a pass", "visit", id)
@@ -633,7 +653,7 @@ func (s *Service) Override(ctx context.Context, p *authorization.Principal, gate
 func (s *Service) overrideRow(ctx context.Context, q *dbgen.Queries, g dbgen.SecurityGate, guard uuid.UUID, in NewOverride, at time.Time) (dbgen.CreateVisitParams, error) {
 	row := dbgen.CreateVisitParams{
 		TenantID: g.TenantID, SocietyID: g.SocietyID, Kind: byOverride, UnitID: in.UnitID, VisitorName: in.VisitorName, Purpose: flagEmergency,
-		PartySize: in.PartySize, Registration: in.Registration, Status: inside, EnteredAt: &at, EntryGateID: &g.ID, CreatedBy: guard,
+		PartySize: in.PartySize, Registration: in.Registration, Status: inside, EnteredAt: &at, EntryGateID: &g.ID, CreatedBy: &guard,
 	}
 	if in.UnitID != nil {
 		people, err := s.unitOf(ctx, q, g, *in.UnitID)
@@ -686,7 +706,7 @@ func (s *Service) Leave(ctx context.Context, p *authorization.Principal, gateID 
 		if _, err := q.LeaveVisit(ctx, dbgen.LeaveVisitParams{LeftAt: time.Now(), GateID: g.ID, ID: v.ID}); err != nil {
 			return err
 		}
-		return happened(ctx, q, p, g, v.ID, left, nil, nil)
+		return happened(ctx, q, by(p), g, v.ID, left, nil, nil)
 	})
 }
 
@@ -714,7 +734,7 @@ func (s *Service) TurnAway(ctx context.Context, p *authorization.Principal, gate
 		if err := q.TurnAwayVisit(ctx, v.ID); err != nil {
 			return err
 		}
-		return happened(ctx, q, p, g, v.ID, turnedAway, in.Reason, nil)
+		return happened(ctx, q, by(p), g, v.ID, turnedAway, in.Reason, nil)
 	})
 }
 
@@ -965,6 +985,6 @@ func (s *Service) answer(ctx context.Context, p *authorization.Principal, id uui
 		if err := q.AnswerVisit(ctx, dbgen.AnswerVisitParams{Status: word, AnsweredBy: p.UserID, ID: id}); err != nil {
 			return err
 		}
-		return happened(ctx, q, p, dbgen.SecurityGate{TenantID: r.TenantID, SocietyID: r.SocietyID}, id, word, in.Reason, nil)
+		return happened(ctx, q, by(p), dbgen.SecurityGate{TenantID: r.TenantID, SocietyID: r.SocietyID}, id, word, in.Reason, nil)
 	})
 }

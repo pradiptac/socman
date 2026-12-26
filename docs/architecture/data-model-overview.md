@@ -269,6 +269,26 @@ works for a vendor or here today, and access follows from them. `procurement.com
 - History is kept by dated rows, never by overwriting.
 - Later domains are specified in blueprint §5.3 and corrected by `blueprint-review.md`.
 
+## Phase 10 tables
+
+```mermaid
+erDiagram
+  SOCIETIES ||--o{ DEVICES : has
+  GATES ||--o{ DEVICES : "is served by"
+  DEVICES ||--o{ DEVICES : opens
+  DEVICES ||--o{ DEVICE_EVENTS : notices
+  DEVICES ||--o{ DEVICE_COMMANDS : "is told"
+  DEVICE_COMMANDS ||--o| DEVICE_COMMAND_RESULTS : "came to"
+  RESIDENTS ||--o{ ACCESS_CARDS : holds
+  UNITS ||--o{ ACCESS_CARDS : "are opened for"
+  INCIDENTS ||--o{ INCIDENT_CAMERAS : "were seen by"
+```
+
+- Events, commands, results and camera notes are append-only.
+- `integrations.devices` are machines. `security.devices` are the phones and tablets of guards from Phase 4.
+- `security.valid_cards` is the view of cards that open a gate today. It asks who lives in or owns the unit.
+- `security.visits` and `security.gate_events` name a person or a reader.
+
 ## Phase 9 tables
 
 ```mermaid

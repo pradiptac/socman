@@ -79,7 +79,9 @@ type Announcement struct {
 
 	// Permission addresses everyone who has it across the society, and AccountWide also those who have
 	// it across the whole account. UserID addresses one person instead.
-	Permission  string     `json:"permission,omitempty"`
+	Permission string `json:"permission,omitempty"`
+	// OrElse is the permission to ask for instead when nobody has the first.
+	OrElse      string     `json:"or_else,omitempty"`
 	AccountWide bool       `json:"account_wide,omitempty"`
 	UserID      *uuid.UUID `json:"user_id,omitempty"`
 	// DepartmentID narrows Permission to those who have it for one team. A team without such a person

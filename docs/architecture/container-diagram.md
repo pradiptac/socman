@@ -3,6 +3,7 @@
 ```mermaid
 flowchart TB
   b[Browser] --> e[Edge proxy]
+  d[Readers, barriers, attendance machines] -- /api/v1/device-gateway --> e
   e --> w[Next.js web]
   e -- /api/v1 --> a[Go API]
   a --> pg[(PostgreSQL)]

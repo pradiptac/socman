@@ -27,10 +27,12 @@ var usualPeriods = Periods{12, 36, 36, 96}
 
 // Older counts records that are past their period.
 type Older struct {
-	Visits    int64 `json:"visits"`
-	Incidents int64 `json:"incidents"`
-	Tickets   int64 `json:"tickets"`
-	Journals  int64 `json:"journals"`
+	Visits int64 `json:"visits"`
+	// DeviceEvents are what readers and cameras at the gates noticed. They are kept as long as visits.
+	DeviceEvents int64 `json:"device_events"`
+	Incidents    int64 `json:"incidents"`
+	Tickets      int64 `json:"tickets"`
+	Journals     int64 `json:"journals"`
 }
 
 type Retention struct {

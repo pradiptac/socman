@@ -2,6 +2,7 @@ package tests
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -40,7 +41,7 @@ func TestMFALogin(t *testing.T) {
 		t.Fatalf("a half signed-in session shows too much: %+v", got)
 	}
 	for _, r := range e.server.Routes() {
-		if r.Access.String() == "public" || r.Access.String() == "half_signed_in" {
+		if slices.Contains([]string{"public", "half_signed_in", "device"}, r.Access.String()) {
 			continue
 		}
 		c.do(r.Method, fillPath(r.Path, uuid.NewString()), map[string]any{}).wantCode(403, "MFA_REQUIRED")

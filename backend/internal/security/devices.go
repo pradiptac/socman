@@ -413,7 +413,7 @@ func (j sync) take(ctx context.Context, e *OfflineEvent) (flag *string, isNew bo
 		at = now
 	}
 	row := dbgen.AddGateEventParams{
-		TenantID: j.device.TenantID, SocietyID: j.device.SocietyID, GateID: &j.device.GateID, Kind: e.Kind, ActorID: j.bundle.UserID,
+		TenantID: j.device.TenantID, SocietyID: j.device.SocietyID, GateID: &j.device.GateID, Kind: e.Kind, ActorID: &j.bundle.UserID,
 		OccurredAt: &at, DeviceID: &j.device.ID, DeviceEventID: &e.ID, DeviceTime: &e.At,
 	}
 	switch {
@@ -471,7 +471,7 @@ func (j sync) enter(ctx context.Context, e OfflineEvent, at time.Time) (*uuid.UU
 	if err != nil {
 		return nil, nil, err
 	}
-	row := a.visitRow(j.gate, j.bundle.UserID, at)
+	row := a.visitRow(j.gate, author{person: &j.bundle.UserID}, at)
 	if registration := plate(e.Registration); registration != nil && len(*registration) <= 20 {
 		row.Registration = registration
 	}

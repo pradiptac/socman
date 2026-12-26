@@ -14,8 +14,8 @@ import (
 )
 
 const addAttendance = `-- name: AddAttendance :one
-INSERT INTO hr.attendance_events (tenant_id, society_id, employee_id, kind, happened_at, source, note, recorded_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
+INSERT INTO hr.attendance_events (tenant_id, society_id, employee_id, kind, happened_at, source, note, recorded_by, device_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id
 `
 
 type AddAttendanceParams struct {
@@ -27,6 +27,7 @@ type AddAttendanceParams struct {
 	Source     string
 	Note       *string
 	RecordedBy *uuid.UUID
+	DeviceID   *uuid.UUID
 }
 
 func (q *Queries) AddAttendance(ctx context.Context, arg AddAttendanceParams) (uuid.UUID, error) {
@@ -39,6 +40,7 @@ func (q *Queries) AddAttendance(ctx context.Context, arg AddAttendanceParams) (u
 		arg.Source,
 		arg.Note,
 		arg.RecordedBy,
+		arg.DeviceID,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -519,6 +521,43 @@ func (q *Queries) FillPayrollRun(ctx context.Context, runID uuid.UUID) (int64, e
 	return result.RowsAffected(), nil
 }
 
+const findEmployeeByNumber = `-- name: FindEmployeeByNumber :one
+SELECT id, tenant_id, society_id, club_id, number, name, email, phone, job_title, kind, department_id, supervisor_id, days_off, joined_on, left_on, left_reason, user_id, version, created_by, created_at FROM hr.employees WHERE society_id = $1 AND number = $2
+`
+
+type FindEmployeeByNumberParams struct {
+	SocietyID uuid.UUID
+	Number    int32
+}
+
+func (q *Queries) FindEmployeeByNumber(ctx context.Context, arg FindEmployeeByNumberParams) (HrEmployee, error) {
+	row := q.db.QueryRow(ctx, findEmployeeByNumber, arg.SocietyID, arg.Number)
+	var i HrEmployee
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.ClubID,
+		&i.Number,
+		&i.Name,
+		&i.Email,
+		&i.Phone,
+		&i.JobTitle,
+		&i.Kind,
+		&i.DepartmentID,
+		&i.SupervisorID,
+		&i.DaysOff,
+		&i.JoinedOn,
+		&i.LeftOn,
+		&i.LeftReason,
+		&i.UserID,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getAttendance = `-- name: GetAttendance :one
 SELECT id, tenant_id, society_id, employee_id, kind, happened_at, source, note, recorded_by, device_id, created_at FROM hr.attendance_events WHERE id = $1
 `
@@ -786,12 +825,18 @@ func (q *Queries) IsOnLeave(ctx context.Context, arg IsOnLeaveParams) (bool, err
 
 const lastAttendance = `-- name: LastAttendance :one
 SELECT e.id, e.tenant_id, e.society_id, e.employee_id, e.kind, e.happened_at, e.source, e.note, e.recorded_by, e.device_id, e.created_at FROM hr.attendance_events e
-WHERE e.employee_id = $1 AND NOT EXISTS (SELECT 1 FROM hr.attendance_cancellations x WHERE x.event_id = e.id)
+WHERE e.employee_id = $1 AND e.happened_at <= $2::timestamptz
+    AND NOT EXISTS (SELECT 1 FROM hr.attendance_cancellations x WHERE x.event_id = e.id)
 ORDER BY e.happened_at DESC, e.created_at DESC LIMIT 1
 `
 
-func (q *Queries) LastAttendance(ctx context.Context, employeeID uuid.UUID) (HrAttendanceEvent, error) {
-	row := q.db.QueryRow(ctx, lastAttendance, employeeID)
+type LastAttendanceParams struct {
+	EmployeeID uuid.UUID
+	Until      time.Time
+}
+
+func (q *Queries) LastAttendance(ctx context.Context, arg LastAttendanceParams) (HrAttendanceEvent, error) {
+	row := q.db.QueryRow(ctx, lastAttendance, arg.EmployeeID, arg.Until)
 	var i HrAttendanceEvent
 	err := row.Scan(
 		&i.ID,

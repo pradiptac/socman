@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { Done, FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Loaded, PageHeader } from "@/components/ui";
+import { UnitCards } from "@/features/devices/cards";
 import { UnitVehicles } from "@/features/residents/vehicles";
 import { api, call, type Unit } from "@/lib/api/client";
 import { text } from "@/lib/forms";
@@ -60,6 +61,7 @@ export function UnitDetails({ id }: { id: string }) {
               <Owners unit={unit} />
               <Occupants unit={unit} />
               {can("resident.vehicle.view") && <UnitVehicles unitId={unit.id} />}
+              {can("security.card.view") && <UnitCards unitId={unit.id} />}
             </div>
           </>
         )}

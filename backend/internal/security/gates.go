@@ -129,6 +129,12 @@ func loadGate(ctx context.Context, q *dbgen.Queries, p *authorization.Principal,
 	return g, hide(p, p.Require(permission, atGate(g)), authorization.GateView, atGate(g), "gate")
 }
 
+// OnDuty is for work at a gate that belongs to another package: its guard has to be on shift there.
+func OnDuty(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.SecurityGate, error) {
+	g, _, err := onDuty(ctx, q, p, id, permission)
+	return g, err
+}
+
 // onDuty is loadGate for work at the gate, which needs a shift there. That keeps every entry tied to
 // someone who was in charge of the gate at the time.
 func onDuty(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.SecurityGate, dbgen.GetOpenShiftRow, error) {

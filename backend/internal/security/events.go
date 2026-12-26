@@ -111,7 +111,7 @@ func (s *Service) ReviewEvent(ctx context.Context, p *authorization.Principal, i
 		switch {
 		case e.Flag == nil:
 			return apperr.Conflict("NOTHING_TO_REVIEW", "This event needs no review.")
-		case e.ActorID == p.UserID:
+		case e.ActorID != nil && *e.ActorID == p.UserID:
 			return apperr.Conflict("OWN_EVENT", "You did this yourself. Someone else has to review it.")
 		}
 		n, err := q.ReviewGateEvent(ctx, dbgen.ReviewGateEventParams{EventID: id, TenantID: e.TenantID, SocietyID: e.SocietyID, Note: in.Note, ReviewedBy: p.UserID})

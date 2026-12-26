@@ -70,6 +70,10 @@ func spread(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEve
 			audience.DepartmentID = nil
 			people, err = q.ListAudience(ctx, audience)
 		}
+		if err == nil && a.OrElse != "" && len(people) == 0 {
+			audience.Permission = a.OrElse
+			people, err = q.ListAudience(ctx, audience)
+		}
 		if err != nil {
 			return err
 		}

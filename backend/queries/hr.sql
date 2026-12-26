@@ -112,14 +112,18 @@ UPDATE hr.shifts SET cancelled_at = now() WHERE id = @id AND cancelled_at IS NUL
 -- name: CancelStaffShiftsFrom :execrows
 UPDATE hr.shifts SET cancelled_at = now() WHERE employee_id = @employee_id AND starts_at >= @from_time::timestamptz AND cancelled_at IS NULL;
 
+-- name: FindEmployeeByNumber :one
+SELECT * FROM hr.employees WHERE society_id = @society_id AND number = @number;
+
 -- name: LastAttendance :one
 SELECT e.* FROM hr.attendance_events e
-WHERE e.employee_id = @employee_id AND NOT EXISTS (SELECT 1 FROM hr.attendance_cancellations x WHERE x.event_id = e.id)
+WHERE e.employee_id = @employee_id AND e.happened_at <= @until::timestamptz
+    AND NOT EXISTS (SELECT 1 FROM hr.attendance_cancellations x WHERE x.event_id = e.id)
 ORDER BY e.happened_at DESC, e.created_at DESC LIMIT 1;
 
 -- name: AddAttendance :one
-INSERT INTO hr.attendance_events (tenant_id, society_id, employee_id, kind, happened_at, source, note, recorded_by)
-VALUES (@tenant_id, @society_id, @employee_id, @kind, @happened_at, @source, @note, @recorded_by) RETURNING id;
+INSERT INTO hr.attendance_events (tenant_id, society_id, employee_id, kind, happened_at, source, note, recorded_by, device_id)
+VALUES (@tenant_id, @society_id, @employee_id, @kind, @happened_at, @source, @note, @recorded_by, @device_id) RETURNING id;
 
 -- name: GetAttendance :one
 SELECT * FROM hr.attendance_events WHERE id = @id;

@@ -232,5 +232,25 @@ screen and as a file; a monthly message with a link, never an attachment; and a 
 | Excel files | CSV that Excel opens | Nothing is missing in it, and no library is needed |
 | Preferences for each kind and channel | Email for each kind; devices everything or only urgent; phones only urgent | Few switches that people understand |
 
+## 13. What Phase 10 built differently
+
+The owner approved on 2026-12-26: no make of device is chosen, so the connection is built with simulators and real devices follow; QR readers, card
+readers, barriers and attendance machines come first, and number plate cameras, cameras and sensors get the basic connection only; a device may open a gate by
+itself for a valid pass or a resident's card, and everyone else needs the guard; when a device or the internet fails the guard carries on by hand; the guard on
+shift at that gate and the security supervisor can open a barrier from the app, and each opening is recorded; fingerprints and faces are never stored; of
+cameras only a note of which and when is kept, for incidents; number plates only serve to recognise registered vehicles and expected visitors; the
+society administrator adds and removes devices, and a removed one stops at once; and after 10 minutes of silence the security supervisor is told, or the
+staff manager if it is an attendance machine.
+
+| Blueprint | Built | Why |
+|---|---|---|
+| "Selected real devices" | Simulators, and one adapter for a format of our own | None is chosen. Each make needs one adapter (ADR-0028) |
+| Mutual authentication | Messages signed by both sides | It works through any proxy and without managing certificates |
+| Webhooks and polling of devices | The device always calls us | Nothing has to be opened in a society's network |
+| Retry and backoff of orders | Repeated until answered, for 15 seconds | A barrier must not open later, for nobody |
+| Closing a barrier | Not possible | A barrier that is told to close can hit someone |
+| Visits by a guard | By a guard or a reader | The record says who or what let someone in |
+| Pictures of cameras in incidents | The camera and the time | The owner does not want recordings here |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

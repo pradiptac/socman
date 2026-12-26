@@ -27,11 +27,15 @@ const periods = z.object({
   account_months: months,
 });
 
-const kinds: [keyof z.input<typeof periods>, string, keyof Retention["older"]][] = [
-  ["visitor_months", "Visits at the gates", "visits"],
-  ["incident_months", "Incidents", "incidents"],
-  ["maintenance_months", "Maintenance requests", "tickets"],
-  ["account_months", "Entries in the accounts", "journals"],
+const kinds: [keyof z.input<typeof periods>, string, (older: Retention["older"]) => number][] = [
+  [
+    "visitor_months",
+    "Visits at the gates, and what readers noticed",
+    (older) => older.visits + older.device_events,
+  ],
+  ["incident_months", "Incidents", (older) => older.incidents],
+  ["maintenance_months", "Maintenance requests", (older) => older.tickets],
+  ["account_months", "Entries in the accounts", (older) => older.journals],
 ];
 
 export function RetentionPeriods() {
@@ -85,7 +89,7 @@ export function RetentionPeriods() {
                         <td className="font-medium">{words}</td>
                         <td data-label="Kept for">{inYears(kept[name])}</td>
                         <td data-label="Older than that today" className="amount">
-                          {kept.older[older]}
+                          {older(kept.older)}
                         </td>
                       </tr>
                     ))}

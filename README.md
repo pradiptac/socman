@@ -3,15 +3,16 @@
 Runs housing societies: people, units, owners, committees, notices, gates, visitors, maintenance, accounts, purchasing, staff,
 clubs, documents and reports, and an app for residents. One installation serves many management companies and societies, kept strictly apart.
 
-**Status:** Phases 1 to 9 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
+**Status:** Phases 1 to 10 of 12 are complete: sign-in, customer accounts, roles and audit trail; buildings and units,
 owners and occupants with their history, committees, meetings, resolutions, notices, and management companies; for
 residents an installable app with messages, neighbours, vehicles and requests to the office; at the gates shifts,
 visitor passes with QR codes, household help, parcels, incidents and work without a connection; for maintenance requests
 with photos and deadlines, teams, equipment, regular work, contracts and spare parts; for the accounts double-entry books, monthly
 bills, payments, expenses, corrections, comparison with the bank and reports; clubs with memberships, member
 cards, bookings, waiting lists, events, classes, a restaurant and books of their own; for purchases vendors with their own login,
-prices, orders, contracts, bills, budgets and approvals by amount; for staff a roster, attendance, leave and monthly pay records; and
-shared documents with a virus check, messages on devices and phones, and reports with files.
+prices, orders, contracts, bills, budgets and approvals by amount; for staff a roster, attendance, leave and monthly pay records;
+shared documents with a virus check, messages on devices and phones, and reports with files; and a connection for QR and card readers,
+barriers and attendance machines, tried with simulators because no make is chosen yet.
 
 - Plan: [master blueprint](docs/master-development-blueprint.md), and
   [what the review changed in it](docs/architecture/blueprint-review.md)
@@ -38,10 +39,11 @@ Every seeded person has the password `communityos-dev`:
 | `platform@example.com` | All customer accounts |
 | `manager@example.com` | A management company with two societies |
 | `lakeview.admin@example.com`, `lakeview.office@example.com`, `palm.admin@example.com` | One society of that company each |
+| `joint.admin@example.com` | Who connects devices and gives out gate cards, see [devices](docs/runbooks/devices.md) |
 | `president@example.com`, `secretary@example.com` | Committee members of the first society, who need no two-step verification |
 | `owner@example.com` | An owner who rents their flat out, with bills to pay |
 | `resident@example.com` | A tenant in one society who owns a flat in another |
-| `guard@example.com`, `guard.back@example.com` | A guard at the main gate, and one at the back gate |
+| `guard@example.com`, `guard.back@example.com`, `guard.north@example.com` | A guard at each gate. The north gate has a barrier and a reader to connect |
 | `supervisor@example.com` | Who supervises the guards, and prepares devices for the gates |
 | `host@example.com` | An owner who lives there, to answer for visitors |
 | `maintenance@example.com` | Who runs maintenance: teams, equipment, plans, contracts, parts |

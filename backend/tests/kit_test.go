@@ -437,6 +437,12 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	parcel := add("security.parcels", "unit_id, gate_id, carrier, received_by", "$3, $4, 'Post', $5", unit, gate, by.ID)
 	incident := add("security.incidents", "category, title, description, reported_by", "'theft', 'Bicycle', 'It is gone.', $3", by.ID)
 	add("security.incident_updates", "incident_id, status, note, created_by", "$3, 'open', 'Asked around.', $4", incident, by.ID)
+	connected := add("integrations.devices", "kind, name, gate_id, created_by", "'barrier', 'Barrier', $3, $4", gate, by.ID)
+	card := add("security.access_cards", "unit_id, household_since, resident_id, number_hash, ending, issued_by", "$3, '2020-01-01', $4, sha256('card'), '77C1', $5", unit, resident, by.ID)
+	report := add("integrations.device_events", "device_id, event_id, kind, outcome, card_id, happened_at", "$3, gen_random_uuid(), 'card', 'let_in', $4, now()", connected, card)
+	command := add("integrations.device_commands", "device_id, action, event_id, expires_at", "$3, 'open', $4, now() + interval '1 minute'", connected, report)
+	e.exec(`INSERT INTO integrations.device_command_results (tenant_id, society_id, command_id, outcome, happened_at) VALUES ($1, $2, $3, 'done', now())`, tenant, society, command)
+	add("security.incident_cameras", "incident_id, camera_id, seen_at, created_by", "$3, $4, now(), $5", incident, connected, by.ID)
 	team := add("organization.departments", "name", "'Plumbing'")
 	category := add("maintenance.categories", "name, department_id", "'Water', $3", team)
 	e.exec(`INSERT INTO maintenance.settings (tenant_id, society_id, weekdays, from_minute, until_minute) VALUES ($1, $2, '{1}', 0, 60)`, tenant, society)
@@ -469,7 +475,7 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 		"{resolutionId}": resolution, "{noticeId}": notice, "{managementLinkId}": link, "{organizationId}": organization,
 		"{emergencyContactId}": contact, "{vehicleId}": vehicle, "{moveRequestId}": move, "{notificationId}": told,
 		"{gateId}": gate, "{shiftId}": shift, "{passId}": pass, "{visitId}": visit, "{eventId}": event, "{helperId}": helper, "{engagementId}": engagement,
-		"{blocklistEntryId}": blocked, "{parcelId}": parcel, "{incidentId}": incident, "{deviceId}": device,
+		"{blocklistEntryId}": blocked, "{parcelId}": parcel, "{incidentId}": incident, "{deviceId}": device, "/connected-devices/{deviceId}": connected, "{cardId}": card,
 		"{departmentId}": team, "{categoryId}": category, "{ticketId}": ticket, "{taskId}": task, "{assetId}": asset, "{assetDocumentId}": manual,
 		"{planId}": plan, "{contractId}": agreement, "{partId}": part, "/documents/{documentId}": shared, "{exportId}": export,
 	}

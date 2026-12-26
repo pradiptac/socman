@@ -19,11 +19,12 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
 )
 
-// How an entry came about. Machines at the door come with a later phase.
+// How an entry came about.
 const (
 	in, out        = "in", "out"
 	fromSelf       = "self"
 	fromSupervisor = "supervisor"
+	fromMachine    = "device"
 
 	// longestShift is after how long somebody who did not check out counts as having forgotten it.
 	longestShift = 16 * time.Hour
@@ -183,7 +184,7 @@ func (s *Service) CheckInOrOut(ctx context.Context, p *authorization.Principal, 
 
 // here says since when somebody is at work, or nil.
 func here(ctx context.Context, q *dbgen.Queries, id uuid.UUID) (*time.Time, error) {
-	last, err := q.LastAttendance(ctx, id)
+	last, err := q.LastAttendance(ctx, dbgen.LastAttendanceParams{EmployeeID: id, Until: time.Now()})
 	if database.IsNoRows(err) || err == nil && (last.Kind != in || time.Since(last.HappenedAt) > longestShift) {
 		return nil, nil //nolint:nilnil // They are not.
 	}

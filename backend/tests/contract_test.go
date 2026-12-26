@@ -74,7 +74,7 @@ func TestSystemTransactionsAreRare(t *testing.T) {
 	t.Parallel()
 	allowed := []string{
 		"cmd/migrate", "cmd/worker",
-		"internal/authorization", "internal/devseed", "internal/identity", "internal/server", "internal/tenancy",
+		"internal/authorization", "internal/devseed", "internal/identity", "internal/integration/deviceauth", "internal/server", "internal/tenancy",
 		"internal/platform/database", "internal/platform/outbox",
 	}
 	files := token.NewFileSet()

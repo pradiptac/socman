@@ -222,6 +222,22 @@ team or for the whole society, which is chosen when the role is given.
 Required for: all platform roles, tenant admin, society admin, treasurer, accountant, club accountant, club manager,
 purchasing manager, staff manager.
 
+## Added in Phase 10
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `integrations.device.view` | Open the list of devices | Society admin, security supervisor, staff manager |
+| `integrations.device.oversee` | See every device, and hear about one that nobody else looks after | Society admin |
+| `integrations.device.manage` | Add, change, replace and remove devices | Society admin |
+| `integrations.gate_device.watch` | See the devices at the gates, and hear when one is silent | Security supervisor |
+| `integrations.attendance_device.watch` | The same for attendance machines | Staff manager |
+| `security.barrier.open` | Open a barrier | Security supervisor anywhere; a guard at their gate during a shift |
+| `security.card.view`, `security.card.block` | See gate cards, block one | Society admin, security supervisor, resident (own household) |
+| `security.card.manage` | Give out gate cards | Society admin |
+
+- **A device has no role.** Its key opens the device gateway and nothing else, and its kind limits what it can send (ADR-0028).
+- The supervisor cannot give out cards, because they do not see the register of residents.
+
 ## Added in Phase 9
 
 | Permission | Allows | Given to |

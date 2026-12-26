@@ -25,6 +25,8 @@ import (
 	"github.com/pradiptac/socman/backend/internal/finance"
 	"github.com/pradiptac/socman/backend/internal/hr"
 	"github.com/pradiptac/socman/backend/internal/identity"
+	"github.com/pradiptac/socman/backend/internal/integration"
+	"github.com/pradiptac/socman/backend/internal/integration/adapter"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/organization"
@@ -77,13 +79,14 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 		return nil, err
 	}
 
+	gates := security.NewService(db, box, signer)
 	s := &Server{
 		db: db, log: log, cfg: cfg, identity: people, registry: prometheus.NewRegistry(),
 		routes: slices.Concat(people.Routes(), members.Routes(), tenants.Routes(), approval.NewService(db).Routes(),
 			resident.NewService(db, members).Routes(), property.NewService(db, files).Routes(), organization.NewService(db).Routes(),
 			notification.NewService(db, box, pushKeys.Public, cfg.SMSProvider != "", cfg.WhatsAppProvider != "").Routes(),
 			document.NewService(db, files).Routes(), reporting.NewService(db, files).Routes(),
-			security.NewService(db, box, signer).Routes(), maintenance.NewService(db, files).Routes(),
+			gates.Routes(), integration.NewService(db, box, signer, gates, adapter.Known(), log).Routes(), maintenance.NewService(db, files).Routes(),
 			accounting.NewService(db).Routes(), finance.NewService(db, files).Routes(), club.NewService(db, box).Routes(),
 			procurement.NewService(db, files, box, members).Routes(), hr.NewService(db, files, members).Routes()),
 		duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
@@ -158,7 +161,7 @@ func (s *Server) serve(route httpx.Route) http.Handler {
 
 // admit applies the route's declared requirement.
 func (s *Server) admit(ctx context.Context, route httpx.Route, r *http.Request) (*authorization.Principal, error) {
-	if route.Access == httpx.Public {
+	if route.Access == httpx.Public || route.Access == httpx.ByDevice {
 		return nil, nil
 	}
 	p, err := s.identity.Authenticate(ctx, s.identity.AccessToken(r))

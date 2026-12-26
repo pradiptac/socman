@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CommunityOS API
-  version: 0.9.0
+  version: 0.10.0
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
   description: |
     Every operation states who may call it:
@@ -9,6 +9,7 @@ info:
     - `x-access: public`: no session needed.
     - `x-access: half_signed_in`: a session that may still have to pass two-step verification.
     - `x-access: signed_in`: a complete session. The operation concerns the caller's own account.
+    - `x-access: device`: a message signed with the key of a connected device.
     - `x-access: permitted`: also needs `x-permission` in the active workspace. For the books of a club it
       needs `x-club-permission` in that club instead.
 
@@ -32,6 +33,7 @@ tags:
   - {name: Reports, description: 'Reports, files of them, and monthly reminders'}
   - {name: Visitors, description: 'Passes, visits and household help'}
   - {name: Gate, description: 'Gates, guards, parcels, incidents and work without a connection'}
+  - {name: Devices, description: 'Readers, barriers, attendance machines and cards'}
   - {name: Maintenance, description: 'Requests, equipment, regular work and spare parts'}
   - {name: Accounts, description: 'Books, entries, bank accounts and reports'}
   - {name: Bills, description: 'Charges, bills, payments, expenses and corrections'}
@@ -4312,6 +4314,28 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /incidents/{incidentId}/cameras:
+    parameters:
+      - {name: incidentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: noteIncidentCamera
+      tags: [Gate]
+      summary: Note which camera saw an incident
+      description: 'The pictures stay with the camera system.'
+      x-access: permitted
+      x-permission: security.incident.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewCameraNote'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
   /societies/{societyId}/gate-devices:
     parameters:
       - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -4444,6 +4468,429 @@ paths:
                 properties:
                   data: {$ref: '#/components/schemas/SyncedEvents'}
                   meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/connected-devices:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listConnectedDevices
+      tags: [Devices]
+      summary: List the devices that the caller looks after
+      description: 'The office sees all of them, security those at the gates, and the staff manager attendance machines.'
+      x-access: permitted
+      x-permission: integrations.device.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ConnectedDevice'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addConnectedDevice
+      tags: [Devices]
+      summary: Add a device
+      description: 'The answer holds the code with which the device connects. It is shown once.'
+      x-access: permitted
+      x-permission: integrations.device.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewConnectedDevice'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PairingCode'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /connected-devices/{deviceId}:
+    parameters:
+      - {name: deviceId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getConnectedDevice
+      tags: [Devices]
+      summary: Get a device
+      x-access: permitted
+      x-permission: integrations.device.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ConnectedDevice'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateConnectedDevice
+      tags: [Devices]
+      summary: Change what a device is called and what it does
+      x-access: permitted
+      x-permission: integrations.device.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConnectedDeviceUpdate'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    delete:
+      operationId: removeConnectedDevice
+      tags: [Devices]
+      summary: Remove a device
+      description: 'Its next message is refused. What it reported stays.'
+      x-access: permitted
+      x-permission: integrations.device.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /connected-devices/{deviceId}/pairing-code:
+    parameters:
+      - {name: deviceId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: newPairingCode
+      tags: [Devices]
+      summary: Make a new code to connect a device
+      description: 'A device that is connected already goes on until the code is used.'
+      x-access: permitted
+      x-permission: integrations.device.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PairingCode'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /connected-devices/{deviceId}/events:
+    parameters:
+      - {name: deviceId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listDeviceEvents
+      tags: [Devices]
+      summary: List what a device noticed
+      x-access: permitted
+      x-permission: integrations.device.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/DeviceEvent'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /connected-devices/{deviceId}/commands:
+    parameters:
+      - {name: deviceId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listDeviceCommands
+      tags: [Devices]
+      summary: List when a barrier was told to open
+      x-access: permitted
+      x-permission: integrations.device.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/DeviceCommand'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /connected-devices/{deviceId}/open:
+    parameters:
+      - {name: deviceId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: openBarrier
+      tags: [Devices]
+      summary: Open a barrier
+      description: 'A guard needs a shift at its gate. A supervisor can do it from anywhere. The answer says that the barrier was asked, and `getGateDevices` whether it opened.'
+      x-access: permitted
+      x-permission: security.barrier.open
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Nothing'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /gates/{gateId}/connected-devices:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getGateDevices
+      tags: [Devices]
+      summary: Get the barriers of a gate and what its readers noticed just now
+      description: 'For whoever is on shift there.'
+      x-access: permitted
+      x-permission: visitor.event.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/GateDevices'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /device-gateway/pair:
+    post:
+      operationId: pairDevice
+      tags: [Devices]
+      summary: Connect a device with its code
+      description: 'For devices, not for people. The device makes its own key, and the code works once.'
+      x-access: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Pairing'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Paired'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /device-gateway/exchange:
+    post:
+      operationId: exchangeWithDevice
+      tags: [Devices]
+      summary: Report events and get commands
+      description: 'The only call of a connected device. The payload is a signed `DeviceReport`, and the answer a signed `DeviceReply`. An event that is sent again gets the same answer and has no further effect.'
+      x-access: device
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeviceMessage'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/DeviceMessage'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /societies/{societyId}/access-cards:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listAccessCards
+      tags: [Devices]
+      summary: List the cards that open the gates
+      x-access: permitted
+      x-permission: security.card.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/AccessCard'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /units/{unitId}/access-cards:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listAccessCardsOfUnit
+      tags: [Devices]
+      summary: List the cards of the household of a unit
+      x-access: permitted
+      x-permission: security.card.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/AccessCard'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: issueAccessCard
+      tags: [Devices]
+      summary: Give a card to someone of a household
+      x-access: permitted
+      x-permission: security.card.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewAccessCard'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /access-cards/{cardId}/block:
+    parameters:
+      - {name: cardId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: blockAccessCard
+      tags: [Devices]
+      summary: Block a card for good
+      description: 'The household can do it for its own cards.'
+      x-access: permitted
+      x-permission: security.card.block
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CardBlock'}
+      responses:
+        '204': {description: Done}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -12873,7 +13320,7 @@ components:
       description: '`details` names each invalid field'
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     TooManyAttempts:
-      description: 'Too many attempts; wait 15 minutes'
+      description: 'Too many attempts; the message says how long to wait'
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
   schemas:
     Meta:
@@ -14553,7 +15000,7 @@ components:
     Incident:
       type: object
       additionalProperties: false
-      required: [id, category, title, urgent, status, gate_name, reported_by, created_at, description, updates, can_update]
+      required: [id, category, title, urgent, status, gate_name, reported_by, created_at, description, updates, can_update, seen, cameras]
       properties:
         id: {type: string, format: uuid}
         category: {type: string, enum: [intrusion, theft, damage, safety, dispute, other]}
@@ -14566,6 +15013,8 @@ components:
         description: {type: string}
         updates: {type: array, items: {$ref: '#/components/schemas/IncidentUpdate'}}
         can_update: {type: boolean}
+        seen: {type: array, items: {$ref: '#/components/schemas/CameraNote'}, description: Which cameras saw something}
+        cameras: {type: array, items: {$ref: '#/components/schemas/Camera'}, description: 'Those that can be noted, for whoever may do that'}
     NewIncident:
       type: object
       additionalProperties: false
@@ -14595,6 +15044,265 @@ components:
         registered_by: {type: string}
         registered_at: {type: string, format: date-time}
         last_seen_at: {type: [string, 'null'], format: date-time}
+    Nothing:
+      type: object
+      additionalProperties: false
+    ConnectedDevice:
+      type: object
+      additionalProperties: false
+      required: [id, kind, name, gate_id, gate_name, place, direction, opens_id, opens_name, status, fault, fault_since, last_seen_at, paired_at, added_by, added_at, version]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [code_reader, card_reader, barrier, attendance, plate_camera, camera, sensor]}
+        name: {type: string}
+        gate_id: {type: [string, 'null'], format: uuid}
+        gate_name: {type: [string, 'null']}
+        place: {type: [string, 'null']}
+        direction: {type: [string, 'null'], enum: [in, out, both, null], description: 'The way that people go when they use a reader. Null for other devices'}
+        opens_id: {type: [string, 'null'], format: uuid}
+        opens_name: {type: [string, 'null']}
+        status: {type: string, enum: [waiting, working, faulty, silent], description: 'It is `waiting` until it is connected, and `silent` after 10 minutes without a word'}
+        fault: {type: [string, 'null'], enum: [jammed, power, opened, other, null]}
+        fault_since: {type: [string, 'null'], format: date-time}
+        last_seen_at: {type: [string, 'null'], format: date-time}
+        paired_at: {type: [string, 'null'], format: date-time}
+        added_by: {type: string}
+        added_at: {type: string, format: date-time}
+        version: {type: integer}
+    NewConnectedDevice:
+      type: object
+      additionalProperties: false
+      required: [kind, name]
+      properties:
+        kind: {type: string, enum: [code_reader, card_reader, barrier, attendance, plate_camera, camera, sensor]}
+        gate_id: {type: [string, 'null'], format: uuid, description: 'Needed for readers, barriers and plate cameras'}
+        name: {type: string}
+        place: {type: [string, 'null']}
+        direction: {type: [string, 'null'], enum: [in, out, both, null], description: 'The way that people go when they use a reader. Null for other devices'}
+        opens_id: {type: [string, 'null'], format: uuid, description: The barrier that a reader opens}
+    ConnectedDeviceUpdate:
+      type: object
+      additionalProperties: false
+      required: [name, version]
+      properties:
+        name: {type: string}
+        place: {type: [string, 'null']}
+        direction: {type: [string, 'null'], enum: [in, out, both, null], description: 'The way that people go when they use a reader. Null for other devices'}
+        opens_id: {type: [string, 'null'], format: uuid, description: The barrier that a reader opens}
+        version: {type: integer}
+    PairingCode:
+      type: object
+      additionalProperties: false
+      required: [id, code, expires_at]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        expires_at: {type: string, format: date-time}
+    DeviceEvent:
+      type: object
+      additionalProperties: false
+      required: [id, kind, outcome, reason, about, unit, note, happened_at, received_at]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [code, card, plate, attendance, sensor, unreadable]}
+        outcome: {type: string, enum: [let_in, let_out, let_through, ask_guard, recorded, ignored, refused]}
+        reason: {type: [string, 'null']}
+        about: {type: [string, 'null'], description: The person or vehicle that was recognised}
+        unit: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+        happened_at: {type: string, format: date-time}
+        received_at: {type: string, format: date-time}
+    DeviceCommand:
+      type: object
+      additionalProperties: false
+      required: [id, asked_at, status, reason, requested_by, reader_name, answered_at]
+      properties:
+        id: {type: string, format: uuid}
+        asked_at: {type: string, format: date-time}
+        status: {type: string, enum: [waiting, done, failed, no_answer]}
+        reason: {type: [string, 'null']}
+        requested_by: {type: [string, 'null']}
+        reader_name: {type: [string, 'null']}
+        answered_at: {type: [string, 'null'], format: date-time}
+    BarrierOpening:
+      type: object
+      additionalProperties: false
+      required: [id, asked_at, status, reason]
+      properties:
+        id: {type: string, format: uuid}
+        asked_at: {type: string, format: date-time}
+        status: {type: string, enum: [waiting, done, failed, no_answer]}
+        reason: {type: [string, 'null']}
+    GateBarrier:
+      type: object
+      additionalProperties: false
+      required: [id, name, status, fault, last]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string, enum: [waiting, working, faulty, silent], description: 'It is `waiting` until it is connected, and `silent` after 10 minutes without a word'}
+        fault: {type: [string, 'null'], enum: [jammed, power, opened, other, null]}
+        last: {oneOf: [{$ref: '#/components/schemas/BarrierOpening'}, {type: 'null'}]}
+    GateSight:
+      type: object
+      additionalProperties: false
+      required: [id, device_name, kind, outcome, reason, about, unit, at]
+      properties:
+        id: {type: string, format: uuid}
+        device_name: {type: string}
+        kind: {type: string, enum: [code, card, plate, attendance, sensor, unreadable]}
+        outcome: {type: string, enum: [let_in, let_out, let_through, ask_guard, recorded, ignored, refused]}
+        reason: {type: [string, 'null']}
+        about: {type: [string, 'null']}
+        unit: {type: [string, 'null']}
+        at: {type: string, format: date-time}
+    GateDevices:
+      type: object
+      additionalProperties: false
+      required: [barriers, seen]
+      properties:
+        barriers: {type: array, items: {$ref: '#/components/schemas/GateBarrier'}}
+        seen: {type: array, items: {$ref: '#/components/schemas/GateSight'}}
+    Pairing:
+      type: object
+      additionalProperties: false
+      required: [code, public_key, signature]
+      properties:
+        code: {type: string}
+        public_key: {type: string, format: byte, description: 'P-256, uncompressed point'}
+        signature: {type: string, format: byte, description: 'Of the code as it is sent, in the format of `DeviceMessage`'}
+    Paired:
+      type: object
+      additionalProperties: false
+      required: [device_id, kind, name, server_key]
+      properties:
+        device_id: {type: string, format: uuid}
+        kind: {type: string, enum: [code_reader, card_reader, barrier, attendance, plate_camera, camera, sensor]}
+        name: {type: string}
+        server_key: {type: string, format: byte, description: 'Checks the signature of answers'}
+    DeviceMessage:
+      type: object
+      additionalProperties: false
+      required: [device_id, payload, signature]
+      properties:
+        device_id: {type: string, format: uuid}
+        payload: {type: string, description: JSON as text}
+        signature: {type: string, format: byte, description: 'ECDSA with P-256 and SHA-256 over the payload, as two numbers of 32 bytes'}
+    DeviceReport:
+      type: object
+      additionalProperties: false
+      required: [request_id, sent_at]
+      properties:
+        request_id: {type: string, format: uuid, description: Comes back in the answer}
+        sent_at: {type: string, format: date-time, description: At most 5 minutes from the time of the server}
+        wait_seconds: {type: integer, description: 'Up to 15. Keeps the request open until there is a command'}
+        fault: {type: [string, 'null'], enum: [jammed, power, opened, other, null]}
+        events: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/ReportedEvent'}}
+        results: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/CommandResult'}}
+    ReportedEvent:
+      type: object
+      additionalProperties: false
+      required: [id, at, data]
+      properties:
+        id: {type: string, format: uuid, description: Stays the same when the event is sent again}
+        at: {type: string, format: date-time}
+        data: {$ref: '#/components/schemas/Reading'}
+    Reading:
+      type: object
+      additionalProperties: false
+      properties:
+        token: {type: string, description: The text of a QR code}
+        card_number: {type: string}
+        plate: {type: string}
+        staff_number: {type: integer}
+        direction: {type: string, enum: [in, out], description: 'If the attendance machine knows it'}
+        note: {type: string, maxLength: 100, description: What a sensor says}
+        alarm: {type: boolean}
+    CommandResult:
+      type: object
+      additionalProperties: false
+      required: [command_id, done, at]
+      properties:
+        command_id: {type: string, format: uuid}
+        done: {type: boolean}
+        reason: {type: string, enum: [jammed, power, blocked, too_late, other]}
+        at: {type: string, format: date-time}
+    DeviceReply:
+      type: object
+      additionalProperties: false
+      required: [request_id, sent_at, answers, commands]
+      properties:
+        request_id: {type: string, format: uuid}
+        sent_at: {type: string, format: date-time}
+        answers: {type: array, items: {$ref: '#/components/schemas/EventAnswer'}}
+        commands: {type: array, items: {$ref: '#/components/schemas/BarrierCommand'}}
+    EventAnswer:
+      type: object
+      additionalProperties: false
+      required: [id, answer]
+      properties:
+        id: {type: string, format: uuid}
+        answer: {type: string, enum: [welcome, goodbye, see_guard, recorded, refused, try_again], description: 'After `try_again` the device sends the event again, and after the others it forgets it'}
+    BarrierCommand:
+      type: object
+      additionalProperties: false
+      required: [id, do, expires_at]
+      properties:
+        id: {type: string, format: uuid}
+        do: {type: string, enum: [open]}
+        expires_at: {type: string, format: date-time, description: The device must not do it later}
+    AccessCard:
+      type: object
+      additionalProperties: false
+      required: [id, unit_id, unit_code, holder_name, ending, issued_at, status, blocked_reason, last_used_at]
+      properties:
+        id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        holder_name: {type: string}
+        ending: {type: string, description: The end of its number}
+        issued_at: {type: string, format: date-time}
+        status: {type: string, enum: [valid, blocked, left], description: 'It is `left` when its holder does not belong to the household any more'}
+        blocked_reason: {type: [string, 'null'], enum: [lost, stolen, returned, other, null]}
+        last_used_at: {type: [string, 'null'], format: date-time}
+    NewAccessCard:
+      type: object
+      additionalProperties: false
+      required: [resident_id, number]
+      properties:
+        resident_id: {type: string, format: uuid}
+        number: {type: string, description: 'As printed on the card. Not kept, only its end'}
+    CardBlock:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string, enum: [lost, stolen, returned, other]}
+    Camera:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    CameraNote:
+      type: object
+      additionalProperties: false
+      required: [id, camera_name, seen_at, note, added_by]
+      properties:
+        id: {type: string, format: uuid}
+        camera_name: {type: string}
+        seen_at: {type: string, format: date-time}
+        note: {type: [string, 'null']}
+        added_by: {type: string}
+    NewCameraNote:
+      type: object
+      additionalProperties: false
+      required: [camera_id, seen_at]
+      properties:
+        camera_id: {type: string, format: uuid}
+        seen_at: {type: string, format: date-time}
+        note: {type: [string, 'null']}
     NewGateDevice:
       type: object
       additionalProperties: false
@@ -18172,9 +18880,10 @@ components:
     OlderRecords:
       type: object
       additionalProperties: false
-      required: [visits, incidents, tickets, journals]
+      required: [visits, device_events, incidents, tickets, journals]
       properties:
         visits: {type: integer}
+        device_events: {type: integer}
         incidents: {type: integer}
         tickets: {type: integer}
         journals: {type: integer}

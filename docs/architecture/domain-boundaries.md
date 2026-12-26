@@ -45,4 +45,6 @@ Each module owns its tables. Another module reads them through the owner's Go se
    `procurement.current_contacts` and `hr.current_staff`, the views of who works for a vendor or here today.
 10. Whoever changes something says so with `notification.Announce`. Only `notification` decides who is told and how, and in which words.
 11. `reporting` may read the tables of every module, and writes only its own. No module reads from `reporting`.
-12. A file belongs to the module that stores it, through `document`. Only `document` hands out links, after the virus check.
+12. `integration` talks to devices and knows no rules. It hands what a reader noticed to `security` and what an attendance machine noticed to `hr`, each of which
+    decides and writes in the same transaction. `security` asks `integration` to open a barrier. Only `internal/integration/adapter` knows a make of device.
+13. A file belongs to the module that stores it, through `document`. Only `document` hands out links, after the virus check.

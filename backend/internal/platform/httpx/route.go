@@ -14,10 +14,12 @@ const (
 	SignedIn
 	// Permitted routes also need Route.Permission.
 	Permitted
+	// ByDevice routes are for devices such as readers and barriers. Their handler checks a signature.
+	ByDevice
 )
 
 func (a Access) String() string {
-	return [...]string{"public", "half_signed_in", "signed_in", "permitted"}[a]
+	return [...]string{"public", "half_signed_in", "signed_in", "permitted", "device"}[a]
 }
 
 type HandlerFunc func(http.ResponseWriter, *http.Request) error

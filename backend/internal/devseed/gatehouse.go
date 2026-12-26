@@ -37,7 +37,7 @@ func gatehouse(ctx context.Context, q *dbgen.Queries, tenant, society, gate uuid
 		came := time.Now().AddDate(0, 0, day-6).Truncate(time.Hour)
 		visit, err := q.CreateVisit(ctx, dbgen.CreateVisitParams{
 			TenantID: tenant, SocietyID: society, Kind: "helper", HelperID: &cook, VisitorName: "Lakshmi", Purpose: "helper", PartySize: 1,
-			Status: "inside", EnteredAt: &came, EntryGateID: &gate, CreatedBy: guard.ID,
+			Status: "inside", EnteredAt: &came, EntryGateID: &gate, CreatedBy: &guard.ID,
 		})
 		if err != nil {
 			return err
@@ -51,7 +51,7 @@ func gatehouse(ctx context.Context, q *dbgen.Queries, tenant, society, gate uuid
 			at   time.Time
 		}{{"entered", came}, {"left", went}} {
 			if _, err := q.AddGateEvent(ctx, dbgen.AddGateEventParams{
-				TenantID: tenant, SocietyID: society, VisitID: &visit, GateID: &gate, Kind: e.kind, ActorID: guard.ID, OccurredAt: &e.at,
+				TenantID: tenant, SocietyID: society, VisitID: &visit, GateID: &gate, Kind: e.kind, ActorID: &guard.ID, OccurredAt: &e.at,
 			}); err != nil {
 				return err
 			}
@@ -66,5 +66,27 @@ func gatehouse(ctx context.Context, q *dbgen.Queries, tenant, society, gate uuid
 		TenantID: tenant, SocietyID: society, GateID: &gate, Category: "damage", Title: "The barrier does not close",
 		Description: "It stops halfway since this morning. Someone has to watch the gate until it is repaired.", ReportedBy: guard.ID,
 	})
+	return err
+}
+
+// machines registers devices that nobody has connected. For that, make a new code on the screen of a device
+// and use backend/tools/device-simulator.
+func machines(ctx context.Context, q *dbgen.Queries, tenant, society, gate, by uuid.UUID) error {
+	add := func(kind, name string, gate *uuid.UUID, place, direction *string, opens *uuid.UUID) (uuid.UUID, error) {
+		return q.AddConnectedDevice(ctx, dbgen.AddConnectedDeviceParams{
+			TenantID: tenant, SocietyID: society, Kind: kind, Name: name, GateID: gate, Place: place, Direction: direction, OpensID: opens, CreatedBy: by,
+		})
+	}
+	barrier, err := add("barrier", "North barrier", &gate, nil, nil, nil)
+	if err != nil {
+		return err
+	}
+	if _, err := add("code_reader", "North QR reader", &gate, ptr("Left lane"), ptr("both"), &barrier); err != nil {
+		return err
+	}
+	if _, err := add("attendance", "Office clock", nil, ptr("Office"), nil, nil); err != nil {
+		return err
+	}
+	_, err = add("camera", "Garage camera", nil, ptr("Garage"), nil, nil)
 	return err
 }

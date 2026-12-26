@@ -73,10 +73,10 @@ func (q *Queries) AddCredential(ctx context.Context, arg AddCredentialParams) er
 }
 
 const addGateEvent = `-- name: AddGateEvent :one
-INSERT INTO security.gate_events (tenant_id, society_id, visit_id, gate_id, kind, actor_id, reason, flag, occurred_at,
+INSERT INTO security.gate_events (tenant_id, society_id, visit_id, gate_id, kind, actor_id, reader_id, reason, flag, occurred_at,
     device_id, device_event_id, device_time)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
-    COALESCE($9::timestamptz, now()), $10, $11, $12)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+    COALESCE($10::timestamptz, now()), $11, $12, $13)
 RETURNING id
 `
 
@@ -86,7 +86,8 @@ type AddGateEventParams struct {
 	VisitID       *uuid.UUID
 	GateID        *uuid.UUID
 	Kind          string
-	ActorID       uuid.UUID
+	ActorID       *uuid.UUID
+	ReaderID      *uuid.UUID
 	Reason        *string
 	Flag          *string
 	OccurredAt    *time.Time
@@ -103,12 +104,44 @@ func (q *Queries) AddGateEvent(ctx context.Context, arg AddGateEventParams) (uui
 		arg.GateID,
 		arg.Kind,
 		arg.ActorID,
+		arg.ReaderID,
 		arg.Reason,
 		arg.Flag,
 		arg.OccurredAt,
 		arg.DeviceID,
 		arg.DeviceEventID,
 		arg.DeviceTime,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const addIncidentCamera = `-- name: AddIncidentCamera :one
+INSERT INTO security.incident_cameras (tenant_id, society_id, incident_id, camera_id, seen_at, note, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id
+`
+
+type AddIncidentCameraParams struct {
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	IncidentID uuid.UUID
+	CameraID   uuid.UUID
+	SeenAt     time.Time
+	Note       *string
+	CreatedBy  uuid.UUID
+}
+
+func (q *Queries) AddIncidentCamera(ctx context.Context, arg AddIncidentCameraParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addIncidentCamera,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.IncidentID,
+		arg.CameraID,
+		arg.SeenAt,
+		arg.Note,
+		arg.CreatedBy,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -159,6 +192,25 @@ func (q *Queries) AnswerVisit(ctx context.Context, arg AnswerVisitParams) error 
 	return err
 }
 
+const blockCard = `-- name: BlockCard :execrows
+UPDATE security.access_cards SET blocked_at = now(), blocked_by = $1::uuid, blocked_reason = $2::text
+WHERE id = $3 AND blocked_at IS NULL
+`
+
+type BlockCardParams struct {
+	BlockedBy uuid.UUID
+	Reason    string
+	ID        uuid.UUID
+}
+
+func (q *Queries) BlockCard(ctx context.Context, arg BlockCardParams) (int64, error) {
+	result, err := q.db.Exec(ctx, blockCard, arg.BlockedBy, arg.Reason, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const blockHelper = `-- name: BlockHelper :exec
 UPDATE security.helpers SET blocked_at = CASE WHEN $1::text IS NULL THEN NULL ELSE now() END,
     blocked_reason = $1::text
@@ -173,6 +225,17 @@ type BlockHelperParams struct {
 func (q *Queries) BlockHelper(ctx context.Context, arg BlockHelperParams) error {
 	_, err := q.db.Exec(ctx, blockHelper, arg.Reason, arg.ID)
 	return err
+}
+
+const cardIsValid = `-- name: CardIsValid :one
+SELECT EXISTS (SELECT 1 FROM security.valid_cards WHERE id = $1)
+`
+
+func (q *Queries) CardIsValid(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, cardIsValid, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const closeParcel = `-- name: CloseParcel :execrows
@@ -234,7 +297,7 @@ WHERE actor_id = $1 AND kind = 'refused' AND reason = 'unknown' AND occurred_at 
 `
 
 type CountUnknownCodesParams struct {
-	ActorID uuid.UUID
+	ActorID *uuid.UUID
 	Since   time.Time
 }
 
@@ -414,10 +477,10 @@ func (q *Queries) CreatePass(ctx context.Context, arg CreatePassParams) (uuid.UU
 
 const createVisit = `-- name: CreateVisit :one
 INSERT INTO security.visits (tenant_id, society_id, kind, pass_id, helper_id, unit_id, household_since, visitor_name,
-    purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, entered_at, entry_gate_id, created_by, created_at)
+    purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, entered_at, entry_gate_id, created_by, reader_id, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
     $9, $10, $11, $12, $13, $14, $15, $16, $17,
-    $18, COALESCE($16::timestamptz, now()))
+    $18, $19, COALESCE($16::timestamptz, now()))
 RETURNING id
 `
 
@@ -439,7 +502,8 @@ type CreateVisitParams struct {
 	AnswerBy       *time.Time
 	EnteredAt      *time.Time
 	EntryGateID    *uuid.UUID
-	CreatedBy      uuid.UUID
+	CreatedBy      *uuid.UUID
+	ReaderID       *uuid.UUID
 }
 
 func (q *Queries) CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.UUID, error) {
@@ -462,6 +526,7 @@ func (q *Queries) CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.
 		arg.EnteredAt,
 		arg.EntryGateID,
 		arg.CreatedBy,
+		arg.ReaderID,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -547,6 +612,37 @@ func (q *Queries) EnterVisit(ctx context.Context, arg EnterVisitParams) error {
 		arg.ID,
 	)
 	return err
+}
+
+const findCard = `-- name: FindCard :one
+SELECT id, tenant_id, society_id, unit_id, household_since, resident_id, number_hash, ending, issued_by, issued_at, blocked_at, blocked_by, blocked_reason FROM security.access_cards WHERE society_id = $1 AND number_hash = $2
+ORDER BY blocked_at DESC NULLS FIRST LIMIT 1
+`
+
+type FindCardParams struct {
+	SocietyID  uuid.UUID
+	NumberHash []byte
+}
+
+func (q *Queries) FindCard(ctx context.Context, arg FindCardParams) (SecurityAccessCard, error) {
+	row := q.db.QueryRow(ctx, findCard, arg.SocietyID, arg.NumberHash)
+	var i SecurityAccessCard
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.UnitID,
+		&i.HouseholdSince,
+		&i.ResidentID,
+		&i.NumberHash,
+		&i.Ending,
+		&i.IssuedBy,
+		&i.IssuedAt,
+		&i.BlockedAt,
+		&i.BlockedBy,
+		&i.BlockedReason,
+	)
+	return i, err
 }
 
 const findCredential = `-- name: FindCredential :one
@@ -658,7 +754,7 @@ func (q *Queries) FindHelperByPhone(ctx context.Context, arg FindHelperByPhonePa
 }
 
 const findOpenVisit = `-- name: FindOpenVisit :one
-SELECT v.id, v.tenant_id, v.society_id, v.kind, v.pass_id, v.helper_id, v.unit_id, v.household_since, v.visitor_name, v.purpose, v.party_size, v.registration, v.phone_sealed, v.phone_hash, v.status, v.answer_by, v.answered_at, v.answered_by, v.entered_at, v.entry_gate_id, v.left_at, v.exit_gate_id, v.created_by, v.created_at, g.name AS gate_name FROM security.visits v JOIN security.gates g ON g.id = v.entry_gate_id
+SELECT v.id, v.tenant_id, v.society_id, v.kind, v.pass_id, v.helper_id, v.unit_id, v.household_since, v.visitor_name, v.purpose, v.party_size, v.registration, v.phone_sealed, v.phone_hash, v.status, v.answer_by, v.answered_at, v.answered_by, v.entered_at, v.entry_gate_id, v.left_at, v.exit_gate_id, v.created_by, v.created_at, v.reader_id, g.name AS gate_name FROM security.visits v JOIN security.gates g ON g.id = v.entry_gate_id
 WHERE v.status = 'inside' AND (v.pass_id = $1::uuid OR v.helper_id = $2::uuid)
 ORDER BY v.entered_at DESC LIMIT 1
 `
@@ -691,8 +787,9 @@ type FindOpenVisitRow struct {
 	EntryGateID    *uuid.UUID
 	LeftAt         *time.Time
 	ExitGateID     *uuid.UUID
-	CreatedBy      uuid.UUID
+	CreatedBy      *uuid.UUID
 	CreatedAt      time.Time
+	ReaderID       *uuid.UUID
 	GateName       string
 }
 
@@ -725,9 +822,26 @@ func (q *Queries) FindOpenVisit(ctx context.Context, arg FindOpenVisitParams) (F
 		&i.ExitGateID,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.ReaderID,
 		&i.GateName,
 	)
 	return i, err
+}
+
+const findVehicleByPlate = `-- name: FindVehicleByPlate :one
+SELECT v.id FROM resident.current_vehicles v WHERE v.society_id = $1 AND v.registration = $2::text
+`
+
+type FindVehicleByPlateParams struct {
+	SocietyID    uuid.UUID
+	Registration string
+}
+
+func (q *Queries) FindVehicleByPlate(ctx context.Context, arg FindVehicleByPlateParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, findVehicleByPlate, arg.SocietyID, arg.Registration)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const getBlocklistEntry = `-- name: GetBlocklistEntry :one
@@ -783,6 +897,37 @@ func (q *Queries) GetBundle(ctx context.Context, arg GetBundleParams) (GetBundle
 	return i, err
 }
 
+const getCard = `-- name: GetCard :one
+SELECT c.id, c.tenant_id, c.society_id, c.unit_id, c.household_since, c.resident_id, c.number_hash, c.ending, c.issued_by, c.issued_at, c.blocked_at, c.blocked_by, c.blocked_reason, u.building_id FROM security.access_cards c JOIN property.units u ON u.id = c.unit_id WHERE c.id = $1
+`
+
+type GetCardRow struct {
+	SecurityAccessCard SecurityAccessCard
+	BuildingID         uuid.UUID
+}
+
+func (q *Queries) GetCard(ctx context.Context, id uuid.UUID) (GetCardRow, error) {
+	row := q.db.QueryRow(ctx, getCard, id)
+	var i GetCardRow
+	err := row.Scan(
+		&i.SecurityAccessCard.ID,
+		&i.SecurityAccessCard.TenantID,
+		&i.SecurityAccessCard.SocietyID,
+		&i.SecurityAccessCard.UnitID,
+		&i.SecurityAccessCard.HouseholdSince,
+		&i.SecurityAccessCard.ResidentID,
+		&i.SecurityAccessCard.NumberHash,
+		&i.SecurityAccessCard.Ending,
+		&i.SecurityAccessCard.IssuedBy,
+		&i.SecurityAccessCard.IssuedAt,
+		&i.SecurityAccessCard.BlockedAt,
+		&i.SecurityAccessCard.BlockedBy,
+		&i.SecurityAccessCard.BlockedReason,
+		&i.BuildingID,
+	)
+	return i, err
+}
+
 const getCredential = `-- name: GetCredential :one
 SELECT id, tenant_id, society_id, pass_id, helper_id, token_hash, code_hash, created_at, replaced_at FROM security.credentials WHERE id = $1
 `
@@ -828,7 +973,7 @@ func (q *Queries) GetDevice(ctx context.Context, id uuid.UUID) (SecurityDevice, 
 }
 
 const getDeviceEvent = `-- name: GetDeviceEvent :one
-SELECT id, tenant_id, society_id, visit_id, gate_id, kind, actor_id, reason, flag, occurred_at, received_at, device_id, device_event_id, device_time FROM security.gate_events WHERE device_id = $1::uuid AND device_event_id = $2::uuid
+SELECT id, tenant_id, society_id, visit_id, gate_id, kind, actor_id, reason, flag, occurred_at, received_at, device_id, device_event_id, device_time, reader_id FROM security.gate_events WHERE device_id = $1::uuid AND device_event_id = $2::uuid
 `
 
 type GetDeviceEventParams struct {
@@ -854,6 +999,7 @@ func (q *Queries) GetDeviceEvent(ctx context.Context, arg GetDeviceEventParams) 
 		&i.DeviceID,
 		&i.DeviceEventID,
 		&i.DeviceTime,
+		&i.ReaderID,
 	)
 	return i, err
 }
@@ -899,7 +1045,7 @@ func (q *Queries) GetGate(ctx context.Context, id uuid.UUID) (SecurityGate, erro
 }
 
 const getGateEvent = `-- name: GetGateEvent :one
-SELECT id, tenant_id, society_id, visit_id, gate_id, kind, actor_id, reason, flag, occurred_at, received_at, device_id, device_event_id, device_time FROM security.gate_events WHERE id = $1
+SELECT id, tenant_id, society_id, visit_id, gate_id, kind, actor_id, reason, flag, occurred_at, received_at, device_id, device_event_id, device_time, reader_id FROM security.gate_events WHERE id = $1
 `
 
 func (q *Queries) GetGateEvent(ctx context.Context, id uuid.UUID) (SecurityGateEvent, error) {
@@ -920,6 +1066,7 @@ func (q *Queries) GetGateEvent(ctx context.Context, id uuid.UUID) (SecurityGateE
 		&i.DeviceID,
 		&i.DeviceEventID,
 		&i.DeviceTime,
+		&i.ReaderID,
 	)
 	return i, err
 }
@@ -1173,7 +1320,7 @@ func (q *Queries) GetShift(ctx context.Context, id uuid.UUID) (SecurityShift, er
 }
 
 const getVisit = `-- name: GetVisit :one
-SELECT v.id, v.tenant_id, v.society_id, v.kind, v.pass_id, v.helper_id, v.unit_id, v.household_since, v.visitor_name, v.purpose, v.party_size, v.registration, v.phone_sealed, v.phone_hash, v.status, v.answer_by, v.answered_at, v.answered_by, v.entered_at, v.entry_gate_id, v.left_at, v.exit_gate_id, v.created_by, v.created_at, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name,
+SELECT v.id, v.tenant_id, v.society_id, v.kind, v.pass_id, v.helper_id, v.unit_id, v.household_since, v.visitor_name, v.purpose, v.party_size, v.registration, v.phone_sealed, v.phone_hash, v.status, v.answer_by, v.answered_at, v.answered_by, v.entered_at, v.entry_gate_id, v.left_at, v.exit_gate_id, v.created_by, v.created_at, v.reader_id, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name,
     COALESCE(v.unit_id IS NULL OR EXISTS (SELECT 1 FROM property.unit_hosts h
         WHERE h.unit_id = v.unit_id AND h.since = v.household_since), false)::boolean AS household_here
 FROM security.visits v
@@ -1206,8 +1353,9 @@ type GetVisitRow struct {
 	EntryGateID    *uuid.UUID
 	LeftAt         *time.Time
 	ExitGateID     *uuid.UUID
-	CreatedBy      uuid.UUID
+	CreatedBy      *uuid.UUID
 	CreatedAt      time.Time
+	ReaderID       *uuid.UUID
 	UnitCode       *string
 	EntryGateName  *string
 	ExitGateName   *string
@@ -1242,6 +1390,7 @@ func (q *Queries) GetVisit(ctx context.Context, id uuid.UUID) (GetVisitRow, erro
 		&i.ExitGateID,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.ReaderID,
 		&i.UnitCode,
 		&i.EntryGateName,
 		&i.ExitGateName,
@@ -1303,6 +1452,39 @@ func (q *Queries) IssueBundle(ctx context.Context, arg IssueBundleParams) (Secur
 		&i.ExpiresAt,
 	)
 	return i, err
+}
+
+const issueCard = `-- name: IssueCard :one
+INSERT INTO security.access_cards (tenant_id, society_id, unit_id, household_since, resident_id, number_hash, ending, issued_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id
+`
+
+type IssueCardParams struct {
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	ResidentID     uuid.UUID
+	NumberHash     []byte
+	Ending         string
+	IssuedBy       uuid.UUID
+}
+
+func (q *Queries) IssueCard(ctx context.Context, arg IssueCardParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, issueCard,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.UnitID,
+		arg.HouseholdSince,
+		arg.ResidentID,
+		arg.NumberHash,
+		arg.Ending,
+		arg.IssuedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const lastHandover = `-- name: LastHandover :one
@@ -1539,6 +1721,109 @@ func (q *Queries) ListBundlePasses(ctx context.Context, arg ListBundlePassesPara
 	return items, nil
 }
 
+const listCameras = `-- name: ListCameras :many
+SELECT id, name FROM integrations.devices WHERE society_id = $1 AND kind = 'camera' AND removed_at IS NULL ORDER BY lower(name)
+`
+
+type ListCamerasRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) ListCameras(ctx context.Context, societyID uuid.UUID) ([]ListCamerasRow, error) {
+	rows, err := q.db.Query(ctx, listCameras, societyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCamerasRow{}
+	for rows.Next() {
+		var i ListCamerasRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCards = `-- name: ListCards :many
+SELECT c.id, c.unit_id, u.code AS unit_code, r.display_name AS holder_name, c.ending, c.issued_at, c.blocked_at, c.blocked_reason,
+    EXISTS (SELECT 1 FROM security.valid_cards v WHERE v.id = c.id) AS valid,
+    COALESCE((SELECT max(e.received_at) FROM integrations.device_events e WHERE e.card_id = c.id AND e.outcome LIKE 'let%'), 'epoch')::timestamptz AS last_used_at
+FROM security.access_cards c
+JOIN property.units u ON u.id = c.unit_id
+JOIN resident.residents r ON r.id = c.resident_id
+WHERE c.society_id = $1
+    AND ($2::uuid IS NULL OR c.unit_id = $2::uuid
+        AND EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = c.unit_id AND h.since = c.household_since))
+    AND (c.issued_at, c.id) < ($3::timestamptz, $4::uuid)
+ORDER BY c.issued_at DESC, c.id DESC
+LIMIT $5
+`
+
+type ListCardsParams struct {
+	SocietyID uuid.UUID
+	UnitID    *uuid.UUID
+	BeforeAt  time.Time
+	BeforeID  uuid.UUID
+	RowLimit  int32
+}
+
+type ListCardsRow struct {
+	ID            uuid.UUID
+	UnitID        uuid.UUID
+	UnitCode      string
+	HolderName    string
+	Ending        string
+	IssuedAt      time.Time
+	BlockedAt     *time.Time
+	BlockedReason *string
+	Valid         bool
+	LastUsedAt    time.Time
+}
+
+// With a unit, those of the household that is there today.
+func (q *Queries) ListCards(ctx context.Context, arg ListCardsParams) ([]ListCardsRow, error) {
+	rows, err := q.db.Query(ctx, listCards,
+		arg.SocietyID,
+		arg.UnitID,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCardsRow{}
+	for rows.Next() {
+		var i ListCardsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UnitID,
+			&i.UnitCode,
+			&i.HolderName,
+			&i.Ending,
+			&i.IssuedAt,
+			&i.BlockedAt,
+			&i.BlockedReason,
+			&i.Valid,
+			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDeskVisits = `-- name: ListDeskVisits :many
 SELECT v.id, v.kind, v.visitor_name, v.purpose, v.party_size, v.registration, v.status, v.answer_by, v.created_at,
     v.entered_at, v.unit_id, v.helper_id, u.code AS unit_code, g.name AS entry_gate_name
@@ -1701,10 +1986,11 @@ func (q *Queries) ListEngagements(ctx context.Context, helperIds []uuid.UUID) ([
 
 const listGateEvents = `-- name: ListGateEvents :many
 SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.received_at, e.visit_id, v.visitor_name, u.code AS unit_code,
-    g.name AS gate_name, a.display_name AS actor_name, d.name AS device_name, e.device_time,
+    g.name AS gate_name, COALESCE(a.display_name, rd.name)::text AS actor_name, d.name AS device_name, e.device_time,
     r.note AS review_note, r.reviewed_at, ru.display_name AS reviewed_by_name
 FROM security.gate_events e
-JOIN identity.users a ON a.id = e.actor_id
+LEFT JOIN identity.users a ON a.id = e.actor_id
+LEFT JOIN integrations.devices rd ON rd.id = e.reader_id
 LEFT JOIN security.gates g ON g.id = e.gate_id
 LEFT JOIN security.visits v ON v.id = e.visit_id
 LEFT JOIN property.units u ON u.id = v.unit_id
@@ -1956,6 +2242,46 @@ func (q *Queries) ListHosts(ctx context.Context, unitIds []uuid.UUID) ([]ListHos
 			&i.DisplayName,
 			&i.Since,
 			&i.CanCall,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listIncidentCameras = `-- name: ListIncidentCameras :many
+SELECT x.id, d.name AS camera_name, x.seen_at, x.note, u.display_name AS added_by
+FROM security.incident_cameras x JOIN integrations.devices d ON d.id = x.camera_id JOIN identity.users u ON u.id = x.created_by
+WHERE x.incident_id = $1 ORDER BY x.seen_at, x.id
+`
+
+type ListIncidentCamerasRow struct {
+	ID         uuid.UUID
+	CameraName string
+	SeenAt     time.Time
+	Note       *string
+	AddedBy    string
+}
+
+func (q *Queries) ListIncidentCameras(ctx context.Context, incidentID uuid.UUID) ([]ListIncidentCamerasRow, error) {
+	rows, err := q.db.Query(ctx, listIncidentCameras, incidentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListIncidentCamerasRow{}
+	for rows.Next() {
+		var i ListIncidentCamerasRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CameraName,
+			&i.SeenAt,
+			&i.Note,
+			&i.AddedBy,
 		); err != nil {
 			return nil, err
 		}
@@ -2292,6 +2618,64 @@ func (q *Queries) ListPasses(ctx context.Context, arg ListPassesParams) ([]ListP
 	return items, nil
 }
 
+const listPassesByPlate = `-- name: ListPassesByPlate :many
+SELECT ps.id, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute FROM security.passes ps
+WHERE ps.society_id = $1 AND ps.registration = $2::text AND ps.revoked_at IS NULL
+    AND ps.first_day <= $3::date AND ps.last_day >= $4::date
+    AND EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since)
+    AND NOT (ps.single_use AND EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL))
+ORDER BY ps.first_day, ps.id
+`
+
+type ListPassesByPlateParams struct {
+	SocietyID    uuid.UUID
+	Registration string
+	LastDay      pgtype.Date
+	FirstDay     pgtype.Date
+}
+
+type ListPassesByPlateRow struct {
+	ID          uuid.UUID
+	FirstDay    pgtype.Date
+	LastDay     pgtype.Date
+	Weekdays    []int16
+	FromMinute  int16
+	UntilMinute int16
+}
+
+// Passes with this vehicle that nobody has cancelled or used up, for around now.
+func (q *Queries) ListPassesByPlate(ctx context.Context, arg ListPassesByPlateParams) ([]ListPassesByPlateRow, error) {
+	rows, err := q.db.Query(ctx, listPassesByPlate,
+		arg.SocietyID,
+		arg.Registration,
+		arg.LastDay,
+		arg.FirstDay,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPassesByPlateRow{}
+	for rows.Next() {
+		var i ListPassesByPlateRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.FirstDay,
+			&i.LastDay,
+			&i.Weekdays,
+			&i.FromMinute,
+			&i.UntilMinute,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listShifts = `-- name: ListShifts :many
 SELECT sh.id, sh.tenant_id, sh.society_id, sh.gate_id, sh.user_id, sh.started_at, sh.ended_at, sh.ended_by, sh.handover_note, g.name AS gate_name, u.display_name FROM security.shifts sh
 JOIN security.gates g ON g.id = sh.gate_id
@@ -2360,9 +2744,10 @@ func (q *Queries) ListShifts(ctx context.Context, arg ListShiftsParams) ([]ListS
 }
 
 const listVisitEvents = `-- name: ListVisitEvents :many
-SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.device_id, g.name AS gate_name, a.display_name AS actor_name
+SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.device_id, g.name AS gate_name, COALESCE(a.display_name, rd.name)::text AS actor_name
 FROM security.gate_events e
-JOIN identity.users a ON a.id = e.actor_id
+LEFT JOIN identity.users a ON a.id = e.actor_id
+LEFT JOIN integrations.devices rd ON rd.id = e.reader_id
 LEFT JOIN security.gates g ON g.id = e.gate_id
 WHERE e.visit_id = $1::uuid
 ORDER BY e.occurred_at, e.received_at, e.id
@@ -2574,7 +2959,7 @@ func (q *Queries) LockPass(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 }
 
 const lockVisit = `-- name: LockVisit :one
-SELECT id, tenant_id, society_id, kind, pass_id, helper_id, unit_id, household_since, visitor_name, purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, answered_at, answered_by, entered_at, entry_gate_id, left_at, exit_gate_id, created_by, created_at FROM security.visits WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, kind, pass_id, helper_id, unit_id, household_since, visitor_name, purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, answered_at, answered_by, entered_at, entry_gate_id, left_at, exit_gate_id, created_by, created_at, reader_id FROM security.visits WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockVisit(ctx context.Context, id uuid.UUID) (SecurityVisit, error) {
@@ -2605,6 +2990,7 @@ func (q *Queries) LockVisit(ctx context.Context, id uuid.UUID) (SecurityVisit, e
 		&i.ExitGateID,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.ReaderID,
 	)
 	return i, err
 }

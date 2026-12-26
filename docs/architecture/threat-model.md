@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phases 1 to 8. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 to 10. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -80,6 +80,16 @@ Scope: Phases 1 to 8. Extend it in each phase. "Tested" names where the control 
 | Messages show on a device after its person left it | The device ends with the sign-in, and goes to whoever signs in next | `tests/channels_test.go` |
 | A browser names an inner address as its push service | Only the known services are called | `push` unit tests |
 | A failing provider repeats a bill or a message | Each delivery is an event of its own, apart from the change that caused it | `tests/channels_test.go` |
+| Someone pretends to be a device | A key for each device, made by the device; each message is signed and names its time; all refusals look the same | `tests/devices_test.go` |
+| Someone pretends to be the server and opens a barrier | Our messages are signed too, and an order names the device and ends after 15 seconds | `tests/devices_test.go` |
+| A stolen or replaced device goes on working | Removing it, or connecting its replacement, ends its key at once | `tests/devices_test.go`, `devices.spec.ts` |
+| Someone guesses a code that connects a device | 10 random letters, an hour, one use, 20 attempts in 15 minutes from one address | `tests/devices_test.go` |
+| A device floods or crashes the system | Limits on size and number; each reading is a transaction of its own | `tests/devices_test.go` |
+| A repeated message opens a barrier or counts a visit twice | IDs for readings and orders, kept in the database | `tests/devices_test.go` |
+| A lost card opens the gate | The household, the supervisor or the office blocks it at once; it ends with the stay | `tests/devices_test.go`, `devices.spec.ts` |
+| A stolen database gives out card numbers | Only keyed hashes and the last 4 characters | `tests/devices_test.go` |
+| Someone opens a barrier and denies it | Each opening names the person or reader, is audited, and cannot be changed | `tests/devices_test.go` |
+| Cameras follow where people drive | Only plates of registered vehicles and expected visitors are kept, as long as visits | `tests/devices_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
@@ -104,6 +114,8 @@ Scope: Phases 1 to 8. Extend it in each phase. "Tested" names where the control 
 - **Nothing is deleted yet.** The log of visitors, incidents, requests with their photos and contact lines, and the accounts have periods, and records of
   staff who left, names of guests, messages, emergency contacts and vehicles of former residents have none. All wait for a lawyer (ADR-0025). The
   contact line is no longer shown once a request has ended.
+- **Cheap cards can be copied.** The number is all they send. Encrypted cards and readers for them are advised (ADR-0029).
+- Someone with a screwdriver can take the key out of a cheap device. It can then do what that device could, at that gate, until it is removed.
 - A new virus that the scanner does not know yet gets through. Files are checked once, when they arrive, and always download as an attachment.
 - The title of a message shows on a locked screen, and an SMS on whichever phone has the number. Both hold the title and no more.
 - Someone who gives up a phone number without stopping the messages leaves them to whoever gets it next.

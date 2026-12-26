@@ -49,6 +49,15 @@ describe("navigation", () => {
     expect(labels({ ...me, roles: ["resident", "treasurer"] })).toContain("Units");
   });
 
+  it("offers devices to who looks after them, and gate cards to who manages them", () => {
+    const devices = person("society", ["integrations.device.view"]);
+    expect(labels(devices)).toContain("Devices");
+    expect(labels(devices)).not.toContain("Gate cards");
+    // A household sees its own cards with its unit.
+    expect(labels(person("society", ["security.card.view"]))).not.toContain("Gate cards");
+    expect(labels(person("society", ["security.card.manage"]))).toContain("Gate cards");
+  });
+
   it("offers a guard only what belongs to the gate", () => {
     const me = person("society", [
       "visitor.entry.record",

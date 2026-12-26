@@ -25,6 +25,7 @@ import {
   Panel,
   Section,
 } from "@/components/ui";
+import { GateDevices } from "@/features/devices/at-gate";
 import { choices, codesOf } from "@/features/property/words";
 import {
   api,
@@ -181,6 +182,8 @@ function Desk({ shift }: { shift: Shift }) {
           </Button>
         </div>
       </Panel>
+
+      <GateDevices gateId={gateId} />
 
       <Loaded query={desk}>
         {() => (

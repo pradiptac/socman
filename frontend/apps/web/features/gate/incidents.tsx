@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { z } from "zod";
 
-import { Done, FormDialog, Select, TextArea } from "@/components/forms";
+import { Done, FormDialog, Input, Select, TextArea } from "@/components/forms";
 import {
   Badge,
   Button,
@@ -17,8 +17,8 @@ import {
   Section,
 } from "@/components/ui";
 import { api, call, type IncidentListItem } from "@/lib/api/client";
-import { text } from "@/lib/forms";
-import { formatDateTime } from "@/lib/format";
+import { chosen, optionalText, text } from "@/lib/forms";
+import { formatDateTime, localDateTime } from "@/lib/format";
 import { onlyGuard } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -102,6 +102,14 @@ const aboutOf = (incident: IncidentListItem) =>
     .filter(Boolean)
     .join(", ");
 
+const sighting = z.object({
+  camera_id: chosen("Choose a camera."),
+  seen_at: z
+    .string()
+    .min(1, "Choose a date and a time.")
+    .transform((typed) => new Date(typed).toISOString()),
+  note: optionalText(300),
+});
 const update = z.object({ note: text(2000), status: z.enum(["open", "closed"]) });
 
 export function IncidentDetails({ id }: { id: string }) {
@@ -111,7 +119,7 @@ export function IncidentDetails({ id }: { id: string }) {
     queryKey: ["incident", id],
     queryFn: async () => (await call(api.GET("/incidents/{incidentId}", path))).data,
   });
-  const { open, done, show, close, finish } = useDialogs<{ name: "update" }>();
+  const { open, done, show, close, finish } = useDialogs<{ name: "update" | "camera" }>();
   return (
     <Loaded query={query}>
       {(incident) => (
@@ -156,8 +164,72 @@ export function IncidentDetails({ id }: { id: string }) {
                 )}
               </Panel>
             </Section>
+            {(incident.seen.length > 0 || incident.cameras.length > 0) && (
+              <Section
+                title="Cameras"
+                action={
+                  incident.cameras.length > 0 &&
+                  !me.context.read_only && (
+                    <Button onClick={() => show({ name: "camera" })}>Note a camera</Button>
+                  )
+                }
+              >
+                <Panel>
+                  {incident.seen.length === 0 ? (
+                    <Empty>No camera is noted.</Empty>
+                  ) : (
+                    <ul className="divide-y divide-line">
+                      {incident.seen.map((entry) => (
+                        <li key={entry.id} className="px-4 py-3">
+                          <p className="font-medium">
+                            {entry.camera_name}, {formatDateTime(entry.seen_at)}
+                          </p>
+                          {entry.note && <p>{entry.note}</p>}
+                          <p className="text-sm text-muted">Noted by {entry.added_by}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Panel>
+              </Section>
+            )}
           </div>
-          {open && (
+          {open?.name === "camera" && (
+            <FormDialog
+              title="Note a camera"
+              schema={sighting}
+              defaults={{
+                camera_id: "",
+                seen_at: localDateTime(incident.created_at),
+                note: "",
+              }}
+              save="Note camera"
+              onClose={close}
+              onSave={async (body) => {
+                await call(api.POST("/incidents/{incidentId}/cameras", { ...path, body }));
+                await finish("The camera was noted.");
+              }}
+            >
+              {(form) => (
+                <>
+                  <p>
+                    Only the camera and the time are kept here. Save the recording in the camera
+                    system before it is overwritten.
+                  </p>
+                  <Select
+                    form={form}
+                    name="camera_id"
+                    label="Camera"
+                    empty="Choose a camera"
+                    options={incident.cameras.map((camera) => [camera.id, camera.name])}
+                  />
+                  <Input form={form} name="seen_at" type="datetime-local" label="When" />
+                  <Input form={form} name="note" label="What it shows (optional)" />
+                </>
+              )}
+            </FormDialog>
+          )}
+          {open?.name === "update" && (
             <FormDialog
               title="Add a note"
               schema={update}

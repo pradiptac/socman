@@ -168,8 +168,18 @@ const (
 	IncidentView    = "security.incident.view"
 	IncidentCreate  = "security.incident.create"
 	IncidentManage  = "security.incident.manage"
+	BarrierOpen     = "security.barrier.open"
+	CardView        = "security.card.view"
+	CardBlock       = "security.card.block"
+	CardManage      = "security.card.manage"
 	HelperView      = "resident.helper.view"
 	HelperManage    = "resident.helper.manage"
+
+	ConnectedView    = "integrations.device.view"
+	ConnectedOversee = "integrations.device.oversee"
+	ConnectedManage  = "integrations.device.manage"
+	GateDevicesWatch = "integrations.gate_device.watch"
+	AttendanceWatch  = "integrations.attendance_device.watch"
 )
 
 // Kinds of context a session can be in.

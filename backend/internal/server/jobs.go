@@ -12,6 +12,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/finance"
 	"github.com/pradiptac/socman/backend/internal/hr"
 	"github.com/pradiptac/socman/backend/internal/identity"
+	"github.com/pradiptac/socman/backend/internal/integration"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
@@ -69,6 +70,9 @@ func NewJobs(cfg config.Config, db *database.DB, hasher *secure.Hasher, sender m
 	}
 	return Jobs{handlers, files}, nil
 }
+
+// Watch looks for what has stopped: devices that nobody hears any more.
+func (Jobs) Watch(ctx context.Context, q *dbgen.Queries) error { return integration.Watch(ctx, q) }
 
 // Sweep deletes what has expired.
 func (j Jobs) Sweep(ctx context.Context, q *dbgen.Queries) error {

@@ -135,10 +135,10 @@ SELECT * FROM security.credentials WHERE id = @id;
 
 -- name: CreateVisit :one
 INSERT INTO security.visits (tenant_id, society_id, kind, pass_id, helper_id, unit_id, household_since, visitor_name,
-    purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, entered_at, entry_gate_id, created_by, created_at)
+    purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, entered_at, entry_gate_id, created_by, reader_id, created_at)
 VALUES (@tenant_id, @society_id, @kind, @pass_id, @helper_id, @unit_id, @household_since, @visitor_name,
     @purpose, @party_size, @registration, @phone_sealed, @phone_hash, @status, @answer_by, @entered_at, @entry_gate_id,
-    @created_by, COALESCE(sqlc.narg('entered_at')::timestamptz, now()))
+    @created_by, @reader_id, COALESCE(sqlc.narg('entered_at')::timestamptz, now()))
 RETURNING id;
 
 -- name: GetVisit :one
@@ -208,9 +208,9 @@ WHERE v.helper_id = @helper_id::uuid AND v.entered_at >= @since::timestamptz
 ORDER BY v.entered_at DESC LIMIT 200;
 
 -- name: AddGateEvent :one
-INSERT INTO security.gate_events (tenant_id, society_id, visit_id, gate_id, kind, actor_id, reason, flag, occurred_at,
+INSERT INTO security.gate_events (tenant_id, society_id, visit_id, gate_id, kind, actor_id, reader_id, reason, flag, occurred_at,
     device_id, device_event_id, device_time)
-VALUES (@tenant_id, @society_id, @visit_id, @gate_id, @kind, @actor_id, @reason, @flag,
+VALUES (@tenant_id, @society_id, @visit_id, @gate_id, @kind, @actor_id, @reader_id, @reason, @flag,
     COALESCE(sqlc.narg('occurred_at')::timestamptz, now()), @device_id, @device_event_id, @device_time)
 RETURNING id;
 
@@ -227,10 +227,11 @@ WHERE actor_id = @actor_id AND kind = 'refused' AND reason = 'unknown' AND occur
 -- name: ListGateEvents :many
 -- With to_review, only what a supervisor has not looked at yet.
 SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.received_at, e.visit_id, v.visitor_name, u.code AS unit_code,
-    g.name AS gate_name, a.display_name AS actor_name, d.name AS device_name, e.device_time,
+    g.name AS gate_name, COALESCE(a.display_name, rd.name)::text AS actor_name, d.name AS device_name, e.device_time,
     r.note AS review_note, r.reviewed_at, ru.display_name AS reviewed_by_name
 FROM security.gate_events e
-JOIN identity.users a ON a.id = e.actor_id
+LEFT JOIN identity.users a ON a.id = e.actor_id
+LEFT JOIN integrations.devices rd ON rd.id = e.reader_id
 LEFT JOIN security.gates g ON g.id = e.gate_id
 LEFT JOIN security.visits v ON v.id = e.visit_id
 LEFT JOIN property.units u ON u.id = v.unit_id
@@ -243,9 +244,10 @@ ORDER BY e.occurred_at DESC, e.id DESC
 LIMIT @row_limit;
 
 -- name: ListVisitEvents :many
-SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.device_id, g.name AS gate_name, a.display_name AS actor_name
+SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.device_id, g.name AS gate_name, COALESCE(a.display_name, rd.name)::text AS actor_name
 FROM security.gate_events e
-JOIN identity.users a ON a.id = e.actor_id
+LEFT JOIN identity.users a ON a.id = e.actor_id
+LEFT JOIN integrations.devices rd ON rd.id = e.reader_id
 LEFT JOIN security.gates g ON g.id = e.gate_id
 WHERE e.visit_id = @visit_id::uuid
 ORDER BY e.occurred_at, e.received_at, e.id;
@@ -460,3 +462,62 @@ LEFT JOIN security.credentials c ON c.replaced_at IS NULL AND (c.pass_id = v.pas
 WHERE v.society_id = @society_id AND v.status = 'inside'
 ORDER BY v.entered_at DESC
 LIMIT 500;
+
+-- name: IssueCard :one
+INSERT INTO security.access_cards (tenant_id, society_id, unit_id, household_since, resident_id, number_hash, ending, issued_by)
+VALUES (@tenant_id, @society_id, @unit_id, @household_since, @resident_id, @number_hash, @ending, @issued_by)
+RETURNING id;
+
+-- name: GetCard :one
+SELECT sqlc.embed(c), u.building_id FROM security.access_cards c JOIN property.units u ON u.id = c.unit_id WHERE c.id = @id;
+
+-- name: BlockCard :execrows
+UPDATE security.access_cards SET blocked_at = now(), blocked_by = @blocked_by::uuid, blocked_reason = @reason::text
+WHERE id = @id AND blocked_at IS NULL;
+
+-- name: FindCard :one
+SELECT * FROM security.access_cards WHERE society_id = @society_id AND number_hash = @number_hash
+ORDER BY blocked_at DESC NULLS FIRST LIMIT 1;
+
+-- name: CardIsValid :one
+SELECT EXISTS (SELECT 1 FROM security.valid_cards WHERE id = @id);
+
+-- name: ListCards :many
+-- With a unit, those of the household that is there today.
+SELECT c.id, c.unit_id, u.code AS unit_code, r.display_name AS holder_name, c.ending, c.issued_at, c.blocked_at, c.blocked_reason,
+    EXISTS (SELECT 1 FROM security.valid_cards v WHERE v.id = c.id) AS valid,
+    COALESCE((SELECT max(e.received_at) FROM integrations.device_events e WHERE e.card_id = c.id AND e.outcome LIKE 'let%'), 'epoch')::timestamptz AS last_used_at
+FROM security.access_cards c
+JOIN property.units u ON u.id = c.unit_id
+JOIN resident.residents r ON r.id = c.resident_id
+WHERE c.society_id = @society_id
+    AND (sqlc.narg('unit_id')::uuid IS NULL OR c.unit_id = sqlc.narg('unit_id')::uuid
+        AND EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = c.unit_id AND h.since = c.household_since))
+    AND (c.issued_at, c.id) < (@before_at::timestamptz, @before_id::uuid)
+ORDER BY c.issued_at DESC, c.id DESC
+LIMIT @row_limit;
+
+-- name: FindVehicleByPlate :one
+SELECT v.id FROM resident.current_vehicles v WHERE v.society_id = @society_id AND v.registration = @registration::text;
+
+-- name: ListPassesByPlate :many
+-- Passes with this vehicle that nobody has cancelled or used up, for around now.
+SELECT ps.id, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute FROM security.passes ps
+WHERE ps.society_id = @society_id AND ps.registration = @registration::text AND ps.revoked_at IS NULL
+    AND ps.first_day <= @last_day::date AND ps.last_day >= @first_day::date
+    AND EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since)
+    AND NOT (ps.single_use AND EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL))
+ORDER BY ps.first_day, ps.id;
+
+-- name: ListCameras :many
+SELECT id, name FROM integrations.devices WHERE society_id = @society_id AND kind = 'camera' AND removed_at IS NULL ORDER BY lower(name);
+
+-- name: AddIncidentCamera :one
+INSERT INTO security.incident_cameras (tenant_id, society_id, incident_id, camera_id, seen_at, note, created_by)
+VALUES (@tenant_id, @society_id, @incident_id, @camera_id, @seen_at, @note, @created_by)
+RETURNING id;
+
+-- name: ListIncidentCameras :many
+SELECT x.id, d.name AS camera_name, x.seen_at, x.note, u.display_name AS added_by
+FROM security.incident_cameras x JOIN integrations.devices d ON d.id = x.camera_id JOIN identity.users u ON u.id = x.created_by
+WHERE x.incident_id = @incident_id ORDER BY x.seen_at, x.id;

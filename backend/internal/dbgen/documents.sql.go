@@ -41,6 +41,8 @@ func (q *Queries) AddDocumentVersion(ctx context.Context, arg AddDocumentVersion
 const countOldRecords = `-- name: CountOldRecords :one
 SELECT
     (SELECT count(*) FROM security.visits v WHERE v.society_id = $1 AND v.created_at < now() - make_interval(months => $2::integer)) AS visits,
+    (SELECT count(*) FROM integrations.device_events e WHERE e.society_id = $1 AND e.kind <> 'attendance'
+        AND e.received_at < now() - make_interval(months => $2::integer)) AS device_events,
     (SELECT count(*) FROM security.incidents i WHERE i.society_id = $1 AND i.created_at < now() - make_interval(months => $3::integer)
         AND i.status = 'closed') AS incidents,
     (SELECT count(*) FROM maintenance.tickets t WHERE t.society_id = $1 AND t.ended_at < now() - make_interval(months => $4::integer)) AS tickets,
@@ -57,10 +59,11 @@ type CountOldRecordsParams struct {
 }
 
 type CountOldRecordsRow struct {
-	Visits    int64
-	Incidents int64
-	Tickets   int64
-	Journals  int64
+	Visits       int64
+	DeviceEvents int64
+	Incidents    int64
+	Tickets      int64
+	Journals     int64
 }
 
 // What is past its period. This module only counts it.
@@ -75,6 +78,7 @@ func (q *Queries) CountOldRecords(ctx context.Context, arg CountOldRecordsParams
 	var i CountOldRecordsRow
 	err := row.Scan(
 		&i.Visits,
+		&i.DeviceEvents,
 		&i.Incidents,
 		&i.Tickets,
 		&i.Journals,

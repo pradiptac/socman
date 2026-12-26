@@ -2876,6 +2876,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/incidents/{incidentId}/cameras": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        incidentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Note which camera saw an incident
+     * @description The pictures stay with the camera system.
+     */
+    post: operations["noteIncidentCamera"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/societies/{societyId}/gate-devices": {
     parameters: {
       query?: never;
@@ -2974,6 +2996,261 @@ export interface paths {
      * @description The payload is a signed `OfflineEvents`. Sending an event again changes nothing. What broke a rule is recorded with a flag for the supervisor.
      */
     post: operations["syncOfflineEvents"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/connected-devices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the devices that the caller looks after
+     * @description The office sees all of them, security those at the gates, and the staff manager attendance machines.
+     */
+    get: operations["listConnectedDevices"];
+    put?: never;
+    /**
+     * Add a device
+     * @description The answer holds the code with which the device connects. It is shown once.
+     */
+    post: operations["addConnectedDevice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/connected-devices/{deviceId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    /** Get a device */
+    get: operations["getConnectedDevice"];
+    put?: never;
+    post?: never;
+    /**
+     * Remove a device
+     * @description Its next message is refused. What it reported stays.
+     */
+    delete: operations["removeConnectedDevice"];
+    options?: never;
+    head?: never;
+    /** Change what a device is called and what it does */
+    patch: operations["updateConnectedDevice"];
+    trace?: never;
+  };
+  "/connected-devices/{deviceId}/pairing-code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make a new code to connect a device
+     * @description A device that is connected already goes on until the code is used.
+     */
+    post: operations["newPairingCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/connected-devices/{deviceId}/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    /** List what a device noticed */
+    get: operations["listDeviceEvents"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/connected-devices/{deviceId}/commands": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    /** List when a barrier was told to open */
+    get: operations["listDeviceCommands"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/connected-devices/{deviceId}/open": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Open a barrier
+     * @description A guard needs a shift at its gate. A supervisor can do it from anywhere. The answer says that the barrier was asked, and `getGateDevices` whether it opened.
+     */
+    post: operations["openBarrier"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/connected-devices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get the barriers of a gate and what its readers noticed just now
+     * @description For whoever is on shift there.
+     */
+    get: operations["getGateDevices"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/device-gateway/pair": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Connect a device with its code
+     * @description For devices, not for people. The device makes its own key, and the code works once.
+     */
+    post: operations["pairDevice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/device-gateway/exchange": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report events and get commands
+     * @description The only call of a connected device. The payload is a signed `DeviceReport`, and the answer a signed `DeviceReply`. An event that is sent again gets the same answer and has no further effect.
+     */
+    post: operations["exchangeWithDevice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/access-cards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List the cards that open the gates */
+    get: operations["listAccessCards"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/units/{unitId}/access-cards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    /** List the cards of the household of a unit */
+    get: operations["listAccessCardsOfUnit"];
+    put?: never;
+    /** Give a card to someone of a household */
+    post: operations["issueAccessCard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/access-cards/{cardId}/block": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        cardId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Block a card for good
+     * @description The household can do it for its own cards.
+     */
+    post: operations["blockAccessCard"];
     delete?: never;
     options?: never;
     head?: never;
@@ -10287,6 +10564,10 @@ export interface components {
       description: string;
       updates: components["schemas"]["IncidentUpdate"][];
       can_update: boolean;
+      /** @description Which cameras saw something */
+      seen: components["schemas"]["CameraNote"][];
+      /** @description Those that can be noted, for whoever may do that */
+      cameras: components["schemas"]["Camera"][];
     };
     NewIncident: {
       /**
@@ -10317,6 +10598,347 @@ export interface components {
       registered_at: string;
       /** Format: date-time */
       last_seen_at: string | null;
+    };
+    Nothing: Record<string, never>;
+    ConnectedDevice: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind:
+        | "code_reader"
+        | "card_reader"
+        | "barrier"
+        | "attendance"
+        | "plate_camera"
+        | "camera"
+        | "sensor";
+      name: string;
+      /** Format: uuid */
+      gate_id: string | null;
+      gate_name: string | null;
+      place: string | null;
+      /**
+       * @description The way that people go when they use a reader. Null for other devices
+       * @enum {string|null}
+       */
+      direction: "in" | "out" | "both" | null;
+      /** Format: uuid */
+      opens_id: string | null;
+      opens_name: string | null;
+      /**
+       * @description It is `waiting` until it is connected, and `silent` after 10 minutes without a word
+       * @enum {string}
+       */
+      status: "waiting" | "working" | "faulty" | "silent";
+      /** @enum {string|null} */
+      fault: "jammed" | "power" | "opened" | "other" | null;
+      /** Format: date-time */
+      fault_since: string | null;
+      /** Format: date-time */
+      last_seen_at: string | null;
+      /** Format: date-time */
+      paired_at: string | null;
+      added_by: string;
+      /** Format: date-time */
+      added_at: string;
+      version: number;
+    };
+    NewConnectedDevice: {
+      /** @enum {string} */
+      kind:
+        | "code_reader"
+        | "card_reader"
+        | "barrier"
+        | "attendance"
+        | "plate_camera"
+        | "camera"
+        | "sensor";
+      /**
+       * Format: uuid
+       * @description Needed for readers, barriers and plate cameras
+       */
+      gate_id?: string | null;
+      name: string;
+      place?: string | null;
+      /**
+       * @description The way that people go when they use a reader. Null for other devices
+       * @enum {string|null}
+       */
+      direction?: "in" | "out" | "both" | null;
+      /**
+       * Format: uuid
+       * @description The barrier that a reader opens
+       */
+      opens_id?: string | null;
+    };
+    ConnectedDeviceUpdate: {
+      name: string;
+      place?: string | null;
+      /**
+       * @description The way that people go when they use a reader. Null for other devices
+       * @enum {string|null}
+       */
+      direction?: "in" | "out" | "both" | null;
+      /**
+       * Format: uuid
+       * @description The barrier that a reader opens
+       */
+      opens_id?: string | null;
+      version: number;
+    };
+    PairingCode: {
+      /** Format: uuid */
+      id: string;
+      code: string;
+      /** Format: date-time */
+      expires_at: string;
+    };
+    DeviceEvent: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "code" | "card" | "plate" | "attendance" | "sensor" | "unreadable";
+      /** @enum {string} */
+      outcome:
+        "let_in" | "let_out" | "let_through" | "ask_guard" | "recorded" | "ignored" | "refused";
+      reason: string | null;
+      /** @description The person or vehicle that was recognised */
+      about: string | null;
+      unit: string | null;
+      note: string | null;
+      /** Format: date-time */
+      happened_at: string;
+      /** Format: date-time */
+      received_at: string;
+    };
+    DeviceCommand: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      asked_at: string;
+      /** @enum {string} */
+      status: "waiting" | "done" | "failed" | "no_answer";
+      reason: string | null;
+      requested_by: string | null;
+      reader_name: string | null;
+      /** Format: date-time */
+      answered_at: string | null;
+    };
+    BarrierOpening: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      asked_at: string;
+      /** @enum {string} */
+      status: "waiting" | "done" | "failed" | "no_answer";
+      reason: string | null;
+    };
+    GateBarrier: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /**
+       * @description It is `waiting` until it is connected, and `silent` after 10 minutes without a word
+       * @enum {string}
+       */
+      status: "waiting" | "working" | "faulty" | "silent";
+      /** @enum {string|null} */
+      fault: "jammed" | "power" | "opened" | "other" | null;
+      last: components["schemas"]["BarrierOpening"] | null;
+    };
+    GateSight: {
+      /** Format: uuid */
+      id: string;
+      device_name: string;
+      /** @enum {string} */
+      kind: "code" | "card" | "plate" | "attendance" | "sensor" | "unreadable";
+      /** @enum {string} */
+      outcome:
+        "let_in" | "let_out" | "let_through" | "ask_guard" | "recorded" | "ignored" | "refused";
+      reason: string | null;
+      about: string | null;
+      unit: string | null;
+      /** Format: date-time */
+      at: string;
+    };
+    GateDevices: {
+      barriers: components["schemas"]["GateBarrier"][];
+      seen: components["schemas"]["GateSight"][];
+    };
+    Pairing: {
+      code: string;
+      /**
+       * Format: byte
+       * @description P-256, uncompressed point
+       */
+      public_key: string;
+      /**
+       * Format: byte
+       * @description Of the code as it is sent, in the format of `DeviceMessage`
+       */
+      signature: string;
+    };
+    Paired: {
+      /** Format: uuid */
+      device_id: string;
+      /** @enum {string} */
+      kind:
+        | "code_reader"
+        | "card_reader"
+        | "barrier"
+        | "attendance"
+        | "plate_camera"
+        | "camera"
+        | "sensor";
+      name: string;
+      /**
+       * Format: byte
+       * @description Checks the signature of answers
+       */
+      server_key: string;
+    };
+    DeviceMessage: {
+      /** Format: uuid */
+      device_id: string;
+      /** @description JSON as text */
+      payload: string;
+      /**
+       * Format: byte
+       * @description ECDSA with P-256 and SHA-256 over the payload, as two numbers of 32 bytes
+       */
+      signature: string;
+    };
+    DeviceReport: {
+      /**
+       * Format: uuid
+       * @description Comes back in the answer
+       */
+      request_id: string;
+      /**
+       * Format: date-time
+       * @description At most 5 minutes from the time of the server
+       */
+      sent_at: string;
+      /** @description Up to 15. Keeps the request open until there is a command */
+      wait_seconds?: number;
+      /** @enum {string|null} */
+      fault?: "jammed" | "power" | "opened" | "other" | null;
+      events?: components["schemas"]["ReportedEvent"][];
+      results?: components["schemas"]["CommandResult"][];
+    };
+    ReportedEvent: {
+      /**
+       * Format: uuid
+       * @description Stays the same when the event is sent again
+       */
+      id: string;
+      /** Format: date-time */
+      at: string;
+      data: components["schemas"]["Reading"];
+    };
+    Reading: {
+      /** @description The text of a QR code */
+      token?: string;
+      card_number?: string;
+      plate?: string;
+      staff_number?: number;
+      /**
+       * @description If the attendance machine knows it
+       * @enum {string}
+       */
+      direction?: "in" | "out";
+      /** @description What a sensor says */
+      note?: string;
+      alarm?: boolean;
+    };
+    CommandResult: {
+      /** Format: uuid */
+      command_id: string;
+      done: boolean;
+      /** @enum {string} */
+      reason?: "jammed" | "power" | "blocked" | "too_late" | "other";
+      /** Format: date-time */
+      at: string;
+    };
+    DeviceReply: {
+      /** Format: uuid */
+      request_id: string;
+      /** Format: date-time */
+      sent_at: string;
+      answers: components["schemas"]["EventAnswer"][];
+      commands: components["schemas"]["BarrierCommand"][];
+    };
+    EventAnswer: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description After `try_again` the device sends the event again, and after the others it forgets it
+       * @enum {string}
+       */
+      answer: "welcome" | "goodbye" | "see_guard" | "recorded" | "refused" | "try_again";
+    };
+    BarrierCommand: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      do: "open";
+      /**
+       * Format: date-time
+       * @description The device must not do it later
+       */
+      expires_at: string;
+    };
+    AccessCard: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      holder_name: string;
+      /** @description The end of its number */
+      ending: string;
+      /** Format: date-time */
+      issued_at: string;
+      /**
+       * @description It is `left` when its holder does not belong to the household any more
+       * @enum {string}
+       */
+      status: "valid" | "blocked" | "left";
+      /** @enum {string|null} */
+      blocked_reason: "lost" | "stolen" | "returned" | "other" | null;
+      /** Format: date-time */
+      last_used_at: string | null;
+    };
+    NewAccessCard: {
+      /** Format: uuid */
+      resident_id: string;
+      /** @description As printed on the card. Not kept, only its end */
+      number: string;
+    };
+    CardBlock: {
+      /** @enum {string} */
+      reason: "lost" | "stolen" | "returned" | "other";
+    };
+    Camera: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+    };
+    CameraNote: {
+      /** Format: uuid */
+      id: string;
+      camera_name: string;
+      /** Format: date-time */
+      seen_at: string;
+      note: string | null;
+      added_by: string;
+    };
+    NewCameraNote: {
+      /** Format: uuid */
+      camera_id: string;
+      /** Format: date-time */
+      seen_at: string;
+      note?: string | null;
     };
     NewGateDevice: {
       name: string;
@@ -14558,6 +15180,7 @@ export interface components {
     };
     OlderRecords: {
       visits: number;
+      device_events: number;
       incidents: number;
       tickets: number;
       journals: number;
@@ -14833,7 +15456,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description Too many attempts; wait 15 minutes */
+    /** @description Too many attempts; the message says how long to wait */
     TooManyAttempts: {
       headers: {
         [name: string]: unknown;
@@ -20082,6 +20705,35 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  noteIncidentCamera: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        incidentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewCameraNote"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
   listGateDevices: {
     parameters: {
       query?: never;
@@ -20228,6 +20880,498 @@ export interface operations {
             meta: components["schemas"]["Meta"];
           };
         };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listConnectedDevices: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ConnectedDevice"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addConnectedDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewConnectedDevice"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PairingCode"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getConnectedDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ConnectedDevice"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  removeConnectedDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateConnectedDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConnectedDeviceUpdate"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  newPairingCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PairingCode"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listDeviceEvents: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DeviceEvent"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listDeviceCommands: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DeviceCommand"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  openBarrier: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Nothing"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getGateDevices: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GateDevices"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  pairDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Pairing"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Paired"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  exchangeWithDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeviceMessage"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DeviceMessage"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  listAccessCards: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AccessCard"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listAccessCardsOfUnit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AccessCard"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  issueAccessCard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewAccessCard"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  blockAccessCard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        cardId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CardBlock"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];

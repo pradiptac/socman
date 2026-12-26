@@ -1229,6 +1229,74 @@ type IdentityUser struct {
 	UpdatedAt       time.Time
 }
 
+type IntegrationsDevice struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	Kind         string
+	Name         string
+	Make         string
+	GateID       *uuid.UUID
+	Place        *string
+	Direction    *string
+	OpensID      *uuid.UUID
+	PairingHash  []byte
+	PairingUntil *time.Time
+	PublicKey    []byte
+	PairedAt     *time.Time
+	LastSeenAt   *time.Time
+	SilentSince  *time.Time
+	Fault        *string
+	FaultSince   *time.Time
+	FaultToldAt  *time.Time
+	Version      int32
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	RemovedAt    *time.Time
+	RemovedBy    *uuid.UUID
+}
+
+type IntegrationsDeviceCommand struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	DeviceID    uuid.UUID
+	Action      string
+	RequestedBy *uuid.UUID
+	EventID     *uuid.UUID
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+}
+
+type IntegrationsDeviceCommandResult struct {
+	CommandID  uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	Outcome    string
+	Reason     *string
+	HappenedAt time.Time
+	ReceivedAt time.Time
+}
+
+type IntegrationsDeviceEvent struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	DeviceID   uuid.UUID
+	EventID    uuid.UUID
+	Kind       string
+	Outcome    string
+	Reason     *string
+	VisitID    *uuid.UUID
+	CardID     *uuid.UUID
+	VehicleID  *uuid.UUID
+	PassID     *uuid.UUID
+	EmployeeID *uuid.UUID
+	Note       *string
+	HappenedAt time.Time
+	ReceivedAt time.Time
+}
+
 type IntegrationsIdempotencyKey struct {
 	ID           uuid.UUID
 	TenantID     *uuid.UUID
@@ -2326,6 +2394,22 @@ type ResidentVehicle struct {
 	RemovedAt    *time.Time
 }
 
+type SecurityAccessCard struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	ResidentID     uuid.UUID
+	NumberHash     []byte
+	Ending         string
+	IssuedBy       uuid.UUID
+	IssuedAt       time.Time
+	BlockedAt      *time.Time
+	BlockedBy      *uuid.UUID
+	BlockedReason  *string
+}
+
 type SecurityBlocklist struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
@@ -2404,7 +2488,7 @@ type SecurityGateEvent struct {
 	VisitID       *uuid.UUID
 	GateID        *uuid.UUID
 	Kind          string
-	ActorID       uuid.UUID
+	ActorID       *uuid.UUID
 	Reason        *string
 	Flag          *string
 	OccurredAt    time.Time
@@ -2412,6 +2496,7 @@ type SecurityGateEvent struct {
 	DeviceID      *uuid.UUID
 	DeviceEventID *uuid.UUID
 	DeviceTime    *time.Time
+	ReaderID      *uuid.UUID
 }
 
 type SecurityHelper struct {
@@ -2452,6 +2537,18 @@ type SecurityIncident struct {
 	Status      string
 	ReportedBy  uuid.UUID
 	CreatedAt   time.Time
+}
+
+type SecurityIncidentCamera struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	IncidentID uuid.UUID
+	CameraID   uuid.UUID
+	SeenAt     time.Time
+	Note       *string
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
 }
 
 type SecurityIncidentUpdate struct {
@@ -2529,6 +2626,22 @@ type SecurityShift struct {
 	HandoverNote *string
 }
 
+type SecurityValidCard struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	ResidentID     uuid.UUID
+	NumberHash     []byte
+	Ending         string
+	IssuedBy       uuid.UUID
+	IssuedAt       time.Time
+	BlockedAt      *time.Time
+	BlockedBy      *uuid.UUID
+	BlockedReason  *string
+}
+
 type SecurityVisit struct {
 	ID             uuid.UUID
 	TenantID       uuid.UUID
@@ -2552,6 +2665,7 @@ type SecurityVisit struct {
 	EntryGateID    *uuid.UUID
 	LeftAt         *time.Time
 	ExitGateID     *uuid.UUID
-	CreatedBy      uuid.UUID
+	CreatedBy      *uuid.UUID
 	CreatedAt      time.Time
+	ReaderID       *uuid.UUID
 }

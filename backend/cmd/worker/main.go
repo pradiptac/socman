@@ -90,7 +90,8 @@ func run() error {
 	}
 	defer consumer.Shutdown()
 	go runner.Relay(ctx)
-	go sweep(ctx, db, jobs, log)
+	go repeat(ctx, db, log, "sweep", time.Hour, jobs.Sweep)
+	go repeat(ctx, db, log, "watch", time.Minute, jobs.Watch)
 
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(backlog{db})
@@ -98,15 +99,15 @@ func run() error {
 	return server.Run(ctx, cfg.OpsAddr, server.OpsHandler(registry, ready, log), log)
 }
 
-// sweep deletes what has expired, once an hour.
-func sweep(ctx context.Context, db *database.DB, jobs server.Jobs, log *slog.Logger) {
-	tick := time.NewTicker(time.Hour)
+// repeat runs work that no event starts. Several workers may do it at once.
+func repeat(ctx context.Context, db *database.DB, log *slog.Logger, name string, every time.Duration, work func(context.Context, *dbgen.Queries) error) {
+	tick := time.NewTicker(every)
 	defer tick.Stop()
 	for {
 		if err := db.SystemTx(ctx, func(q *dbgen.Queries) error {
-			return jobs.Sweep(ctx, q)
+			return work(ctx, q)
 		}); err != nil && ctx.Err() == nil {
-			log.ErrorContext(ctx, "sweep failed; will retry", "error", err)
+			log.ErrorContext(ctx, "repeated work failed; will retry", "work", name, "error", err)
 		}
 		select {
 		case <-ctx.Done():

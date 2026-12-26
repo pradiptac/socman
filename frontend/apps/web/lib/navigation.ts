@@ -89,6 +89,12 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     can("security.override.review") && { href: "/gate-log", label: "Gate log" },
     can("security.blocklist.manage") && { href: "/blocklist", label: "Not let in" },
     can("security.shift.view") && { href: "/gates", label: "Gates" },
+    can("integrations.device.view") && { href: "/devices", label: "Devices" },
+    // A household sees its own cards with its unit.
+    (can("security.card.manage") || can("integrations.gate_device.watch")) && {
+      href: "/access-cards",
+      label: "Gate cards",
+    },
     can("club.club.view") && {
       href: "/clubs",
       label: "Clubs",

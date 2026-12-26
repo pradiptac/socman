@@ -83,6 +83,7 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			member(greenfield, uuid.Nil, "manager@example.com", "Meera Manager", "tenant_admin"),
 			member(greenfield, lakeview, "lakeview.admin@example.com", "Arjun Admin", "society_admin"),
 			member(greenfield, lakeview, "lakeview.office@example.com", "Leela Office", "society_admin"),
+			member(greenfield, lakeview, "joint.admin@example.com", "Jiya Admin", "society_admin"),
 			member(greenfield, lakeview, "treasurer@example.com", "Tara Treasurer", "treasurer"),
 			member(greenfield, lakeview, "accountant@example.com", "Anita Accountant", "accountant"),
 			member(greenfield, lakeview, "secretary@example.com", "Sara Secretary", "secretary"),
@@ -104,7 +105,7 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			return err
 		}
 		var gates []uuid.UUID
-		for _, name := range []string{"Main gate", "Back gate"} {
+		for _, name := range []string{"Main gate", "Back gate", "North gate"} {
 			id, err := q.CreateGate(ctx, dbgen.CreateGateParams{TenantID: greenfield, SocietyID: lakeview, Name: name})
 			if err != nil {
 				return err
@@ -146,6 +147,7 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			worker("supervisor@example.com", "Sunita Supervisor", "security_supervisor", nil, nil),
 			worker("guard@example.com", "Gopal Guard", "gate_guard", &gates[0], nil),
 			worker("guard.back@example.com", "Bina Guard", "gate_guard", &gates[1], nil),
+			worker("guard.north@example.com", "Nitin Guard", "gate_guard", &gates[2], nil),
 			worker("maintenance@example.com", "Manoj Maintenance", "maintenance_manager", nil, nil),
 			worker("plumbing@example.com", "Bala Supervisor", "maintenance_supervisor", nil, ptr(ids["Plumbing"])),
 			worker("electrical@example.com", "Esha Supervisor", "maintenance_supervisor", nil, ptr(ids["Electrical"])),
@@ -158,7 +160,7 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 		); err != nil {
 			return err
 		}
-		if err := errors.Join(gatehouse(ctx, q, greenfield, lakeview, gates[0]), workshop(ctx, q, greenfield, lakeview, ids)); err != nil {
+		if err := errors.Join(gatehouse(ctx, q, greenfield, lakeview, gates[0]), machines(ctx, q, greenfield, lakeview, gates[2], admin.ID), workshop(ctx, q, greenfield, lakeview, ids)); err != nil {
 			return err
 		}
 		for _, id := range people {

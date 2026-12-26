@@ -9,6 +9,8 @@ export function usePages<T>(
   key: readonly unknown[],
   read: (cursor?: string) => Promise<Page<T>>,
   enabled = true,
+  /** How soon to look again, from what is on the screen. */
+  again: (rows: T[]) => number | false = () => false,
 ) {
   return useInfiniteQuery({
     queryKey: key,
@@ -16,6 +18,7 @@ export function usePages<T>(
     queryFn: ({ pageParam }) => read(pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.next_cursor,
+    refetchInterval: ({ state }) => again(state.data?.pages.flatMap((page) => page.data) ?? []),
     select: (result) => result.pages.flatMap((page) => page.data),
   });
 }

@@ -2,6 +2,7 @@ package security
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -130,6 +131,9 @@ type Incident struct {
 	Description string           `json:"description"`
 	Updates     []IncidentUpdate `json:"updates"`
 	CanUpdate   bool             `json:"can_update"`
+	// Seen says which cameras saw something. Cameras are those that can be added, for whoever may do that.
+	Seen    []CameraNote `json:"seen"`
+	Cameras []Camera     `json:"cameras"`
 }
 
 func loadIncident(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.GetIncidentRow, authorization.Resource, error) {
@@ -163,6 +167,21 @@ func (s *Service) Incident(ctx context.Context, p *authorization.Principal, id u
 			Updates: httpx.Convert(updates, func(u dbgen.ListIncidentUpdatesRow) IncidentUpdate {
 				return IncidentUpdate{u.ID, u.Status, u.Note, u.DisplayName, u.CreatedAt}
 			}),
+		}
+		seen, err := q.ListIncidentCameras(ctx, id)
+		if err != nil {
+			return err
+		}
+		out.Seen = httpx.Convert(seen, func(c dbgen.ListIncidentCamerasRow) CameraNote {
+			return CameraNote{c.ID, c.CameraName, c.SeenAt, c.Note, c.AddedBy}
+		})
+		out.Cameras = []Camera{}
+		if out.CanUpdate {
+			cameras, err := q.ListCameras(ctx, r.SocietyID)
+			if err != nil {
+				return err
+			}
+			out.Cameras = httpx.Convert(cameras, func(c dbgen.ListCamerasRow) Camera { return Camera(c) })
 		}
 		return notification.Seen(ctx, q, p.UserID, "incident", id)
 	})
@@ -201,5 +220,53 @@ func (s *Service) UpdateIncident(ctx context.Context, p *authorization.Principal
 			return err
 		}
 		return record(ctx, q, p, "security.incident.update", "incident", r.SocietyID, id, map[string]any{"status": in.Status})
+	})
+}
+
+type Camera struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+// CameraNote says where to look for pictures. The pictures themselves stay with the camera system.
+type CameraNote struct {
+	ID         uuid.UUID `json:"id"`
+	CameraName string    `json:"camera_name"`
+	SeenAt     time.Time `json:"seen_at"`
+	Note       *string   `json:"note"`
+	AddedBy    string    `json:"added_by"`
+}
+
+type NewCameraNote struct {
+	CameraID uuid.UUID `json:"camera_id"`
+	SeenAt   time.Time `json:"seen_at"`
+	Note     *string   `json:"note"`
+}
+
+func (s *Service) NoteCamera(ctx context.Context, p *authorization.Principal, id uuid.UUID, in NewCameraNote) error {
+	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		r, _, err := loadIncident(ctx, q, p, id, authorization.IncidentManage)
+		if err != nil {
+			return err
+		}
+		cameras, err := q.ListCameras(ctx, r.SocietyID)
+		if err != nil {
+			return err
+		}
+		in.Note = validate.Clean(in.Note)
+		var v validate.Validator
+		v.Check(slices.ContainsFunc(cameras, func(c dbgen.ListCamerasRow) bool { return c.ID == in.CameraID }), "camera_id", "Choose a camera.")
+		v.Check(!in.SeenAt.IsZero() && !in.SeenAt.After(time.Now()), "seen_at", "Choose a time that has passed.")
+		v.Optional("note", in.Note, 300)
+		if err := v.Err(); err != nil {
+			return err
+		}
+		note, err := q.AddIncidentCamera(ctx, dbgen.AddIncidentCameraParams{
+			TenantID: r.TenantID, SocietyID: r.SocietyID, IncidentID: id, CameraID: in.CameraID, SeenAt: in.SeenAt, Note: in.Note, CreatedBy: p.UserID,
+		})
+		if err != nil {
+			return err
+		}
+		return record(ctx, q, p, "security.incident.note_camera", "incident", r.SocietyID, id, map[string]any{"note_id": note, "camera_id": in.CameraID, "seen_at": in.SeenAt})
 	})
 }

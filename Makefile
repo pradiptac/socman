@@ -76,5 +76,5 @@ check-generated: generate ## Fail if generated files are out of date
 	git diff --exit-code -- backend/internal/dbgen $(WEB)/lib/api/schema.d.ts
 
 build: ## Build every binary and the web application
-	mkdir -p bin && cd backend && go build -trimpath -o ../bin/ ./cmd/...
+	mkdir -p bin && cd backend && go build -trimpath -o ../bin/ ./cmd/... ./tools/...
 	cd $(WEB) && pnpm build

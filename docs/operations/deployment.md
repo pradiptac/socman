@@ -25,6 +25,8 @@ comes with Phase 11.
 - **The simulators for SMS, WhatsApp and push are refused in production.** Leave `SMS_PROVIDER` and `WHATSAPP_PROVIDER` empty until a company is chosen.
 - The worker calls the push services of the browsers over https. If outgoing traffic is limited, allow the hosts listed in
   `backend/internal/platform/push/push.go`.
+- **Devices reach us through the edge like browsers do**, at `/api/v1/device-gateway`, over https. Requests there may stay open for 15 seconds, so an
+  idle limit in front of the edge must be longer. They show as slow requests in the metrics; leave them out of an alert on duration.
 - **The bucket is private.** Turn on encryption at rest and block all public access. The API's key may read and write
   objects in this bucket and nothing else. Browsers download through signed links from `S3_PUBLIC_ENDPOINT`.
 - **Give `S3_PUBLIC_ENDPOINT` to the web container as well.** Photos load straight from the storage, and the content security
@@ -52,8 +54,8 @@ The api and worker must never use the owner: row security does not apply to it.
 ## First release
 
 1. Set every variable of `.env.example` from a secret manager. Back up `ENCRYPTION_KEY` separately: without it
-   every authenticator enrolment, the six-digit gate codes, the phone numbers of visitors and for urgent messages, and the devices that show messages are lost, and every gate
-   device has to be prepared again.
+   every authenticator enrolment, the six-digit gate codes, the phone numbers of visitors and for urgent messages, and the devices that show messages are lost, every guard's
+   device has to be prepared again, every reader, barrier and attendance machine connected again, and every gate card given out again.
 2. `migrate up`, then start api, worker, web and edge.
 3. `migrate platform-user -email you@example.com -name "Your Name"` emails the first administrator an
    invitation. Platform staff can be created only this way.
@@ -73,6 +75,7 @@ To go back, deploy the previous images. The schema stays.
 | --- | --- |
 | `/readyz` fails | PostgreSQL, or for the worker Redis, is unreachable |
 | The outbox backlog metrics of the worker grow | Emails are late, or new files stay closed because the scanner is down: see [outbox](../runbooks/outbox.md) |
+| A device is silent | The app tells the supervisor. If many are silent at once, look at the edge and the worker: see [devices](../runbooks/devices.md) |
 | Rising `5xx` in the api request metrics | Search the log for the `request_id` shown to the user |
 
 ## Not there yet

@@ -61,7 +61,7 @@ export const flags: Record<NonNullable<GateEvent["flag"]>, string> = {
   offline_unknown: "Does not match any visitor",
 };
 
-const refusals: Record<string, string> = {
+export const refusals: Record<string, string> = {
   unknown: "The code is not known",
   used: "The pass had been used",
   cancelled: "The pass was cancelled",

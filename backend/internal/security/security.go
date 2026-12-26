@@ -51,6 +51,7 @@ func (s *Service) Routes() []httpx.Route {
 	parcel := endpoint.Record{Param: "parcelId", What: "parcel"}
 	incident := endpoint.Record{Param: "incidentId", What: "incident"}
 	device := endpoint.Record{Param: "deviceId", What: "device"}
+	card := endpoint.Record{Param: "cardId", What: "card"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
 	}
@@ -111,6 +112,12 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/societies/{societyId}/incidents", authorization.IncidentCreate, endpoint.CreateOnce(society, s.ReportIncident)),
 		route("GET", "/incidents/{incidentId}", authorization.IncidentView, endpoint.Get(incident, s.Incident)),
 		route("POST", "/incidents/{incidentId}/updates", authorization.IncidentManage, endpoint.Act(incident, s.UpdateIncident)),
+		route("POST", "/incidents/{incidentId}/cameras", authorization.IncidentManage, endpoint.Act(incident, s.NoteCamera)),
+
+		route("GET", "/societies/{societyId}/access-cards", authorization.CardView, endpoint.Page(society, s.Cards)),
+		route("GET", "/units/{unitId}/access-cards", authorization.CardView, endpoint.Get(unit, s.CardsOfUnit)),
+		route("POST", "/units/{unitId}/access-cards", authorization.CardManage, endpoint.Create(unit, s.IssueCard)),
+		route("POST", "/access-cards/{cardId}/block", authorization.CardBlock, endpoint.Act(card, s.BlockCard)),
 
 		route("GET", "/societies/{societyId}/gate-devices", authorization.DeviceManage, endpoint.Get(society, s.Devices)),
 		route("POST", "/gates/{gateId}/devices", authorization.DeviceManage, endpoint.Make(gate, s.RegisterDevice)),
@@ -296,6 +303,13 @@ func tell(ctx context.Context, q *dbgen.Queries, a notification.Announcement, te
 		}
 	}
 	return nil
+}
+
+func deref(id *uuid.UUID) uuid.UUID {
+	if id == nil {
+		return uuid.Nil
+	}
+	return *id
 }
 
 func record(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, action, kind string, societyID, id uuid.UUID, meta map[string]any) error {

@@ -80,6 +80,8 @@ ON CONFLICT (society_id) DO UPDATE SET visitor_months = EXCLUDED.visitor_months,
 -- What is past its period. This module only counts it.
 SELECT
     (SELECT count(*) FROM security.visits v WHERE v.society_id = @society_id AND v.created_at < now() - make_interval(months => @visitor_months::integer)) AS visits,
+    (SELECT count(*) FROM integrations.device_events e WHERE e.society_id = @society_id AND e.kind <> 'attendance'
+        AND e.received_at < now() - make_interval(months => @visitor_months::integer)) AS device_events,
     (SELECT count(*) FROM security.incidents i WHERE i.society_id = @society_id AND i.created_at < now() - make_interval(months => @incident_months::integer)
         AND i.status = 'closed') AS incidents,
     (SELECT count(*) FROM maintenance.tickets t WHERE t.society_id = @society_id AND t.ended_at < now() - make_interval(months => @maintenance_months::integer)) AS tickets,
