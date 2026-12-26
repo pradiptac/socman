@@ -60,9 +60,15 @@ func spread(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEve
 		return err
 	}
 	var people []uuid.UUID
-	if a.UserID != nil {
+	switch {
+	case a.UserID != nil:
 		people = []uuid.UUID{*a.UserID}
-	} else {
+	case a.PollID != nil:
+		var err error
+		if people, err = q.ListPollVoters(ctx, dbgen.ListPollVotersParams{PollID: *a.PollID, Missing: a.Missing}); err != nil {
+			return err
+		}
+	default:
 		audience := dbgen.ListAudienceParams{
 			TenantID: *e.TenantID, SocietyID: &a.SocietyID, AccountWide: a.AccountWide, Permission: a.Permission, DepartmentID: a.DepartmentID, ClubID: a.ClubID,
 		}

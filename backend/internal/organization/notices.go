@@ -33,6 +33,8 @@ type NoticeListItem struct {
 	Audience string `json:"audience"`
 	// PlaceNames are the first buildings and units it is for. None means the whole society.
 	PlaceNames []string `json:"place_names"`
+	// GroupName is set for a notice to a group.
+	GroupName string `json:"group_name"`
 }
 
 // Notices lists what the reader should see: current notices, and for those who write or publish them
@@ -59,7 +61,7 @@ func (s *Service) Notices(ctx context.Context, p *authorization.Principal, socie
 				if !drafts {
 					r.PlaceNames = []string{}
 				}
-				return NoticeListItem{r.ID, r.Category, r.Title, r.NeedsAcknowledgement, r.Urgent, r.Status, r.ExpiresOn, r.CreatedAt, r.PublishedAt, r.ReadAt, r.AcknowledgedAt, r.Audience, r.PlaceNames}
+				return NoticeListItem{r.ID, r.Category, r.Title, r.NeedsAcknowledgement, r.Urgent, r.Status, r.ExpiresOn, r.CreatedAt, r.PublishedAt, r.ReadAt, r.AcknowledgedAt, r.Audience, r.PlaceNames, r.GroupName}
 			})
 		return err
 	})
@@ -101,7 +103,7 @@ func (s *Service) Notice(ctx context.Context, p *authorization.Principal, id uui
 			return err
 		}
 		out = Notice{
-			NoticeListItem: NoticeListItem{n.ID, n.Category, n.Title, n.NeedsAcknowledgement, n.Urgent, n.Status, n.ExpiresOn, n.CreatedAt, n.PublishedAt, n.ReadAt, n.AcknowledgedAt, n.Audience, []string{}},
+			NoticeListItem: NoticeListItem{n.ID, n.Category, n.Title, n.NeedsAcknowledgement, n.Urgent, n.Status, n.ExpiresOn, n.CreatedAt, n.PublishedAt, n.ReadAt, n.AcknowledgedAt, n.Audience, []string{}, n.GroupName},
 			Body:           n.Body, Version: n.Version, PublishedBy: n.PublishedByName, WithdrawnReason: n.WithdrawnReason,
 		}
 		if inside {
@@ -272,15 +274,19 @@ func (s *Service) PublishNotice(ctx context.Context, p *authorization.Principal,
 
 func (s *Service) WithdrawNotice(ctx context.Context, p *authorization.Principal, id uuid.UUID, in Reason) error {
 	return s.changeNotice(ctx, p, id, authorization.NoticePublish, func(q *dbgen.Queries, n dbgen.GetNoticeRow) error {
-		if err := in.check(); err != nil {
-			return err
-		}
-		changed, err := q.WithdrawNotice(ctx, dbgen.WithdrawNoticeParams{Reason: strings.TrimSpace(in.Reason), ID: id})
-		if err := one(changed, err, apperr.Conflict("ALREADY_WITHDRAWN", "This notice was already withdrawn.")); err != nil {
-			return err
-		}
-		return record(ctx, q, p, "society.notice.withdraw", "notice", id, n.SocietyID, n.Title, map[string]any{"reason": in.Reason, "from": n.Status})
+		return withdraw(ctx, q, p, n, in)
 	})
+}
+
+func withdraw(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, n dbgen.GetNoticeRow, in Reason) error {
+	if err := in.check(); err != nil {
+		return err
+	}
+	changed, err := q.WithdrawNotice(ctx, dbgen.WithdrawNoticeParams{Reason: strings.TrimSpace(in.Reason), ID: n.ID})
+	if err := one(changed, err, apperr.Conflict("ALREADY_WITHDRAWN", "This notice was already withdrawn.")); err != nil {
+		return err
+	}
+	return record(ctx, q, p, "society.notice.withdraw", "notice", n.ID, n.SocietyID, n.Title, map[string]any{"reason": in.Reason, "from": n.Status})
 }
 
 // RetryNotice sends the messages again that could not be delivered.

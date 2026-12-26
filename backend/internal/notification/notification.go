@@ -62,6 +62,8 @@ const (
 	// SubjectEmergency is an alarm that is still open, and SubjectMaterial things that wait at a gate.
 	SubjectEmergency = "emergency"
 	SubjectMaterial  = "waiting_material"
+	// SubjectPoll is a poll that is open.
+	SubjectPoll = "poll"
 )
 
 // Announcement is something to tell people. It must hold nothing that not all of them may read.
@@ -89,6 +91,9 @@ type Announcement struct {
 	OrElse      string     `json:"or_else,omitempty"`
 	AccountWide bool       `json:"account_wide,omitempty"`
 	UserID      *uuid.UUID `json:"user_id,omitempty"`
+	// PollID addresses those who may answer a poll instead, or with Missing only those whose answer is missing.
+	PollID  *uuid.UUID `json:"poll_id,omitempty"`
+	Missing bool       `json:"missing,omitempty"`
 	// DepartmentID narrows Permission to those who have it for one team. A team without such a person
 	// leaves it to the whole society.
 	DepartmentID *uuid.UUID `json:"department_id,omitempty"`

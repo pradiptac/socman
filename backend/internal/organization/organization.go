@@ -41,6 +41,9 @@ func (s *Service) Routes() []httpx.Route {
 	view, manage, approve := authorization.CommitteeView, authorization.CommitteeManage, authorization.ResolutionApprove
 	read, write, publish := authorization.NoticeView, authorization.NoticeCreate, authorization.NoticePublish
 	department := endpoint.Record{Param: "departmentId", What: "team"}
+	group := endpoint.Record{Param: "groupId", What: "group"}
+	groupMember := endpoint.Record{Param: "groupMemberId", What: "member"}
+	see, lead := authorization.GroupView, authorization.GroupManage
 	return []httpx.Route{
 		route("GET", "/societies/{societyId}/departments", authorization.DepartmentView, endpoint.Get(society, s.Departments)),
 		route("POST", "/societies/{societyId}/departments", authorization.DepartmentManage, endpoint.Create(society, s.AddDepartment)),
@@ -78,6 +81,19 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/notices/{noticeId}/withdraw", publish, endpoint.Act(notice, s.WithdrawNotice)),
 		route("POST", "/notices/{noticeId}/read", read, endpoint.Act(notice, s.ReadNotice)),
 		route("POST", "/notices/{noticeId}/deliveries/retry", publish, endpoint.Do(notice, s.RetryNotice)),
+
+		route("GET", "/societies/{societyId}/groups", see, endpoint.Get(society, s.Groups)),
+		route("POST", "/societies/{societyId}/groups", lead, endpoint.CreateOnce(society, s.CreateGroup)),
+		route("GET", "/societies/{societyId}/unit-people", lead, s.findPeople(society)),
+		route("GET", "/groups/{groupId}", see, endpoint.Get(group, s.Group)),
+		route("PATCH", "/groups/{groupId}", lead, endpoint.Act(group, s.UpdateGroup)),
+		route("POST", "/groups/{groupId}/join", authorization.GroupJoin, endpoint.Do(group, s.JoinGroup)),
+		route("POST", "/groups/{groupId}/leave", authorization.GroupJoin, endpoint.Do(group, s.LeaveGroup)),
+		route("POST", "/groups/{groupId}/leads", lead, endpoint.Act(group, s.AddGroupLead)),
+		route("POST", "/groups/{groupId}/notices", lead, endpoint.CreateOnce(group, s.WriteToGroup)),
+		route("POST", "/group-notices/{noticeId}/withdraw", lead, endpoint.Act(notice, s.WithdrawGroupNotice)),
+		route("POST", "/group-members/{groupMemberId}/accept", lead, endpoint.Do(groupMember, s.AcceptGroupMember)),
+		route("DELETE", "/group-members/{groupMemberId}", lead, endpoint.Do(groupMember, s.RemoveGroupMember)),
 	}
 }
 

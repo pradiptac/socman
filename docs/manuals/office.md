@@ -48,6 +48,14 @@ Roles, "Make your own role". Choose what it may do. You can give only what you m
 5. Someone cancelled late for a good reason? Open the booking, "Lower the costs", before it is on a bill.
 6. When a household moves out, look for its bookings and cancel them.
 
+## Polls and groups
+
+1. **Polls**, "Write a poll". Choose who answers (owners for matters of the society, the people living here for daily ones), how answers count, and whether it is secret. It stays a draft until you open it.
+2. Once it is open you can only give more time or stop it. A wrong question? Stop it, write why, and write a new one.
+3. Nobody sees numbers before the end. After it, a poll that was not secret also shows who chose what.
+4. A poll is no legal vote. For what the bylaws leave to a meeting, hold the meeting.
+5. **Groups**, "Make a group": everyone of a building, or whoever joins. Choose the resident who looks after it and ask them first. They can write to the group without you; you can withdraw what they wrote.
+
 ## The committee
 
 Committees keeps who holds which office and since when. Meetings has the invitation, who came and the minutes. Resolutions are approved, published and cannot be changed afterwards; what costs more than the limit needs one.

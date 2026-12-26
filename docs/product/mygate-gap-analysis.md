@@ -3,7 +3,7 @@
 Compared on 26 December 2026: the public list at mygate.com/offerings against our code (database, endpoints and screens),
 not against our plans. MyGate's list is their own advertising. We did not try their product.
 
-**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, Phase 15 bills and money, and Phase 17 shared places and the helpdesk. The tables show the state after it.
+**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, Phase 15 bills and money, Phase 17 shared places and the helpdesk, and Phase 18 polls and groups. The tables show the state after it.
 
 **Yes** works today. **Partly** works in a simpler way. **No** is missing. **Left out** was decided on purpose.
 
@@ -12,7 +12,7 @@ not against our plans. MyGate's list is their own advertising. We did not try th
 | Area | What works today | Biggest gaps |
 |---|---|---|
 | Bills and accounts | Monthly bills by unit or area, taxes per charge, late fees, payments in parts, credit used by itself, receipts, reminders, UPI codes, payments that owners report, discounts, deposits, meters, full books, bank statements read and matched, budget, purchasing with approvals | Online payment; GST and TDS confirmed by a tax adviser; Tally file tried in Tally |
-| Messages | Email, SMS and WhatsApp (company still to be chosen), push, delivery reports, notices for all or for chosen buildings, units, owners or tenants, meetings and minutes, documents for all or for one unit | Polls, surveys, elections |
+| Messages | Email, SMS and WhatsApp (company still to be chosen), push, delivery reports, notices for all or for chosen buildings, units, owners or tenants, meetings and minutes, documents for all or for one unit | Elections |
 | Amenities | Slots, capacity, guests, waiting list with a message, refunds by time, closures, late payers blocked, restaurant | Amenities without a club, repeated bookings, prime-time prices, gaps between slots, extras, approval |
 | Helpdesk | Photos, teams, deadlines with alerts, reopening, ratings, checklists, planned work | Sub-categories, automatic assignment, more levels of escalation, blocking late payers, reports by building |
 | Assets and stock | Equipment, manuals, contracts with reminders, meter readings, spare parts with minimum | Prices and value of stock, dues of shops and other non-members |
@@ -61,8 +61,9 @@ installations for one customer, and support that sees a society only after it ag
 | MyGate | We | What is missing |
 |---|---|---|
 | Email, SMS, push; delivery reports | Yes | SMS and WhatsApp wait for a company |
-| Groups, and messages to one building or some units | Partly | To owners, tenants, buildings or units. No groups that people make themselves |
-| Polls, secret polls, surveys, elections | No | Rules for an election come from the bylaws and the law |
+| Groups, and messages to one building or some units | Yes | The office makes the groups, and a resident looks after each. No chat |
+| Polls, secret polls, surveys | Yes | They show opinions and are no legal vote |
+| Elections | No | Rules for an election come from the bylaws and the law |
 | Meetings and minutes | Yes | |
 | Documents of the society and of the committee | Yes | |
 | Documents for one unit | Yes | |
@@ -149,7 +150,7 @@ another company starts early because contracts take time.
 | 15 Bills and money, **built** | UPI QR on bills, own layout and logo, discounts and part credit notes, deposits, statement reading and matching, resident reports a transfer, automatic preparation, consumption, charge for moving, Tally file | Tax adviser for GST and TDS |
 | 16 Online payment | One payment company, automatic receipts and matching | Contract with that company |
 | 17 Amenities and helpdesk, **built** | Amenities without a club, repeated bookings, prices by time, extras, approval; automatic assignment, levels, reports | |
-| 18 Deciding together | Polls, surveys, elections, groups | Bylaws and a lawyer for elections |
+| 18 Deciding together, **built** without elections | Polls, surveys, groups; elections later | Bylaws and a lawyer for elections |
 | 19 Community | Pets, helpers with ratings and search, local services, buy and sell, property adverts | Who removes bad adverts |
 | 20 Apps in the stores | Resident and guard apps, locked guard phone, calls without numbers, automatic calls | Store accounts, telephone company |
 | Later, if customers ask | Shops with orders, prepaid meters by brand, cabs, laboratories, home services | One contract each |

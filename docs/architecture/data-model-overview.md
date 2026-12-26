@@ -269,6 +269,26 @@ works for a vendor or here today, and access follows from them. `procurement.com
 - History is kept by dated rows, never by overwriting.
 - Later domains are specified in blueprint §5.3 and corrected by `blueprint-review.md`.
 
+## Phase 18 tables
+
+```mermaid
+erDiagram
+  SOCIETIES ||--o{ GROUPS : has
+  GROUPS ||--o{ GROUP_MEMBERS : "is joined by"
+  GROUPS |o--o{ NOTICES : "is told in"
+  GROUPS |o--o{ POLLS : "is asked in"
+  POLLS ||--|{ QUESTIONS : asks
+  QUESTIONS ||--o{ OPTIONS : "is answered with"
+  POLLS ||--o{ PARTICIPATIONS : "was answered by"
+  POLLS ||--o{ BALLOTS : collects
+  PARTICIPATIONS |o--o| BALLOTS : "leads to, unless secret"
+  BALLOTS ||--|{ ANSWERS : holds
+```
+
+- Groups are in the schema `organization`, polls in `poll`.
+- A ballot has no time. In a secret poll it has a keyed hash while the poll is open. Afterwards shuffled copies without it take their place (ADR-0055).
+- The views `organization.group_people` and `poll.voters` say who belongs and who may answer today.
+
 ## Phase 13 tables
 
 ```mermaid

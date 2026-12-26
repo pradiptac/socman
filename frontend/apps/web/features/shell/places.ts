@@ -31,6 +31,7 @@ import {
   Megaphone,
   MessagesSquare,
   Package,
+  Puzzle,
   ReceiptIndianRupee,
   ReceiptText,
   RectangleHorizontal,
@@ -49,6 +50,7 @@ import {
   Users,
   UsersRound,
   Volleyball,
+  Vote,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -108,6 +110,8 @@ const looks: Record<string, [LucideIcon, Group]> = {
   "/clubs": [Volleyball, "Homes and people"],
 
   "/notices": [Megaphone, "Society"],
+  "/polls": [Vote, "Society"],
+  "/groups": [Puzzle, "Society"],
   "/documents": [FileText, "Society"],
   "/committees": [Handshake, "Society"],
   "/meetings": [MessagesSquare, "Society"],

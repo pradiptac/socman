@@ -14,6 +14,7 @@ import {
   UserRoundPlus,
   Wrench,
   type LucideIcon,
+  Vote,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -35,6 +36,7 @@ import { useWork } from "@/features/maintenance/work";
 import { useUnread } from "@/features/messages/messages";
 import { useGateEvents } from "@/features/gate/gate-log";
 import { atTime, people, visitPurposes } from "@/features/gate/words";
+import { usePolls } from "@/features/polls/data";
 import { floorName, uses } from "@/features/property/words";
 import { useMaterial } from "@/features/safety/material";
 import { Answer } from "@/features/visitors/answer";
@@ -100,6 +102,7 @@ export function Home() {
               {me.roles.includes("resident") && can("finance.invoice.view") && <ToPay />}
               {can("club.club.view") && <ClubDues />}
               {can("visitor.pass.create") && <MyParcels />}
+              {can("society.poll.answer") && <PollsToAnswer />}
               <NewMessages />
             </ul>
           </Panel>
@@ -295,6 +298,27 @@ function MyParcels() {
       </Link>
     </Item>
   );
+}
+
+function PollsToAnswer() {
+  const polls = usePolls();
+  return polls.data?.items
+    .filter((poll) => poll.waits_for_reader)
+    .map((poll) => (
+      <Item key={poll.id} Icon={Vote}>
+        {tx(
+          "Say what you think: <1>{title}</1>, until {day}",
+          { title: poll.title, day: formatDay(poll.last_day) },
+          {
+            1: (inner) => (
+              <Link href={`/polls/${poll.id}`} className="link">
+                {inner}
+              </Link>
+            ),
+          },
+        )}
+      </Item>
+    ));
 }
 
 function ToPay() {

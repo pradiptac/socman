@@ -189,7 +189,8 @@ SELECT n.*, d.read_at, d.acknowledged_at,
     ARRAY(SELECT COALESCE(b.name, y.name || ' ' || u.code)::text FROM organization.notice_places w
         LEFT JOIN property.buildings b ON b.id = w.building_id
         LEFT JOIN property.units u ON u.id = w.unit_id LEFT JOIN property.buildings y ON y.id = u.building_id
-        WHERE w.notice_id = n.id ORDER BY 1 LIMIT 6)::text[] AS place_names
+        WHERE w.notice_id = n.id ORDER BY 1 LIMIT 6)::text[] AS place_names,
+    COALESCE((SELECT g.name FROM organization.groups g WHERE g.id = n.group_id), '')::text AS group_name
 FROM organization.notices n
 LEFT JOIN organization.notice_reads d ON d.notice_id = n.id AND d.user_id = @user_id
 WHERE n.society_id = @society_id
@@ -203,7 +204,9 @@ LIMIT @row_limit;
 -- name: GetNotice :one
 SELECT n.*, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS published_by_name,
     organization.notice_is_for_all(n.id) AS for_all,
-    EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = @user_id) AS for_reader,
+    (EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = @user_id)
+        OR EXISTS (SELECT 1 FROM organization.group_leads m WHERE m.group_id = n.group_id AND m.user_id = @user_id))::boolean AS for_reader,
+    COALESCE((SELECT g.name FROM organization.groups g WHERE g.id = n.group_id), '')::text AS group_name,
     (SELECT count(*) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS read_count,
     (SELECT count(x.acknowledged_at) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS acknowledged_count
 FROM organization.notices n

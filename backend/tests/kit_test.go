@@ -521,7 +521,23 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	maps.Copy(ids, e.staffRecords(tenant, society, file, by))
 	maps.Copy(ids, e.customerRecords(tenant, society, by))
 	maps.Copy(ids, e.placeRecords(tenant, society, unit, by))
+	maps.Copy(ids, e.pollRecords(tenant, society, by))
 	return ids
+}
+
+// pollRecords puts one row into every table about groups and polls.
+func (e *env) pollRecords(tenant, society uuid.UUID, by person) map[string]uuid.UUID {
+	e.t.Helper()
+	group := scalar[uuid.UUID](e, `INSERT INTO organization.groups (tenant_id, society_id, name, created_by) VALUES ($1, $2, 'Chess', $3) RETURNING id`, tenant, society, by.ID)
+	member := scalar[uuid.UUID](e, `INSERT INTO organization.group_members (tenant_id, society_id, group_id, user_id, status) VALUES ($1, $2, $3, $4, 'asked') RETURNING id`, tenant, society, group, by.ID)
+	poll := scalar[uuid.UUID](e, `INSERT INTO poll.polls (tenant_id, society_id, title, voters, counts, secret, last_day, created_by) VALUES ($1, $2, 'Gate', 'owners', 'person', false, current_date + 9, $3) RETURNING id`, tenant, society, by.ID)
+	question := scalar[uuid.UUID](e, `INSERT INTO poll.questions (tenant_id, society_id, poll_id, position, kind, wording, required) VALUES ($1, $2, $3, 1, 'one', 'Colour?', true) RETURNING id`, tenant, society, poll)
+	option := scalar[uuid.UUID](e, `INSERT INTO poll.options (tenant_id, society_id, question_id, position, wording) VALUES ($1, $2, $3, 1, 'Blue') RETURNING id`, tenant, society, question)
+	e.exec(`UPDATE poll.polls SET status = 'open', opened_at = now(), closes_at = now() + interval '9 days' WHERE id = $1`, poll)
+	part := scalar[uuid.UUID](e, `INSERT INTO poll.participations (tenant_id, society_id, poll_id, user_id) VALUES ($1, $2, $3, $4) RETURNING id`, tenant, society, poll, by.ID)
+	ballot := scalar[uuid.UUID](e, `INSERT INTO poll.ballots (tenant_id, society_id, poll_id, participation_id) VALUES ($1, $2, $3, $4) RETURNING id`, tenant, society, poll, part)
+	e.exec(`INSERT INTO poll.answers (tenant_id, society_id, poll_id, ballot_id, question_id, option_id) VALUES ($1, $2, $3, $4, $5, $6)`, tenant, society, poll, ballot, question, option)
+	return map[string]uuid.UUID{"{groupId}": group, "{groupMemberId}": member, "{pollId}": poll}
 }
 
 // placeRecords puts one row into every table about shared places.

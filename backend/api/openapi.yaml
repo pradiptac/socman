@@ -46,6 +46,8 @@ tags:
   - {name: Accounts, description: 'Books, entries, bank accounts and reports'}
   - {name: Bills, description: 'Charges, bills, payments, expenses and corrections'}
   - {name: Shared places, description: 'The hall, the guest room and other places that residents can book'}
+  - {name: Polls, description: 'Polls and surveys. They show opinions and are no legal vote'}
+  - {name: Groups, description: Groups of residents with notices and polls of their own}
   - {name: Clubs, description: 'Clubs with their members, bookings, events, restaurant and bills'}
   - {name: Purchasing, description: 'Vendors, contracts, requests, quotations, orders and bills of vendors'}
   - {name: Vendors, description: What vendors see and send themselves}
@@ -6081,6 +6083,490 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/polls:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPolls
+      tags: [Polls]
+      summary: List polls
+      description: 'Open ones first, at most 200. Residents get those that they can or could answer.'
+      x-access: permitted
+      x-permission: society.poll.view
+      parameters:
+        - {name: group_id, in: query, schema: {type: string, format: uuid}, description: Only those of one group}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PollList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createPoll
+      tags: [Polls]
+      summary: Write a poll
+      description: 'It is a draft until it is opened. Whoever looks after a group writes polls for that group.'
+      x-access: permitted
+      x-permission: society.poll.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPoll'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /polls/{pollId}:
+    parameters:
+      - {name: pollId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getPoll
+      tags: [Polls]
+      summary: Show a poll
+      description: 'With the result once it is closed. The result of a secret poll with fewer than five answers is shown to nobody.'
+      x-access: permitted
+      x-permission: society.poll.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Poll'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updatePoll
+      tags: [Polls]
+      summary: Change a draft
+      description: '`NOT_A_DRAFT` once it is open. The group stays as it is.'
+      x-access: permitted
+      x-permission: society.poll.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PollChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /polls/{pollId}/open:
+    parameters:
+      - {name: pollId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: openPoll
+      tags: [Polls]
+      summary: Open a poll
+      description: 'From then on the questions, who may answer and whether it is secret stay as they are. `NOBODY_TO_REACH`, `TOO_FEW_TO_BE_SECRET` or `DAY_PASSED`.'
+      x-access: permitted
+      x-permission: society.poll.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /polls/{pollId}/extend:
+    parameters:
+      - {name: pollId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: extendPoll
+      tags: [Polls]
+      summary: Give more time to answer
+      x-access: permitted
+      x-permission: society.poll.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PollExtension'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /polls/{pollId}/withdraw:
+    parameters:
+      - {name: pollId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawPoll
+      tags: [Polls]
+      summary: Stop a poll without a result
+      x-access: permitted
+      x-permission: society.poll.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PollReason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /polls/{pollId}/answer:
+    parameters:
+      - {name: pollId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: answerPoll
+      tags: [Polls]
+      summary: Answer a poll
+      description: 'A later answer takes the place of the earlier one, until the poll closes. `NOT_OPEN`, `NOT_YOURS_TO_ANSWER` or `CANNOT_CHANGE`.'
+      x-access: permitted
+      x-permission: society.poll.answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PollAnswer'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /polls/{pollId}/answers:
+    parameters:
+      - {name: pollId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPollAnswers
+      tags: [Polls]
+      summary: Show who chose what
+      description: 'Only for those who manage the poll. `SECRET` for a secret poll, and `NOT_CLOSED` before the end.'
+      x-access: permitted
+      x-permission: society.poll.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PollNames'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/groups:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listGroups
+      tags: [Groups]
+      summary: List groups
+      x-access: permitted
+      x-permission: society.group.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/GroupList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createGroup
+      tags: [Groups]
+      summary: Make a group
+      x-access: permitted
+      x-permission: society.group.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewGroup'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/unit-people:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: findUnitPeople
+      tags: [Groups]
+      summary: Find residents with a login
+      description: 'At most 20, to choose who looks after a group.'
+      x-access: permitted
+      x-permission: society.group.manage
+      parameters:
+        - {name: q, in: query, schema: {type: string}, description: A part of the name or the start of a unit}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/UnitPeople'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /groups/{groupId}:
+    parameters:
+      - {name: groupId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getGroup
+      tags: [Groups]
+      summary: Show a group
+      description: 'Members and notices only for those who belong to it or manage it.'
+      x-access: permitted
+      x-permission: society.group.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Group'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateGroup
+      tags: [Groups]
+      summary: Change a group
+      description: 'Only the office closes a group or opens it again.'
+      x-access: permitted
+      x-permission: society.group.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /groups/{groupId}/join:
+    parameters:
+      - {name: groupId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: joinGroup
+      tags: [Groups]
+      summary: Join a group
+      description: 'Or ask to, where whoever looks after the group decides.'
+      x-access: permitted
+      x-permission: society.group.join
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /groups/{groupId}/leave:
+    parameters:
+      - {name: groupId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: leaveGroup
+      tags: [Groups]
+      summary: Leave a group
+      description: '`LAST_LEAD` for the only one who looks after it.'
+      x-access: permitted
+      x-permission: society.group.join
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /groups/{groupId}/leads:
+    parameters:
+      - {name: groupId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addGroupLead
+      tags: [Groups]
+      summary: Let a resident look after a group
+      description: 'Only for the office.'
+      x-access: permitted
+      x-permission: society.group.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupLead'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /groups/{groupId}/notices:
+    parameters:
+      - {name: groupId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: writeToGroup
+      tags: [Groups]
+      summary: Write to a group
+      description: 'It is published at once and reaches only the people of the group.'
+      x-access: permitted
+      x-permission: society.group.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewGroupNotice'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /group-notices/{noticeId}/withdraw:
+    parameters:
+      - {name: noticeId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawGroupNotice
+      tags: [Groups]
+      summary: Withdraw a notice of a group
+      x-access: permitted
+      x-permission: society.group.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PollReason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /group-members/{groupMemberId}/accept:
+    parameters:
+      - {name: groupMemberId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: acceptGroupMember
+      tags: [Groups]
+      summary: Let someone join
+      x-access: permitted
+      x-permission: society.group.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /group-members/{groupMemberId}:
+    parameters:
+      - {name: groupMemberId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: removeGroupMember
+      tags: [Groups]
+      summary: Take someone out, or turn them down
+      description: 'Of someone who looks after the group it takes only that, and only the office does it.'
+      x-access: permitted
+      x-permission: society.group.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /place-bookings/{placeBookingId}:
     parameters:
       - {name: placeBookingId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -18055,10 +18541,294 @@ components:
         title: {type: string}
         body: {type: string}
         version: {type: integer}
+    PollVoters: {type: string, enum: [owners, residents, members], description: 'Members are the people of a group'}
+    PollCounts: {type: string, enum: [home, person], description: One answer for each home or for each person}
+    PollQuestionKind: {type: string, enum: [one, several, rating, text]}
+    PollListItem:
+      type: object
+      additionalProperties: false
+      required: [id, title, group_id, group_name, status, voters, counts, secret, last_day, answered, waits_for_reader]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        group_id: {type: [string, 'null'], format: uuid}
+        group_name: {type: string, description: Empty for a poll of the society}
+        status: {type: string, enum: [draft, open, counting, closed, withdrawn], description: Counting is the moment between the end and the result}
+        voters: {$ref: '#/components/schemas/PollVoters'}
+        counts: {$ref: '#/components/schemas/PollCounts'}
+        secret: {type: boolean, description: Nobody can see who chose what}
+        last_day: {type: string, format: date}
+        answered: {type: integer, description: How many homes or people have answered}
+        waits_for_reader: {type: boolean, description: 'The reader, or one of their homes, has not answered'}
+    PollList:
+      type: object
+      additionalProperties: false
+      required: [items, more, can_create]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/PollListItem'}}
+        more: {type: boolean, description: There are older ones}
+        can_create: {type: boolean}
+    PollOption:
+      type: object
+      additionalProperties: false
+      required: [id, wording, votes]
+      properties:
+        id: {type: string, format: uuid}
+        wording: {type: string}
+        votes: {type: [integer, 'null'], description: Null until the result can be seen}
+    PollQuestion:
+      type: object
+      additionalProperties: false
+      required: [id, kind, wording, required, max_choices, options, answered, ratings, words, too_few]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {$ref: '#/components/schemas/PollQuestionKind'}
+        wording: {type: string}
+        required: {type: boolean}
+        max_choices: {type: [integer, 'null']}
+        options: {type: array, items: {$ref: '#/components/schemas/PollOption'}}
+        answered: {type: [integer, 'null'], description: How many answered it. Null until the result can be seen}
+        ratings: {type: [array, 'null'], items: {type: integer}, description: 'How many gave one star, two stars and so on'}
+        words: {type: [array, 'null'], items: {type: string}, description: 'What people wrote, in the order of the alphabet. Only for those who manage the poll'}
+        too_few: {type: boolean, description: 'Fewer than five answered this question of a secret poll, so nobody sees the result'}
+    PollGiven:
+      type: object
+      additionalProperties: false
+      required: [question_id, option_ids, rating, words]
+      properties:
+        question_id: {type: string, format: uuid}
+        option_ids: {type: array, items: {type: string, format: uuid}}
+        rating: {type: [integer, 'null']}
+        words: {type: [string, 'null']}
+    PollYours:
+      type: object
+      additionalProperties: false
+      required: [unit_id, unit_code, answered, may_answer, answered_by, answers]
+      properties:
+        unit_id: {type: [string, 'null'], format: uuid}
+        unit_code: {type: [string, 'null']}
+        answered: {type: boolean}
+        may_answer: {type: boolean, description: False for someone who answered and does not belong to those asked any more}
+        answered_by: {type: [string, 'null'], description: Who answered for the home}
+        answers: {type: [array, 'null'], items: {$ref: '#/components/schemas/PollGiven'}, description: 'Null in a secret poll, also for whoever gave them'}
+    Poll:
+      type: object
+      additionalProperties: false
+      required: [id, title, group_id, group_name, status, voters, counts, secret, last_day, answered, waits_for_reader, description, closes_at, created_by, withdrawn_reason, version, questions, could_answer, too_few, yours, can]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        group_id: {type: [string, 'null'], format: uuid}
+        group_name: {type: string, description: Empty for a poll of the society}
+        status: {type: string, enum: [draft, open, counting, closed, withdrawn], description: Counting is the moment between the end and the result}
+        voters: {$ref: '#/components/schemas/PollVoters'}
+        counts: {$ref: '#/components/schemas/PollCounts'}
+        secret: {type: boolean, description: Nobody can see who chose what}
+        last_day: {type: string, format: date}
+        answered: {type: integer, description: How many homes or people have answered}
+        waits_for_reader: {type: boolean, description: 'The reader, or one of their homes, has not answered'}
+        description: {type: [string, 'null']}
+        closes_at: {type: [string, 'null'], format: date-time}
+        created_by: {type: string}
+        withdrawn_reason: {type: [string, 'null']}
+        version: {type: integer}
+        questions: {type: array, items: {$ref: '#/components/schemas/PollQuestion'}}
+        could_answer: {type: [integer, 'null'], description: 'How many homes or people could have answered, once it is closed'}
+        too_few: {type: boolean, description: 'A secret poll had fewer than five answers, so nobody sees the result'}
+        yours: {type: array, items: {$ref: '#/components/schemas/PollYours'}}
+        can: {type: array, items: {type: string, enum: [edit, open, extend, withdraw, see_names]}}
+    NewPollQuestion:
+      type: object
+      additionalProperties: false
+      required: [kind, wording, required, max_choices, options]
+      properties:
+        kind: {$ref: '#/components/schemas/PollQuestionKind'}
+        wording: {type: string}
+        required: {type: boolean}
+        max_choices: {type: [integer, 'null']}
+        options: {type: array, items: {type: string}}
+    NewPoll:
+      type: object
+      additionalProperties: false
+      required: [group_id, title, description, voters, counts, secret, last_day, questions]
+      properties:
+        group_id: {type: [string, 'null'], format: uuid}
+        title: {type: string}
+        description: {type: [string, 'null']}
+        voters: {$ref: '#/components/schemas/PollVoters'}
+        counts: {$ref: '#/components/schemas/PollCounts'}
+        secret: {type: boolean}
+        last_day: {type: string, format: date}
+        questions: {type: array, items: {$ref: '#/components/schemas/NewPollQuestion'}}
+    PollChange:
+      type: object
+      additionalProperties: false
+      required: [group_id, title, description, voters, counts, secret, last_day, questions, version]
+      properties:
+        group_id: {type: [string, 'null'], format: uuid}
+        title: {type: string}
+        description: {type: [string, 'null']}
+        voters: {$ref: '#/components/schemas/PollVoters'}
+        counts: {$ref: '#/components/schemas/PollCounts'}
+        secret: {type: boolean}
+        last_day: {type: string, format: date}
+        questions: {type: array, items: {$ref: '#/components/schemas/NewPollQuestion'}}
+        version: {type: integer}
+    PollExtension:
+      type: object
+      additionalProperties: false
+      required: [last_day]
+      properties:
+        last_day: {type: string, format: date}
+    PollReason:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string}
+    PollAnswer:
+      type: object
+      additionalProperties: false
+      required: [unit_id, answers]
+      properties:
+        unit_id: {type: [string, 'null'], format: uuid}
+        answers: {type: array, items: {$ref: '#/components/schemas/PollGiven'}}
+    PollSpoken:
+      type: object
+      additionalProperties: false
+      required: [question_id, text]
+      properties:
+        question_id: {type: string, format: uuid}
+        text: {type: string}
+    PollNamedAnswers:
+      type: object
+      additionalProperties: false
+      required: [unit_code, name, answers]
+      properties:
+        unit_code: {type: [string, 'null']}
+        name: {type: string}
+        answers: {type: array, items: {$ref: '#/components/schemas/PollSpoken'}}
+    PollNames:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/PollNamedAnswers'}}
+    GroupListItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, building_id, building_name, asks_first, status, people, member, asked, leads, lead_names]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        building_id: {type: [string, 'null'], format: uuid}
+        building_name: {type: string, description: Everyone of this building belongs to the group. Empty for a group that people join}
+        asks_first: {type: boolean, description: Whoever looks after the group decides who joins}
+        status: {type: string, enum: [active, closed]}
+        people: {type: integer}
+        member: {type: boolean}
+        asked: {type: boolean}
+        leads: {type: boolean}
+        lead_names: {type: array, items: {type: string}}
+    GroupList:
+      type: object
+      additionalProperties: false
+      required: [items, can_create]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/GroupListItem'}}
+        can_create: {type: boolean}
+    GroupMember:
+      type: object
+      additionalProperties: false
+      required: [id, user_id, name, units, asked, leads]
+      properties:
+        id: {type: [string, 'null'], format: uuid, description: Null for those who belong to it through their building}
+        user_id: {type: string, format: uuid}
+        name: {type: string}
+        units: {type: array, items: {type: string}}
+        asked: {type: boolean}
+        leads: {type: boolean}
+    GroupNotice:
+      type: object
+      additionalProperties: false
+      required: [id, title, published_at]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        published_at: {type: [string, 'null'], format: date-time}
+    Group:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, building_id, building_name, asks_first, status, people, member, asked, leads, lead_names, version, members, notices, can]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        building_id: {type: [string, 'null'], format: uuid}
+        building_name: {type: string, description: Everyone of this building belongs to the group. Empty for a group that people join}
+        asks_first: {type: boolean, description: Whoever looks after the group decides who joins}
+        status: {type: string, enum: [active, closed]}
+        people: {type: integer}
+        member: {type: boolean}
+        asked: {type: boolean}
+        leads: {type: boolean}
+        lead_names: {type: array, items: {type: string}}
+        version: {type: integer}
+        members: {type: array, items: {$ref: '#/components/schemas/GroupMember'}}
+        notices: {type: array, items: {$ref: '#/components/schemas/GroupNotice'}}
+        can: {type: array, items: {type: string, enum: [join, leave, write, change, close, reopen, choose_leads]}}
+    NewGroup:
+      type: object
+      additionalProperties: false
+      required: [name, description, building_id, asks_first, lead_id]
+      properties:
+        name: {type: string}
+        description: {type: [string, 'null']}
+        building_id: {type: [string, 'null'], format: uuid}
+        asks_first: {type: boolean}
+        lead_id: {type: string, format: uuid}
+    GroupChange:
+      type: object
+      additionalProperties: false
+      required: [name, description, asks_first, status, version]
+      properties:
+        name: {type: string}
+        description: {type: [string, 'null']}
+        asks_first: {type: boolean}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    GroupLead:
+      type: object
+      additionalProperties: false
+      required: [user_id]
+      properties:
+        user_id: {type: string, format: uuid}
+    NewGroupNotice:
+      type: object
+      additionalProperties: false
+      required: [title, body]
+      properties:
+        title: {type: string}
+        body: {type: string}
+    UnitPerson:
+      type: object
+      additionalProperties: false
+      required: [user_id, name, units]
+      properties:
+        user_id: {type: string, format: uuid}
+        name: {type: string}
+        units: {type: string}
+    UnitPeople:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/UnitPerson'}}
     NoticeListItem:
       type: object
       additionalProperties: false
-      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at, audience, place_names]
+      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at, audience, place_names, group_name]
       properties:
         id: {type: string, format: uuid}
         category: {type: string, enum: [general, maintenance, meeting, safety, event]}
@@ -18073,6 +18843,7 @@ components:
         acknowledged_at: {type: [string, 'null'], format: date-time}
         audience: {$ref: '#/components/schemas/NoticeAudience'}
         place_names: {type: array, items: {type: string}, description: 'The first buildings and units it is for, for those who handle notices. None means the whole society.'}
+        group_name: {type: string, description: The group that it is for. Empty for all others}
     NoticeAudience: {type: string, enum: [everyone, owners, tenants]}
     NoticePlace:
       type: object
@@ -18085,7 +18856,7 @@ components:
     Notice:
       type: object
       additionalProperties: false
-      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at, body, version, published_by, withdrawn_reason, reads, deliveries, audience, place_names, places, reaches]
+      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at, body, version, published_by, withdrawn_reason, reads, deliveries, audience, place_names, group_name, places, reaches]
       properties:
         id: {type: string, format: uuid}
         category: {type: string, enum: [general, maintenance, meeting, safety, event]}
@@ -18106,6 +18877,7 @@ components:
         deliveries: {type: [array, 'null'], items: {$ref: '#/components/schemas/ChannelProgress'}, description: Null for those who only read notices}
         audience: {$ref: '#/components/schemas/NoticeAudience'}
         place_names: {type: array, items: {type: string}, description: 'The first buildings and units it is for, for those who handle notices. None means the whole society.'}
+        group_name: {type: string, description: The group that it is for. Empty for all others}
         places: {type: [array, 'null'], items: {$ref: '#/components/schemas/NoticePlace'}, description: Null for those who only read notices}
         reaches: {type: [integer, 'null'], description: How many people with a login it is for today. Null for everyone.}
     NoticeReads:

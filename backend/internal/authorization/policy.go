@@ -58,6 +58,12 @@ const (
 	NoticeView           = "society.notice.view"
 	NoticeCreate         = "society.notice.create"
 	NoticePublish        = "society.notice.publish"
+	GroupView            = "society.group.view"
+	GroupJoin            = "society.group.join"
+	GroupManage          = "society.group.manage"
+	PollView             = "society.poll.view"
+	PollAnswer           = "society.poll.answer"
+	PollManage           = "society.poll.manage"
 	DepartmentView       = "society.department.view"
 	DepartmentManage     = "society.department.manage"
 	ApprovalOversee      = "society.approval.oversee"
@@ -340,6 +346,14 @@ func (p *Principal) RequireSomewhere(permission string) error {
 
 // Holds is Require for deciding what an answer includes, rather than whether there is one.
 func (p *Principal) Holds(permission string, r Resource) bool { return p.Require(permission, r) == nil }
+
+// HoldsToRead is Holds for what an answer shows. A suspended account cannot change its records any more, and still sees
+// what it saw before.
+func (p *Principal) HoldsToRead(permission string, r Resource) bool {
+	reader := *p
+	reader.ReadOnly = false
+	return reader.Holds(permission, r)
+}
 
 // Departments lists the teams for whose records the principal holds a permission. Someone who holds it
 // for the whole society needs no such list.

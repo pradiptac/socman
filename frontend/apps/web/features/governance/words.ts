@@ -95,7 +95,10 @@ export const audiences: Record<NoticeListItem["audience"], string> = {
 };
 
 /** Whom a notice is for, in the middle of a sentence: "the owners in A-101 and Tower B". */
-export function audienceOf(notice: Pick<NoticeListItem, "audience" | "place_names">): string {
+export function audienceOf(
+  notice: Pick<NoticeListItem, "audience" | "place_names" | "group_name">,
+): string {
+  if (notice.group_name) return notice.group_name;
   const who = { everyone: t("everyone"), owners: t("the owners"), tenants: t("the tenants") }[
     notice.audience
   ];

@@ -4059,6 +4059,378 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/societies/{societyId}/polls": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List polls
+     * @description Open ones first, at most 200. Residents get those that they can or could answer.
+     */
+    get: operations["listPolls"];
+    put?: never;
+    /**
+     * Write a poll
+     * @description It is a draft until it is opened. Whoever looks after a group writes polls for that group.
+     */
+    post: operations["createPoll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/polls/{pollId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show a poll
+     * @description With the result once it is closed. The result of a secret poll with fewer than five answers is shown to nobody.
+     */
+    get: operations["getPoll"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a draft
+     * @description `NOT_A_DRAFT` once it is open. The group stays as it is.
+     */
+    patch: operations["updatePoll"];
+    trace?: never;
+  };
+  "/polls/{pollId}/open": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Open a poll
+     * @description From then on the questions, who may answer and whether it is secret stay as they are. `NOBODY_TO_REACH`, `TOO_FEW_TO_BE_SECRET` or `DAY_PASSED`.
+     */
+    post: operations["openPoll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/polls/{pollId}/extend": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Give more time to answer */
+    post: operations["extendPoll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/polls/{pollId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop a poll without a result */
+    post: operations["withdrawPoll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/polls/{pollId}/answer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Answer a poll
+     * @description A later answer takes the place of the earlier one, until the poll closes. `NOT_OPEN`, `NOT_YOURS_TO_ANSWER` or `CANNOT_CHANGE`.
+     */
+    put: operations["answerPoll"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/polls/{pollId}/answers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show who chose what
+     * @description Only for those who manage the poll. `SECRET` for a secret poll, and `NOT_CLOSED` before the end.
+     */
+    get: operations["listPollAnswers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/groups": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List groups */
+    get: operations["listGroups"];
+    put?: never;
+    /** Make a group */
+    post: operations["createGroup"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/unit-people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Find residents with a login
+     * @description At most 20, to choose who looks after a group.
+     */
+    get: operations["findUnitPeople"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{groupId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show a group
+     * @description Members and notices only for those who belong to it or manage it.
+     */
+    get: operations["getGroup"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a group
+     * @description Only the office closes a group or opens it again.
+     */
+    patch: operations["updateGroup"];
+    trace?: never;
+  };
+  "/groups/{groupId}/join": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Join a group
+     * @description Or ask to, where whoever looks after the group decides.
+     */
+    post: operations["joinGroup"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{groupId}/leave": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Leave a group
+     * @description `LAST_LEAD` for the only one who looks after it.
+     */
+    post: operations["leaveGroup"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{groupId}/leads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Let a resident look after a group
+     * @description Only for the office.
+     */
+    post: operations["addGroupLead"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{groupId}/notices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Write to a group
+     * @description It is published at once and reaches only the people of the group.
+     */
+    post: operations["writeToGroup"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/group-notices/{noticeId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Withdraw a notice of a group */
+    post: operations["withdrawGroupNotice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/group-members/{groupMemberId}/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupMemberId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Let someone join */
+    post: operations["acceptGroupMember"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/group-members/{groupMemberId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupMemberId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Take someone out, or turn them down
+     * @description Of someone who looks after the group it takes only that, and only the office does it.
+     */
+    delete: operations["removeGroupMember"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/place-bookings/{placeBookingId}": {
     parameters: {
       query?: never;
@@ -12273,6 +12645,285 @@ export interface components {
       body: string;
       version: number;
     };
+    /**
+     * @description Members are the people of a group
+     * @enum {string}
+     */
+    PollVoters: "owners" | "residents" | "members";
+    /**
+     * @description One answer for each home or for each person
+     * @enum {string}
+     */
+    PollCounts: "home" | "person";
+    /** @enum {string} */
+    PollQuestionKind: "one" | "several" | "rating" | "text";
+    PollListItem: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** Format: uuid */
+      group_id: string | null;
+      /** @description Empty for a poll of the society */
+      group_name: string;
+      /**
+       * @description Counting is the moment between the end and the result
+       * @enum {string}
+       */
+      status: "draft" | "open" | "counting" | "closed" | "withdrawn";
+      voters: components["schemas"]["PollVoters"];
+      counts: components["schemas"]["PollCounts"];
+      /** @description Nobody can see who chose what */
+      secret: boolean;
+      /** Format: date */
+      last_day: string;
+      /** @description How many homes or people have answered */
+      answered: number;
+      /** @description The reader, or one of their homes, has not answered */
+      waits_for_reader: boolean;
+    };
+    PollList: {
+      items: components["schemas"]["PollListItem"][];
+      /** @description There are older ones */
+      more: boolean;
+      can_create: boolean;
+    };
+    PollOption: {
+      /** Format: uuid */
+      id: string;
+      wording: string;
+      /** @description Null until the result can be seen */
+      votes: number | null;
+    };
+    PollQuestion: {
+      /** Format: uuid */
+      id: string;
+      kind: components["schemas"]["PollQuestionKind"];
+      wording: string;
+      required: boolean;
+      max_choices: number | null;
+      options: components["schemas"]["PollOption"][];
+      /** @description How many answered it. Null until the result can be seen */
+      answered: number | null;
+      /** @description How many gave one star, two stars and so on */
+      ratings: number[] | null;
+      /** @description What people wrote, in the order of the alphabet. Only for those who manage the poll */
+      words: string[] | null;
+      /** @description Fewer than five answered this question of a secret poll, so nobody sees the result */
+      too_few: boolean;
+    };
+    PollGiven: {
+      /** Format: uuid */
+      question_id: string;
+      option_ids: string[];
+      rating: number | null;
+      words: string | null;
+    };
+    PollYours: {
+      /** Format: uuid */
+      unit_id: string | null;
+      unit_code: string | null;
+      answered: boolean;
+      /** @description False for someone who answered and does not belong to those asked any more */
+      may_answer: boolean;
+      /** @description Who answered for the home */
+      answered_by: string | null;
+      /** @description Null in a secret poll, also for whoever gave them */
+      answers: components["schemas"]["PollGiven"][] | null;
+    };
+    Poll: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** Format: uuid */
+      group_id: string | null;
+      /** @description Empty for a poll of the society */
+      group_name: string;
+      /**
+       * @description Counting is the moment between the end and the result
+       * @enum {string}
+       */
+      status: "draft" | "open" | "counting" | "closed" | "withdrawn";
+      voters: components["schemas"]["PollVoters"];
+      counts: components["schemas"]["PollCounts"];
+      /** @description Nobody can see who chose what */
+      secret: boolean;
+      /** Format: date */
+      last_day: string;
+      /** @description How many homes or people have answered */
+      answered: number;
+      /** @description The reader, or one of their homes, has not answered */
+      waits_for_reader: boolean;
+      description: string | null;
+      /** Format: date-time */
+      closes_at: string | null;
+      created_by: string;
+      withdrawn_reason: string | null;
+      version: number;
+      questions: components["schemas"]["PollQuestion"][];
+      /** @description How many homes or people could have answered, once it is closed */
+      could_answer: number | null;
+      /** @description A secret poll had fewer than five answers, so nobody sees the result */
+      too_few: boolean;
+      yours: components["schemas"]["PollYours"][];
+      can: ("edit" | "open" | "extend" | "withdraw" | "see_names")[];
+    };
+    NewPollQuestion: {
+      kind: components["schemas"]["PollQuestionKind"];
+      wording: string;
+      required: boolean;
+      max_choices: number | null;
+      options: string[];
+    };
+    NewPoll: {
+      /** Format: uuid */
+      group_id: string | null;
+      title: string;
+      description: string | null;
+      voters: components["schemas"]["PollVoters"];
+      counts: components["schemas"]["PollCounts"];
+      secret: boolean;
+      /** Format: date */
+      last_day: string;
+      questions: components["schemas"]["NewPollQuestion"][];
+    };
+    PollChange: {
+      /** Format: uuid */
+      group_id: string | null;
+      title: string;
+      description: string | null;
+      voters: components["schemas"]["PollVoters"];
+      counts: components["schemas"]["PollCounts"];
+      secret: boolean;
+      /** Format: date */
+      last_day: string;
+      questions: components["schemas"]["NewPollQuestion"][];
+      version: number;
+    };
+    PollExtension: {
+      /** Format: date */
+      last_day: string;
+    };
+    PollReason: {
+      reason: string;
+    };
+    PollAnswer: {
+      /** Format: uuid */
+      unit_id: string | null;
+      answers: components["schemas"]["PollGiven"][];
+    };
+    PollSpoken: {
+      /** Format: uuid */
+      question_id: string;
+      text: string;
+    };
+    PollNamedAnswers: {
+      unit_code: string | null;
+      name: string;
+      answers: components["schemas"]["PollSpoken"][];
+    };
+    PollNames: {
+      items: components["schemas"]["PollNamedAnswers"][];
+    };
+    GroupListItem: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      description: string | null;
+      /** Format: uuid */
+      building_id: string | null;
+      /** @description Everyone of this building belongs to the group. Empty for a group that people join */
+      building_name: string;
+      /** @description Whoever looks after the group decides who joins */
+      asks_first: boolean;
+      /** @enum {string} */
+      status: "active" | "closed";
+      people: number;
+      member: boolean;
+      asked: boolean;
+      leads: boolean;
+      lead_names: string[];
+    };
+    GroupList: {
+      items: components["schemas"]["GroupListItem"][];
+      can_create: boolean;
+    };
+    GroupMember: {
+      /**
+       * Format: uuid
+       * @description Null for those who belong to it through their building
+       */
+      id: string | null;
+      /** Format: uuid */
+      user_id: string;
+      name: string;
+      units: string[];
+      asked: boolean;
+      leads: boolean;
+    };
+    GroupNotice: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** Format: date-time */
+      published_at: string | null;
+    };
+    Group: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      description: string | null;
+      /** Format: uuid */
+      building_id: string | null;
+      /** @description Everyone of this building belongs to the group. Empty for a group that people join */
+      building_name: string;
+      /** @description Whoever looks after the group decides who joins */
+      asks_first: boolean;
+      /** @enum {string} */
+      status: "active" | "closed";
+      people: number;
+      member: boolean;
+      asked: boolean;
+      leads: boolean;
+      lead_names: string[];
+      version: number;
+      members: components["schemas"]["GroupMember"][];
+      notices: components["schemas"]["GroupNotice"][];
+      can: ("join" | "leave" | "write" | "change" | "close" | "reopen" | "choose_leads")[];
+    };
+    NewGroup: {
+      name: string;
+      description: string | null;
+      /** Format: uuid */
+      building_id: string | null;
+      asks_first: boolean;
+      /** Format: uuid */
+      lead_id: string;
+    };
+    GroupChange: {
+      name: string;
+      description: string | null;
+      asks_first: boolean;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    GroupLead: {
+      /** Format: uuid */
+      user_id: string;
+    };
+    NewGroupNotice: {
+      title: string;
+      body: string;
+    };
+    UnitPerson: {
+      /** Format: uuid */
+      user_id: string;
+      name: string;
+      units: string;
+    };
+    UnitPeople: {
+      items: components["schemas"]["UnitPerson"][];
+    };
     NoticeListItem: {
       /** Format: uuid */
       id: string;
@@ -12300,6 +12951,8 @@ export interface components {
       audience: components["schemas"]["NoticeAudience"];
       /** @description The first buildings and units it is for, for those who handle notices. None means the whole society. */
       place_names: string[];
+      /** @description The group that it is for. Empty for all others */
+      group_name: string;
     };
     /** @enum {string} */
     NoticeAudience: "everyone" | "owners" | "tenants";
@@ -12345,6 +12998,8 @@ export interface components {
       audience: components["schemas"]["NoticeAudience"];
       /** @description The first buildings and units it is for, for those who handle notices. None means the whole society. */
       place_names: string[];
+      /** @description The group that it is for. Empty for all others */
+      group_name: string;
       /** @description Null for those who only read notices */
       places: components["schemas"]["NoticePlace"][] | null;
       /** @description How many people with a login it is for today. Null for everyone. */
@@ -27246,6 +27901,626 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  listPolls: {
+    parameters: {
+      query?: {
+        /** @description Only those of one group */
+        group_id?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PollList"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createPoll: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPoll"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPoll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Poll"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updatePoll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PollChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openPoll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  extendPoll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PollExtension"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawPoll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PollReason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  answerPoll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PollAnswer"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listPollAnswers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pollId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PollNames"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listGroups: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GroupList"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createGroup: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewGroup"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  findUnitPeople: {
+    parameters: {
+      query?: {
+        /** @description A part of the name or the start of a unit */
+        q?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UnitPeople"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Group"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GroupChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  joinGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  leaveGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  addGroupLead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GroupLead"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  writeToGroup: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        groupId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewGroupNotice"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawGroupNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        noticeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PollReason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  acceptGroupMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupMemberId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  removeGroupMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        groupMemberId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   getPlaceBooking: {

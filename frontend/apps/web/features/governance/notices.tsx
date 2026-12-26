@@ -145,7 +145,7 @@ export function NoticeState({ notice }: { notice: NoticeListItem }) {
 
 /** True when only some people get it. Readers are not told who else does. */
 const aimed = (notice: NoticeListItem) =>
-  notice.audience !== "everyone" || notice.place_names.length > 0;
+  notice.audience !== "everyone" || notice.place_names.length > 0 || !!notice.group_name;
 
 export function NoticeList({ rows }: { rows: NoticeListItem[] }) {
   return (

@@ -2040,6 +2040,42 @@ type OrganizationDepartment struct {
 	ClubID    *uuid.UUID
 }
 
+type OrganizationGroup struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Name        string
+	Description *string
+	BuildingID  *uuid.UUID
+	AsksFirst   bool
+	Status      string
+	Version     int32
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+}
+
+type OrganizationGroupLead struct {
+	GroupID uuid.UUID
+	UserID  uuid.UUID
+}
+
+type OrganizationGroupMember struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	GroupID   uuid.UUID
+	UserID    uuid.UUID
+	Status    string
+	Leads     bool
+	CreatedAt time.Time
+}
+
+type OrganizationGroupPerson struct {
+	GroupID uuid.UUID
+	UserID  *uuid.UUID
+	UnitID  uuid.UUID
+}
+
 type OrganizationMeeting struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
@@ -2087,6 +2123,7 @@ type OrganizationNotice struct {
 	WithdrawnReason      *string
 	Urgent               bool
 	Audience             string
+	GroupID              *uuid.UUID
 }
 
 type OrganizationNoticePerson struct {
@@ -2488,6 +2525,84 @@ type PlatformUsageCounter struct {
 	Units       int32
 	StoredBytes int64
 	CountedAt   time.Time
+}
+
+type PollAnswer struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	PollID     uuid.UUID
+	BallotID   uuid.UUID
+	QuestionID uuid.UUID
+	OptionID   *uuid.UUID
+	Rating     *int16
+	Words      *string
+}
+
+type PollBallot struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	PollID          uuid.UUID
+	ParticipationID *uuid.UUID
+	VoterKey        []byte
+}
+
+type PollOption struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	QuestionID uuid.UUID
+	Position   int16
+	Wording    string
+}
+
+type PollParticipation struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	PollID    uuid.UUID
+	UnitID    *uuid.UUID
+	UserID    uuid.UUID
+}
+
+type PollPoll struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	GroupID         *uuid.UUID
+	Title           string
+	Description     *string
+	Voters          string
+	Counts          string
+	Secret          bool
+	Status          string
+	LastDay         pgtype.Date
+	OpenedAt        *time.Time
+	ClosesAt        *time.Time
+	WithdrawnReason *string
+	CouldAnswer     *int32
+	Version         int32
+	CreatedBy       uuid.UUID
+	CreatedAt       time.Time
+}
+
+type PollQuestion struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	PollID     uuid.UUID
+	Position   int16
+	Kind       string
+	Wording    string
+	Required   bool
+	MaxChoices *int16
+}
+
+type PollVoter struct {
+	PollID uuid.UUID
+	UserID *uuid.UUID
+	UnitID uuid.UUID
 }
 
 type ProcurementCommitment struct {

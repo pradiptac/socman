@@ -353,5 +353,17 @@ work given out by itself to the person with the least of it; and lateness heard 
 | Limits shared by similar places, waiting list, check-in | Not built | They wait until a society asks |
 | The committee hears of everything late | Only of what is not solved | Otherwise nobody reads it (ADR-0054) |
 
+## 20. What Phase 18 built differently
+
+The owner approved on 2026-12-26: polls and surveys now, elections after a lawyer has read the bylaws; started by the committee and the secretary; one answer for each home or person, as the society chooses; owners
+for matters of the society and residents for daily ones; secret or not, chosen before; answers can change until the end; the result afterwards for all who could answer; no binding effect; and groups with a named person.
+
+| Expected | Built | Why |
+|---|---|---|
+| Elections, and votes by share of ownership | Not built | They need the bylaws and the law (ADR-0055) |
+| Results while it runs | Only how many answered | Early numbers change what others say |
+| Every result is shown | Not a secret one with fewer than five answers | One could guess who said what |
+| Residents make groups | The office does | A group speaks for others (ADR-0056) |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

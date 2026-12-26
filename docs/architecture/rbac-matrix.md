@@ -341,3 +341,16 @@ purchasing manager, staff manager.
 | `maintenance.ticket.oversee` | Hear about requests that stay late for long | President, secretary, treasurer |
 
 - Nobody confirms a booking of their own home. Deposits stay with `finance.payment.record`, and paying them back with corrections.
+
+## Added in Phase 18
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `society.group.view` | See the groups | Resident, committee, society admin |
+| `society.group.join` | Join a group and leave it | Resident |
+| `society.group.manage` | Make groups, choose who looks after them, close them, write to them | Society admin, secretary, president; resident (only a group that they look after) |
+| `society.poll.view` | See polls | Resident (those that they can or could answer), committee, society admin |
+| `society.poll.answer` | Answer | Resident |
+| `society.poll.manage` | Write, open, extend and stop polls, and see the names in one that is not secret | Society admin, secretary, president, treasurer, committee member; resident (only for a group that they look after) |
+
+- Nobody sees who chose what in a secret poll.

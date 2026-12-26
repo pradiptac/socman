@@ -149,6 +149,8 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     },
     decides(can) && { href: "/approvals", label: t("Approvals") },
     can("society.notice.view") && { href: "/notices", label: t("Notices") },
+    can("society.poll.view") && { href: "/polls", label: t("Polls") },
+    can("society.group.view") && { href: "/groups", label: t("Groups") },
     can("documents.document.view") && { href: "/documents", label: t("Documents") },
     can("property.unit.view") && {
       href: "/units",

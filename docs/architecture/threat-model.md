@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phases 1 to 17. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 to 18. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -126,6 +126,10 @@ Scope: Phases 1 to 17. Extend it in each phase. "Tested" names where the control
 | Someone books at a price that they made up | The server works it out and refuses any other | `tests/places_test.go` |
 | Neighbours learn who celebrates what, or who owes money | They see "taken" only; a pause for late bills names no amount | `tests/places_test.go` |
 | Someone confirms their own booking, or waives their own costs | Refused for a home that one lives in or owns | `tests/places_test.go` |
+| The office learns who chose what in a secret poll | Answers carry no name and no time; after the end they are shuffled copies without a key; few answers show no result. Whoever reads the database directly could join them while the poll is open (ADR-0055) | `tests/polls_test.go` |
+| Someone answers twice, for another home, or after the end | One row for each home or person; checked again in the transaction and in the database | `tests/polls_test.go` |
+| The questions change after people have answered | The database refuses it | `tests/polls_test.go` |
+| A resident who looks after a group reaches the whole society | The permission holds for their own group only | `tests/polls_test.go` |
 | A statement file fools the books | Lines only suggest. A person confirms each, and money going out has to be an entry that is there | `tests/money_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |

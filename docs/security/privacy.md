@@ -20,6 +20,7 @@ contract has to say so. For our own customers' contacts and invoices we are resp
 | Emergency contacts | Calling somebody in danger | The person; the office, recorded; a guard who goes to an alarm | As long as the person keeps them |
 | **Children who leave alone: name, unit, times** | The parents want to know | The household, 7 days; guards the name only, for one unit | No period yet. We advise 30 days |
 | Things that leave, patrols, parking | Safety, order | The household, the office, guards | No period yet |
+| Answers in polls, people of groups | Knowing what people want | A secret poll: nobody. Otherwise the office and whoever looks after the group, after the end. The people of a group see each other | No period yet |
 | Requests, photos | Repairs | The household, the team | 3 years |
 | Bills, payments | Accounts | The owner, the accounts office | 8 years |
 | Staff: contract, attendance, leave, pay | Employment | The person, the staff manager; the treasurer sees sums only | No period yet |

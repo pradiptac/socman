@@ -570,9 +570,11 @@ func (q *Queries) GetMeeting(ctx context.Context, id uuid.UUID) (GetMeetingRow, 
 }
 
 const getNotice = `-- name: GetNotice :one
-SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, n.audience, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS published_by_name,
+SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, n.audience, n.group_id, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS published_by_name,
     organization.notice_is_for_all(n.id) AS for_all,
-    EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = $1) AS for_reader,
+    (EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = $1)
+        OR EXISTS (SELECT 1 FROM organization.group_leads m WHERE m.group_id = n.group_id AND m.user_id = $1))::boolean AS for_reader,
+    COALESCE((SELECT g.name FROM organization.groups g WHERE g.id = n.group_id), '')::text AS group_name,
     (SELECT count(*) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS read_count,
     (SELECT count(x.acknowledged_at) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS acknowledged_count
 FROM organization.notices n
@@ -605,11 +607,13 @@ type GetNoticeRow struct {
 	WithdrawnReason      *string
 	Urgent               bool
 	Audience             string
+	GroupID              *uuid.UUID
 	ReadAt               *time.Time
 	AcknowledgedAt       *time.Time
 	PublishedByName      string
 	ForAll               bool
 	ForReader            bool
+	GroupName            string
 	ReadCount            int64
 	AcknowledgedCount    int64
 }
@@ -636,11 +640,13 @@ func (q *Queries) GetNotice(ctx context.Context, arg GetNoticeParams) (GetNotice
 		&i.WithdrawnReason,
 		&i.Urgent,
 		&i.Audience,
+		&i.GroupID,
 		&i.ReadAt,
 		&i.AcknowledgedAt,
 		&i.PublishedByName,
 		&i.ForAll,
 		&i.ForReader,
+		&i.GroupName,
 		&i.ReadCount,
 		&i.AcknowledgedCount,
 	)
@@ -1097,11 +1103,12 @@ func (q *Queries) ListNoticePlaces(ctx context.Context, noticeID uuid.UUID) ([]L
 }
 
 const listNotices = `-- name: ListNotices :many
-SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, n.audience, d.read_at, d.acknowledged_at,
+SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, n.audience, n.group_id, d.read_at, d.acknowledged_at,
     ARRAY(SELECT COALESCE(b.name, y.name || ' ' || u.code)::text FROM organization.notice_places w
         LEFT JOIN property.buildings b ON b.id = w.building_id
         LEFT JOIN property.units u ON u.id = w.unit_id LEFT JOIN property.buildings y ON y.id = u.building_id
-        WHERE w.notice_id = n.id ORDER BY 1 LIMIT 6)::text[] AS place_names
+        WHERE w.notice_id = n.id ORDER BY 1 LIMIT 6)::text[] AS place_names,
+    COALESCE((SELECT g.name FROM organization.groups g WHERE g.id = n.group_id), '')::text AS group_name
 FROM organization.notices n
 LEFT JOIN organization.notice_reads d ON d.notice_id = n.id AND d.user_id = $1
 WHERE n.society_id = $2
@@ -1142,9 +1149,11 @@ type ListNoticesRow struct {
 	WithdrawnReason      *string
 	Urgent               bool
 	Audience             string
+	GroupID              *uuid.UUID
 	ReadAt               *time.Time
 	AcknowledgedAt       *time.Time
 	PlaceNames           []string
+	GroupName            string
 }
 
 // Without drafts_too, what residents see: published notices for them that have not expired.
@@ -1184,9 +1193,11 @@ func (q *Queries) ListNotices(ctx context.Context, arg ListNoticesParams) ([]Lis
 			&i.WithdrawnReason,
 			&i.Urgent,
 			&i.Audience,
+			&i.GroupID,
 			&i.ReadAt,
 			&i.AcknowledgedAt,
 			&i.PlaceNames,
+			&i.GroupName,
 		); err != nil {
 			return nil, err
 		}
