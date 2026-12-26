@@ -14,10 +14,11 @@ company, an independent security test, an accountant, a lawyer, and two people w
 | 3. Independent security test, and correct what it finds | Owner orders it | Our own review is no proof |
 | 4. Accountant confirms [how the books work](../decisions/ADR-0003-accounting-boundary.md) | Owner | Before any real money |
 | 5. Lawyer confirms [personal data](../security/privacy.md): periods, notices, contracts, whom to tell of an incident | Owner | The law |
-| 6. Set it up there with room for 1,000 people at once, practise [disaster recovery](../runbooks/disaster-recovery.md) with a clock, and repeat the [load test](load-test.md) | We, with the two people | The numbers here come from one small machine |
-| 7. Enter prices and what stands on our invoices | Owner | Those in the seed are invented |
-| 8. Try it on real phones and, if there are any, with the real barriers and readers | We, with one gate | Only simulated so far |
-| 9. One month with one or two societies: [pilot](../runbooks/pilot.md) | All | Then everyone else |
+| 6. Lawyer looks at the messages about children who leave alone. Do not offer them before | Owner | Special rules for data of children |
+| 7. Set it up there with room for 1,000 people at once, practise [disaster recovery](../runbooks/disaster-recovery.md) with a clock, and repeat the [load test](load-test.md) | We, with the two people | The numbers here come from one small machine |
+| 8. Enter prices and what stands on our invoices | Owner | Those in the seed are invented |
+| 9. Try it on real phones and, if there are any, with the real barriers and readers | We, with one gate | Only simulated so far |
+| 10. One month with one or two societies: [pilot](../runbooks/pilot.md) | All | Then everyone else |
 
 Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductions.
 
@@ -34,6 +35,7 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 | No place booked twice | Yes | `tests/club_test.go`, many at once |
 | A pass cannot be used twice | Yes | `TestOnePassAtTwoGates` |
 | Gate without internet | Yes, in a browser | `TestOfflineGate`, browser test. Not on a real tablet |
+| An alarm reaches the guard | Yes, in a browser. Not on a real phone in a pocket | `tests/safety_test.go`, `safety.spec.ts` |
 | Failed messages are seen | Yes | Delivery screen, alert `WorkGaveUp` |
 | Reports agree with the records | Yes | `TestReportsAgree`, `migrate check` |
 

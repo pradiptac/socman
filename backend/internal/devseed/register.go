@@ -147,6 +147,9 @@ func (s *seeder) shares(resident uuid.UUID, purposes ...string) {
 	did(s, 0, s.q.GrantConsents(s.ctx, dbgen.GrantConsentsParams{TenantID: s.tenant, SocietyID: s.society, ResidentID: resident, Purposes: purposes}))
 }
 
+// The second society has a gate at the road and a desk at the door of its building.
+const palmGate, palmDesk = "Palm gate", "Palm Court desk"
+
 // register fills two societies with units, people and a little history.
 func register(ctx context.Context, q *dbgen.Queries, tenant, lakeview, palm uuid.UUID, people *[]uuid.UUID) error {
 	login := func(email, name string) (*uuid.UUID, error) {
@@ -297,5 +300,31 @@ func register(ctx context.Context, q *dbgen.Queries, tenant, lakeview, palm uuid
 		return err
 	}
 	s.lives(palms["P-202"], "rented", on(2024, 6, 1), never, housemate{s.resident("person", "Tanvi Tenant", ptr("palm.resident@example.com"), tanvi), "primary"})
+	harini, err := login("palm.host@example.com", "Harini Host")
+	if err != nil {
+		return err
+	}
+	family := s.resident("person", "Harini Host", ptr("palm.host@example.com"), harini)
+	s.owns(palms["P-102"], "P-102", family, 10000, on(2021, 5, 1), never, true)
+	s.lives(palms["P-102"], "owner_occupied", on(2021, 5, 1), never, housemate{family, "primary"})
+	s.vehicle(family, palms["P-102"], "car", ptr("KA03MN4567"), ptr("White, five doors"))
+	for i, label := range []string{"P1", "P2", "V1", "V2"} {
+		if s.err != nil {
+			return s.err
+		}
+		id, err := q.AddParkingPlace(ctx, dbgen.AddParkingPlaceParams{TenantID: tenant, SocietyID: palm, Label: label, ForVisitors: i > 1, CreatedBy: *admin})
+		did(s, id, err)
+	}
+	if s.err != nil {
+		return s.err
+	}
+	home, err := q.GetUnit(ctx, palms["P-102"])
+	if err != nil {
+		return err
+	}
+	for name, building := range map[string]*uuid.UUID{palmGate: nil, palmDesk: &home.BuildingID} {
+		id, err := q.CreateGate(ctx, dbgen.CreateGateParams{TenantID: tenant, SocietyID: palm, Name: name, BuildingID: building})
+		did(s, id, err)
+	}
 	return s.err
 }

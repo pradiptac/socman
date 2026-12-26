@@ -565,7 +565,7 @@ func TestAnotherMakeNeedsOnlyAnAdapter(t *testing.T) {
 	must(t, err)
 	makes := adapter.Known()
 	makes["brand"] = brand{}
-	service := integration.NewService(y.db, box, signer, security.NewService(y.db, box, signer), makes, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	service := integration.NewService(y.db, box, signer, security.NewService(y.db, box, signer, false), makes, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	barrier, reader := y.barrier("code_reader")
 	y.exec(`UPDATE integrations.devices SET make = 'brand'`)
 	send := func(d *simulator.Device, events ...string) integration.Reply {

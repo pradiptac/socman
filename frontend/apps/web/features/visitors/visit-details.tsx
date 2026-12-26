@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { Done, ReasonDialog } from "@/components/forms";
+import { ActionDialog, Done, ReasonDialog } from "@/components/forms";
 import { Badge, Button, Facts, Loaded, PageHeader, Panel, Section } from "@/components/ui";
 import {
   atTime,
@@ -28,7 +28,9 @@ export function VisitDetails({ id }: { id: string }) {
     staleTime: 0,
     refetchInterval: (now) => (now.state.data?.status === "waiting" ? 5_000 : false),
   });
-  const { open, done, show, close, finish } = useDialogs<{ name: "approve" | "deny" }>();
+  const { open, done, show, close, finish } = useDialogs<{
+    name: "approve" | "deny" | "stay";
+  }>();
   return (
     <Loaded query={query}>
       {(visit) => {
@@ -38,13 +40,25 @@ export function VisitDetails({ id }: { id: string }) {
             <PageHeader
               title={visit.visitor_name}
               intro={
-                <Badge attention={visit.status === "waiting"}>{visitStatus[visit.status]}</Badge>
+                <Badge attention={visit.status === "waiting" || visit.too_long}>
+                  {visit.too_long ? "Inside for a long time" : visitStatus[visit.status]}
+                </Badge>
               }
             />
             <Done message={done} />
             <div className="space-y-10">
               <Panel className="space-y-6 p-6">
                 <Facts items={factsOf(visit)} />
+                {visit.can_stay && gateGoesOn(me) && (
+                  <div className="space-y-3 border-t border-line pt-6">
+                    <p>
+                      {visit.too_long
+                        ? "The gate still counts this visitor as inside. If they have left, tell the guard."
+                        : "Does this visitor stay the night? Then nobody asks later why they are still inside."}
+                    </p>
+                    <Button onClick={() => show({ name: "stay" })}>Stays the night</Button>
+                  </div>
+                )}
                 {answers && !visit.answer_needs_reason && (
                   <div className="space-y-3 border-t border-line pt-6">
                     <p className="text-lg font-medium">
@@ -99,7 +113,21 @@ export function VisitDetails({ id }: { id: string }) {
                 </Panel>
               </Section>
             </div>
-            {open && (
+            {open?.name === "stay" && (
+              <ActionDialog
+                title={`Does ${visit.visitor_name} stay the night?`}
+                confirm="Stays the night"
+                tone="primary"
+                onClose={close}
+                onSave={async () => {
+                  await call(api.POST("/visits/{visitId}/overnight", path));
+                  await finish(`${visit.visitor_name} stays the night.`);
+                }}
+              >
+                <p>Nobody is told any more that they are inside for a long time.</p>
+              </ActionDialog>
+            )}
+            {(open?.name === "approve" || open?.name === "deny") && (
               <ReasonDialog
                 title={
                   open.name === "approve"
@@ -131,11 +159,13 @@ export function VisitDetails({ id }: { id: string }) {
 const factsOf = (visit: Visit): [string, string][] =>
   (
     [
-      ["Visits", visit.unit_code],
+      ["Visits", visit.unit_code ?? (visit.kind === "society" ? "The society" : null)],
       ["Comes for", visitPurposes[visit.purpose]],
       ["How many", people(visit.party_size)],
       ["Vehicle", visit.registration],
+      ["Parks at", visit.parking],
       ["Phone", visit.phone],
+      ["Stays", visit.overnight ? "Overnight" : null],
       ["Came in", visit.entered_at && atTime(visit.entered_at)],
       ["Left", visit.left_at && atTime(visit.left_at)],
     ] as [string, string | null][]

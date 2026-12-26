@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { ActionDialog, Done, FormDialog, Input } from "@/components/forms";
+import { ActionDialog, Done, FormDialog, Input, Tick } from "@/components/forms";
 import { Button, Empty, Loaded, Panel } from "@/components/ui";
 import { api, call, type EmergencyContact } from "@/lib/api/client";
 import { optionalText, text } from "@/lib/forms";
@@ -15,6 +15,7 @@ const contactForm = z.object({
   name: text(120),
   relationship: optionalText(60),
   phone: text(30),
+  tell_by_sms: z.boolean(),
 });
 
 /** Reading them as the office leaves a trace, so mount this only when someone asks for them. */
@@ -61,6 +62,11 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
                       <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="link block">
                         {contact.phone}
                       </a>
+                      {contact.tell_by_sms && (
+                        <span className="block text-sm text-muted">
+                          Gets an SMS when an alarm is raised
+                        </span>
+                      )}
                     </p>
                     {mayManage && (
                       <div className="flex gap-x-4">
@@ -94,6 +100,7 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
             name: editing?.name ?? "",
             relationship: editing?.relationship ?? "",
             phone: editing?.phone ?? "",
+            tell_by_sms: editing?.tell_by_sms ?? false,
           }}
           save={editing ? "Save changes" : "Add contact"}
           onClose={close}
@@ -125,6 +132,12 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
                 name="relationship"
                 label="Relationship (optional)"
                 hint="Such as sister or doctor."
+              />
+              <Tick
+                form={form}
+                name="tell_by_sms"
+                label="Send them an SMS when this resident raises an alarm"
+                hint="Ask them first. Enter the number with the country code. It works once the society has turned SMS on."
               />
             </>
           )}

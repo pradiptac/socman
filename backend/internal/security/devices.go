@@ -70,6 +70,9 @@ func (s *Service) RegisterDevice(ctx context.Context, p *authorization.Principal
 		if err != nil {
 			return err
 		}
+		if g.BuildingID != nil {
+			return apperr.Conflict("TOWER_DESK", "Only a gate can work without a connection, not the desk of a building.")
+		}
 		in.Name = strings.TrimSpace(in.Name)
 		var v validate.Validator
 		v.Text("name", in.Name, 60)

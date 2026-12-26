@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { ActionDialog, Done, FormDialog, Input } from "@/components/forms";
+import { ActionDialog, Done, FormDialog, Input, Select, type Form } from "@/components/forms";
 import {
   Badge,
   Button,
@@ -14,6 +14,7 @@ import {
   Panel,
   Section,
 } from "@/components/ui";
+import { useBuildings } from "@/features/property/use-buildings";
 import { api, call, type Gate, type GateDevice, type Shift } from "@/lib/api/client";
 import { text } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
@@ -27,11 +28,12 @@ import { atTime } from "./words";
 
 type Open =
   | { name: "add" }
-  | { name: "rename" | "close" | "open" | "register"; gate: Gate }
+  | { name: "edit" | "close" | "open" | "register"; gate: Gate }
   | { name: "withdraw"; device: GateDevice }
   | { name: "end"; shift: Shift };
 
 const named = z.object({ name: text(80) });
+const placed = named.extend({ building_id: z.string().transform((id) => id || null) });
 
 export function useGates(enabled = true) {
   const { societyId } = useCurrent();
@@ -79,17 +81,22 @@ export function Gates() {
                     >
                       <p className="text-xl font-semibold">
                         {gate.name} {gate.status === "closed" && <Badge>Closed</Badge>}
+                        {gate.building_name && (
+                          <span className="block text-sm font-normal text-muted">
+                            Desk of {gate.building_name}
+                          </span>
+                        )}
                       </p>
                       <div className="flex flex-wrap gap-x-4">
-                        {prepares && gate.status === "active" && (
+                        {prepares && gate.status === "active" && !gate.building_id && (
                           <Button variant="quiet" onClick={() => show({ name: "register", gate })}>
                             Use this device here<span className="sr-only"> at {gate.name}</span>
                           </Button>
                         )}
                         {manages && (
                           <>
-                            <Button variant="quiet" onClick={() => show({ name: "rename", gate })}>
-                              Rename<span className="sr-only"> {gate.name}</span>
+                            <Button variant="quiet" onClick={() => show({ name: "edit", gate })}>
+                              Change<span className="sr-only"> {gate.name}</span>
                             </Button>
                             <Button
                               variant="quiet"
@@ -119,8 +126,8 @@ export function Gates() {
       {open?.name === "add" && (
         <FormDialog
           title="Add a gate"
-          schema={named}
-          defaults={{ name: "" }}
+          schema={placed}
+          defaults={{ name: "", building_id: "" }}
           save="Add gate"
           onClose={close}
           onSave={async (body) => {
@@ -130,22 +137,32 @@ export function Gates() {
             await finish(`${body.name} was added. Give guards the role for it under “People”.`);
           }}
         >
-          {(form) => <Input form={form} name="name" label="Name" hint="Such as Main gate." />}
+          {(form) => (
+            <>
+              <Input form={form} name="name" label="Name" hint="Such as Main gate." />
+              <BuildingChoice form={form} />
+            </>
+          )}
         </FormDialog>
       )}
-      {open?.name === "rename" && (
+      {open?.name === "edit" && (
         <FormDialog
-          title={`Rename ${open.gate.name}`}
-          schema={named}
-          defaults={{ name: open.gate.name }}
-          save="Save name"
+          title={`Change ${open.gate.name}`}
+          schema={placed}
+          defaults={{ name: open.gate.name, building_id: open.gate.building_id ?? "" }}
+          save="Save changes"
           onClose={close}
-          onSave={async ({ name }) => {
-            await change(open.gate, { name });
-            await finish(`The gate is now called ${name}.`);
+          onSave={async (values) => {
+            await change(open.gate, values);
+            await finish("Changes saved.");
           }}
         >
-          {(form) => <Input form={form} name="name" label="Name" />}
+          {(form) => (
+            <>
+              <Input form={form} name="name" label="Name" />
+              <BuildingChoice form={form} />
+            </>
+          )}
         </FormDialog>
       )}
       {open?.name === "close" && (
@@ -226,11 +243,28 @@ export function Gates() {
   );
 }
 
-const change = ({ id, name, status, version }: Gate, to: Partial<Gate>) =>
+/** A desk at the door of a building checks a second time. Nobody comes in there. */
+function BuildingChoice({ form }: { form: Form<z.input<typeof placed>> }) {
+  const buildings = useBuildings();
+  // The browser would drop the chosen building if it were not among the choices yet.
+  if (!buildings.data) return null;
+  return (
+    <Select
+      form={form}
+      name="building_id"
+      label="Where it is"
+      hint="At the desk of a building, guards check again who came in at a gate."
+      empty="At the edge of the society"
+      options={buildings.data.map((building) => [building.id, `Desk of ${building.name}`])}
+    />
+  );
+}
+
+const change = ({ id, name, status, version, building_id }: Gate, to: Partial<Gate>) =>
   call(
     api.PATCH("/gates/{gateId}", {
       params: { path: { gateId: id } },
-      body: { name, status, version, ...to },
+      body: { name, status, version, building_id, ...to },
     }),
   );
 

@@ -7,13 +7,21 @@
 | Expect a visitor | Visitors, new pass. Say who, when, and whether it is for once. Send the code or the picture. You can cancel it at any time |
 | Answer the gate | The message on your phone, or Home: let in or turn down. If nobody answers within five minutes, the guard decides and writes why |
 | Register household help | Household help. You see when they come and go. End it when they stop working for you |
-| Fetch a parcel | Parcels shows what is at the gate |
+| Fetch a parcel | Parcels shows what is at the gate. Somebody else fetches it? Make a code and give it to them |
+| Take furniture or a machine out | Things that leave, make a pass. If you forgot, the guard asks you on your phone |
+| Hear when my child leaves alone | Safety, add a child. Only for a parent or guardian. The guard tells you and does not hold the child back |
+| Have a guest for the night | Tick "Stays the night" in the invitation, or later in the visit |
 | Report a problem | Maintenance, Requests. Add photos. You see who works on it and by when. When it is done, say how it was |
 | See what I owe | Your bills. Pay as the society says there, and give the bill number. The payment shows after the office has recorded it |
 | Change something about my household | Household requests: someone moves in or out, a tenant, a correction. The office checks it |
-| Register a vehicle | Vehicles. The gate then knows it |
+| Register a vehicle | Vehicles. The gate then knows it. Your parking places are there too |
 | Read a notice or document | Notices, Documents |
 | Be found by neighbours, or not | Neighbours shows only people who agreed. Change your own choice in your profile |
 | Book the club | Clubs, if your society has one and you are a member |
 
-**Something urgent?** The app is no alarm. Call the gate, or the police, fire or ambulance.
+## An emergency
+
+1. **Call for help first**: the numbers are at the top of Safety. The app calls nobody outside.
+2. Raise an alarm there. The guards and the supervisor hear it at once, and you see who comes.
+
+The others in your home are not told by us. Your emergency contacts get an SMS only if you ticked that in your details, asked them, and your society uses SMS.

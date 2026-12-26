@@ -57,6 +57,9 @@ const (
 	SubjectNotice   = "notice"
 	SubjectApproval = "approval"
 	SubjectWaiting  = "waiting_visit"
+	// SubjectEmergency is an alarm that is still open, and SubjectMaterial things that wait at a gate.
+	SubjectEmergency = "emergency"
+	SubjectMaterial  = "waiting_material"
 )
 
 // Announcement is something to tell people. It must hold nothing that not all of them may read.

@@ -16,6 +16,7 @@ import {
   Panel,
   Section,
 } from "@/components/ui";
+import { MyParking } from "@/features/property/parking";
 import { choices, codesOf } from "@/features/property/words";
 import { api, call, type Vehicle } from "@/lib/api/client";
 import { chosen, optionalText } from "@/lib/forms";
@@ -107,6 +108,11 @@ export function Vehicles() {
           </Panel>
         )}
       </Loaded>
+      {!office && (
+        <div className="mt-10">
+          <MyParking />
+        </div>
+      )}
       {open?.name === "add" && <AddVehicle onClose={close} onDone={finish} />}
       {open?.name === "remove" && (
         <ActionDialog

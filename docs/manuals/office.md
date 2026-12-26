@@ -6,9 +6,10 @@
 2. **Units**: buildings, floors, units.
 3. **People**: invite the colleagues and give each the smallest role that is enough. **At least two administrators**, so that one can help the other.
 4. **Residents**: who owns, with proof, and who lives there since when. Invite those who want to use the app.
-5. **Gates**, and prepare the devices.
-6. **Documents**: rules of the house. **Notices**: tell everybody.
-7. Accounts and maintenance, if they are in your plan.
+5. **Gates**, and prepare the devices. A desk at the door of a building is a gate too: choose the building.
+6. **Safety**: the emergency numbers. **Parking**: the places, for units or visitors.
+7. **Documents**: rules of the house. **Notices**: tell everybody.
+8. Accounts and maintenance, if they are in your plan.
 
 ## Every day
 
@@ -19,6 +20,7 @@
 | Something to tell | Notices. Everybody in the society can read it, and gets a message |
 | Somebody did not get a message | Messages, Delivery |
 | Somebody leaves the office | People, remove. They are out at once |
+| Something of the society goes to a repair | Things that leave, make a pass. If the guard asks, Home shows it |
 
 ## The committee
 

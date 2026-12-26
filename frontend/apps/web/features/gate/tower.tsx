@@ -1,0 +1,123 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { Done } from "@/components/forms";
+import { Button, Empty, Loaded, Notice, Panel, Section } from "@/components/ui";
+import { api, call, errorMessage } from "@/lib/api/client";
+import { useDialogs } from "@/lib/use-dialogs";
+
+import { big, Board, EndShift, useDesk, Who, type Shift } from "./board";
+import { CodeField, type Code } from "./code-field";
+import { ParcelDialog, ParcelsHere, type ParcelOpen } from "./desk-parcels";
+import { VehicleCheck } from "./more";
+import { ReportIncident } from "./report-incident";
+import { atTime, people } from "./words";
+
+/** The desk at the door of a building. Whoever stands here came in at a gate, and nobody comes in here. */
+export function TowerDesk({ shift }: { shift: Shift }) {
+  const gateId = shift.gate_id;
+  const client = useQueryClient();
+  const { open, done, show, close, finish } = useDialogs<
+    { name: "end" | "incident" | "vehicle" } | ParcelOpen
+  >();
+  const desk = useDesk(gateId);
+  const check = useMutation({
+    mutationFn: async (who: Code | { visit_id: string }) =>
+      (
+        await call(
+          api.POST("/gates/{gateId}/tower-checks", { params: { path: { gateId } }, body: who }),
+        )
+      ).data,
+    onSuccess: () => client.invalidateQueries({ queryKey: ["desk", gateId] }),
+  });
+  const found = check.data;
+  return (
+    <div className="space-y-8">
+      <Board shift={shift} onEnd={() => show({ name: "end" })} />
+      <Done message={done} />
+      <Panel className="p-4 sm:p-6">
+        <CodeField
+          label="Code of the visitor"
+          hint="Six digits, or the QR code. It says whether the visitor came in at a gate."
+          busy={check.isPending}
+          onCode={check.mutate}
+        >
+          {check.error && !check.isPending && (
+            <Notice tone="error">
+              <span className="text-lg font-semibold">{errorMessage(check.error)}</span>
+            </Notice>
+          )}
+          {found && !check.isPending && (
+            <Notice tone={found.here ? "info" : "warning"}>
+              <p className="text-xl font-semibold">
+                {found.here
+                  ? `${found.visitor_name} is right here: ${found.units}`
+                  : `${found.visitor_name} said at the gate that they go to ${found.units || "the society"}, not to this building.`}
+              </p>
+              <p>
+                {people(found.party_size)}, came in at {atTime(found.entered_at)}. That they came by
+                was recorded.
+              </p>
+            </Notice>
+          )}
+        </CodeField>
+        <div className="mt-6 grid gap-3 border-t border-line pt-6 sm:grid-cols-3">
+          <Button className={big} onClick={() => show({ name: "take-in" })}>
+            Take in a parcel
+          </Button>
+          <Button className={big} onClick={() => show({ name: "vehicle" })}>
+            Whose vehicle is this?
+          </Button>
+          <Button className={big} onClick={() => show({ name: "incident" })}>
+            Report an incident
+          </Button>
+        </div>
+      </Panel>
+      <Section title="On the way to this building">
+        <Loaded query={desk}>
+          {({ visits }) => {
+            const here = visits.filter((visit) => visit.here && visit.status === "inside");
+            return (
+              <Panel>
+                {here.length === 0 ? (
+                  <Empty>No visitor of this building is inside.</Empty>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {here.map((visit) => (
+                      <li
+                        key={visit.id}
+                        className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3"
+                      >
+                        <Who visit={visit} />
+                        <Button
+                          busy={check.isPending}
+                          onClick={() => check.mutate({ visit_id: visit.id })}
+                        >
+                          Came by<span className="sr-only">: {visit.visitor_name}</span>
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+            );
+          }}
+        </Loaded>
+      </Section>
+      <ParcelsHere gateId={gateId} onShow={(name, parcel) => show({ name, parcel })} />
+      {open?.name === "end" && <EndShift onClose={close} onDone={finish} />}
+      {open?.name === "vehicle" && <VehicleCheck gateId={gateId} onClose={close} />}
+      {open?.name === "incident" && (
+        <ReportIncident
+          gateId={gateId}
+          onClose={close}
+          onDone={() => finish("The incident was reported. You find it under “Incidents”.")}
+        />
+      )}
+      {(open?.name === "take-in" || open?.name === "hand-over" || open?.name === "return") && (
+        <ParcelDialog gateId={gateId} open={open} onClose={close} onDone={finish} />
+      )}
+    </div>
+  );
+}

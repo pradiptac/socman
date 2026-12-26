@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import {
   useForm,
   type DefaultValues,
@@ -176,6 +176,36 @@ export function Checks<T extends FieldValues>({
       </div>
       {error && <p className="text-sm font-medium text-danger">{error}</p>}
     </fieldset>
+  );
+}
+
+/** One thing that is so or not. */
+export function Tick<T extends FieldValues>({ form, name, label, hint }: Common<T>) {
+  const error = problem(form, name);
+  const id = useId();
+  return (
+    <div>
+      <label className="flex items-start gap-3 py-1.5">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-5 shrink-0 accent-accent"
+          aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+          {...form.register(name)}
+        />
+        <span>{label}</span>
+      </label>
+      {hint && (
+        <p id={`${id}-hint`} className="ml-8 text-sm text-muted">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} className="ml-8 text-sm font-medium text-danger">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -2574,6 +2574,19 @@ type PropertyOwnership struct {
 	CreatedAt          time.Time
 }
 
+type PropertyParkingPlace struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Label       string
+	ForVisitors bool
+	UnitID      *uuid.UUID
+	Status      string
+	Version     int32
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+}
+
 type PropertyUnit struct {
 	ID         uuid.UUID
 	TenantID   uuid.UUID
@@ -2671,6 +2684,7 @@ type ResidentEmergencyContact struct {
 	Phone        string
 	Version      int32
 	CreatedAt    time.Time
+	TellBySms    bool
 }
 
 type ResidentIdentityCheck struct {
@@ -2742,6 +2756,28 @@ type SecurityBlocklist struct {
 	RemovedAt    *time.Time
 }
 
+type SecurityChildAlert struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	ChildName      string
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	EndedAt        *time.Time
+}
+
+type SecurityChildExit struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	ChildAlertID uuid.UUID
+	GateID       uuid.UUID
+	RecordedBy   uuid.UUID
+	LeftAt       time.Time
+}
+
 type SecurityCredential struct {
 	ID         uuid.UUID
 	TenantID   uuid.UUID
@@ -2780,6 +2816,54 @@ type SecurityDevice struct {
 	RevokedBy    *uuid.UUID
 }
 
+type SecurityEmergency struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	Kind           string
+	UnitID         *uuid.UUID
+	HouseholdSince pgtype.Date
+	Place          *string
+	RaisedBy       uuid.UUID
+	RaisedAt       time.Time
+	ComingBy       *uuid.UUID
+	ComingAt       *time.Time
+	ClosedBy       *uuid.UUID
+	ClosedAt       *time.Time
+	ClosingNote    *string
+}
+
+type SecurityEmergencyMessage struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	EmergencyID uuid.UUID
+	ContactID   *uuid.UUID
+	Name        string
+	Status      string
+	CreatedAt   time.Time
+	FinishedAt  *time.Time
+}
+
+type SecurityEmergencyNumber struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Position  int16
+	Name      string
+	Phone     string
+}
+
+type SecurityEmergencyUpdate struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	EmergencyID uuid.UUID
+	Kind        string
+	Note        *string
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+}
+
 type SecurityEventReview struct {
 	EventID    uuid.UUID
 	TenantID   uuid.UUID
@@ -2790,13 +2874,14 @@ type SecurityEventReview struct {
 }
 
 type SecurityGate struct {
-	ID        uuid.UUID
-	TenantID  uuid.UUID
-	SocietyID uuid.UUID
-	Name      string
-	Status    string
-	Version   int32
-	CreatedAt time.Time
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	Name       string
+	Status     string
+	Version    int32
+	CreatedAt  time.Time
+	BuildingID *uuid.UUID
 }
 
 type SecurityGateEvent struct {
@@ -2880,6 +2965,31 @@ type SecurityIncidentUpdate struct {
 	CreatedAt  time.Time
 }
 
+type SecurityMaterialPass struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         *uuid.UUID
+	HouseholdSince pgtype.Date
+	Items          string
+	CarrierName    string
+	Registration   *string
+	LeavesOn       pgtype.Date
+	BackBy         pgtype.Date
+	Status         string
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	AskedGateID    *uuid.UUID
+	DecidedBy      *uuid.UUID
+	DecidedAt      *time.Time
+	ExitGateID     *uuid.UUID
+	LeftBy         *uuid.UUID
+	LeftAt         *time.Time
+	ReturnGateID   *uuid.UUID
+	BackNotedBy    *uuid.UUID
+	BackAt         *time.Time
+}
+
 type SecurityOfflineBundle struct {
 	ID            uuid.UUID
 	TenantID      uuid.UUID
@@ -2906,6 +3016,8 @@ type SecurityParcel struct {
 	ClosedBy       *uuid.UUID
 	ClosedAt       *time.Time
 	ClosingNote    *string
+	CodeHash       []byte
+	WrongCodes     int16
 }
 
 type SecurityPass struct {
@@ -2930,6 +3042,70 @@ type SecurityPass struct {
 	CreatedAt      time.Time
 	RevokedAt      *time.Time
 	RevokedBy      *uuid.UUID
+	Overnight      bool
+}
+
+type SecurityPatrolMiss struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	RouteID   uuid.UUID
+	DueAt     time.Time
+	CreatedAt time.Time
+}
+
+type SecurityPatrolPoint struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	RouteID   uuid.UUID
+	Name      string
+	Position  int16
+	TokenHash []byte
+	CreatedAt time.Time
+	RemovedAt *time.Time
+}
+
+type SecurityPatrolRound struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	RouteID   uuid.UUID
+	GateID    uuid.UUID
+	GuardID   uuid.UUID
+	StartedAt time.Time
+	EndedAt   *time.Time
+	Note      *string
+	Points    *int16
+}
+
+type SecurityPatrolRoute struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	Name       string
+	DueMinutes []int16
+	Status     string
+	Version    int32
+	DueFrom    time.Time
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+}
+
+type SecurityPatrolScan struct {
+	RoundID   uuid.UUID
+	PointID   uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	ScannedAt time.Time
+}
+
+type SecuritySetting struct {
+	SocietyID     uuid.UUID
+	TenantID      uuid.UUID
+	LongStayHours *int16
+	UpdatedBy     uuid.UUID
+	UpdatedAt     time.Time
 }
 
 type SecurityShift struct {
@@ -2986,4 +3162,7 @@ type SecurityVisit struct {
 	CreatedBy      *uuid.UUID
 	CreatedAt      time.Time
 	ReaderID       *uuid.UUID
+	Overnight      bool
+	LongStayToldAt *time.Time
+	ParkingPlaceID *uuid.UUID
 }

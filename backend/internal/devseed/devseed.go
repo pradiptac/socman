@@ -94,6 +94,8 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 			member(greenfield, lakeview, "purchasing@example.com", "Pooja Buyer", "purchasing_manager"),
 			member(greenfield, lakeview, "hr@example.com", "Harish Office", "hr_manager"),
 			member(greenfield, palm, "palm.admin@example.com", "Priya Admin", "society_admin"),
+			member(greenfield, palm, "palm.office@example.com", "Omar Office", "society_admin"),
+			member(greenfield, palm, "palm.supervisor@example.com", "Selvi Supervisor", "security_supervisor"),
 			member(greenfield, palm, "palm.treasurer@example.com", "Pavan Treasurer", "treasurer"),
 			member(greenfield, palm, "palm.secretary@example.com", "Sudha Secretary", "secretary"),
 			member(greenfield, palm, "palm.resident@example.com", "Tanvi Tenant"),
@@ -106,6 +108,24 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 		}
 		if err := register(ctx, q, greenfield, lakeview, palm, &people); err != nil {
 			return err
+		}
+		palmGates, err := q.ListGates(ctx, palm)
+		if err != nil {
+			return err
+		}
+		for _, g := range palmGates {
+			in := authorization.NewMember{Email: "palm.guard@example.com", DisplayName: "Girish Guard", Roles: []string{"gate_guard"}, GateID: &g.ID}
+			if g.Name == palmDesk {
+				in.Email, in.DisplayName = "palm.desk@example.com", "Divya Desk"
+			}
+			if _, err := members.AddMemberTx(ctx, q, staff, greenfield, palm, in); err != nil {
+				return err
+			}
+			u, err := q.GetUserByEmail(ctx, in.Email)
+			if err != nil {
+				return err
+			}
+			people = append(people, u.ID)
 		}
 		var gates []uuid.UUID
 		for _, name := range []string{"Main gate", "Back gate", "North gate"} {

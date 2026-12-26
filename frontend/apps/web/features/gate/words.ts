@@ -3,6 +3,7 @@ import type {
   GateEvent,
   HelperListItem,
   IncidentListItem,
+  NewSocietyVisit,
   Parcel,
   VisitListItem,
   VisitorPass,
@@ -16,8 +17,20 @@ export const purposes: Record<VisitorPass["purpose"], string> = {
   other: "Something else",
 };
 
+/** What somebody comes for who visits nobody's home. */
+export const societyPurposes: Record<NewSocietyVisit["purpose"], string> = {
+  water: "Water tanker",
+  waste: "Waste collection",
+  school_bus: "School bus",
+  office: "Visits the office",
+  delivery: "Delivery",
+  service: "Repair or service",
+  other: "Something else",
+};
+
 export const visitPurposes: Record<DeskVisit["purpose"], string> = {
   ...purposes,
+  ...societyPurposes,
   helper: "Household help",
   emergency: "Emergency",
 };
@@ -47,6 +60,7 @@ export const eventKinds: Record<GateEvent["kind"], string> = {
   left: "Left",
   turned_away: "Did not come in",
   refused: "Code refused",
+  checked: "Came by the desk of a building",
 };
 
 export const flags: Record<NonNullable<GateEvent["flag"]>, string> = {

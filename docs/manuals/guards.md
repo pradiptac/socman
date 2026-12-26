@@ -17,7 +17,32 @@
 | A name on the list "Not let in" | Do not let them in, and call the supervisor |
 | Police, fire, ambulance | **Let them in at once.** Enter it afterwards |
 
-Record when somebody leaves. Parcels: enter which unit, and hand them over against the name.
+Record when somebody leaves. Parcels: enter which unit, and hand them over against the name. If the household made a code, only against the code.
+
+## An alarm
+
+A red bar and a sound. Open it, press **I am going there**, and go. Now you see whom to call. The app has **not** called the police, fire brigade or ambulance: do it if it is needed.
+
+"It was a mistake" is no reason to stay away. Speak to the person yourself, and alone if you can. Then **End the alarm** and write what you found.
+
+## Other things at the gate
+
+| What | Do |
+|---|---|
+| Tanker, waste, school bus, somebody for the office | **Someone for the society**. Nobody is asked |
+| A child leaves alone | **A child leaves alone**. Ask for the name and unit. If the name is there, press it. **Never hold the child back** |
+| Furniture, machines leave | Look under "Things that leave" and compare. No pass? **Things leave without a pass** asks the household or the office |
+| A vehicle is in the way | **Whose vehicle is this?** Enter the whole number. Call the unit through the supervisor |
+| A visitor has a car | **Parking** beside the name. The place is free again when you record the exit |
+| "Inside for a long time" | Look whether they have left and nobody recorded it |
+
+## At the desk of a building
+
+Scan or type the code. It says whether the visitor came in at the gate, and whether they go to your building. Somebody who did not come in goes back to the gate.
+
+## A patrol
+
+Open **Patrol** on your phone, start the round, and scan the code at each point, in any order. End the round. If you left one out, write why.
 
 ## Without internet
 
@@ -34,3 +59,6 @@ Open by hand and go on. The supervisor sees which device is silent.
 - **Gate log**: look each day at those who were let in without an answer.
 - **Incidents**: what happened, with a time and what was done. **Not let in**: with a reason and an end.
 - **Gate cards**: block a lost one at once.
+- **Safety**: the numbers to call in an emergency. Call each once to be sure. Also after how many hours a visitor stays too long.
+- **Patrols**: add one, add the points, **print the codes before you leave the page**, and put them up. You hear when a round was left out or not finished. Check a point yourself now and then: a photo of a code works too.
+- **Visitors**: "Only those inside for a long time" shows who may have left without an exit.

@@ -3,6 +3,7 @@ package resident
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strings"
 
 	"github.com/google/uuid"
@@ -23,7 +24,9 @@ type EmergencyContact struct {
 	Name         string    `json:"name"`
 	Relationship *string   `json:"relationship"`
 	Phone        string    `json:"phone"`
-	Version      int32     `json:"version"`
+	// TellBySMS sends them an SMS when this resident raises an alarm.
+	TellBySMS bool  `json:"tell_by_sms"`
+	Version   int32 `json:"version"`
 }
 
 // EmergencyContacts are personal details of people outside the society. When the office looks at them,
@@ -39,7 +42,7 @@ func (s *Service) EmergencyContacts(ctx context.Context, p *authorization.Princi
 			return err
 		}
 		list = httpx.Convert(rows, func(c dbgen.ResidentEmergencyContact) EmergencyContact {
-			return EmergencyContact{c.ID, c.Name, c.Relationship, c.Phone, c.Version}
+			return EmergencyContact{c.ID, c.Name, c.Relationship, c.Phone, c.TellBySms, c.Version}
 		})
 		if r.UserID != nil && *r.UserID == p.UserID {
 			return nil
@@ -53,7 +56,11 @@ type NewEmergencyContact struct {
 	Name         string  `json:"name"`
 	Relationship *string `json:"relationship"`
 	Phone        string  `json:"phone"`
+	// TellBySMS needs the agreement of that person, whom the resident asks.
+	TellBySMS bool `json:"tell_by_sms"`
 }
+
+var fullNumber = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
 
 func (in *NewEmergencyContact) check() error {
 	in.Name, in.Relationship, in.Phone = strings.TrimSpace(in.Name), validate.Clean(in.Relationship), strings.TrimSpace(in.Phone)
@@ -61,6 +68,10 @@ func (in *NewEmergencyContact) check() error {
 	v.Text("name", in.Name, 120)
 	v.Optional("relationship", in.Relationship, 60)
 	v.Text("phone", in.Phone, 30)
+	if in.TellBySMS {
+		in.Phone = strings.NewReplacer(" ", "", "-", "", "(", "", ")", "").Replace(in.Phone)
+		v.Check(fullNumber.MatchString(in.Phone), "phone", "For an SMS, enter the number with the country code, such as +91 98765 43210.")
+	}
 	return v.Err()
 }
 
@@ -84,7 +95,7 @@ func (s *Service) AddEmergencyContact(ctx context.Context, p *authorization.Prin
 			return apperr.Conflict("TOO_MANY", "Five emergency contacts are enough. Remove one first.")
 		}
 		if id, err = q.CreateEmergencyContact(ctx, dbgen.CreateEmergencyContactParams{
-			TenantID: r.TenantID, SocietyID: r.SocietyID, ResidentID: residentID, Name: in.Name, Relationship: in.Relationship, Phone: in.Phone,
+			TenantID: r.TenantID, SocietyID: r.SocietyID, ResidentID: residentID, Name: in.Name, Relationship: in.Relationship, Phone: in.Phone, TellBySms: in.TellBySMS,
 		}); err != nil {
 			return err
 		}
@@ -103,7 +114,7 @@ func (s *Service) UpdateEmergencyContact(ctx context.Context, p *authorization.P
 		if err := in.check(); err != nil {
 			return err
 		}
-		n, err := q.UpdateEmergencyContact(ctx, dbgen.UpdateEmergencyContactParams{Name: in.Name, Relationship: in.Relationship, Phone: in.Phone, ID: id, Version: in.Version})
+		n, err := q.UpdateEmergencyContact(ctx, dbgen.UpdateEmergencyContactParams{Name: in.Name, Relationship: in.Relationship, Phone: in.Phone, TellBySms: in.TellBySMS, ID: id, Version: in.Version})
 		if err == nil && n == 0 {
 			err = apperr.StaleVersion()
 		}

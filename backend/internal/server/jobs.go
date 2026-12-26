@@ -25,6 +25,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/procurement"
 	"github.com/pradiptac/socman/backend/internal/recovery"
 	"github.com/pradiptac/socman/backend/internal/reporting"
+	"github.com/pradiptac/socman/backend/internal/security"
 	"github.com/pradiptac/socman/backend/internal/subscription"
 	"github.com/pradiptac/socman/backend/internal/support"
 )
@@ -70,7 +71,7 @@ func NewJobs(cfg config.Config, db *database.DB, hasher *secure.Hasher, sender m
 	for _, more := range []map[string]outbox.Handler{
 		notification.Handlers(out), document.Handlers(files, scanner), approval.Handlers(), maintenance.Handlers(), finance.Handlers(),
 		club.Handlers(), procurement.Handlers(), hr.Handlers(), reporting.Handlers(files),
-		subscription.Handlers(sender, cfg.PublicURL), support.Handlers(sender, cfg.PublicURL), recovery.Handlers(sender, cfg.PublicURL),
+		subscription.Handlers(sender, cfg.PublicURL), support.Handlers(sender, cfg.PublicURL), security.Handlers(out.SMS), recovery.Handlers(sender, cfg.PublicURL),
 	} {
 		maps.Copy(handlers, more)
 	}
@@ -81,10 +82,11 @@ func NewJobs(cfg config.Config, db *database.DB, hasher *secure.Hasher, sender m
 	return Jobs{handlers, files, services}, nil
 }
 
-// Watch looks for what has stopped: devices that nobody hears any more, and events that the queue lost.
+// Watch looks for what has stopped or did not happen: devices that nobody hears any more, events that the queue lost,
+// visitors who did not leave and patrols that nobody walked.
 func (Jobs) Watch(ctx context.Context, q *dbgen.Queries) error {
 	_, err := q.QueueLostEvents(ctx)
-	return errors.Join(err, integration.Watch(ctx, q))
+	return errors.Join(err, integration.Watch(ctx, q), security.Watch(ctx, q))
 }
 
 // Sweep deletes what has expired, and queues the daily work of each account where a new day has begun.

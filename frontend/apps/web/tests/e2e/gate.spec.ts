@@ -1,11 +1,6 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 import type { Browser, Page } from "@playwright/test";
-import encodeQR from "qr";
 
-import { expect, inspect, signIn, test } from "./kit";
+import { expect, film, inspect, signIn, test } from "./kit";
 
 // One after the other: they share the main gate, where only one shift of a guard can be open.
 test.describe.configure({ mode: "serial" });
@@ -93,28 +88,6 @@ const keptOn = (page: Page) =>
       });
     return [await count("shift"), await count("events")];
   });
-
-/** A film for the camera of the browser that shows one QR code. */
-async function film(text: string) {
-  const [width, height] = [640, 480];
-  const code = encodeQR(text, "raw", { ecc: "medium", border: 4 });
-  const size = Math.floor(height / code.length);
-  const frame = Buffer.alloc((width * height * 3) / 2, 128);
-  frame.fill(235, 0, width * height);
-  code.forEach((row, y) =>
-    row.forEach((dark, x) => {
-      if (!dark) return;
-      for (let line = y * size; line < (y + 1) * size; line++) {
-        const from = line * width + 80 + x * size;
-        frame.fill(16, from, from + size);
-      }
-    }),
-  );
-  const file = join(await mkdtemp(join(tmpdir(), "gate-")), "code.y4m");
-  const head = Buffer.from(`YUV4MPEG2 W${width} H${height} F10:1 Ip A1:1 C420jpeg\n`);
-  await writeFile(file, Buffer.concat([head, Buffer.from("FRAME\n"), frame]));
-  return file;
-}
 
 test("an invited visitor comes in with the code and leaves", async ({ browser, playwright }) => {
   const host = await hostPhone(browser);

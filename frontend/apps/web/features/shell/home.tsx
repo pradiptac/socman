@@ -21,7 +21,9 @@ import { useUnread } from "@/features/messages/messages";
 import { useGateEvents } from "@/features/gate/gate-log";
 import { atTime, people, visitPurposes } from "@/features/gate/words";
 import { floorName, uses } from "@/features/property/words";
+import { useMaterial } from "@/features/safety/material";
 import { Answer } from "@/features/visitors/answer";
+import { useVisits } from "@/features/visitors/visitors";
 import { api, call } from "@/lib/api/client";
 import { formatDateTime, formatDay, formatMoney } from "@/lib/format";
 import {
@@ -61,9 +63,12 @@ export function Home() {
         }
       />
       <div className="space-y-10">
+        {can("security.child_alert.manage") && gateGoesOn(me) && <InDanger />}
         {can("visitor.pass.create") && <AtTheGate />}
         <NewMessages />
         {can("visitor.pass.create") && <MyParcels />}
+        {can("security.material.approve") && <ThingsToDecide />}
+        {can("security.override.review") && <InsideTooLong />}
         {can("maintenance.ticket.create") && onlyResident(me) && <ToConfirm />}
         {me.roles.includes("resident") && can("finance.invoice.view") && <ToPay />}
         {maintains(can) && <MaintenanceWork />}
@@ -76,6 +81,47 @@ export function Home() {
         {can("property.move_request.create") && <OpenRequests />}
       </div>
     </>
+  );
+}
+
+/** Always in the same place, so that nobody has to look for it. */
+function InDanger() {
+  return (
+    <Link
+      href="/safety"
+      className="flex min-h-14 items-center justify-center rounded-md bg-danger px-6 text-lg font-semibold text-white hover:brightness-110 sm:inline-flex"
+    >
+      Emergency: call or raise an alarm
+    </Link>
+  );
+}
+
+/** Things that somebody wants to take out now. Each of them opens on its own screen. */
+function ThingsToDecide() {
+  const passes = useMaterial();
+  const waiting = passes.data?.filter((pass) => pass.status === "waiting") ?? [];
+  return waiting.map((pass) => (
+    <p key={pass.id} className="rounded-md border-l-4 border-marigold bg-marigold-soft px-4 py-3">
+      Somebody wants to take this out of the gate:{" "}
+      <Link href={`/material/${pass.id}`} className="link">
+        {pass.items}
+      </Link>
+      {pass.unit_code && `, ${pass.unit_code}`}
+    </p>
+  ));
+}
+
+function InsideTooLong() {
+  const visits = useVisits({ too_long: true });
+  const count = visits.data?.length ?? 0;
+  if (count === 0) return null;
+  return (
+    <p className="rounded-md border-l-4 border-marigold bg-marigold-soft px-4 py-3">
+      <Link href="/visitors?too_long=1" className="link">
+        {visits.hasNextPage ? "More than " : ""}
+        {count === 1 ? "1 visitor is" : `${count} visitors are`} inside for a long time
+      </Link>
+    </p>
   );
 }
 

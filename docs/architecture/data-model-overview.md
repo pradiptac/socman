@@ -269,6 +269,31 @@ works for a vendor or here today, and access follows from them. `procurement.com
 - History is kept by dated rows, never by overwriting.
 - Later domains are specified in blueprint §5.3 and corrected by `blueprint-review.md`.
 
+## Phase 13 tables
+
+```mermaid
+erDiagram
+  SOCIETIES ||--o| SETTINGS : "decides in"
+  SOCIETIES ||--o{ EMERGENCY_NUMBERS : "asks to call"
+  SOCIETIES ||--o{ EMERGENCIES : "is alarmed by"
+  EMERGENCIES ||--|{ EMERGENCY_UPDATES : "goes on in"
+  EMERGENCIES ||--o{ EMERGENCY_MESSAGES : "is told by SMS in"
+  UNITS ||--o{ CHILD_ALERTS : "asks for"
+  CHILD_ALERTS ||--o{ CHILD_EXITS : "happened as"
+  SOCIETIES ||--o{ MATERIAL_PASSES : "lets things out by"
+  PATROL_ROUTES ||--o{ PATROL_POINTS : "passes"
+  PATROL_ROUTES ||--o{ PATROL_ROUNDS : "is walked in"
+  PATROL_ROUNDS ||--o{ PATROL_SCANS : proves
+  PATROL_ROUTES ||--o{ PATROL_MISSES : "was not walked at"
+  UNITS |o--o{ PARKING_PLACES : "parks at"
+  PARKING_PLACES |o--o{ VISITS : "is taken by"
+```
+
+- All are in the schema `security`, except `property.parking_places`.
+- Updates of alarms, exits of children and scans are append-only.
+- Codes of patrol points and parcels are kept as hashes.
+- `security.gates.building_id` makes a gate the desk of a building. `security.visits` has a new kind, `society`, without a unit.
+
 ## Phase 12 tables
 
 ```mermaid

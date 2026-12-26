@@ -31,10 +31,12 @@ type Service struct {
 	db     *database.DB
 	box    *secure.Box
 	signer *secure.Signer
+	// sms says whether a company for SMS is connected.
+	sms bool
 }
 
-func NewService(db *database.DB, box *secure.Box, signer *secure.Signer) *Service {
-	return &Service{db: db, box: box, signer: signer}
+func NewService(db *database.DB, box *secure.Box, signer *secure.Signer, sms bool) *Service {
+	return &Service{db: db, box: box, signer: signer, sms: sms}
 }
 
 func (s *Service) Routes() []httpx.Route {
@@ -52,6 +54,12 @@ func (s *Service) Routes() []httpx.Route {
 	incident := endpoint.Record{Param: "incidentId", What: "incident"}
 	device := endpoint.Record{Param: "deviceId", What: "device"}
 	card := endpoint.Record{Param: "cardId", What: "card"}
+	emergency := endpoint.Record{Param: "emergencyId", What: "alarm"}
+	child := endpoint.Record{Param: "childAlertId", What: "entry"}
+	material := endpoint.Record{Param: "materialPassId", What: "pass"}
+	patrol := endpoint.Record{Param: "patrolRouteId", What: "patrol"}
+	point := endpoint.Record{Param: "patrolPointId", What: "point"}
+	round := endpoint.Record{Param: "patrolRoundId", What: "round"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
 	}
@@ -76,6 +84,54 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/gates/{gateId}/exits", authorization.ExitRecord, endpoint.Act(gate, s.Leave)),
 		route("POST", "/gates/{gateId}/refusals", authorization.EntryRecord, endpoint.Act(gate, s.TurnAway)),
 
+		route("POST", "/gates/{gateId}/society-visits", authorization.EntryRecord, endpoint.CreateOnce(gate, s.EnterForSociety)),
+		route("POST", "/gates/{gateId}/tower-checks", authorization.EntryRecord, endpoint.Change(gate, s.CheckAtTower)),
+		route("POST", "/gates/{gateId}/vehicle-checks", authorization.EntryRecord, endpoint.Change(gate, s.CheckVehicle)),
+		route("GET", "/gates/{gateId}/visitor-parking", authorization.ParkingView, endpoint.Get(gate, s.VisitorParking)),
+		route("POST", "/gates/{gateId}/visitor-parking", authorization.EntryRecord, endpoint.Act(gate, s.Park)),
+		route("GET", "/gates/{gateId}/children", authorization.ExitRecord, s.getChildren),
+		route("POST", "/gates/{gateId}/child-exits", authorization.ExitRecord, endpoint.Act(gate, s.ChildLeaves)),
+
+		route("GET", "/societies/{societyId}/safety-settings", authorization.SafetyView, endpoint.Get(society, s.Settings)),
+		route("PUT", "/societies/{societyId}/safety-settings", authorization.SafetyManage, endpoint.Act(society, s.SetSettings)),
+		route("GET", "/societies/{societyId}/emergencies", authorization.EmergencyView, s.getEmergencies),
+		route("POST", "/societies/{societyId}/emergencies", authorization.EmergencyRaise, endpoint.Create(society, s.RaiseEmergency)),
+		route("GET", "/emergencies/{emergencyId}", authorization.EmergencyView, endpoint.Get(emergency, s.Emergency)),
+		route("POST", "/emergencies/{emergencyId}/coming", authorization.EmergencyAnswer, endpoint.Do(emergency, s.ComeToEmergency)),
+		route("POST", "/emergencies/{emergencyId}/notes", authorization.EmergencyRaise, endpoint.Act(emergency, s.NoteEmergency)),
+		route("POST", "/emergencies/{emergencyId}/mistake", authorization.EmergencyRaise, endpoint.Do(emergency, s.MistakenEmergency)),
+		route("POST", "/emergencies/{emergencyId}/close", authorization.EmergencyAnswer, endpoint.Act(emergency, s.CloseEmergency)),
+
+		route("GET", "/units/{unitId}/child-alerts", authorization.ChildAlertOwn, endpoint.Get(unit, s.ChildAlerts)),
+		route("POST", "/units/{unitId}/child-alerts", authorization.ChildAlertOwn, endpoint.Create(unit, s.AddChildAlert)),
+		route("DELETE", "/child-alerts/{childAlertId}", authorization.ChildAlertOwn, endpoint.Do(child, s.EndChildAlert)),
+
+		route("GET", "/societies/{societyId}/material-passes", authorization.MaterialView, endpoint.Page(society, s.MaterialPasses)),
+		route("POST", "/societies/{societyId}/material-passes", authorization.MaterialApprove, endpoint.CreateOnce(society, s.CreateMaterialPass)),
+		route("GET", "/material-passes/{materialPassId}", authorization.MaterialView, endpoint.Get(material, s.MaterialPass)),
+		route("POST", "/material-passes/{materialPassId}/approve", authorization.MaterialApprove, endpoint.Do(material, s.ApproveMaterial)),
+		route("POST", "/material-passes/{materialPassId}/deny", authorization.MaterialApprove, endpoint.Do(material, s.DenyMaterial)),
+		route("POST", "/material-passes/{materialPassId}/cancel", authorization.MaterialApprove, endpoint.Do(material, s.CancelMaterial)),
+		route("GET", "/gates/{gateId}/material-passes", authorization.MaterialRecord, endpoint.Get(gate, s.MaterialAtGate)),
+		route("POST", "/gates/{gateId}/material-passes", authorization.MaterialRecord, endpoint.CreateOnce(gate, s.AskAboutMaterial)),
+		route("POST", "/gates/{gateId}/material-exits", authorization.MaterialRecord, endpoint.Act(gate, s.MaterialLeaves)),
+		route("POST", "/gates/{gateId}/material-returns", authorization.MaterialRecord, endpoint.Act(gate, s.MaterialReturns)),
+
+		route("GET", "/societies/{societyId}/patrol-routes", authorization.PatrolView, endpoint.Get(society, s.PatrolRoutes)),
+		route("POST", "/societies/{societyId}/patrol-routes", authorization.PatrolManage, endpoint.Create(society, s.AddPatrolRoute)),
+		route("GET", "/patrol-routes/{patrolRouteId}", authorization.PatrolView, endpoint.Get(patrol, s.PatrolRoute)),
+		route("PATCH", "/patrol-routes/{patrolRouteId}", authorization.PatrolManage, endpoint.Act(patrol, s.UpdatePatrolRoute)),
+		route("POST", "/patrol-routes/{patrolRouteId}/points", authorization.PatrolManage, endpoint.Make(patrol, s.AddPatrolPoint)),
+		route("POST", "/patrol-points/{patrolPointId}/code", authorization.PatrolManage, endpoint.Get(point, s.RenewPatrolCode)),
+		route("DELETE", "/patrol-points/{patrolPointId}", authorization.PatrolManage, endpoint.Do(point, s.RemovePatrolPoint)),
+		route("GET", "/societies/{societyId}/patrol-rounds", authorization.PatrolView, endpoint.Page(society, s.PatrolRounds)),
+		route("GET", "/societies/{societyId}/patrol-misses", authorization.PatrolView, endpoint.Get(society, s.PatrolMisses)),
+		route("GET", "/patrol-rounds/{patrolRoundId}", authorization.PatrolView, endpoint.Get(round, s.PatrolRound)),
+		route("GET", "/gates/{gateId}/patrols", authorization.PatrolWalk, endpoint.Get(gate, s.GatePatrols)),
+		route("POST", "/gates/{gateId}/patrols", authorization.PatrolWalk, endpoint.Create(gate, s.StartPatrol)),
+		route("POST", "/gates/{gateId}/patrol-scans", authorization.PatrolWalk, endpoint.Change(gate, s.ScanPoint)),
+		route("POST", "/gates/{gateId}/patrol-end", authorization.PatrolWalk, endpoint.Act(gate, s.EndPatrol)),
+
 		route("GET", "/societies/{societyId}/visitor-passes", authorization.PassView, endpoint.Page(society, s.Passes)),
 		route("POST", "/units/{unitId}/visitor-passes", authorization.PassCreate, endpoint.Make(unit, s.CreatePass)),
 		route("GET", "/visitor-passes/{passId}", authorization.PassView, endpoint.Get(pass, s.Pass)),
@@ -86,6 +142,7 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/visits/{visitId}", authorization.PassView, endpoint.Get(visit, s.Visit)),
 		route("POST", "/visits/{visitId}/approve", authorization.PassApprove, endpoint.Act(visit, s.ApproveVisit)),
 		route("POST", "/visits/{visitId}/deny", authorization.PassApprove, endpoint.Act(visit, s.DenyVisit)),
+		route("POST", "/visits/{visitId}/overnight", authorization.PassApprove, endpoint.Do(visit, s.StayOvernight)),
 
 		route("GET", "/societies/{societyId}/gate-events", authorization.GateEventView, s.getEvents),
 		route("POST", "/gate-events/{eventId}/review", authorization.OverrideReview, endpoint.Act(event, s.ReviewEvent)),
@@ -105,6 +162,7 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/societies/{societyId}/parcels", authorization.ParcelView, endpoint.Page(society, s.Parcels)),
 		route("GET", "/gates/{gateId}/parcels", authorization.ParcelView, endpoint.Page(gate, s.GateParcels)),
 		route("POST", "/gates/{gateId}/parcels", authorization.ParcelRecord, endpoint.CreateOnce(gate, s.ReceiveParcel)),
+		route("POST", "/parcels/{parcelId}/code", authorization.ParcelClaim, endpoint.Get(parcel, s.MakeParcelCode)),
 		route("POST", "/parcels/{parcelId}/hand-over", authorization.ParcelRecord, endpoint.Act(parcel, s.HandOverParcel)),
 		route("POST", "/parcels/{parcelId}/return", authorization.ParcelRecord, endpoint.Act(parcel, s.ReturnParcel)),
 

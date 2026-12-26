@@ -16,18 +16,25 @@ contract has to say so. For our own customers' contacts and invoices we are resp
 | Visitors: name, purpose, vehicle, times | Safety at the gate | The household, guards on shift, supervisor | 1 year, the society can change it |
 | Phone of visitors | Calling them back at the gate | Encrypted. The gate and the household | With the visit |
 | Household help | Coming and going | The households, guards | No period yet |
+| Alarms: who, where, what happened | Help in danger | The person, guards, supervisor, office | No period yet |
+| Emergency contacts | Calling somebody in danger | The person; the office, recorded; a guard who goes to an alarm | As long as the person keeps them |
+| **Children who leave alone: name, unit, times** | The parents want to know | The household, 7 days; guards the name only, for one unit | No period yet. We advise 30 days |
+| Things that leave, patrols, parking | Safety, order | The household, the office, guards | No period yet |
 | Requests, photos | Repairs | The household, the team | 3 years |
 | Bills, payments | Accounts | The owner, the accounts office | 8 years |
 | Staff: contract, attendance, leave, pay | Employment | The person, the staff manager; the treasurer sees sums only | No period yet |
 | Bank accounts of vendors | Paying them | Encrypted. The last 4 digits; the proof for whoever approves | No period yet |
 | Sign-ins, audit trail | Safety, proof | Administrators, the auditor | 1 year outside the database |
 
-**Not collected at all:** Aadhaar, PAN and other identity numbers of residents, faces and fingerprints, video, photos of visitors, health, religion, where a phone is.
+**Not collected at all:** Aadhaar, PAN and other identity numbers of residents, faces and fingerprints, video, photos of visitors, health, religion, where a phone is, also not on patrols.
 
 ## Rules in the software
 
 - Agreement is asked for each purpose: calls from the gate, SMS and WhatsApp, the list of neighbours. It can be taken back at any time in the app, and counts at once.
 - **Children:** members of a household can be entered without a login or contact. A login for a child would need a parent's agreement in a form that the lawyer names; none is offered.
+  A parent can turn on a message for when a child leaves alone. We keep what the child is called and when it left, no age and no picture. **The lawyer has to say whether a tick by the parent is enough**, and whether this counts as following
+  a child, which the law restricts. Until then we advise real societies not to use it.
+- **Emergency contacts** are people who do not use the app. The resident ticks the SMS after asking them, and can take it back.
 - Nothing personal is in emails or messages beyond a title, in metrics, in traces, or in addresses of web pages.
 - Of a new password, the first 5 characters of a hash go to the list of stolen passwords. Neither the password nor the person can be found from them.
 

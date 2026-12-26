@@ -48,7 +48,7 @@ ORDER BY p.paid_on, p.created_at;
 WITH came AS (
     SELECT (v.entered_at AT TIME ZONE @timezone::text)::date AS day, count(*) FILTER (WHERE v.purpose = 'guest') AS guests,
         count(*) FILTER (WHERE v.purpose = 'delivery') AS deliveries, count(*) FILTER (WHERE v.purpose = 'service') AS services,
-        count(*) FILTER (WHERE v.purpose = 'helper') AS helpers, count(*) FILTER (WHERE v.purpose IN ('emergency', 'other')) AS others,
+        count(*) FILTER (WHERE v.purpose = 'helper') AS helpers, count(*) FILTER (WHERE v.purpose NOT IN ('guest', 'delivery', 'service', 'helper')) AS others,
         sum(v.party_size) AS people, count(*) FILTER (WHERE v.kind = 'override') AS without_answer
     FROM security.visits v WHERE v.society_id = @society_id
         AND v.entered_at >= @from_day::date::timestamp AT TIME ZONE @timezone::text AND v.entered_at < (@until_day::date + 1)::timestamp AT TIME ZONE @timezone::text

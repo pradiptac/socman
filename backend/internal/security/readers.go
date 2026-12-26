@@ -77,6 +77,12 @@ func (s *Service) ReadCode(ctx context.Context, q *dbgen.Queries, r Reader, toke
 	if again, err := q.JustLetThrough(ctx, dbgen.JustLetThroughParams{DeviceID: r.ID, Since: time.Now().Add(-twice), PassID: c.PassID, HelperID: c.HelperID}); err != nil || again {
 		return Seen{Outcome: Ignored, Reason: "twice"}, err
 	}
+	if g.BuildingID != nil {
+		if a.visit == nil {
+			return ask("not_inside"), nil
+		}
+		return Seen{Outcome: LetThrough, VisitID: &a.visit.ID}, happened(ctx, q, who, g, a.visit.ID, checked, nil, nil)
+	}
 	if r.Direction == "out" || r.Direction == "both" && a.visit != nil {
 		if a.visit == nil {
 			return ask("not_inside"), nil

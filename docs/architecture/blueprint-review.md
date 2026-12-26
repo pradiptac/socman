@@ -292,5 +292,23 @@ password anywhere; a daily copy of the audit trail where nobody can change it; a
 | WAF and general limits against floods | Not built | The hosting company offers them |
 | Expenses above a limit wait for approval | They are recorded, and others are told | The money has already left. The owner decides |
 
+## 16. What Phase 13 built differently
+
+This phase is not in the blueprint. It comes from the [comparison with MyGate](../product/mygate-gap-analysis.md), except for patrols and parking, which the blueprint names and earlier phases left out.
+
+The owner approved on 2026-12-26: guards on duty, the supervisor and the household's own emergency contacts hear an alarm; the software calls no police or ambulance and shows the numbers; a family is told that a
+child leaves only if a parent turned it on, and the guard asks and never holds the child; a visitor stays too long after 4 hours, which each society can change, without guests who stay the night; guards prove a patrol
+by scanning a QR code at each point, without tracking; and the household allows its own things to leave, the office those of the society.
+
+| Blueprint or MyGate | Built | Why |
+|---|---|---|
+| Alarm tells the family | Emergency contacts by SMS, and nobody else at home | Violence at home (ADR-0037) |
+| "Mistake" ends an alarm | A guard looks first | Somebody may be made to say it |
+| Patrol with position or special tags | Printed QR codes | No tracking, and any phone can read them (ADR-0039) |
+| Pass for things with a code | The guard sees it and compares the things | One thing less to carry (ADR-0040) |
+| Tower check as a second entry | A second look, recorded | Who is inside is decided at the gate alone (ADR-0038) |
+| Photos of visitors and workers, temperature and masks | Left out | No period to keep them; no reason for health data |
+| Fees for parking | Not built | Bills already have charges for units. Phase 15 can link them |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

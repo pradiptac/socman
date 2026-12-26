@@ -308,18 +308,33 @@ func (q *Queries) CountUnknownCodes(ctx context.Context, arg CountUnknownCodesPa
 	return count, err
 }
 
+const countWrongParcelCode = `-- name: CountWrongParcelCode :exec
+UPDATE security.parcels SET wrong_codes = wrong_codes + 1 WHERE id = $1
+`
+
+func (q *Queries) CountWrongParcelCode(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, countWrongParcelCode, id)
+	return err
+}
+
 const createGate = `-- name: CreateGate :one
-INSERT INTO security.gates (tenant_id, society_id, name) VALUES ($1, $2, $3) RETURNING id
+INSERT INTO security.gates (tenant_id, society_id, name, building_id) VALUES ($1, $2, $3, $4) RETURNING id
 `
 
 type CreateGateParams struct {
-	TenantID  uuid.UUID
-	SocietyID uuid.UUID
-	Name      string
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	Name       string
+	BuildingID *uuid.UUID
 }
 
 func (q *Queries) CreateGate(ctx context.Context, arg CreateGateParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, createGate, arg.TenantID, arg.SocietyID, arg.Name)
+	row := q.db.QueryRow(ctx, createGate,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.Name,
+		arg.BuildingID,
+	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
@@ -424,9 +439,9 @@ func (q *Queries) CreateParcel(ctx context.Context, arg CreateParcelParams) (uui
 
 const createPass = `-- name: CreatePass :one
 INSERT INTO security.passes (tenant_id, society_id, unit_id, household_since, visitor_name, purpose, party_size,
-    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, created_by)
+    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, overnight, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
-    $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+    $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 RETURNING id
 `
 
@@ -447,6 +462,7 @@ type CreatePassParams struct {
 	Weekdays       []int16
 	FromMinute     int16
 	UntilMinute    int16
+	Overnight      bool
 	CreatedBy      uuid.UUID
 }
 
@@ -468,6 +484,7 @@ func (q *Queries) CreatePass(ctx context.Context, arg CreatePassParams) (uuid.UU
 		arg.Weekdays,
 		arg.FromMinute,
 		arg.UntilMinute,
+		arg.Overnight,
 		arg.CreatedBy,
 	)
 	var id uuid.UUID
@@ -477,10 +494,10 @@ func (q *Queries) CreatePass(ctx context.Context, arg CreatePassParams) (uuid.UU
 
 const createVisit = `-- name: CreateVisit :one
 INSERT INTO security.visits (tenant_id, society_id, kind, pass_id, helper_id, unit_id, household_since, visitor_name,
-    purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, entered_at, entry_gate_id, created_by, reader_id, created_at)
+    purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, entered_at, entry_gate_id, overnight, created_by, reader_id, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
     $9, $10, $11, $12, $13, $14, $15, $16, $17,
-    $18, $19, COALESCE($16::timestamptz, now()))
+    $18, $19, $20, COALESCE($16::timestamptz, now()))
 RETURNING id
 `
 
@@ -502,6 +519,7 @@ type CreateVisitParams struct {
 	AnswerBy       *time.Time
 	EnteredAt      *time.Time
 	EntryGateID    *uuid.UUID
+	Overnight      bool
 	CreatedBy      *uuid.UUID
 	ReaderID       *uuid.UUID
 }
@@ -525,6 +543,7 @@ func (q *Queries) CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.
 		arg.AnswerBy,
 		arg.EnteredAt,
 		arg.EntryGateID,
+		arg.Overnight,
 		arg.CreatedBy,
 		arg.ReaderID,
 	)
@@ -754,7 +773,7 @@ func (q *Queries) FindHelperByPhone(ctx context.Context, arg FindHelperByPhonePa
 }
 
 const findOpenVisit = `-- name: FindOpenVisit :one
-SELECT v.id, v.tenant_id, v.society_id, v.kind, v.pass_id, v.helper_id, v.unit_id, v.household_since, v.visitor_name, v.purpose, v.party_size, v.registration, v.phone_sealed, v.phone_hash, v.status, v.answer_by, v.answered_at, v.answered_by, v.entered_at, v.entry_gate_id, v.left_at, v.exit_gate_id, v.created_by, v.created_at, v.reader_id, g.name AS gate_name FROM security.visits v JOIN security.gates g ON g.id = v.entry_gate_id
+SELECT v.id, v.tenant_id, v.society_id, v.kind, v.pass_id, v.helper_id, v.unit_id, v.household_since, v.visitor_name, v.purpose, v.party_size, v.registration, v.phone_sealed, v.phone_hash, v.status, v.answer_by, v.answered_at, v.answered_by, v.entered_at, v.entry_gate_id, v.left_at, v.exit_gate_id, v.created_by, v.created_at, v.reader_id, v.overnight, v.long_stay_told_at, v.parking_place_id, g.name AS gate_name FROM security.visits v JOIN security.gates g ON g.id = v.entry_gate_id
 WHERE v.status = 'inside' AND (v.pass_id = $1::uuid OR v.helper_id = $2::uuid)
 ORDER BY v.entered_at DESC LIMIT 1
 `
@@ -790,6 +809,9 @@ type FindOpenVisitRow struct {
 	CreatedBy      *uuid.UUID
 	CreatedAt      time.Time
 	ReaderID       *uuid.UUID
+	Overnight      bool
+	LongStayToldAt *time.Time
+	ParkingPlaceID *uuid.UUID
 	GateName       string
 }
 
@@ -823,6 +845,9 @@ func (q *Queries) FindOpenVisit(ctx context.Context, arg FindOpenVisitParams) (F
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.ReaderID,
+		&i.Overnight,
+		&i.LongStayToldAt,
+		&i.ParkingPlaceID,
 		&i.GateName,
 	)
 	return i, err
@@ -1026,7 +1051,7 @@ func (q *Queries) GetEngagement(ctx context.Context, id uuid.UUID) (SecurityCurr
 }
 
 const getGate = `-- name: GetGate :one
-SELECT id, tenant_id, society_id, name, status, version, created_at FROM security.gates WHERE id = $1
+SELECT id, tenant_id, society_id, name, status, version, created_at, building_id FROM security.gates WHERE id = $1
 `
 
 func (q *Queries) GetGate(ctx context.Context, id uuid.UUID) (SecurityGate, error) {
@@ -1040,6 +1065,7 @@ func (q *Queries) GetGate(ctx context.Context, id uuid.UUID) (SecurityGate, erro
 		&i.Status,
 		&i.Version,
 		&i.CreatedAt,
+		&i.BuildingID,
 	)
 	return i, err
 }
@@ -1161,7 +1187,7 @@ func (q *Queries) GetIncident(ctx context.Context, id uuid.UUID) (GetIncidentRow
 }
 
 const getOpenShift = `-- name: GetOpenShift :one
-SELECT sh.id, sh.tenant_id, sh.society_id, sh.gate_id, sh.user_id, sh.started_at, sh.ended_at, sh.ended_by, sh.handover_note, g.name AS gate_name FROM security.shifts sh JOIN security.gates g ON g.id = sh.gate_id
+SELECT sh.id, sh.tenant_id, sh.society_id, sh.gate_id, sh.user_id, sh.started_at, sh.ended_at, sh.ended_by, sh.handover_note, g.name AS gate_name, g.building_id FROM security.shifts sh JOIN security.gates g ON g.id = sh.gate_id
 WHERE sh.society_id = $1 AND sh.user_id = $2 AND sh.ended_at IS NULL
 `
 
@@ -1181,6 +1207,7 @@ type GetOpenShiftRow struct {
 	EndedBy      *uuid.UUID
 	HandoverNote *string
 	GateName     string
+	BuildingID   *uuid.UUID
 }
 
 func (q *Queries) GetOpenShift(ctx context.Context, arg GetOpenShiftParams) (GetOpenShiftRow, error) {
@@ -1197,12 +1224,13 @@ func (q *Queries) GetOpenShift(ctx context.Context, arg GetOpenShiftParams) (Get
 		&i.EndedBy,
 		&i.HandoverNote,
 		&i.GateName,
+		&i.BuildingID,
 	)
 	return i, err
 }
 
 const getParcel = `-- name: GetParcel :one
-SELECT id, tenant_id, society_id, unit_id, household_since, gate_id, carrier, description, status, received_by, received_at, closed_by, closed_at, closing_note FROM security.parcels WHERE id = $1
+SELECT id, tenant_id, society_id, unit_id, household_since, gate_id, carrier, description, status, received_by, received_at, closed_by, closed_at, closing_note, code_hash, wrong_codes FROM security.parcels WHERE id = $1
 `
 
 func (q *Queries) GetParcel(ctx context.Context, id uuid.UUID) (SecurityParcel, error) {
@@ -1223,12 +1251,14 @@ func (q *Queries) GetParcel(ctx context.Context, id uuid.UUID) (SecurityParcel, 
 		&i.ClosedBy,
 		&i.ClosedAt,
 		&i.ClosingNote,
+		&i.CodeHash,
+		&i.WrongCodes,
 	)
 	return i, err
 }
 
 const getPass = `-- name: GetPass :one
-SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, u.code AS unit_code, c.display_name AS created_by_name,
+SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, ps.overnight, u.code AS unit_code, c.display_name AS created_by_name,
     EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
     COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
 FROM security.passes ps
@@ -1259,6 +1289,7 @@ type GetPassRow struct {
 	CreatedAt      time.Time
 	RevokedAt      *time.Time
 	RevokedBy      *uuid.UUID
+	Overnight      bool
 	UnitCode       string
 	CreatedByName  string
 	Used           bool
@@ -1290,6 +1321,7 @@ func (q *Queries) GetPass(ctx context.Context, id uuid.UUID) (GetPassRow, error)
 		&i.CreatedAt,
 		&i.RevokedAt,
 		&i.RevokedBy,
+		&i.Overnight,
 		&i.UnitCode,
 		&i.CreatedByName,
 		&i.Used,
@@ -1320,12 +1352,13 @@ func (q *Queries) GetShift(ctx context.Context, id uuid.UUID) (SecurityShift, er
 }
 
 const getVisit = `-- name: GetVisit :one
-SELECT v.id, v.tenant_id, v.society_id, v.kind, v.pass_id, v.helper_id, v.unit_id, v.household_since, v.visitor_name, v.purpose, v.party_size, v.registration, v.phone_sealed, v.phone_hash, v.status, v.answer_by, v.answered_at, v.answered_by, v.entered_at, v.entry_gate_id, v.left_at, v.exit_gate_id, v.created_by, v.created_at, v.reader_id, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name,
+SELECT v.id, v.tenant_id, v.society_id, v.kind, v.pass_id, v.helper_id, v.unit_id, v.household_since, v.visitor_name, v.purpose, v.party_size, v.registration, v.phone_sealed, v.phone_hash, v.status, v.answer_by, v.answered_at, v.answered_by, v.entered_at, v.entry_gate_id, v.left_at, v.exit_gate_id, v.created_by, v.created_at, v.reader_id, v.overnight, v.long_stay_told_at, v.parking_place_id, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name, pk.label AS parking_label,
     COALESCE(v.unit_id IS NULL OR property.household_since(v.unit_id) = v.household_since, false)::boolean AS household_here
 FROM security.visits v
 LEFT JOIN property.units u ON u.id = v.unit_id
 LEFT JOIN security.gates eg ON eg.id = v.entry_gate_id
 LEFT JOIN security.gates xg ON xg.id = v.exit_gate_id
+LEFT JOIN property.parking_places pk ON pk.id = v.parking_place_id
 WHERE v.id = $1
 `
 
@@ -1355,9 +1388,13 @@ type GetVisitRow struct {
 	CreatedBy      *uuid.UUID
 	CreatedAt      time.Time
 	ReaderID       *uuid.UUID
+	Overnight      bool
+	LongStayToldAt *time.Time
+	ParkingPlaceID *uuid.UUID
 	UnitCode       *string
 	EntryGateName  *string
 	ExitGateName   *string
+	ParkingLabel   *string
 	HouseholdHere  bool
 }
 
@@ -1390,9 +1427,13 @@ func (q *Queries) GetVisit(ctx context.Context, id uuid.UUID) (GetVisitRow, erro
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.ReaderID,
+		&i.Overnight,
+		&i.LongStayToldAt,
+		&i.ParkingPlaceID,
 		&i.UnitCode,
 		&i.EntryGateName,
 		&i.ExitGateName,
+		&i.ParkingLabel,
 		&i.HouseholdHere,
 	)
 	return i, err
@@ -1625,7 +1666,7 @@ func (q *Queries) ListBundleHelpers(ctx context.Context, societyID uuid.UUID) ([
 }
 
 const listBundlePasses = `-- name: ListBundlePasses :many
-SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, c.id AS credential_id, c.token_hash, u.code AS unit_code,
+SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, ps.overnight, c.id AS credential_id, c.token_hash, u.code AS unit_code,
     COALESCE((SELECT string_agg(h.display_name, ', ' ORDER BY h.display_name) FROM property.unit_hosts h
         WHERE h.unit_id = ps.unit_id), '')::text AS host_names
 FROM security.passes ps
@@ -1667,6 +1708,7 @@ type ListBundlePassesRow struct {
 	CreatedAt      time.Time
 	RevokedAt      *time.Time
 	RevokedBy      *uuid.UUID
+	Overnight      bool
 	CredentialID   uuid.UUID
 	TokenHash      []byte
 	UnitCode       string
@@ -1705,6 +1747,7 @@ func (q *Queries) ListBundlePasses(ctx context.Context, arg ListBundlePassesPara
 			&i.CreatedAt,
 			&i.RevokedAt,
 			&i.RevokedBy,
+			&i.Overnight,
 			&i.CredentialID,
 			&i.TokenHash,
 			&i.UnitCode,
@@ -1825,10 +1868,12 @@ func (q *Queries) ListCards(ctx context.Context, arg ListCardsParams) ([]ListCar
 
 const listDeskVisits = `-- name: ListDeskVisits :many
 SELECT v.id, v.kind, v.visitor_name, v.purpose, v.party_size, v.registration, v.status, v.answer_by, v.created_at,
-    v.entered_at, v.unit_id, v.helper_id, u.code AS unit_code, g.name AS entry_gate_name
+    v.entered_at, v.unit_id, v.helper_id, u.code AS unit_code, u.building_id, g.name AS entry_gate_name, pk.label AS parking_label,
+    (v.long_stay_told_at IS NOT NULL AND NOT v.overnight)::boolean AS too_long
 FROM security.visits v
 LEFT JOIN property.units u ON u.id = v.unit_id
 LEFT JOIN security.gates g ON g.id = v.entry_gate_id
+LEFT JOIN property.parking_places pk ON pk.id = v.parking_place_id
 WHERE v.society_id = $1
     AND (v.status = 'inside' OR v.status IN ('waiting', 'approved', 'denied') AND v.created_at > $2::timestamptz)
 ORDER BY v.status = 'inside', v.created_at DESC
@@ -1854,7 +1899,10 @@ type ListDeskVisitsRow struct {
 	UnitID        *uuid.UUID
 	HelperID      *uuid.UUID
 	UnitCode      *string
+	BuildingID    *uuid.UUID
 	EntryGateName *string
+	ParkingLabel  *string
+	TooLong       bool
 }
 
 // Who is waiting and who is inside, at whichever gate they came.
@@ -1881,7 +1929,10 @@ func (q *Queries) ListDeskVisits(ctx context.Context, arg ListDeskVisitsParams) 
 			&i.UnitID,
 			&i.HelperID,
 			&i.UnitCode,
+			&i.BuildingID,
 			&i.EntryGateName,
+			&i.ParkingLabel,
+			&i.TooLong,
 		); err != nil {
 			return nil, err
 		}
@@ -2074,18 +2125,31 @@ func (q *Queries) ListGateEvents(ctx context.Context, arg ListGateEventsParams) 
 }
 
 const listGates = `-- name: ListGates :many
-SELECT id, tenant_id, society_id, name, status, version, created_at FROM security.gates WHERE society_id = $1 ORDER BY lower(name)
+SELECT g.id, g.tenant_id, g.society_id, g.name, g.status, g.version, g.created_at, g.building_id, b.name AS building_name FROM security.gates g LEFT JOIN property.buildings b ON b.id = g.building_id
+WHERE g.society_id = $1 ORDER BY g.building_id IS NOT NULL, lower(g.name)
 `
 
-func (q *Queries) ListGates(ctx context.Context, societyID uuid.UUID) ([]SecurityGate, error) {
+type ListGatesRow struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	Name         string
+	Status       string
+	Version      int32
+	CreatedAt    time.Time
+	BuildingID   *uuid.UUID
+	BuildingName *string
+}
+
+func (q *Queries) ListGates(ctx context.Context, societyID uuid.UUID) ([]ListGatesRow, error) {
 	rows, err := q.db.Query(ctx, listGates, societyID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []SecurityGate{}
+	items := []ListGatesRow{}
 	for rows.Next() {
-		var i SecurityGate
+		var i ListGatesRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.TenantID,
@@ -2094,6 +2158,8 @@ func (q *Queries) ListGates(ctx context.Context, societyID uuid.UUID) ([]Securit
 			&i.Status,
 			&i.Version,
 			&i.CreatedAt,
+			&i.BuildingID,
+			&i.BuildingName,
 		); err != nil {
 			return nil, err
 		}
@@ -2450,7 +2516,7 @@ func (q *Queries) ListInside(ctx context.Context, societyID uuid.UUID) ([]ListIn
 
 const listParcels = `-- name: ListParcels :many
 SELECT pc.id, pc.unit_id, u.code AS unit_code, pc.gate_id, g.name AS gate_name, pc.carrier, pc.description, pc.status,
-    pc.received_at, pc.closed_at, pc.closing_note
+    pc.received_at, pc.closed_at, pc.closing_note, (pc.code_hash IS NOT NULL)::boolean AS has_code
 FROM security.parcels pc
 JOIN property.units u ON u.id = pc.unit_id
 JOIN security.gates g ON g.id = pc.gate_id
@@ -2485,6 +2551,7 @@ type ListParcelsRow struct {
 	ReceivedAt  time.Time
 	ClosedAt    *time.Time
 	ClosingNote *string
+	HasCode     bool
 }
 
 func (q *Queries) ListParcels(ctx context.Context, arg ListParcelsParams) ([]ListParcelsRow, error) {
@@ -2515,6 +2582,7 @@ func (q *Queries) ListParcels(ctx context.Context, arg ListParcelsParams) ([]Lis
 			&i.ReceivedAt,
 			&i.ClosedAt,
 			&i.ClosingNote,
+			&i.HasCode,
 		); err != nil {
 			return nil, err
 		}
@@ -2528,7 +2596,7 @@ func (q *Queries) ListParcels(ctx context.Context, arg ListParcelsParams) ([]Lis
 
 const listPasses = `-- name: ListPasses :many
 SELECT ps.id, ps.unit_id, u.code AS unit_code, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.single_use,
-    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_at, ps.revoked_at,
+    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.created_at, ps.revoked_at,
     c.display_name AS created_by_name,
     EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
     COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
@@ -2566,6 +2634,7 @@ type ListPassesRow struct {
 	Weekdays      []int16
 	FromMinute    int16
 	UntilMinute   int16
+	Overnight     bool
 	CreatedAt     time.Time
 	RevokedAt     *time.Time
 	CreatedByName string
@@ -2603,6 +2672,7 @@ func (q *Queries) ListPasses(ctx context.Context, arg ListPassesParams) ([]ListP
 			&i.Weekdays,
 			&i.FromMinute,
 			&i.UntilMinute,
+			&i.Overnight,
 			&i.CreatedAt,
 			&i.RevokedAt,
 			&i.CreatedByName,
@@ -2796,7 +2866,8 @@ func (q *Queries) ListVisitEvents(ctx context.Context, visitID uuid.UUID) ([]Lis
 
 const listVisits = `-- name: ListVisits :many
 SELECT v.id, v.kind, v.visitor_name, v.purpose, v.party_size, v.registration, v.status, v.answer_by, v.created_at,
-    v.entered_at, v.left_at, v.unit_id, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name
+    v.entered_at, v.left_at, v.unit_id, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name,
+    (v.long_stay_told_at IS NOT NULL AND NOT v.overnight)::boolean AS too_long
 FROM security.visits v
 LEFT JOIN property.units u ON u.id = v.unit_id
 LEFT JOIN security.gates eg ON eg.id = v.entry_gate_id
@@ -2806,9 +2877,10 @@ WHERE v.society_id = $1
     AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM property.homes_of($2::uuid) h
         WHERE h.unit_id = v.unit_id AND h.since = v.household_since))
     AND (NOT $3::boolean OR v.status = 'waiting' AND v.created_at > $4::timestamptz)
-    AND (v.created_at, v.id) < ($5::timestamptz, $6::uuid)
+    AND (NOT $5::boolean OR v.status = 'inside' AND v.long_stay_told_at IS NOT NULL AND NOT v.overnight)
+    AND (v.created_at, v.id) < ($6::timestamptz, $7::uuid)
 ORDER BY v.created_at DESC, v.id DESC
-LIMIT $7
+LIMIT $8
 `
 
 type ListVisitsParams struct {
@@ -2816,6 +2888,7 @@ type ListVisitsParams struct {
 	OnlyFor   *uuid.UUID
 	Waiting   bool
 	Since     time.Time
+	TooLong   bool
 	BeforeAt  time.Time
 	BeforeID  uuid.UUID
 	RowLimit  int32
@@ -2837,6 +2910,7 @@ type ListVisitsRow struct {
 	UnitCode      *string
 	EntryGateName *string
 	ExitGateName  *string
+	TooLong       bool
 }
 
 func (q *Queries) ListVisits(ctx context.Context, arg ListVisitsParams) ([]ListVisitsRow, error) {
@@ -2845,6 +2919,7 @@ func (q *Queries) ListVisits(ctx context.Context, arg ListVisitsParams) ([]ListV
 		arg.OnlyFor,
 		arg.Waiting,
 		arg.Since,
+		arg.TooLong,
 		arg.BeforeAt,
 		arg.BeforeID,
 		arg.RowLimit,
@@ -2872,6 +2947,7 @@ func (q *Queries) ListVisits(ctx context.Context, arg ListVisitsParams) ([]ListV
 			&i.UnitCode,
 			&i.EntryGateName,
 			&i.ExitGateName,
+			&i.TooLong,
 		); err != nil {
 			return nil, err
 		}
@@ -2907,7 +2983,7 @@ func (q *Queries) LockDevice(ctx context.Context, id uuid.UUID) (SecurityDevice,
 }
 
 const lockGate = `-- name: LockGate :one
-SELECT id, tenant_id, society_id, name, status, version, created_at FROM security.gates WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, name, status, version, created_at, building_id FROM security.gates WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockGate(ctx context.Context, id uuid.UUID) (SecurityGate, error) {
@@ -2921,6 +2997,7 @@ func (q *Queries) LockGate(ctx context.Context, id uuid.UUID) (SecurityGate, err
 		&i.Status,
 		&i.Version,
 		&i.CreatedAt,
+		&i.BuildingID,
 	)
 	return i, err
 }
@@ -2948,6 +3025,34 @@ func (q *Queries) LockHelper(ctx context.Context, id uuid.UUID) (SecurityHelper,
 	return i, err
 }
 
+const lockParcel = `-- name: LockParcel :one
+SELECT id, tenant_id, society_id, unit_id, household_since, gate_id, carrier, description, status, received_by, received_at, closed_by, closed_at, closing_note, code_hash, wrong_codes FROM security.parcels WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockParcel(ctx context.Context, id uuid.UUID) (SecurityParcel, error) {
+	row := q.db.QueryRow(ctx, lockParcel, id)
+	var i SecurityParcel
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.UnitID,
+		&i.HouseholdSince,
+		&i.GateID,
+		&i.Carrier,
+		&i.Description,
+		&i.Status,
+		&i.ReceivedBy,
+		&i.ReceivedAt,
+		&i.ClosedBy,
+		&i.ClosedAt,
+		&i.ClosingNote,
+		&i.CodeHash,
+		&i.WrongCodes,
+	)
+	return i, err
+}
+
 const lockPass = `-- name: LockPass :one
 SELECT id FROM security.passes WHERE id = $1 FOR UPDATE
 `
@@ -2961,7 +3066,7 @@ func (q *Queries) LockPass(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 }
 
 const lockVisit = `-- name: LockVisit :one
-SELECT id, tenant_id, society_id, kind, pass_id, helper_id, unit_id, household_since, visitor_name, purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, answered_at, answered_by, entered_at, entry_gate_id, left_at, exit_gate_id, created_by, created_at, reader_id FROM security.visits WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, kind, pass_id, helper_id, unit_id, household_since, visitor_name, purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, answered_at, answered_by, entered_at, entry_gate_id, left_at, exit_gate_id, created_by, created_at, reader_id, overnight, long_stay_told_at, parking_place_id FROM security.visits WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockVisit(ctx context.Context, id uuid.UUID) (SecurityVisit, error) {
@@ -2993,6 +3098,9 @@ func (q *Queries) LockVisit(ctx context.Context, id uuid.UUID) (SecurityVisit, e
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.ReaderID,
+		&i.Overnight,
+		&i.LongStayToldAt,
+		&i.ParkingPlaceID,
 	)
 	return i, err
 }
@@ -3132,6 +3240,23 @@ func (q *Queries) SetIncidentStatus(ctx context.Context, arg SetIncidentStatusPa
 	return err
 }
 
+const setParcelCode = `-- name: SetParcelCode :execrows
+UPDATE security.parcels SET code_hash = $1::bytea, wrong_codes = 0 WHERE id = $2 AND status = 'at_gate'
+`
+
+type SetParcelCodeParams struct {
+	CodeHash []byte
+	ID       uuid.UUID
+}
+
+func (q *Queries) SetParcelCode(ctx context.Context, arg SetParcelCodeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setParcelCode, arg.CodeHash, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const startShift = `-- name: StartShift :one
 INSERT INTO security.shifts (tenant_id, society_id, gate_id, user_id)
 VALUES ($1, $2, $3, $4)
@@ -3177,20 +3302,22 @@ func (q *Queries) TurnAwayVisit(ctx context.Context, id uuid.UUID) error {
 }
 
 const updateGate = `-- name: UpdateGate :execrows
-UPDATE security.gates SET name = $1, status = $2, version = version + 1 WHERE id = $3 AND version = $4
+UPDATE security.gates SET name = $1, status = $2, building_id = $3, version = version + 1 WHERE id = $4 AND version = $5
 `
 
 type UpdateGateParams struct {
-	Name    string
-	Status  string
-	ID      uuid.UUID
-	Version int32
+	Name       string
+	Status     string
+	BuildingID *uuid.UUID
+	ID         uuid.UUID
+	Version    int32
 }
 
 func (q *Queries) UpdateGate(ctx context.Context, arg UpdateGateParams) (int64, error) {
 	result, err := q.db.Exec(ctx, updateGate,
 		arg.Name,
 		arg.Status,
+		arg.BuildingID,
 		arg.ID,
 		arg.Version,
 	)

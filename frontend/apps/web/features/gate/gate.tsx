@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
@@ -19,7 +18,6 @@ import {
   Empty,
   FormError,
   Loaded,
-  LoadMore,
   Notice,
   PageHeader,
   Panel,
@@ -35,37 +33,46 @@ import {
   type DeskVisit,
   type GateUnit,
   type MyShift,
-  type Parcel,
 } from "@/lib/api/client";
 import { chosen, headcount, optionalText, text } from "@/lib/forms";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
-import { usePages } from "@/lib/use-pages";
 
+import { big, Board, EndShift, useDesk, Who, type Shift } from "./board";
 import { CodeField, type Code } from "./code-field";
-import { clearDevice, refreshDevice, type DeviceStatus } from "./offline/sync";
+import { ParcelDialog, ParcelsHere, type ParcelOpen } from "./desk-parcels";
+import { MoreDialogs, ThingsHere, type MoreOpen } from "./more";
+import { clearDevice } from "./offline/sync";
 import { ReportIncident } from "./report-incident";
+import { TowerDesk } from "./tower";
 import { UnitField } from "./unit-field";
 import { atTime, people, purposes, visitPurposes } from "./words";
 
-type Shift = NonNullable<MyShift["shift"]>;
-
-const big = "min-h-14 text-lg";
-
-/** The workplace of a guard: large, few words to type, and always clear about which gate it is. */
-export function GateScreen() {
-  const { me, may } = useCurrent();
-  const mine = useQuery({
+export function useMyShift() {
+  const { me } = useCurrent();
+  return useQuery({
     queryKey: ["my-shift", me.context.society_id],
     queryFn: async () => (await call(api.GET("/me/shift"))).data,
   });
+}
+
+/** The workplace of a guard: large, few words to type, and always clear about which gate it is. */
+export function GateScreen() {
+  const { may } = useCurrent();
+  const mine = useMyShift();
   if (!may("visitor.entry.record")) {
     return <Notice>Only guards can work at a gate.</Notice>;
   }
   return (
     <Loaded query={mine}>
       {({ shift, gates }) =>
-        shift ? <Desk key={shift.id} shift={shift} /> : <StartShift gates={gates} />
+        !shift ? (
+          <StartShift gates={gates} />
+        ) : shift.building_id ? (
+          <TowerDesk key={shift.id} shift={shift} />
+        ) : (
+          <Desk key={shift.id} shift={shift} />
+        )
       }
     </Loaded>
   );
@@ -110,20 +117,16 @@ function StartShift({ gates }: Pick<MyShift, "gates">) {
 
 type Open =
   | { name: "checked"; code: Code; found: CheckedCode }
-  | { name: "walk-in" | "parcel" | "override" | "incident" | "end" }
+  | { name: "walk-in" | "override" | "incident" | "end" }
   | { name: "decide" | "enter" | "turn-away" | "exit"; visit: DeskVisit }
-  | { name: "hand-over" | "return"; parcel: Parcel };
+  | ParcelOpen
+  | MoreOpen;
 
 function Desk({ shift }: { shift: Shift }) {
   const gateId = shift.gate_id;
   const at = { params: { path: { gateId } } };
   const { open, done, show, close, finish } = useDialogs<Open>();
-  const desk = useQuery({
-    queryKey: ["desk", gateId],
-    queryFn: async () => (await call(api.GET("/gates/{gateId}/desk", at))).data,
-    staleTime: 0,
-    refetchInterval: 5_000, // Someone is standing there, and the answer comes from elsewhere.
-  });
+  const desk = useDesk(gateId);
   const check = useMutation({
     mutationFn: async (code: Code) => ({
       code,
@@ -171,8 +174,20 @@ function Desk({ shift }: { shift: Shift }) {
           <Button className={big} onClick={() => show({ name: "walk-in" })}>
             Visitor without a code
           </Button>
-          <Button className={big} onClick={() => show({ name: "parcel" })}>
+          <Button className={big} onClick={() => show({ name: "for-society" })}>
+            Someone for the society
+          </Button>
+          <Button className={big} onClick={() => show({ name: "take-in" })}>
             Take in a parcel
+          </Button>
+          <Button className={big} onClick={() => show({ name: "ask-things" })}>
+            Things leave without a pass
+          </Button>
+          <Button className={big} onClick={() => show({ name: "child" })}>
+            A child leaves alone
+          </Button>
+          <Button className={big} onClick={() => show({ name: "vehicle" })}>
+            Whose vehicle is this?
           </Button>
           <Button className={big} onClick={() => show({ name: "incident" })}>
             Report an incident
@@ -224,9 +239,14 @@ function Desk({ shift }: { shift: Shift }) {
                         className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3"
                       >
                         <Who visit={visit} />
-                        <Button onClick={() => show({ name: "exit", visit })}>
-                          Record exit<span className="sr-only"> of {visit.visitor_name}</span>
-                        </Button>
+                        <div className="flex flex-wrap gap-3">
+                          <Button variant="quiet" onClick={() => show({ name: "park", visit })}>
+                            Parking<span className="sr-only"> for {visit.visitor_name}</span>
+                          </Button>
+                          <Button onClick={() => show({ name: "exit", visit })}>
+                            Record exit<span className="sr-only"> of {visit.visitor_name}</span>
+                          </Button>
+                        </div>
                       </li>
                     ))}
                   </ul>
@@ -236,6 +256,7 @@ function Desk({ shift }: { shift: Shift }) {
           </>
         )}
       </Loaded>
+      <ThingsHere gateId={gateId} onShow={(name, pass) => show({ name, pass })} />
       <ParcelsHere gateId={gateId} onShow={(name, parcel) => show({ name, parcel })} />
 
       {open && (
@@ -253,102 +274,6 @@ function Desk({ shift }: { shift: Shift }) {
   );
 }
 
-/** Which gate this is, since when, and whether the device could go on without a connection. */
-function Board({ shift, onEnd }: { shift: Shift; onEnd: () => void }) {
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-lg bg-accent px-6 py-5 text-white">
-        <div>
-          <h1 className="text-4xl">{shift.gate_name}</h1>
-          <p className="text-lg">You are on shift since {atTime(shift.started_at)}.</p>
-        </div>
-        <Button className={big} onClick={onEnd}>
-          End shift
-        </Button>
-      </div>
-      {shift.handover?.note && (
-        <Notice tone="warning">
-          <p className="text-sm">
-            {shift.handover.by} left this note, {atTime(shift.handover.at)}
-          </p>
-          <p className="whitespace-pre-line">{shift.handover.note}</p>
-        </Notice>
-      )}
-      <DeviceState gateId={shift.gate_id} />
-    </div>
-  );
-}
-
-const refreshEvery = 5 * 60_000;
-
-function DeviceState({ gateId }: { gateId: string }) {
-  const client = useQueryClient();
-  const [status, setStatus] = useState<DeviceStatus>();
-  const [toReview, setToReview] = useState(0);
-  const [online, setOnline] = useState(true);
-  useEffect(() => {
-    let gone = false;
-    const refresh = async () => {
-      setOnline(navigator.onLine);
-      const next = await refreshDevice(gateId).catch((): DeviceStatus => ({ kind: "none" }));
-      if (gone) return;
-      setStatus(next);
-      if (next.kind !== "ready") return;
-      setToReview((count) => count + next.toReview);
-      void client.invalidateQueries({ queryKey: ["desk", gateId] }); // It may have sent entries.
-    };
-    void refresh();
-    const timer = setInterval(refresh, refreshEvery);
-    window.addEventListener("online", refresh);
-    window.addEventListener("offline", refresh);
-    return () => {
-      gone = true;
-      clearInterval(timer);
-      window.removeEventListener("online", refresh);
-      window.removeEventListener("offline", refresh);
-    };
-  }, [gateId, client]);
-
-  if (!status) return null;
-  return (
-    <div role="status" className="space-y-3">
-      {!online && status.kind === "problem" && (
-        <Notice tone="error">
-          <p className="font-semibold">There is no connection.</p>
-          {/* A full load, because the page comes from what this device keeps. */}
-          <a href="/gate/offline" className="link">
-            Go on without a connection
-          </a>
-        </Notice>
-      )}
-      {toReview > 0 && (
-        <Notice tone="warning">
-          {toReview === 1
-            ? "1 entry that was recorded without a connection broke a rule."
-            : `${toReview} entries that were recorded without a connection broke a rule.`}{" "}
-          The supervisor has been told.
-        </Notice>
-      )}
-      <p className="text-sm text-muted">
-        {status.kind === "none" &&
-          "This device needs a connection. A supervisor can prepare it to work without one."}
-        {status.kind === "ready" &&
-          `Everything is sent. Without a connection this device can go on until ${atTime(status.until)}.`}
-        {status.kind === "elsewhere" &&
-          `This device belongs to ${status.gateName}, so here it needs a connection.`}
-        {status.kind === "withdrawn" &&
-          "A supervisor has withdrawn this device. From now on it needs a connection."}
-        {status.kind === "problem" &&
-          online &&
-          `This device is not ready to work without a connection: ${status.message}`}
-        {status.kind === "problem" &&
-          status.unsent > 0 &&
-          ` Entries still to be sent: ${status.unsent}.`}
-      </p>
-    </div>
-  );
-}
-
 function answerOf(visit: DeskVisit, now: string): string {
   if (visit.status === "approved") return "The household said yes.";
   if (visit.status === "denied") return "The household said no.";
@@ -358,31 +283,6 @@ function answerOf(visit: DeskVisit, now: string): string {
 
 const overdue = (visit: DeskVisit, now: string) =>
   visit.status === "waiting" && Date.parse(now) >= Date.parse(visit.answer_by!);
-
-function Who({ visit }: { visit: DeskVisit }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-lg font-semibold break-words">
-        {visit.visitor_name}
-        {visit.party_size > 1 && ` and ${visit.party_size - 1} more`}
-      </p>
-      <p>
-        {[visit.units, visit.host_names].filter(Boolean).join(", ") || "No unit"}
-        <span className="text-muted">
-          {" "}
-          ({visitPurposes[visit.purpose].toLowerCase()}
-          {visit.registration && `, ${visit.registration}`})
-        </span>
-      </p>
-      {visit.entered_at && (
-        <p className="text-sm text-muted">
-          Came in at {atTime(visit.entered_at)}
-          {visit.entry_gate_name && `, ${visit.entry_gate_name}`}
-        </p>
-      )}
-    </div>
-  );
-}
 
 function Waiting({
   visit,
@@ -432,55 +332,6 @@ function Waiting({
   );
 }
 
-function ParcelsHere({
-  gateId,
-  onShow,
-}: {
-  gateId: string;
-  onShow: (name: "hand-over" | "return", parcel: Parcel) => void;
-}) {
-  const parcels = usePages(["parcels", gateId], (cursor) =>
-    call(api.GET("/gates/{gateId}/parcels", { params: { path: { gateId }, query: { cursor } } })),
-  );
-  return (
-    <Section title="Parcels at this gate">
-      <Loaded query={parcels}>
-        {(rows) => (
-          <Panel>
-            {rows.length === 0 ? (
-              <Empty>No parcels are waiting.</Empty>
-            ) : (
-              <ul className="divide-y divide-line">
-                {rows.map((parcel) => (
-                  <li
-                    key={parcel.id}
-                    className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3"
-                  >
-                    <div>
-                      <p className="text-lg font-semibold">{parcel.unit_code}</p>
-                      <p>{[parcel.carrier, parcel.description].filter(Boolean).join(", ")}</p>
-                      <p className="text-sm text-muted">Arrived {atTime(parcel.received_at)}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-3">
-                      <Button onClick={() => onShow("hand-over", parcel)}>
-                        Hand over<span className="sr-only"> the parcel for {parcel.unit_code}</span>
-                      </Button>
-                      <Button variant="quiet" onClick={() => onShow("return", parcel)}>
-                        Give back<span className="sr-only"> the parcel for {parcel.unit_code}</span>
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <LoadMore query={parcels} words="Show more parcels" />
-          </Panel>
-        )}
-      </Loaded>
-    </Section>
-  );
-}
-
 const arrival = z.object({ party_size: headcount, registration: optionalText(20) });
 const walkIn = z.object({
   unit_id: chosen("Choose a unit."),
@@ -490,19 +341,12 @@ const walkIn = z.object({
   phone: optionalText(30),
   registration: optionalText(20),
 });
-const newParcel = z.object({
-  unit_id: chosen("Choose a unit."),
-  carrier: text(80),
-  description: optionalText(200),
-});
 const override = z.object({
   visitor_name: text(120),
   party_size: headcount,
   registration: optionalText(20),
   reason: text(500),
 });
-const handover = z.object({ to: text(200) });
-const shiftEnd = z.object({ handover_note: optionalText(1000) });
 
 function DeskDialogs({
   gateId,
@@ -791,76 +635,6 @@ function DeskDialogs({
           )}
         </FormDialog>
       );
-    case "parcel":
-      return (
-        <FormDialog
-          title="Take in a parcel"
-          schema={newParcel}
-          defaults={{ unit_id: "", carrier: "", description: "" }}
-          save="Take in parcel"
-          onClose={onClose}
-          onSave={async (body, key) => {
-            await call(api.POST("/gates/{gateId}/parcels", { params: once(key), body }));
-            await onDone(`The parcel for ${unit!.code} is here. The household has been told.`);
-          }}
-        >
-          {(form) => (
-            <>
-              <UnitField
-                gateId={gateId}
-                error={form.formState.errors.unit_id?.message}
-                value={unit}
-                onChange={(next) => {
-                  setUnit(next);
-                  form.setValue("unit_id", next?.id ?? "", {
-                    shouldValidate: form.formState.isSubmitted,
-                  });
-                }}
-              />
-              <Input form={form} name="carrier" label="Delivered by" />
-              <Input form={form} name="description" label="What it looks like (optional)" />
-            </>
-          )}
-        </FormDialog>
-      );
-    case "hand-over":
-      return (
-        <FormDialog
-          title={`Parcel for ${open.parcel.unit_code}`}
-          schema={handover}
-          defaults={{ to: "" }}
-          save="Hand over"
-          onClose={onClose}
-          onSave={async (body) => {
-            await call(
-              api.POST("/parcels/{parcelId}/hand-over", {
-                params: { path: { parcelId: open.parcel.id } },
-                body,
-              }),
-            );
-            await onDone(`The parcel for ${open.parcel.unit_code} was handed over.`);
-          }}
-        >
-          {(form) => <Input form={form} name="to" label="Who takes it" />}
-        </FormDialog>
-      );
-    case "return":
-      return (
-        <ReasonDialog
-          title={`Give back the parcel for ${open.parcel.unit_code}?`}
-          confirm="Give back"
-          onClose={onClose}
-          onSave={async (reason) => {
-            await call(
-              api.POST("/parcels/{parcelId}/return", {
-                params: { path: { parcelId: open.parcel.id } },
-                body: { reason },
-              }),
-            );
-            await onDone(`The parcel for ${open.parcel.unit_code} went back.`);
-          }}
-        />
-      );
     case "incident":
       return (
         <ReportIncident
@@ -872,37 +646,12 @@ function DeskDialogs({
         />
       );
     case "end":
-      return (
-        <FormDialog
-          title="End your shift?"
-          schema={shiftEnd}
-          defaults={{ handover_note: "" }}
-          save="End shift"
-          onClose={onClose}
-          onSave={async (body) => {
-            await clearDevice();
-            await call(api.POST("/me/shift/end", { body }));
-            await onDone("");
-          }}
-        >
-          {(form) => (
-            <>
-              <p>
-                Visitors who are inside stay on the list for the next guard.{" "}
-                <Link href="/incidents" className="link">
-                  Incidents
-                </Link>{" "}
-                go to the supervisor.
-              </p>
-              <TextArea
-                form={form}
-                name="handover_note"
-                label="Note for the next guard (optional)"
-                rows={3}
-              />
-            </>
-          )}
-        </FormDialog>
-      );
+      return <EndShift onClose={onClose} onDone={onDone} />;
+    case "take-in":
+    case "hand-over":
+    case "return":
+      return <ParcelDialog gateId={gateId} open={open} onClose={onClose} onDone={onDone} />;
+    default:
+      return <MoreDialogs gateId={gateId} open={open} onClose={onClose} onDone={onDone} />;
   }
 }

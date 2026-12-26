@@ -3,6 +3,8 @@
 Compared on 26 December 2026: the public list at mygate.com/offerings against our code (database, endpoints and screens),
 not against our plans. MyGate's list is their own advertising. We did not try their product.
 
+**Since then:** Phase 13 built the safety and gate part. The tables show the state after it.
+
 **Yes** works today. **Partly** works in a simpler way. **No** is missing. **Left out** was decided on purpose.
 
 ## Where we stand
@@ -14,9 +16,9 @@ not against our plans. MyGate's list is their own advertising. We did not try th
 | Amenities | Slots, capacity, guests, waiting list with a message, refunds by time, closures, late payers blocked, restaurant | Amenities without a club, repeated bookings, prime-time prices, gaps between slots, extras, approval |
 | Helpdesk | Photos, teams, deadlines with alerts, reopening, ratings, checklists, planned work | Sub-categories, automatic assignment, more levels of escalation, blocking late payers, reports by building |
 | Assets and stock | Equipment, manuals, contracts with reminders, meter readings, spare parts with minimum | Prices and value of stock, dues of shops and other non-members |
-| Gate, for residents | Passes with code and QR, repeated visits, answer from the phone, helpers with attendance, parcels | Emergency button, alert when a child leaves, alert when a visitor stays too long, automatic phone call, helper ratings, search and payments |
-| Gate, for guards | Works offline, several visitors at once, blocklist, incidents, shifts, barriers, cards and plate cameras (own standard) | Patrols, material passes, water tankers and other visits to the society itself, other languages, tower check-in, visitor photos |
-| Vehicles and parking | Register of vehicles, plate lookup in the office | Parking places, visitor parking, plate lookup by a guard |
+| Gate, for residents | Passes with code and QR, repeated visits, answer from the phone, helpers with attendance, parcels with a code, emergency button, message when a child leaves or a visitor stays too long, passes for things | Automatic phone call, helper ratings, search and payments |
+| Gate, for guards | Works offline, several visitors at once, blocklist, incidents, shifts, barriers, cards and plate cameras (own standard), alarms, patrols, passes for things, tankers and other visits to the society, desks at buildings | Other languages, visitor photos |
+| Vehicles and parking | Register of vehicles, plate lookup by office and guard, parking places of units and visitors | Fees and rules for places |
 | Administration | Many societies in one login, 23 fixed roles, audit trail, staff attendance, leave and pay | Own roles, own start page, dues check and charges when moving, approving in an app |
 | Community | Directory of neighbours who agreed | Pets, buy and sell, property adverts, shops, calls between residents |
 | Partners | None connected | Payment company, prepaid meters, Tally, cabs, laboratories, home services |
@@ -97,23 +99,23 @@ installations for one customer, and support that sees a society only after it ag
 | Pass in advance, repeated pass, answer on the phone, guests get code or QR | Yes | No new code each day |
 | Visitor asks for an invitation | No | |
 | Automatic phone call when the app does not answer; calls without showing numbers; calls between gates | No | Needs a telephone company |
-| Visitor stays too long | No | |
-| Child leaves | No | |
-| Emergency button, with alert to family and guards | No | Emergency contacts are kept already |
+| Visitor stays too long | Yes | |
+| Child leaves | Yes | The lawyer has to look at it first |
+| Emergency button, with alert to family and guards | Yes | SMS to emergency contacts waits for a company |
 | Helpers: code, message at entry, attendance | Yes | No ratings, search by time, or payments |
 | Directory of local plumbers and so on | No | |
-| Parcels at the gate | Yes | No photo, and no code to hand over |
-| Material passes | No | |
-| Patrols with checkpoints | No | In our own blueprint too, and not built |
-| Tankers, waste, school buses | No | Every visit needs a unit |
+| Parcels at the gate | Yes | No photo |
+| Material passes | Yes | |
+| Patrols with checkpoints | Yes | QR codes, which can be photographed |
+| Tankers, waste, school buses | Yes | |
 | Groups of workers, each with a photo; visitor photos | Partly | Number of people only. Photos left out until a period to keep them and the legal side are settled |
-| Second check at the tower | Partly | Towers can be gates. One visit has one entry |
+| Second check at the tower | Yes | |
 | Guard screen in Hindi, Kannada, Gujarati | No | English only, everywhere |
 | Speaking instead of typing | No | |
 | Work without a connection | Yes | |
 | Barriers and plate cameras | Partly | Our own standard. No brand was tried |
-| Parking places of units, visitor parking | No | In our own blueprint too, and not built |
-| Whose vehicle is this | Partly | The office can look, the guard cannot |
+| Parking places of units, visitor parking | Yes | No fees |
+| Whose vehicle is this | Yes | |
 | Shifts, attendance, leave | Yes | |
 | Selfie with face recognition | Left out | Owner decided: no biometrics |
 | Locked guard phone | No | |
@@ -142,7 +144,7 @@ another company starts early because contracts take time.
 
 | Phase | Content | Needs from the owner |
 |---|---|---|
-| 13 Safety and gate | Emergency button, child leaves, stays too long, material passes, patrols, visits to the society itself, tower check-in, parking, plate lookup by guards, parcel code | Who hears an emergency |
+| 13 Safety and gate, **built** | Emergency button, child leaves, stays too long, material passes, patrols, visits to the society itself, tower check-in, parking, plate lookup by guards, parcel code | Who hears an emergency |
 | 14 Languages and start | Hindi first, then others; upload of units, people and balances from files; own roles; messages to buildings and groups; documents for one unit | Which languages |
 | 15 Bills and money | UPI QR on bills, own layout and logo, discounts and part credit notes, deposits, statement reading and matching, resident reports a transfer, automatic preparation, consumption, charge for moving, Tally file | Tax adviser for GST and TDS |
 | 16 Online payment | One payment company, automatic receipts and matching | Contract with that company |

@@ -36,6 +36,8 @@ const (
 	walkIn     = "walk_in"
 	byHelper   = "helper"
 	byOverride = "override"
+	// forSociety is for those who visit nobody's home: a water tanker, or somebody for the office.
+	forSociety = "society"
 )
 
 // Places that a visit can be in.
@@ -53,6 +55,7 @@ const (
 	asked   = "asked"
 	entered = "entered"
 	refused = "refused"
+	checked = "checked"
 )
 
 // Flags of a gate event that a supervisor has to look at.
@@ -103,6 +106,17 @@ func (s *Service) atTheGate(ctx context.Context, p *authorization.Principal, gat
 		return err
 	}
 	return r.err
+}
+
+// atAGate is atTheGate for what only happens at the edge of the society. A desk in a building lets nobody in or
+// out: whoever stands there came through a gate.
+func (s *Service) atAGate(ctx context.Context, p *authorization.Principal, gateID uuid.UUID, permission string, fn func(*dbgen.Queries, dbgen.SecurityGate) error) error {
+	return s.atTheGate(ctx, p, gateID, permission, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
+		if g.BuildingID != nil {
+			return apperr.Conflict("TOWER_DESK", "This is the desk of a building. Visitors come in and leave at a gate.")
+		}
+		return fn(q, g)
+	})
 }
 
 // Shown is what someone shows or says at the gate: the token of a QR code, or six digits.
@@ -246,7 +260,7 @@ type Checked struct {
 }
 
 func (s *Service) Check(ctx context.Context, p *authorization.Principal, gateID uuid.UUID, in Shown) (out Checked, err error) {
-	err = s.atTheGate(ctx, p, gateID, authorization.EntryRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
+	err = s.atAGate(ctx, p, gateID, authorization.EntryRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
 		var v validate.Validator
 		v.Check(in.given(), "code", "Scan or enter a code.")
 		if err := v.Err(); err != nil {
@@ -305,7 +319,7 @@ type NewWalkIn struct {
 
 // AskHousehold registers someone who came without a pass, and asks the household whether to let them in.
 func (s *Service) AskHousehold(ctx context.Context, p *authorization.Principal, gateID uuid.UUID, in NewWalkIn, key string) (id uuid.UUID, err error) {
-	err = s.atTheGate(ctx, p, gateID, authorization.EntryRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
+	err = s.atAGate(ctx, p, gateID, authorization.EntryRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
 		in.VisitorName = strings.TrimSpace(in.VisitorName)
 		var v validate.Validator
 		v.Text("visitor_name", in.VisitorName, 120)
@@ -459,7 +473,7 @@ type Arrival struct {
 }
 
 func (s *Service) Enter(ctx context.Context, p *authorization.Principal, gateID uuid.UUID, in Arrival, key string) (id uuid.UUID, err error) {
-	err = s.atTheGate(ctx, p, gateID, authorization.EntryRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
+	err = s.atAGate(ctx, p, gateID, authorization.EntryRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
 		in.Reason, in.Registration = validate.Clean(in.Reason), plate(in.Registration)
 		var v validate.Validator
 		v.Check(in.given() != (in.VisitID != nil), "code", "Scan or enter a code, or choose a visitor.")
@@ -542,7 +556,7 @@ func (a admission) visitRow(g dbgen.SecurityGate, who author, at time.Time) dbge
 	if ps := a.pass; ps != nil {
 		row.Kind, row.PassID, row.UnitID, row.HouseholdSince = byPass, &ps.ID, &ps.UnitID, ps.HouseholdSince
 		row.VisitorName, row.Purpose, row.PartySize, row.Registration = ps.VisitorName, ps.Purpose, ps.PartySize, ps.Registration
-		row.PhoneSealed, row.PhoneHash = ps.PhoneSealed, ps.PhoneHash
+		row.PhoneSealed, row.PhoneHash, row.Overnight = ps.PhoneSealed, ps.PhoneHash, ps.Overnight
 	} else {
 		row.Kind, row.HelperID, row.VisitorName, row.Purpose, row.PartySize = byHelper, &a.helper.ID, a.helper.Name, byHelper, 1
 	}
@@ -624,7 +638,7 @@ func (in *NewOverride) check() error {
 // Override lets someone in at once, such as an ambulance. It passes over every check, so the supervisors
 // hear of it and have to look at it.
 func (s *Service) Override(ctx context.Context, p *authorization.Principal, gateID uuid.UUID, in NewOverride, key string) (id uuid.UUID, err error) {
-	err = s.atTheGate(ctx, p, gateID, authorization.EntryRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
+	err = s.atAGate(ctx, p, gateID, authorization.EntryRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
 		if err := in.check(); err != nil {
 			return err
 		}
@@ -680,7 +694,7 @@ type Departure struct {
 // Leave records an exit, at whichever gate the person came in. A pass that has ended meanwhile does not
 // keep anyone inside.
 func (s *Service) Leave(ctx context.Context, p *authorization.Principal, gateID uuid.UUID, in Departure) error {
-	return s.atTheGate(ctx, p, gateID, authorization.ExitRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
+	return s.atAGate(ctx, p, gateID, authorization.ExitRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
 		var check validate.Validator
 		check.Check(in.given() != (in.VisitID != nil), "code", "Scan or enter a code, or choose a visitor.")
 		if err := check.Err(); err != nil {
@@ -717,7 +731,7 @@ type Refusal struct {
 
 // TurnAway closes the visit of someone who does not come in.
 func (s *Service) TurnAway(ctx context.Context, p *authorization.Principal, gateID uuid.UUID, in Refusal) error {
-	return s.atTheGate(ctx, p, gateID, authorization.EntryRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
+	return s.atAGate(ctx, p, gateID, authorization.EntryRecord, func(q *dbgen.Queries, g dbgen.SecurityGate) error {
 		in.Reason = validate.Clean(in.Reason)
 		var check validate.Validator
 		check.Optional("reason", in.Reason, 500)
@@ -754,6 +768,11 @@ type DeskVisit struct {
 	EntryGateName *string    `json:"entry_gate_name"`
 	// CanCall means that someone in the household agreed to be phoned by the gate.
 	CanCall bool `json:"can_call"`
+	// TooLong marks someone who is inside for longer than the society allows.
+	TooLong bool    `json:"too_long"`
+	Parking *string `json:"parking"`
+	// Here is for the desk of a building: this visitor is on the way to it.
+	Here bool `json:"here"`
 }
 
 // Desk is what a guard on shift works with: who waits and who is inside.
@@ -790,7 +809,7 @@ func (s *Service) Desk(ctx context.Context, p *authorization.Principal, gateID u
 		out.Visits = httpx.Convert(rows, func(r dbgen.ListDeskVisitsRow) DeskVisit {
 			v := DeskVisit{
 				r.ID, r.Kind, r.VisitorName, r.Purpose, r.PartySize, r.Registration, r.Status, "", "",
-				r.CreatedAt, r.AnswerBy, r.EnteredAt, r.EntryGateName, false,
+				r.CreatedAt, r.AnswerBy, r.EnteredAt, r.EntryGateName, false, r.TooLong, r.ParkingLabel, g.BuildingID != nil && deref(r.BuildingID) == *g.BuildingID,
 			}
 			switch {
 			case r.UnitCode != nil:
@@ -821,7 +840,11 @@ type VisitListItem struct {
 	EntryGateName *string    `json:"entry_gate_name"`
 	LeftAt        *time.Time `json:"left_at"`
 	ExitGateName  *string    `json:"exit_gate_name"`
+	TooLong       bool       `json:"too_long"`
 }
+
+// Which limits a list of visits to those who wait for an answer now, or who are inside for too long.
+type Which struct{ Waiting, TooLong bool }
 
 func (s *Service) getVisits(w http.ResponseWriter, r *http.Request) error {
 	id, err := httpx.PathID(r, "societyId", "society")
@@ -832,7 +855,7 @@ func (s *Service) getVisits(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	page, err := s.Visits(r.Context(), authorization.FromContext(r.Context()), id, r.URL.Query().Get("waiting") == "true", c)
+	page, err := s.Visits(r.Context(), authorization.FromContext(r.Context()), id, Which{r.URL.Query().Get("waiting") == "true", r.URL.Query().Get("too_long") == "true"}, c)
 	if err != nil {
 		return err
 	}
@@ -841,14 +864,14 @@ func (s *Service) getVisits(w http.ResponseWriter, r *http.Request) error {
 
 // Visits lists who came, newest first, or only who waits for an answer now. A resident gets the visitors
 // of their household.
-func (s *Service) Visits(ctx context.Context, p *authorization.Principal, societyID uuid.UUID, onlyWaiting bool, c httpx.Cursor) (page httpx.PageOf[VisitListItem], err error) {
+func (s *Service) Visits(ctx context.Context, p *authorization.Principal, societyID uuid.UUID, which Which, c httpx.Cursor) (page httpx.PageOf[VisitListItem], err error) {
 	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
 		onlyFor, err := ownOrAll(ctx, q, p, societyID, authorization.PassView)
 		if err != nil {
 			return err
 		}
 		rows, err := q.ListVisits(ctx, dbgen.ListVisitsParams{
-			SocietyID: societyID, OnlyFor: onlyFor, Waiting: onlyWaiting, Since: time.Now().Add(-patience),
+			SocietyID: societyID, OnlyFor: onlyFor, Waiting: which.Waiting, TooLong: which.TooLong, Since: time.Now().Add(-patience),
 			BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
 		})
 		page = httpx.NewPage(rows, c,
@@ -856,7 +879,7 @@ func (s *Service) Visits(ctx context.Context, p *authorization.Principal, societ
 			func(r dbgen.ListVisitsRow) VisitListItem {
 				return VisitListItem{
 					r.ID, r.Kind, r.VisitorName, r.Purpose, r.PartySize, r.Registration, status(r.Status, r.CreatedAt), r.UnitCode, r.CreatedAt,
-					r.AnswerBy, r.EnteredAt, r.EntryGateName, r.LeftAt, r.ExitGateName,
+					r.AnswerBy, r.EnteredAt, r.EntryGateName, r.LeftAt, r.ExitGateName, r.TooLong,
 				}
 			})
 		return err
@@ -892,6 +915,10 @@ type Visit struct {
 	Events    []VisitEvent `json:"events"`
 	// AnswerNeedsReason is set for someone who would answer for a household that is not their own.
 	AnswerNeedsReason bool `json:"answer_needs_reason"`
+	// Overnight visitors never count as staying too long. CanStay means that the caller may say so.
+	Overnight bool    `json:"overnight"`
+	CanStay   bool    `json:"can_stay"`
+	Parking   *string `json:"parking"`
 }
 
 func loadVisit(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.GetVisitRow, authorization.Resource, error) {
@@ -927,14 +954,16 @@ func (s *Service) Visit(ctx context.Context, p *authorization.Principal, id uuid
 		out = Visit{
 			VisitListItem: VisitListItem{
 				r.ID, r.Kind, r.VisitorName, r.Purpose, r.PartySize, r.Registration, status(r.Status, r.CreatedAt), r.UnitCode, r.CreatedAt,
-				r.AnswerBy, r.EnteredAt, r.EntryGateName, r.LeftAt, r.ExitGateName,
+				r.AnswerBy, r.EnteredAt, r.EntryGateName, r.LeftAt, r.ExitGateName, r.LongStayToldAt != nil && !r.Overnight,
 			},
+			Overnight: r.Overnight, Parking: r.ParkingLabel,
 			AnswerNeedsReason: !own,
 			Events: httpx.Convert(events, func(e dbgen.ListVisitEventsRow) VisitEvent {
 				return VisitEvent{e.ID, e.Kind, e.Reason, e.Flag, e.OccurredAt, e.DeviceID != nil, e.GateName, e.ActorName}
 			}),
 		}
 		out.CanAnswer = out.Status == waiting && p.Holds(authorization.PassApprove, at)
+		out.CanStay = r.UnitID != nil && !r.Overnight && (out.Status == approved || out.Status == inside) && p.Holds(authorization.PassApprove, at)
 		if p.Holds(authorization.ContactView, at) {
 			out.Phone, err = s.open(r.SocietyID, r.PhoneSealed)
 		}

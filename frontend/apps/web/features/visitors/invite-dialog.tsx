@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 
-import { FormDialog, Input, Select } from "@/components/forms";
+import { FormDialog, Input, Select, Tick } from "@/components/forms";
 import { purposes } from "@/features/gate/words";
 import { choices, codesOf } from "@/features/property/words";
 import { unitChoices, useMyRecord } from "@/features/residents/use-my-record";
@@ -25,6 +25,7 @@ const invitation = z
     hours: z.enum(["all", "some"]),
     from: z.string(),
     until: z.string(),
+    overnight: z.boolean(),
     registration: optionalText(20),
     phone: optionalText(30),
   })
@@ -64,6 +65,7 @@ export function InviteDialog({
         hours: "all",
         from: "09:00",
         until: "18:00",
+        overnight: false,
         registration: "",
         phone: "",
       }}
@@ -78,6 +80,7 @@ export function InviteDialog({
           registration: v.registration,
           phone: v.phone,
           single_use: !several,
+          overnight: v.overnight,
           first_day: v.first_day,
           last_day: several ? v.last_day : v.first_day,
           weekdays: several && v.weekdays.length > 0 ? v.weekdays.map(Number) : null,
@@ -182,6 +185,7 @@ export function InviteDialog({
                 <Input form={form} name="until" type="time" label="Until this time" />
               </div>
             )}
+            <Tick form={form} name="overnight" label="Stays the night" />
             <Input
               form={form}
               name="registration"

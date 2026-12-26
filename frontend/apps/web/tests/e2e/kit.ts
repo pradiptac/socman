@@ -1,7 +1,11 @@
 import { createHmac } from "node:crypto";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
+import encodeQR from "qr";
 
 /** Every seeded person has it. See backend/internal/devseed. */
 export const password = "communityos-dev";
@@ -106,4 +110,26 @@ export async function inspect(page: Page, name: string) {
   expect(extra, `${name} scrolls sideways`).toBe(0);
   const folder = process.env.SCREENSHOTS;
   if (folder) await page.screenshot({ path: `${folder}/${name}.png` });
+}
+
+/** A film for the camera of the browser that shows one QR code. */
+export async function film(text: string) {
+  const [width, height] = [640, 480];
+  const code = encodeQR(text, "raw", { ecc: "medium", border: 4 });
+  const size = Math.floor(height / code.length);
+  const frame = Buffer.alloc((width * height * 3) / 2, 128);
+  frame.fill(235, 0, width * height);
+  code.forEach((row, y) =>
+    row.forEach((dark, x) => {
+      if (!dark) return;
+      for (let line = y * size; line < (y + 1) * size; line++) {
+        const from = line * width + 80 + x * size;
+        frame.fill(16, from, from + size);
+      }
+    }),
+  );
+  const file = join(await mkdtemp(join(tmpdir(), "gate-")), "code.y4m");
+  const head = Buffer.from(`YUV4MPEG2 W${width} H${height} F10:1 Ip A1:1 C420jpeg\n`);
+  await writeFile(file, Buffer.concat([head, Buffer.from("FRAME\n"), frame]));
+  return file;
 }

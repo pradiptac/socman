@@ -1,5 +1,6 @@
 -- name: ListGates :many
-SELECT * FROM security.gates WHERE society_id = @society_id ORDER BY lower(name);
+SELECT g.*, b.name AS building_name FROM security.gates g LEFT JOIN property.buildings b ON b.id = g.building_id
+WHERE g.society_id = @society_id ORDER BY g.building_id IS NOT NULL, lower(g.name);
 
 -- name: GetGate :one
 SELECT * FROM security.gates WHERE id = @id;
@@ -8,10 +9,10 @@ SELECT * FROM security.gates WHERE id = @id;
 SELECT * FROM security.gates WHERE id = @id FOR UPDATE;
 
 -- name: CreateGate :one
-INSERT INTO security.gates (tenant_id, society_id, name) VALUES (@tenant_id, @society_id, @name) RETURNING id;
+INSERT INTO security.gates (tenant_id, society_id, name, building_id) VALUES (@tenant_id, @society_id, @name, @building_id) RETURNING id;
 
 -- name: UpdateGate :execrows
-UPDATE security.gates SET name = @name, status = @status, version = version + 1 WHERE id = @id AND version = @version;
+UPDATE security.gates SET name = @name, status = @status, building_id = @building_id, version = version + 1 WHERE id = @id AND version = @version;
 
 -- name: StartShift :one
 INSERT INTO security.shifts (tenant_id, society_id, gate_id, user_id)
@@ -19,7 +20,7 @@ VALUES (@tenant_id, @society_id, @gate_id, @user_id)
 RETURNING *;
 
 -- name: GetOpenShift :one
-SELECT sh.*, g.name AS gate_name FROM security.shifts sh JOIN security.gates g ON g.id = sh.gate_id
+SELECT sh.*, g.name AS gate_name, g.building_id FROM security.shifts sh JOIN security.gates g ON g.id = sh.gate_id
 WHERE sh.society_id = @society_id AND sh.user_id = @user_id AND sh.ended_at IS NULL;
 
 -- name: CountOpenShifts :one
@@ -75,9 +76,9 @@ LIMIT 20;
 
 -- name: CreatePass :one
 INSERT INTO security.passes (tenant_id, society_id, unit_id, household_since, visitor_name, purpose, party_size,
-    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, created_by)
+    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, overnight, created_by)
 VALUES (@tenant_id, @society_id, @unit_id, @household_since, @visitor_name, @purpose, @party_size,
-    @registration, @phone_sealed, @phone_hash, @single_use, @first_day, @last_day, @weekdays, @from_minute, @until_minute, @created_by)
+    @registration, @phone_sealed, @phone_hash, @single_use, @first_day, @last_day, @weekdays, @from_minute, @until_minute, @overnight, @created_by)
 RETURNING id;
 
 -- name: GetPass :one
@@ -96,7 +97,7 @@ SELECT id FROM security.passes WHERE id = @id FOR UPDATE;
 -- name: ListPasses :many
 -- With only_for, those of the household that this login belongs to today.
 SELECT ps.id, ps.unit_id, u.code AS unit_code, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.single_use,
-    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_at, ps.revoked_at,
+    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.created_at, ps.revoked_at,
     c.display_name AS created_by_name,
     EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
     COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
@@ -136,19 +137,20 @@ SELECT * FROM security.credentials WHERE id = @id;
 
 -- name: CreateVisit :one
 INSERT INTO security.visits (tenant_id, society_id, kind, pass_id, helper_id, unit_id, household_since, visitor_name,
-    purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, entered_at, entry_gate_id, created_by, reader_id, created_at)
+    purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, entered_at, entry_gate_id, overnight, created_by, reader_id, created_at)
 VALUES (@tenant_id, @society_id, @kind, @pass_id, @helper_id, @unit_id, @household_since, @visitor_name,
     @purpose, @party_size, @registration, @phone_sealed, @phone_hash, @status, @answer_by, @entered_at, @entry_gate_id,
-    @created_by, @reader_id, COALESCE(sqlc.narg('entered_at')::timestamptz, now()))
+    @overnight, @created_by, @reader_id, COALESCE(sqlc.narg('entered_at')::timestamptz, now()))
 RETURNING id;
 
 -- name: GetVisit :one
-SELECT v.*, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name,
+SELECT v.*, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name, pk.label AS parking_label,
     COALESCE(v.unit_id IS NULL OR property.household_since(v.unit_id) = v.household_since, false)::boolean AS household_here
 FROM security.visits v
 LEFT JOIN property.units u ON u.id = v.unit_id
 LEFT JOIN security.gates eg ON eg.id = v.entry_gate_id
 LEFT JOIN security.gates xg ON xg.id = v.exit_gate_id
+LEFT JOIN property.parking_places pk ON pk.id = v.parking_place_id
 WHERE v.id = @id;
 
 -- name: LockVisit :one
@@ -178,10 +180,12 @@ WHERE id = @id AND status = 'inside';
 -- name: ListDeskVisits :many
 -- Who is waiting and who is inside, at whichever gate they came.
 SELECT v.id, v.kind, v.visitor_name, v.purpose, v.party_size, v.registration, v.status, v.answer_by, v.created_at,
-    v.entered_at, v.unit_id, v.helper_id, u.code AS unit_code, g.name AS entry_gate_name
+    v.entered_at, v.unit_id, v.helper_id, u.code AS unit_code, u.building_id, g.name AS entry_gate_name, pk.label AS parking_label,
+    (v.long_stay_told_at IS NOT NULL AND NOT v.overnight)::boolean AS too_long
 FROM security.visits v
 LEFT JOIN property.units u ON u.id = v.unit_id
 LEFT JOIN security.gates g ON g.id = v.entry_gate_id
+LEFT JOIN property.parking_places pk ON pk.id = v.parking_place_id
 WHERE v.society_id = @society_id
     AND (v.status = 'inside' OR v.status IN ('waiting', 'approved', 'denied') AND v.created_at > @since::timestamptz)
 ORDER BY v.status = 'inside', v.created_at DESC
@@ -189,7 +193,8 @@ LIMIT 500;
 
 -- name: ListVisits :many
 SELECT v.id, v.kind, v.visitor_name, v.purpose, v.party_size, v.registration, v.status, v.answer_by, v.created_at,
-    v.entered_at, v.left_at, v.unit_id, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name
+    v.entered_at, v.left_at, v.unit_id, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name,
+    (v.long_stay_told_at IS NOT NULL AND NOT v.overnight)::boolean AS too_long
 FROM security.visits v
 LEFT JOIN property.units u ON u.id = v.unit_id
 LEFT JOIN security.gates eg ON eg.id = v.entry_gate_id
@@ -199,6 +204,7 @@ WHERE v.society_id = @society_id
     AND (sqlc.narg('only_for')::uuid IS NULL OR EXISTS (SELECT 1 FROM property.homes_of(sqlc.narg('only_for')::uuid) h
         WHERE h.unit_id = v.unit_id AND h.since = v.household_since))
     AND (NOT @waiting::boolean OR v.status = 'waiting' AND v.created_at > @since::timestamptz)
+    AND (NOT @too_long::boolean OR v.status = 'inside' AND v.long_stay_told_at IS NOT NULL AND NOT v.overnight)
     AND (v.created_at, v.id) < (@before_at::timestamptz, @before_id::uuid)
 ORDER BY v.created_at DESC, v.id DESC
 LIMIT @row_limit;
@@ -400,13 +406,22 @@ RETURNING id;
 -- name: GetParcel :one
 SELECT * FROM security.parcels WHERE id = @id;
 
+-- name: LockParcel :one
+SELECT * FROM security.parcels WHERE id = @id FOR UPDATE;
+
+-- name: SetParcelCode :execrows
+UPDATE security.parcels SET code_hash = @code_hash::bytea, wrong_codes = 0 WHERE id = @id AND status = 'at_gate';
+
+-- name: CountWrongParcelCode :exec
+UPDATE security.parcels SET wrong_codes = wrong_codes + 1 WHERE id = @id;
+
 -- name: CloseParcel :execrows
 UPDATE security.parcels SET status = @status, closed_by = @closed_by::uuid, closed_at = now(), closing_note = @closing_note::text
 WHERE id = @id AND status = 'at_gate';
 
 -- name: ListParcels :many
 SELECT pc.id, pc.unit_id, u.code AS unit_code, pc.gate_id, g.name AS gate_name, pc.carrier, pc.description, pc.status,
-    pc.received_at, pc.closed_at, pc.closing_note
+    pc.received_at, pc.closed_at, pc.closing_note, (pc.code_hash IS NOT NULL)::boolean AS has_code
 FROM security.parcels pc
 JOIN property.units u ON u.id = pc.unit_id
 JOIN security.gates g ON g.id = pc.gate_id

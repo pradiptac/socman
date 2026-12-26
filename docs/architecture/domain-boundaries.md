@@ -53,7 +53,8 @@ Each module owns its tables. Another module reads them through the owner's Go se
 11. `reporting` may read the tables of every module, and writes only its own. No module reads from `reporting`.
 12. `integration` talks to devices and knows no rules. It hands what a reader noticed to `security` and what an attendance machine noticed to `hr`, each of which
     decides and writes in the same transaction. `security` asks `integration` to open a barrier. Only `internal/integration/adapter` knows a make of device.
-13. A file belongs to the module that stores it, through `document`. Only `document` hands out links, after the virus check.
+13. `property` owns parking places. `security` reads them and says which visitor stands there. For an alarm `security` may read the emergency contacts of `resident`, and nothing else does.
+14. A file belongs to the module that stores it, through `document`. Only `document` hands out links, after the virus check.
 14. `subscription` counts units and knows nothing else about a society. It never posts to `accounting`, whose books belong to customers. No other
    module asks for a plan: `authorization` answers what an account may use, and background work asks it the same.
 15. `recovery` resets a second step through `identity` and names an administrator through `authorization`. It never touches a password.

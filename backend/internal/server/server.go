@@ -87,7 +87,7 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 		return nil, err
 	}
 
-	gates := security.NewService(db, box, signer)
+	gates := security.NewService(db, box, signer, cfg.SMSProvider != "")
 	s := &Server{
 		db: db, log: log, cfg: cfg, identity: people, registry: newRegistry(db),
 		routes: slices.Concat(people.Routes(), members.Routes(), tenants.Routes(), approval.NewService(db).Routes(),

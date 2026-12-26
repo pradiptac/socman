@@ -102,6 +102,7 @@ type Pass struct {
 	Weekdays      []int16     `json:"weekdays"`
 	FromMinute    int16       `json:"from_minute"`
 	UntilMinute   int16       `json:"until_minute"`
+	Overnight     bool        `json:"overnight"`
 	Status        string      `json:"status"`
 	CreatedByName string      `json:"created_by_name"`
 	CreatedAt     time.Time   `json:"created_at"`
@@ -129,7 +130,7 @@ func (s *Service) Passes(ctx context.Context, p *authorization.Principal, societ
 				when := schedule{r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute}
 				return Pass{
 					r.ID, r.UnitID, r.UnitCode, r.VisitorName, r.Purpose, r.PartySize, r.Registration, r.SingleUse,
-					r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute,
+					r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute, r.Overnight,
 					passStatus(r.RevokedAt != nil || !r.HouseholdHere, r.SingleUse, r.Used, when, now, loc), r.CreatedByName, r.CreatedAt,
 				}
 			})
@@ -161,7 +162,7 @@ func (s *Service) Pass(ctx context.Context, p *authorization.Principal, id uuid.
 		}
 		out.Pass = Pass{
 			r.ID, r.UnitID, r.UnitCode, r.VisitorName, r.Purpose, r.PartySize, r.Registration, r.SingleUse,
-			r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute,
+			r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute, r.Overnight,
 			passStatus(r.RevokedAt != nil || !r.HouseholdHere, r.SingleUse, r.Used, scheduleOf(r), now, loc), r.CreatedByName, r.CreatedAt,
 		}
 		out.CanChange = out.Status == passActive && p.Holds(authorization.PassCreate, at)
@@ -208,6 +209,8 @@ type NewPass struct {
 	Weekdays    []int16     `json:"weekdays"`
 	FromMinute  int16       `json:"from_minute"`
 	UntilMinute int16       `json:"until_minute"`
+	// Overnight says that the visitor stays the night, so that nobody asks why they are still inside.
+	Overnight bool `json:"overnight"`
 }
 
 const (
@@ -293,7 +296,7 @@ func (s *Service) CreatePass(ctx context.Context, p *authorization.Principal, un
 			TenantID: u.TenantID, SocietyID: u.SocietyID, UnitID: u.ID, HouseholdSince: people.since(),
 			VisitorName: in.VisitorName, Purpose: in.Purpose, PartySize: in.PartySize, Registration: in.Registration,
 			PhoneSealed: sealed, PhoneHash: hash, SingleUse: in.SingleUse, FirstDay: in.FirstDay, LastDay: in.LastDay,
-			Weekdays: in.Weekdays, FromMinute: in.FromMinute, UntilMinute: in.UntilMinute, CreatedBy: p.UserID,
+			Weekdays: in.Weekdays, FromMinute: in.FromMinute, UntilMinute: in.UntilMinute, Overnight: in.Overnight, CreatedBy: p.UserID,
 		})
 		if err != nil {
 			return err

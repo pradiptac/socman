@@ -11,6 +11,7 @@ import { useLeave } from "@/features/auth/use-leave";
 import { useUnread } from "@/features/messages/messages";
 import { useSubscription } from "@/features/subscription/plan";
 import { standing } from "@/features/subscription/words";
+import { Alarms } from "@/features/safety/alarms";
 import { errorMessage, type Me } from "@/lib/api/client";
 import { contextKey, contextLabel, useContexts, useSwitchContext } from "@/lib/contexts";
 import { navigation, requiredStep } from "@/lib/navigation";
@@ -140,6 +141,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
         className="min-w-0 px-4 py-8 outline-none print:p-0 sm:px-8 lg:px-12"
       >
         <div className="max-w-5xl space-y-6">
+          {kind === "society" && <Alarms />}
           <AccountState me={me} />
           {me.mfa.needed && !me.mfa.enrolled && path !== "/security" && (
             <Notice tone="warning">

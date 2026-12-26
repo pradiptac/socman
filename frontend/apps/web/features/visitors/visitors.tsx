@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 
 import { Done } from "@/components/forms";
 import {
@@ -23,16 +25,18 @@ import { CodeDialog } from "./code";
 import { InviteDialog, type Invited } from "./invite-dialog";
 import { whenOf } from "./schedule";
 
-export function useVisits(waiting = false) {
+export function useVisits(which: { too_long?: true } = {}) {
   const { societyId } = useCurrent();
-  return usePages(["visits", societyId, waiting], (cursor) =>
+  return usePages(["visits", societyId, which], (cursor) =>
     call(
       api.GET("/societies/{societyId}/visits", {
-        params: { path: { societyId }, query: { waiting: waiting || undefined, cursor } },
+        params: { path: { societyId }, query: { ...which, cursor } },
       }),
     ),
   );
 }
+
+const pressed = "aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white";
 
 export function Visitors() {
   const { me, may, can, societyId } = useCurrent();
@@ -47,7 +51,9 @@ export function Visitors() {
       }),
     ),
   );
-  const visits = useVisits();
+  // A link on the home screen of the supervisor asks for these.
+  const [tooLong, setTooLong] = useState(useSearchParams().has("too_long"));
+  const visits = useVisits(tooLong ? { too_long: true } : {});
   return (
     <>
       <PageHeader
@@ -95,12 +101,27 @@ export function Visitors() {
             )}
           </Loaded>
         </Section>
-        <Section title="Who came">
+        <Section
+          title="Who came"
+          action={
+            can("security.override.review") && (
+              <Button
+                aria-pressed={tooLong}
+                className={pressed}
+                onClick={() => setTooLong(!tooLong)}
+              >
+                Only those inside for a long time
+              </Button>
+            )
+          }
+        >
           <Loaded query={visits}>
             {(rows) => (
               <Panel>
                 {rows.length === 0 ? (
-                  <Empty>Nobody has come yet.</Empty>
+                  <Empty>
+                    {tooLong ? "Nobody is inside for a long time." : "Nobody has come yet."}
+                  </Empty>
                 ) : (
                   <VisitList rows={rows} />
                 )}
@@ -148,7 +169,9 @@ function VisitList({ rows }: { rows: VisitListItem[] }) {
               </Link>
               <p className="text-sm text-muted">{visitPurposes[visit.purpose]}</p>
             </td>
-            <td data-label="Unit">{visit.unit_code}</td>
+            <td data-label="Unit">
+              {visit.unit_code ?? (visit.kind === "society" ? "The society" : "")}
+            </td>
             <td data-label="Came">
               {visit.entered_at ? (
                 atTime(visit.entered_at)
@@ -157,7 +180,15 @@ function VisitList({ rows }: { rows: VisitListItem[] }) {
               )}
             </td>
             <td data-label="Left">
-              {visit.left_at ? atTime(visit.left_at) : visit.entered_at ? "Still inside" : ""}
+              {visit.left_at ? (
+                atTime(visit.left_at)
+              ) : visit.too_long ? (
+                <Badge attention>Inside for a long time</Badge>
+              ) : visit.entered_at ? (
+                "Still inside"
+              ) : (
+                ""
+              )}
             </td>
           </tr>
         ))}

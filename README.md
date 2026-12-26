@@ -4,10 +4,10 @@ Runs housing societies: people, units, owners, committees, notices, gates, visit
 clubs, documents and reports, and an app for residents. One installation serves many management companies and societies, kept strictly apart.
 A customer who wants one of their own gets the same software on their own server.
 
-**Status:** all 12 phases are built. It is **not open for real customers yet**: [what is still missing](docs/operations/release-readiness.md). What it does: sign-in, customer accounts, roles and audit trail; buildings and units,
+**Status:** all 12 phases of the plan are built, and Phase 13 of the [additions](docs/product/mygate-gap-analysis.md). It is **not open for real customers yet**: [what is still missing](docs/operations/release-readiness.md). What it does: sign-in, customer accounts, roles and audit trail; buildings and units,
 owners and occupants with their history, committees, meetings, resolutions, notices, and management companies; for
 residents an installable app with messages, neighbours, vehicles and requests to the office; at the gates shifts,
-visitor passes with QR codes, household help, parcels, incidents and work without a connection; for maintenance requests
+visitor passes with QR codes, household help, parcels, incidents, alarms, patrols, passes for things that leave, parking and work without a connection; for maintenance requests
 with photos and deadlines, teams, equipment, regular work, contracts and spare parts; for the accounts double-entry books, monthly
 bills, payments, expenses, corrections, comparison with the bank and reports; clubs with memberships, member
 cards, bookings, waiting lists, events, classes, a restaurant and books of their own; for purchases vendors with their own login,
@@ -53,6 +53,7 @@ Every seeded person has the password `communityos-dev`:
 | `resident@example.com` | A tenant in one society who owns a flat in another |
 | `guard@example.com`, `guard.back@example.com`, `guard.north@example.com` | A guard at each gate. The north gate has a barrier and a reader to connect |
 | `supervisor@example.com` | Who supervises the guards, and prepares devices for the gates |
+| `palm.host@example.com`, `palm.guard@example.com`, `palm.desk@example.com`, `palm.supervisor@example.com`, `palm.office@example.com` | The second society, to try alarms, patrols, parking and the desk of a building |
 | `host@example.com` | An owner who lives there, to answer for visitors |
 | `maintenance@example.com` | Who runs maintenance: teams, equipment, plans, contracts, parts |
 | `plumbing@example.com`, `electrical@example.com` | The supervisors of two maintenance teams |

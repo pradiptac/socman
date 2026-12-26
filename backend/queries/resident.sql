@@ -103,12 +103,12 @@ SELECT * FROM resident.emergency_contacts WHERE resident_id = @resident_id ORDER
 SELECT * FROM resident.emergency_contacts WHERE id = @id;
 
 -- name: CreateEmergencyContact :one
-INSERT INTO resident.emergency_contacts (tenant_id, society_id, resident_id, name, relationship, phone)
-VALUES (@tenant_id, @society_id, @resident_id, @name, @relationship, @phone)
+INSERT INTO resident.emergency_contacts (tenant_id, society_id, resident_id, name, relationship, phone, tell_by_sms)
+VALUES (@tenant_id, @society_id, @resident_id, @name, @relationship, @phone, @tell_by_sms)
 RETURNING id;
 
 -- name: UpdateEmergencyContact :execrows
-UPDATE resident.emergency_contacts SET name = @name, relationship = @relationship, phone = @phone, version = version + 1
+UPDATE resident.emergency_contacts SET name = @name, relationship = @relationship, phone = @phone, tell_by_sms = @tell_by_sms, version = version + 1
 WHERE id = @id AND version = @version;
 
 -- name: DeleteEmergencyContact :exec

@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phases 1 to 10. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 to 13. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -44,6 +44,14 @@ Scope: Phases 1 to 10. Extend it in each phase. "Tested" names where the control
 | A gate device is stolen | Data of one shift, encrypted with a key the browser never gives out, for four hours; a supervisor withdraws it | `gate.spec.ts`, `tests/gate_test.go` |
 | Forged or repeated entries of a device | Signed by a registered device, and tied to a shift; each entry counts once | `tests/gate_test.go` |
 | A device's clock is set back to keep an old pass alive | The server refuses new data for a wrong clock, corrects the times and flags them | `tests/gate_test.go`, `rules.test.ts` |
+| Somebody at home learns that a person called for help | Only the person who raised the alarm sees it; nobody else of the household is told | `tests/safety_test.go` |
+| Somebody is made to take an alarm back | "A mistake" ends nothing. A guard looks and ends it | `tests/safety_test.go`, `safety.spec.ts` |
+| A guard collects the numbers of emergency contacts | Shown only in an open alarm, after saying that they are going there, which is recorded | `tests/safety_test.go`, `safety.spec.ts` |
+| Somebody learns when children are alone | No list of children. Guards see names for one unit; the message on the phone has no name; the household sees seven days | `tests/safety_test.go` |
+| A guard follows people through their vehicles | Whole number only, during a shift, and each look is audited | `tests/safety_test.go` |
+| Things are stolen with a made-up pass | Only the household can allow its things and only the office those of the society; a pass counts on one day and once | `tests/safety_test.go` |
+| Somebody else fetches a parcel | A code that the household makes, kept as a hash, with five attempts | `tests/safety_test.go`, `safety.spec.ts` |
+| A guard says they walked and did not | A scan for each point; the supervisor hears of what is missing | `tests/safety_test.go`, `safety.spec.ts` |
 | A photo gives away where or when it was taken | Decoded and written again without that data | `document` unit tests, `tests/maintenance_test.go` |
 | An image file that attacks the reader | Size and pixels are checked before decoding; only the new file is stored | `document` unit tests |
 | Neighbours or other teams read a request | Access follows the household, the team or the person it was given to; anything else does not exist for them | `tests/maintenance_test.go`, `maintenance.spec.ts` |
@@ -137,6 +145,10 @@ Scope: Phases 1 to 10. Extend it in each phase. "Tested" names where the control
 - **Nothing is deleted yet.** The log of visitors, incidents, requests with their photos and contact lines, and the accounts have periods, and records of
   staff who left, names of guests, messages, emergency contacts and vehicles of former residents have none. All wait for a lawyer (ADR-0025). The
   contact line is no longer shown once a request has ended.
+- **The code of a patrol point can be photographed** and scanned from anywhere (ADR-0039).
+- **An alarm needs a connection, a guard on duty and a screen that somebody touched before.** It adds to a call for help and does not replace one (ADR-0037).
+- Any adult of a household can say that they are a parent of a child there. All who live there see it and can turn it off.
+- An SMS to an emergency contact names the person who raised the alarm. Whoever has that phone reads it.
 - **Cheap cards can be copied.** The number is all they send. Encrypted cards and readers for them are advised (ADR-0029).
 - Someone with a screwdriver can take the key out of a cheap device. It can then do what that device could, at that gate, until it is removed.
 - A new virus that the scanner does not know yet gets through. Files are checked once, when they arrive, and always download as an attachment.

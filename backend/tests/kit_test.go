@@ -454,6 +454,21 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	parcel := add("security.parcels", "unit_id, gate_id, carrier, received_by", "$3, $4, 'Post', $5", unit, gate, by.ID)
 	incident := add("security.incidents", "category, title, description, reported_by", "'theft', 'Bicycle', 'It is gone.', $3", by.ID)
 	add("security.incident_updates", "incident_id, status, note, created_by", "$3, 'open', 'Asked around.', $4", incident, by.ID)
+	e.exec(`INSERT INTO security.settings (tenant_id, society_id, long_stay_hours, updated_by) VALUES ($1, $2, 4, $3)`, tenant, society, by.ID)
+	e.exec(`INSERT INTO security.emergency_numbers (tenant_id, society_id, position, name, phone) VALUES ($1, $2, 1, 'Ambulance', '108')`, tenant, society)
+	alarm := add("security.emergencies", "kind, unit_id, household_since, raised_by", "'medical', $3, '2020-01-01', $4", unit, by.ID)
+	add("security.emergency_updates", "emergency_id, kind, created_by", "$3, 'raised', $4", alarm, by.ID)
+	add("security.emergency_messages", "emergency_id, contact_id, name", "$3, $4, 'Sister'", alarm, contact)
+	child := add("security.child_alerts", "unit_id, household_since, child_name, created_by", "$3, '2020-01-01', 'Anu', $4", unit, by.ID)
+	add("security.child_exits", "child_alert_id, gate_id, recorded_by", "$3, $4, $5", child, gate, by.ID)
+	parking := add("property.parking_places", "label, unit_id, created_by", "'P-1', $3, $4", unit, by.ID)
+	material := add("security.material_passes", "unit_id, household_since, items, carrier_name, leaves_on, status, created_by",
+		"$3, '2020-01-01', 'A cupboard', 'Movers', '2030-01-01', 'waiting', $4", unit, by.ID)
+	patrol := add("security.patrol_routes", "name, created_by", "'Night', $3", by.ID)
+	point := add("security.patrol_points", "route_id, name, position, token_hash", "$3, 'Pump room', 1, sha256(gen_random_uuid()::text::bytea)", patrol)
+	round := add("security.patrol_rounds", "route_id, gate_id, guard_id", "$3, $4, $5", patrol, gate, by.ID)
+	e.exec(`INSERT INTO security.patrol_scans (tenant_id, society_id, round_id, point_id) VALUES ($1, $2, $3, $4)`, tenant, society, round, point)
+	add("security.patrol_misses", "route_id, due_at", "$3, '2026-01-01'", patrol)
 	connected := add("integrations.devices", "kind, name, gate_id, created_by", "'barrier', 'Barrier', $3, $4", gate, by.ID)
 	card := add("security.access_cards", "unit_id, household_since, resident_id, number_hash, ending, issued_by", "$3, '2020-01-01', $4, sha256('card'), '77C1', $5", unit, resident, by.ID)
 	report := add("integrations.device_events", "device_id, event_id, kind, outcome, card_id, happened_at", "$3, gen_random_uuid(), 'card', 'let_in', $4, now()", connected, card)
@@ -493,6 +508,8 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 		"{emergencyContactId}": contact, "{vehicleId}": vehicle, "{moveRequestId}": move, "{notificationId}": told,
 		"{gateId}": gate, "{shiftId}": shift, "{passId}": pass, "{visitId}": visit, "{eventId}": event, "{helperId}": helper, "{engagementId}": engagement,
 		"{blocklistEntryId}": blocked, "{parcelId}": parcel, "{incidentId}": incident, "{deviceId}": device, "/connected-devices/{deviceId}": connected, "{cardId}": card,
+		"{emergencyId}": alarm, "{childAlertId}": child, "{parkingPlaceId}": parking, "{materialPassId}": material,
+		"{patrolRouteId}": patrol, "{patrolPointId}": point, "{patrolRoundId}": round,
 		"{departmentId}": team, "{categoryId}": category, "{ticketId}": ticket, "{taskId}": task, "{assetId}": asset, "{assetDocumentId}": manual,
 		"{planId}": plan, "{contractId}": agreement, "{partId}": part, "/documents/{documentId}": shared, "{exportId}": export,
 	}

@@ -14,8 +14,8 @@ import (
 )
 
 const createEmergencyContact = `-- name: CreateEmergencyContact :one
-INSERT INTO resident.emergency_contacts (tenant_id, society_id, resident_id, name, relationship, phone)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO resident.emergency_contacts (tenant_id, society_id, resident_id, name, relationship, phone, tell_by_sms)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id
 `
 
@@ -26,6 +26,7 @@ type CreateEmergencyContactParams struct {
 	Name         string
 	Relationship *string
 	Phone        string
+	TellBySms    bool
 }
 
 func (q *Queries) CreateEmergencyContact(ctx context.Context, arg CreateEmergencyContactParams) (uuid.UUID, error) {
@@ -36,6 +37,7 @@ func (q *Queries) CreateEmergencyContact(ctx context.Context, arg CreateEmergenc
 		arg.Name,
 		arg.Relationship,
 		arg.Phone,
+		arg.TellBySms,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -156,7 +158,7 @@ func (q *Queries) DeleteEmergencyContact(ctx context.Context, id uuid.UUID) erro
 }
 
 const getEmergencyContact = `-- name: GetEmergencyContact :one
-SELECT id, tenant_id, society_id, resident_id, name, relationship, phone, version, created_at FROM resident.emergency_contacts WHERE id = $1
+SELECT id, tenant_id, society_id, resident_id, name, relationship, phone, version, created_at, tell_by_sms FROM resident.emergency_contacts WHERE id = $1
 `
 
 func (q *Queries) GetEmergencyContact(ctx context.Context, id uuid.UUID) (ResidentEmergencyContact, error) {
@@ -172,6 +174,7 @@ func (q *Queries) GetEmergencyContact(ctx context.Context, id uuid.UUID) (Reside
 		&i.Phone,
 		&i.Version,
 		&i.CreatedAt,
+		&i.TellBySms,
 	)
 	return i, err
 }
@@ -451,7 +454,7 @@ func (q *Queries) ListDirectory(ctx context.Context, arg ListDirectoryParams) ([
 }
 
 const listEmergencyContacts = `-- name: ListEmergencyContacts :many
-SELECT id, tenant_id, society_id, resident_id, name, relationship, phone, version, created_at FROM resident.emergency_contacts WHERE resident_id = $1 ORDER BY created_at, id
+SELECT id, tenant_id, society_id, resident_id, name, relationship, phone, version, created_at, tell_by_sms FROM resident.emergency_contacts WHERE resident_id = $1 ORDER BY created_at, id
 `
 
 func (q *Queries) ListEmergencyContacts(ctx context.Context, residentID uuid.UUID) ([]ResidentEmergencyContact, error) {
@@ -473,6 +476,7 @@ func (q *Queries) ListEmergencyContacts(ctx context.Context, residentID uuid.UUI
 			&i.Phone,
 			&i.Version,
 			&i.CreatedAt,
+			&i.TellBySms,
 		); err != nil {
 			return nil, err
 		}
@@ -775,14 +779,15 @@ func (q *Queries) SetResidentLogin(ctx context.Context, arg SetResidentLoginPara
 }
 
 const updateEmergencyContact = `-- name: UpdateEmergencyContact :execrows
-UPDATE resident.emergency_contacts SET name = $1, relationship = $2, phone = $3, version = version + 1
-WHERE id = $4 AND version = $5
+UPDATE resident.emergency_contacts SET name = $1, relationship = $2, phone = $3, tell_by_sms = $4, version = version + 1
+WHERE id = $5 AND version = $6
 `
 
 type UpdateEmergencyContactParams struct {
 	Name         string
 	Relationship *string
 	Phone        string
+	TellBySms    bool
 	ID           uuid.UUID
 	Version      int32
 }
@@ -792,6 +797,7 @@ func (q *Queries) UpdateEmergencyContact(ctx context.Context, arg UpdateEmergenc
 		arg.Name,
 		arg.Relationship,
 		arg.Phone,
+		arg.TellBySms,
 		arg.ID,
 		arg.Version,
 	)

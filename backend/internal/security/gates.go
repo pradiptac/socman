@@ -23,6 +23,13 @@ type Gate struct {
 	Name    string    `json:"name"`
 	Status  string    `json:"status"`
 	Version int32     `json:"version"`
+	// BuildingID is set for a desk at the door of a building. Visitors came through a gate before.
+	BuildingID   *uuid.UUID `json:"building_id"`
+	BuildingName *string    `json:"building_name"`
+}
+
+func gate(g dbgen.ListGatesRow) Gate {
+	return Gate{g.ID, g.Name, g.Status, g.Version, g.BuildingID, g.BuildingName}
 }
 
 func (s *Service) Gates(ctx context.Context, p *authorization.Principal, societyID uuid.UUID) (out []Gate, err error) {
@@ -31,14 +38,27 @@ func (s *Service) Gates(ctx context.Context, p *authorization.Principal, society
 			return err
 		}
 		rows, err := q.ListGates(ctx, societyID)
-		out = httpx.Convert(rows, func(g dbgen.SecurityGate) Gate { return Gate{g.ID, g.Name, g.Status, g.Version} })
+		out = httpx.Convert(rows, gate)
 		return err
 	})
 	return out, err
 }
 
 type NewGate struct {
-	Name string `json:"name"`
+	Name       string     `json:"name"`
+	BuildingID *uuid.UUID `json:"building_id"`
+}
+
+// inBuilding checks the building of a desk.
+func inBuilding(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID, id *uuid.UUID) error {
+	if id == nil {
+		return nil
+	}
+	b, err := q.GetBuilding(ctx, *id)
+	if database.IsNoRows(err) || err == nil && b.SocietyID != societyID {
+		return apperr.Invalid(apperr.Detail{Field: "building_id", Message: "Choose a building of this society."})
+	}
+	return err
 }
 
 func errGateName() error {
@@ -57,7 +77,10 @@ func (s *Service) AddGate(ctx context.Context, p *authorization.Principal, socie
 		if err := v.Err(); err != nil {
 			return err
 		}
-		id, err = q.CreateGate(ctx, dbgen.CreateGateParams{TenantID: society.TenantID, SocietyID: societyID, Name: in.Name})
+		if err := inBuilding(ctx, q, societyID, in.BuildingID); err != nil {
+			return err
+		}
+		id, err = q.CreateGate(ctx, dbgen.CreateGateParams{TenantID: society.TenantID, SocietyID: societyID, Name: in.Name, BuildingID: in.BuildingID})
 		if database.Violated(err) == "gates_one_per_name" {
 			return errGateName()
 		}
@@ -73,6 +96,8 @@ type GateChange struct {
 	Name    string `json:"name"`
 	Status  string `json:"status"`
 	Version int32  `json:"version"`
+	// BuildingID makes it the desk of a building. Without one it is an ordinary gate.
+	BuildingID *uuid.UUID `json:"building_id"`
 }
 
 func (s *Service) UpdateGate(ctx context.Context, p *authorization.Principal, id uuid.UUID, in GateChange) error {
@@ -88,7 +113,10 @@ func (s *Service) UpdateGate(ctx context.Context, p *authorization.Principal, id
 		if err := v.Err(); err != nil {
 			return err
 		}
-		if in.Status != gateActive {
+		if err := inBuilding(ctx, q, g.SocietyID, in.BuildingID); err != nil {
+			return err
+		}
+		if in.Status != gateActive || deref(in.BuildingID) != deref(g.BuildingID) {
 			// Shifts start under the same lock.
 			if _, err := q.LockGate(ctx, id); err != nil {
 				return err
@@ -99,7 +127,7 @@ func (s *Service) UpdateGate(ctx context.Context, p *authorization.Principal, id
 				return apperr.Conflict("ON_SHIFT", "Someone is on shift at this gate. End the shift first.")
 			}
 		}
-		n, err := q.UpdateGate(ctx, dbgen.UpdateGateParams{Name: in.Name, Status: in.Status, ID: id, Version: in.Version})
+		n, err := q.UpdateGate(ctx, dbgen.UpdateGateParams{Name: in.Name, Status: in.Status, BuildingID: in.BuildingID, ID: id, Version: in.Version})
 		if database.Violated(err) == "gates_one_per_name" {
 			return errGateName()
 		}
@@ -160,6 +188,8 @@ type OpenShift struct {
 	GateID    uuid.UUID `json:"gate_id"`
 	GateName  string    `json:"gate_name"`
 	StartedAt time.Time `json:"started_at"`
+	// BuildingID is set at the desk of a building.
+	BuildingID *uuid.UUID `json:"building_id"`
 	// Handover is what the guard before them left, or null at a new gate.
 	Handover *Handover `json:"handover"`
 }
@@ -181,8 +211,8 @@ func (s *Service) MyShift(ctx context.Context, p *authorization.Principal) (out 
 		}
 		out.Gates = []Gate{}
 		for _, g := range rows {
-			if g.Status == gateActive && p.Holds(authorization.EntryRecord, atGate(g)) {
-				out.Gates = append(out.Gates, Gate{g.ID, g.Name, g.Status, g.Version})
+			if g.Status == gateActive && p.Holds(authorization.EntryRecord, atGate(dbgen.SecurityGate{ID: g.ID, TenantID: g.TenantID, SocietyID: g.SocietyID})) {
+				out.Gates = append(out.Gates, gate(g))
 			}
 		}
 		sh, err := q.GetOpenShift(ctx, dbgen.GetOpenShiftParams{SocietyID: p.SocietyID, UserID: p.UserID})
@@ -192,7 +222,7 @@ func (s *Service) MyShift(ctx context.Context, p *authorization.Principal) (out 
 		if err != nil {
 			return err
 		}
-		out.Shift = &OpenShift{ID: sh.ID, GateID: sh.GateID, GateName: sh.GateName, StartedAt: sh.StartedAt}
+		out.Shift = &OpenShift{ID: sh.ID, GateID: sh.GateID, GateName: sh.GateName, StartedAt: sh.StartedAt, BuildingID: sh.BuildingID}
 		last, err := q.LastHandover(ctx, sh.GateID)
 		if database.IsNoRows(err) {
 			return nil
@@ -275,6 +305,18 @@ func (s *Service) EndShift(ctx context.Context, p *authorization.Principal, id u
 func endShift(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id, societyID uuid.UUID, note *string) error {
 	n, err := q.EndShift(ctx, dbgen.EndShiftParams{EndedBy: &p.UserID, HandoverNote: note, ID: id})
 	if err != nil || n == 0 {
+		return err
+	}
+	sh, err := q.GetShift(ctx, id)
+	if err != nil {
+		return err
+	}
+	// A round does not outlast the shift.
+	open, err := q.GetOpenPatrolRound(ctx, dbgen.GetOpenPatrolRoundParams{SocietyID: societyID, GuardID: sh.UserID})
+	if err == nil {
+		err = finishRound(ctx, q, p, open, nil)
+	}
+	if err != nil && !database.IsNoRows(err) {
 		return err
 	}
 	return record(ctx, q, p, "security.shift.end", "shift", societyID, id, map[string]any{})

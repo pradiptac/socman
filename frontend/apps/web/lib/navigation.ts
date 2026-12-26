@@ -63,6 +63,12 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     // Their role belongs to a gate. Lists of the whole society are closed to them.
     return [
       { href: "/gate", label: "Gate" },
+      can("security.patrol.walk") && { href: "/patrol", label: "Patrol" },
+      can("security.emergency.raise") && {
+        href: "/safety",
+        label: "Safety",
+        also: ["/emergencies"],
+      },
       work,
       { href: "/messages", label: "Messages" },
       { href: "/incidents", label: "Incidents" },
@@ -72,12 +78,18 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
   return [
     { href: "/", label: "Home" },
     { href: "/messages", label: "Messages" },
+    can("security.emergency.view") && {
+      href: "/safety",
+      label: "Safety",
+      also: ["/emergencies"],
+    },
     work,
     sells,
     can("visitor.entry.record") && { href: "/gate", label: "Gate" },
     can("visitor.pass.view") && { href: "/visitors", label: "Visitors" },
     can("resident.helper.view") && { href: "/helpers", label: "Household help" },
     can("security.parcel.view") && { href: "/parcels", label: "Parcels" },
+    can("security.material.view") && { href: "/material", label: "Things that leave" },
     maintenance(me),
     can("finance.invoice.view") &&
       me.roles.includes("resident") && {
@@ -101,6 +113,11 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     can("security.incident.view") && { href: "/incidents", label: "Incidents" },
     can("security.override.review") && { href: "/gate-log", label: "Gate log" },
     can("security.blocklist.manage") && { href: "/blocklist", label: "Not let in" },
+    can("security.patrol.view") && {
+      href: "/patrols",
+      label: "Patrols",
+      also: ["/patrol-rounds"],
+    },
     can("security.shift.view") && { href: "/gates", label: "Gates" },
     can("integrations.device.view") && { href: "/devices", label: "Devices" },
     // A household sees its own cards with its unit.
@@ -123,6 +140,8 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     can("resident.profile.view") && { href: "/residents", label: "Residents" },
     can("property.move_request.view") && { href: "/requests", label: "Household requests" },
     can("resident.vehicle.view") && { href: "/vehicles", label: "Vehicles" },
+    // Residents find their own place beside their vehicles.
+    can("property.parking.view") && !onlyResident(me) && { href: "/parking", label: "Parking" },
     can("resident.directory.view") && { href: "/neighbours", label: "Neighbours" },
     can("society.committee.view") && { href: "/committees", label: "Committees" },
     can("society.committee.view") && { href: "/meetings", label: "Meetings" },

@@ -251,6 +251,28 @@ purchasing manager, staff manager.
   permission needs both decided in its migration.
 - A society admin cannot let support in. It is the account that agrees, not one society.
 
+## Added in Phase 13
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `security.emergency.view`, `security.emergency.raise` | See alarms and raise one | Guard, security supervisor, society admin, maintenance manager; resident (own alarms) |
+| `security.emergency.answer` | Say that one is coming, see contacts, end an alarm | Guard, security supervisor |
+| `security.settings.view` | See the emergency numbers and rules of the gate | The same, and every resident |
+| `security.settings.manage` | Change them | Security supervisor, society admin |
+| `security.child_alert.manage` | Hear when a child of the household leaves alone | Resident (own household) |
+| `security.parcel.claim` | Make a code for a parcel | Resident (own household) |
+| `security.material.view` | See passes for things | Guard, security supervisor, society admin, maintenance manager; resident (own household) |
+| `security.material.approve` | Allow things to leave | Resident (own household), society admin and maintenance manager (the society's things) |
+| `security.material.record` | Record that they leave or come back, and ask | Guard, security supervisor |
+| `security.patrol.walk` | Walk a round | Guard, security supervisor |
+| `security.patrol.view`, `security.patrol.manage` | See rounds; set up patrols and print codes | Security supervisor, society admin |
+| `property.parking.view` | See parking places | Guard, security supervisor, society admin, maintenance manager; resident (own) |
+| `property.parking.manage` | Add places and give them to units | Society admin, maintenance manager |
+
+- What a guard does needs an open shift, as before. A guard answers alarms of the whole society, and not only of their gate.
+- An alarm belongs to the person who raised it, and not to the household. A child alert, a pass for things and a parcel belong to the household.
+- The office may not allow the things of a unit to leave.
+
 ## Added in Phase 10
 
 | Permission | Allows | Given to |
