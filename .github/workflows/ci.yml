@@ -1,6 +1,10 @@
 name: CI
 
-on: push
+# To use fewer minutes it does not run for every push. Start it once when a phase is finished, on the page Actions or with
+# gh workflow run ci.yml. Before each push, run `make lint test test-integration` and the browser tests on your own machine.
+on:
+  workflow_dispatch:
+  pull_request:
 
 permissions:
   contents: read

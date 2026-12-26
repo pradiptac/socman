@@ -43,7 +43,7 @@ From when the records are, and what to enter again: visitors, payments and expen
 
 | When | What | Who |
 |---|---|---|
-| On every change | `make test-recovery` in CI: lose a database, put it back twice | Nobody |
+| When a phase is finished, and for every pull request | `make test-recovery` in CI: lose a database, put it back twice | Nobody |
 | Before the first customer | The steps above with the real provider, with a clock | Both people who get the alerts |
 | Every three months | The same, by somebody who did not do it last time | |
 

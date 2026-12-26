@@ -20,7 +20,7 @@
 | Secrets | Only in the settings of the server. Phone numbers of visitors, second steps, and bank accounts of vendors are encrypted with a key that is not in the database |
 | Audit | Every change, with who and when. A daily copy that nobody can change |
 
-## In CI, on every change
+## In CI, when a phase is finished and for every pull request
 
 Tests for each role on each endpoint, for each endpoint with IDs of another customer, and for nonsense on each endpoint; static analysis (`golangci-lint` with `gosec`); known faults in Go packages
 (`govulncheck`), npm packages (`pnpm audit`) and images (Trivy); secrets in the source (`gitleaks`, all history).

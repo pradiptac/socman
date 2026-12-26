@@ -11,7 +11,7 @@
   recovery. `infrastructure/recovery/postgresql.conf` holds the same settings for a server of our own.
 - **Files** live in a storage that keeps older versions, copied to a second place.
 - **One customer:** a nightly encrypted backup (ADR-0032).
-- `infrastructure/recovery/drill.sh` destroys a database in CI on every change and puts it back twice, to the last moment and to just before a mistake.
+- `infrastructure/recovery/drill.sh` destroys a database in CI, which runs when a phase is finished and for every pull request, and puts it back twice, to the last moment and to just before a mistake.
 - `migrate check` tells whether records and files are complete and agree. It runs after every restore.
 - **A release goes back without the database going back.** Migrations only add, so the previous release works on the new schema. `rollback.sh` proves it with the browser tests of the previous release.
 
