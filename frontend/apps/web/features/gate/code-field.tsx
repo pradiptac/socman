@@ -4,6 +4,7 @@ import { decodeQR } from "qr/decode.js";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Button, Dialog, Notice } from "@/components/ui";
+import { t } from "@/lib/language";
 
 import { readCode } from "./offline/rules";
 
@@ -68,7 +69,7 @@ export function CodeField({
           />
         </div>
         <Button type="submit" busy={busy} className="min-h-14 text-lg max-sm:flex-1">
-          Check code
+          {t("Check code")}
         </Button>
         <Button
           variant="primary"
@@ -76,20 +77,20 @@ export function CodeField({
           className="min-h-14 text-lg max-sm:flex-1"
           onClick={() => setScanning(true)}
         >
-          Scan QR code
+          {t("Scan QR code")}
         </Button>
       </form>
       {wrong && (
         <p id={`${id}-error`} role="alert" className="font-medium text-destructive">
-          Enter all six digits, or scan the QR code.
+          {t("Enter all six digits, or scan the QR code.")}
         </p>
       )}
       {children}
       {scanning && (
         <Scanner
           accepts={(text) => !!readCode(text)}
-          otherwise="This QR code is not a pass. Ask for the one from the invitation."
-          byHand="enter the six digits"
+          otherwise={t("This QR code is not a pass. Ask for the one from the invitation.")}
+          byHand={t("enter the six digits")}
           onClose={() => setScanning(false)}
           onRead={(text) => {
             setScanning(false);
@@ -165,7 +166,9 @@ export function Scanner({
       .catch(() => {
         if (over) return;
         setProblem(
-          `The camera cannot be used. Allow it in the settings of the browser, or ${now.current.byHand}.`,
+          t("The camera cannot be used. Allow it in the settings of the browser, or {byHand}.", {
+            byHand: now.current.byHand,
+          }),
         );
       });
     if (!navigator.mediaDevices) now.current.onRead("");
@@ -177,18 +180,18 @@ export function Scanner({
   }, []);
 
   return (
-    <Dialog title="Scan the QR code" onClose={onClose}>
+    <Dialog title={t("Scan the QR code")} onClose={onClose}>
       <div className="space-y-4">
         {problem && <Notice tone="warning">{problem}</Notice>}
         <video
           ref={video}
           muted
           playsInline
-          aria-label="Picture of the camera"
+          aria-label={t("Picture of the camera")}
           className="aspect-square w-full rounded-md bg-foreground object-cover"
         />
         <Button className="min-h-14 w-full text-lg" onClick={onClose}>
-          Close the camera
+          {t("Close the camera")}
         </Button>
       </div>
     </Dialog>

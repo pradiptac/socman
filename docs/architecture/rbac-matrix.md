@@ -303,3 +303,15 @@ purchasing manager, staff manager.
   `finance.report.export`, or the same for the club.
 - "Owners" are verified owners of today, "the committee" is everyone with `society.committee.participate`, and "the office" everyone with
   `documents.document.manage`.
+
+## Added in Phase 14
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `iam.role.manage` | Make, change and end the society's own roles | Tenant admin, society admin |
+
+- **An own role holds only what its maker holds for the whole society**, and nothing that gives access to others, such as
+  `iam.role.assign` or `society.management.manage`. See
+  [ADR-0044](../decisions/ADR-0044-own-roles.md).
+- Bringing in lists needs what each part needs by hand: `property.unit.manage`, `property.ownership.manage`,
+  `property.occupancy.manage` and `resident.profile.manage`, `resident.vehicle.manage`, `finance.invoice.create`.

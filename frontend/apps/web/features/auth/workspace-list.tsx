@@ -4,6 +4,7 @@ import { Plate } from "@/components/plate";
 import { FormError, Loaded } from "@/components/ui";
 import { errorMessage } from "@/lib/api/client";
 import { contextKey, contextLabel, useContexts, useSwitchContext } from "@/lib/contexts";
+import { t } from "@/lib/language";
 
 export function WorkspaceList({ current, onDone }: { current?: string; onDone: () => void }) {
   const contexts = useContexts();
@@ -15,8 +16,9 @@ export function WorkspaceList({ current, onDone }: { current?: string; onDone: (
           {change.error && <FormError message={errorMessage(change.error)} />}
           {list.length === 0 && (
             <p>
-              You do not belong to any society yet. Ask the person who runs yours to add you, using
-              the email address you signed in with.
+              {t(
+                "You do not belong to any society yet. Ask the person who runs yours to add you, using the email address you signed in with.",
+              )}
             </p>
           )}
           <ul className="space-y-3">

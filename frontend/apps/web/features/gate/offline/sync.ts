@@ -1,6 +1,7 @@
 "use client";
 
 import { api, ApiError, call, type OfflineBundle, type OfflineEvent } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 import { bundleState } from "./rules";
 import { open, sign } from "./seal";
@@ -92,14 +93,17 @@ export const refreshDevice = (gateId: string): Promise<DeviceStatus> =>
       if (error instanceof ApiError && error.status === 404) {
         // To someone who works at another gate the device looks as if it did not exist.
         if (!here) {
-          const message = `Entries of ${device.gateName} are waiting on this device. Someone who works there has to sign in here to send them.`;
+          const message = t(
+            "Entries of {gateName} are waiting on this device. Someone who works there has to sign in here to send them.",
+            { gateName: device.gateName },
+          );
           return { kind: "problem", message, unsent };
         }
         await forgetDevice();
         return { kind: "withdrawn" };
       }
       const message =
-        error instanceof ApiError ? error.message : "This device could not store what it needs.";
+        error instanceof ApiError ? error.message : t("This device could not store what it needs.");
       return { kind: "problem", message, unsent };
     }
   });

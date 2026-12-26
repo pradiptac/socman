@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Blocklist } from "@/features/gate/blocklist";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Not let in" };
+export const generateMetadata = titled("Not let in");
 
 export default function Page() {
   return <Blocklist />;

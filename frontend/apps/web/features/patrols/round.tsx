@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Badge, Loaded, PageHeader, Panel, Prose } from "@/components/ui";
 import { atTime } from "@/features/gate/words";
 import { api, call, type PatrolRound } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 import { pointsOf } from "./words";
 
@@ -19,9 +20,9 @@ export function RoundPoints({ points }: Pick<PatrolRound, "points">) {
           >
             <span className="text-lg font-medium">{point.name}</span>
             {point.scanned_at ? (
-              <span>Scanned, {atTime(point.scanned_at)}</span>
+              <span>{t("Scanned, {value}", { value: atTime(point.scanned_at) })}</span>
             ) : (
-              <Badge attention>Not scanned</Badge>
+              <Badge attention>{t("Not scanned")}</Badge>
             )}
           </li>
         ))}
@@ -46,7 +47,18 @@ export function PatrolRoundDetails({ id }: { id: string }) {
         <>
           <PageHeader
             title={round.route_name}
-            intro={`${round.guard_name}, ${round.gate_name}, from ${atTime(round.started_at)}${round.ended_at ? ` to ${atTime(round.ended_at)}` : ""}. ${pointsOf(round.points.filter((p) => p.scanned_at).length, round.points.length)}.`}
+            intro={t("{guard_name}, {gate_name}, from {value}{value2}. {value3}.", {
+              guard_name: round.guard_name,
+              gate_name: round.gate_name,
+              value: atTime(round.started_at),
+              value2: round.ended_at
+                ? " " + t("to {value}", { value: atTime(round.ended_at) })
+                : "",
+              value3: pointsOf(
+                round.points.filter((p) => p.scanned_at).length,
+                round.points.length,
+              ),
+            })}
           />
           <div className="space-y-6">
             {round.note && <Prose>{round.note}</Prose>}

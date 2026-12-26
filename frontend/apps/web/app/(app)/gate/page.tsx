@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { GateScreen } from "@/features/gate/gate";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Gate" };
+export const generateMetadata = titled("Gate");
 
 export default function Page() {
   return <GateScreen />;

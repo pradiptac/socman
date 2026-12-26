@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { Plate } from "@/components/plate";
 import { Button, Dialog, FormError, Loaded, Notice, PageHeader } from "@/components/ui";
+import { useOwnLanguage } from "@/features/account/language";
 import { WorkspaceList } from "@/features/auth/workspace-list";
 import { useLeave } from "@/features/auth/use-leave";
 import { useUnread } from "@/features/messages/messages";
@@ -17,10 +18,11 @@ import { errorMessage, type Me } from "@/lib/api/client";
 import { contextKey, contextLabel, useContexts, useSwitchContext } from "@/lib/contexts";
 import { navigation, requiredStep, type NavItem } from "@/lib/navigation";
 import { formatDateTime } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useMe } from "@/lib/session";
 
 import { FindScreen } from "./find-screen";
-import { groups, look, shortcuts } from "./places";
+import { groupNames, groups, look, shortcuts } from "./places";
 
 /** Lets in only people with a complete session, and shows where they are on every screen. */
 export function Shell({ children }: { children: ReactNode }) {
@@ -28,6 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const query = useMe();
   const step = query.data === undefined ? undefined : requiredStep(query.data);
+  const spoken = useOwnLanguage(query.data);
 
   useEffect(() => {
     if (!step) return;
@@ -37,7 +40,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <Loaded query={query}>
-      {(me) => (me && !step ? <Frame me={me}>{children}</Frame> : null)}
+      {(me) => (me && !step && spoken ? <Frame me={me}>{children}</Frame> : null)}
     </Loaded>
   );
 }
@@ -70,14 +73,15 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const items = navigation(me);
   const own: NavItem[] = [
     ...(me.permissions.includes("resident.self.view")
-      ? [{ href: "/my-details", label: "Your details" }]
+      ? [{ href: "/my-details", label: t("Your details") }]
       : []),
-    ...(kind === "society" ? [{ href: "/emails", label: "How messages reach you" }] : []),
-    { href: "/security", label: "Your sign-in" },
+    ...(kind === "society" ? [{ href: "/emails", label: t("How messages reach you") }] : []),
+    { href: "/security", label: t("Your sign-in") },
+    { href: "/language", label: t("Language") },
   ];
   const parts = groups
     .map((title) => ({
-      title: title as string,
+      title: groupNames()[title],
       items: items.filter((i) => (kind === "society" ? look(i).group : "") === title),
     }))
     .filter((part) => part.items.length > 0);
@@ -86,12 +90,12 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const entries = (part: { title: string; items: NavItem[] }) => (
     <div key={part.title}>
       {part.title && (
-        <p id={`menu-${part.title}`} className="mb-1 px-2.5 text-sm text-muted-foreground">
+        <p id={`menu-${part.items[0]!.href}`} className="mb-1 px-2.5 text-sm text-muted-foreground">
           {part.title}
         </p>
       )}
       <ul
-        aria-labelledby={part.title ? `menu-${part.title}` : undefined}
+        aria-labelledby={part.title ? `menu-${part.items[0]!.href}` : undefined}
         className="max-lg:grid max-lg:grid-cols-3 max-lg:gap-2 sm:max-lg:grid-cols-5 lg:space-y-0.5"
       >
         {part.items.map((item) => {
@@ -128,7 +132,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
         href="#content"
         className="sr-only rounded-md bg-card px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-40"
       >
-        Skip to content
+        {t("Skip to content")}
       </a>
 
       <header
@@ -145,7 +149,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
               className="min-w-0 group-hover:brightness-125 max-lg:py-1.5 max-lg:text-base lg:text-xl"
             />
             <span className="mt-1.5 flex items-center gap-1 text-sm font-medium text-primary lg:px-1">
-              <span className="max-lg:sr-only">Change workspace</span>
+              <span className="max-lg:sr-only">{t("Change workspace")}</span>
               <ChevronsUpDown aria-hidden className="size-4 shrink-0" />
             </span>
           </button>
@@ -162,10 +166,10 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
           id="menu"
           className={`${menuOpen ? "" : "max-lg:hidden"} overflow-y-auto overscroll-contain min-h-0 flex-1 max-lg:border-t max-lg:border-border max-lg:bg-background`}
         >
-          <nav aria-label="Main" className="space-y-5 p-4 lg:px-3 lg:pt-1">
+          <nav aria-label={t("Main")} className="space-y-5 p-4 lg:px-3 lg:pt-1">
             {parts.map(entries)}
           </nav>
-          <div className="px-4 pb-4 lg:px-3">{entries({ title: "You", items: own })}</div>
+          <div className="px-4 pb-4 lg:px-3">{entries({ title: t("You"), items: own })}</div>
           <div className="p-4 pt-0 lg:hidden">
             <Account me={me} onLeave={leave} />
           </div>
@@ -187,11 +191,14 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
           {me.mfa.needed && !me.mfa.enrolled && path !== "/security" && (
             <Notice tone="warning">
               <p>
-                <strong className="font-semibold">Your role needs two-step verification.</strong>{" "}
-                What it allows appears here once you have set it up.
+                {tx(
+                  "<1>Your role needs two-step verification.</1> What it allows appears here once you have set it up.",
+                  {},
+                  { 1: (inner) => <strong className="font-semibold">{inner}</strong> },
+                )}
               </p>
               <Link href="/security" className="link">
-                Set it up
+                {t("Set it up")}
               </Link>
             </Notice>
           )}
@@ -200,7 +207,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
       </main>
 
       <nav
-        aria-label="Shortcuts"
+        aria-label={t("Shortcuts")}
         className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
       >
         <ul className="mx-auto flex h-16 max-w-lg items-stretch">
@@ -237,14 +244,14 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
               ) : (
                 <LayoutGrid aria-hidden className="size-5.5" />
               )}
-              Menu
+              {t("Menu")}
             </button>
           </li>
         </ul>
       </nav>
 
       {switching && (
-        <Dialog title="Change workspace" onClose={() => setSwitching(false)}>
+        <Dialog title={t("Change workspace")} onClose={() => setSwitching(false)}>
           <WorkspaceList
             current={contextKey(me.context)}
             onDone={() => {
@@ -253,7 +260,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
             }}
           />
           <div className="mt-6 flex justify-end">
-            <Button onClick={() => setSwitching(false)}>Stay here</Button>
+            <Button onClick={() => setSwitching(false)}>{t("Stay here")}</Button>
           </div>
         </Dialog>
       )}
@@ -271,7 +278,7 @@ function Count({ of, className }: { of: number; className: string }) {
       className={`rounded-full bg-warning px-1.5 text-xs leading-5 font-semibold text-foreground ${className}`}
     >
       {" "}
-      {of} <span className="sr-only">new</span>
+      {of} <span className="sr-only">{t("new")}</span>
     </span>
   );
 }
@@ -297,7 +304,7 @@ function Account({ me, onLeave }: { me: Me; onLeave: () => void }) {
         className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-accent"
       >
         <LogOut aria-hidden className="size-5" />
-        <span className="sr-only">Sign out</span>
+        <span className="sr-only">{t("Sign out")}</span>
       </button>
     </div>
   );
@@ -312,23 +319,28 @@ function AccountState({ me }: { me: Me }) {
   if (support_until) {
     return (
       <Notice tone="warning">
-        <strong className="font-semibold">You are here as support</strong> until{" "}
-        {formatDateTime(support_until)}. You can look, but change nothing. What you open is recorded
-        and shown to the customer.
+        {tx(
+          "<1>You are here as support</1> until {support_until}. You can look, but change nothing. What you open is recorded and shown to the customer.",
+          { support_until: formatDateTime(support_until) },
+          { 1: (inner) => <strong className="font-semibold">{inner}</strong> },
+        )}
       </Notice>
     );
   }
   const plan = pays && path !== "/plan" && (
     <Link href="/plan" className="link">
-      See plan and invoices
+      {t("See plan and invoices")}
     </Link>
   );
   if (read_only) {
     return (
       <Notice tone="warning">
         <p>
-          <strong className="font-semibold">This account is suspended.</strong> You can read
-          everything, but nothing can be changed until it is active again. The gate keeps working.
+          {tx(
+            "<1>This account is suspended.</1> You can read everything, but nothing can be changed until it is active again. The gate keeps working.",
+            {},
+            { 1: (inner) => <strong className="font-semibold">{inner}</strong> },
+          )}
         </p>
         {plan}
       </Notice>
@@ -355,20 +367,20 @@ function Elsewhere({ societyId }: { societyId: string }) {
         if (!target) {
           return (
             <PageHeader
-              title="You cannot open this"
-              intro="It belongs to a society in which you no longer have access."
+              title={t("You cannot open this")}
+              intro={t("It belongs to a society in which you no longer have access.")}
             />
           );
         }
         return (
           <>
             <PageHeader
-              title={`This is in ${target.society_name}`}
-              intro="You are working in another society at the moment."
+              title={t("This is in {society_name}", { society_name: target.society_name })}
+              intro={t("You are working in another society at the moment.")}
             />
             <FormError message={change.error ? errorMessage(change.error) : undefined} />
             <Button variant="primary" busy={change.isPending} onClick={() => change.mutate(target)}>
-              Change to {target.society_name}
+              {t("Change to {society_name}", { society_name: target.society_name })}
             </Button>
           </>
         );

@@ -11,6 +11,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { unitChoices, useMyRecord } from "@/features/residents/use-my-record";
 import { api, call, type GateCode } from "@/lib/api/client";
 import { chosen, optionalText, text } from "@/lib/forms";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -18,7 +19,7 @@ import { usePages } from "@/lib/use-pages";
 import { CodeDialog } from "./code";
 
 const newHelper = z.object({
-  unit_id: chosen("Choose a unit."),
+  unit_id: chosen(say("Choose a unit.")),
   name: text(120),
   kind: z.enum(codesOf(helperKinds)),
   phone: optionalText(30),
@@ -42,18 +43,20 @@ export function Helpers() {
   return (
     <>
       <PageHeader
-        title="Household help"
+        title={t("Household help")}
         intro={
           can("security.blocklist.manage")
-            ? "People who regularly work for households here."
-            : "People who regularly work for you. With their code they come in on any day, and you see when they came."
+            ? t("People who regularly work for households here.")
+            : t(
+                "People who regularly work for you. With their code they come in on any day, and you see when they came.",
+              )
         }
         action={
           lives &&
           may("resident.helper.manage") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add someone
+              {t("Add someone")}
             </Button>
           )
         }
@@ -63,14 +66,14 @@ export function Helpers() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>Nobody is registered yet.</Empty>
+              <Empty>{t("Nobody is registered yet.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Works for</th>
-                    <th scope="col">Now</th>
+                    <th scope="col">{t("Name")}</th>
+                    <th scope="col">{t("Works for")}</th>
+                    <th scope="col">{t("Now")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -82,16 +85,16 @@ export function Helpers() {
                         </Link>
                         <p className="text-sm text-muted-foreground">{helperKinds[helper.kind]}</p>
                       </td>
-                      <td data-label="Works for">
-                        {helper.engagements.map((e) => e.unit_code).join(", ") || "Nobody now"}
+                      <td data-label={t("Works for")}>
+                        {helper.engagements.map((e) => e.unit_code).join(", ") || t("Nobody now")}
                       </td>
-                      <td data-label="Now">
+                      <td data-label={t("Now")}>
                         {helper.blocked ? (
-                          <Badge attention>Is not let in</Badge>
+                          <Badge attention>{t("Is not let in")}</Badge>
                         ) : helper.inside_since ? (
-                          `Inside since ${atTime(helper.inside_since)}`
+                          t("Inside since {value}", { value: atTime(helper.inside_since) })
                         ) : (
-                          "Not here"
+                          t("Not here")
                         )}
                       </td>
                     </tr>
@@ -108,9 +111,14 @@ export function Helpers() {
           onClose={close}
           onDone={(name, code) =>
             code
-              ? finish(`${name} is registered.`, { name: "code", added: { name, code } })
+              ? finish(t("{name} is registered.", { name }), {
+                  name: "code",
+                  added: { name, code },
+                })
               : finish(
-                  `${name} already works here for others. The code they have works for you too.`,
+                  t("{name} already works here for others. The code they have works for you too.", {
+                    name,
+                  }),
                 )
           }
         />
@@ -119,7 +127,9 @@ export function Helpers() {
         <CodeDialog
           code={open.added.code}
           name={open.added.name}
-          about={`This is your code for ${me.context.society_name}. Keep it for every working day.`}
+          about={t("This is your code for {society_name}. Keep it for every working day.", {
+            society_name: me.context.society_name,
+          })}
           onClose={close}
         />
       )}
@@ -139,7 +149,7 @@ function AddHelper({
   if (!mine.data) return null;
   return (
     <FormDialog
-      title="Add someone who works for you"
+      title={t("Add someone who works for you")}
       schema={newHelper}
       defaults={{
         unit_id: units.length === 1 ? units[0]![0] : "",
@@ -147,7 +157,7 @@ function AddHelper({
         kind: "cleaner",
         phone: "",
       }}
-      save="Make a code"
+      save={t("Make a code")}
       onClose={onClose}
       onSave={async ({ unit_id, ...body }) => {
         const { data } = await call(
@@ -162,19 +172,21 @@ function AddHelper({
             <Select
               form={form}
               name="unit_id"
-              label="In which unit"
-              empty="Choose a unit"
+              label={t("In which unit")}
+              empty={t("Choose a unit")}
               options={units}
             />
           )}
-          <Input form={form} name="name" label="Name" />
-          <Select form={form} name="kind" label="Work" options={choices(helperKinds)} />
+          <Input form={form} name="name" label={t("Name")} />
+          <Select form={form} name="kind" label={t("Work")} options={choices(helperKinds)} />
           <Input
             form={form}
             name="phone"
             type="tel"
-            label="Phone (optional)"
-            hint="If they already work here for a neighbour, the number tells us it is the same person."
+            label={t("Phone (optional)")}
+            hint={t(
+              "If they already work here for a neighbour, the number tells us it is the same person.",
+            )}
           />
         </>
       )}

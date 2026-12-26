@@ -7,6 +7,7 @@ import { FormDialog, Input, ReasonDialog } from "@/components/forms";
 import { Button, Empty, Loaded, LoadMore, Panel, Section } from "@/components/ui";
 import { api, call, type GateUnit, type Parcel } from "@/lib/api/client";
 import { chosen, optionalText, text } from "@/lib/forms";
+import { say, t } from "@/lib/language";
 import { usePages } from "@/lib/use-pages";
 
 import { UnitField } from "./unit-field";
@@ -25,12 +26,12 @@ export function ParcelsHere({
     call(api.GET("/gates/{gateId}/parcels", { params: { path: { gateId }, query: { cursor } } })),
   );
   return (
-    <Section title="Parcels at this gate">
+    <Section title={t("Parcels at this gate")}>
       <Loaded query={parcels}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>No parcels are waiting.</Empty>
+              <Empty>{t("No parcels are waiting.")}</Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((parcel) => (
@@ -42,23 +43,33 @@ export function ParcelsHere({
                       <p className="text-lg font-semibold">{parcel.unit_code}</p>
                       <p>{[parcel.carrier, parcel.description].filter(Boolean).join(", ")}</p>
                       <p className="text-sm text-muted-foreground">
-                        Arrived {atTime(parcel.received_at)}
-                        {parcel.has_code && ", only against the code"}
+                        {t("Arrived {value}{has_code}", {
+                          value: atTime(parcel.received_at),
+                          has_code: parcel.has_code && t(", only against the code"),
+                        })}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-3">
                       <Button onClick={() => onShow("hand-over", parcel)}>
-                        Hand over<span className="sr-only"> the parcel for {parcel.unit_code}</span>
+                        {t("Hand over")}
+                        <span className="sr-only">
+                          {" "}
+                          {t("the parcel for {unit_code}", { unit_code: parcel.unit_code })}
+                        </span>
                       </Button>
                       <Button variant="quiet" onClick={() => onShow("return", parcel)}>
-                        Give back<span className="sr-only"> the parcel for {parcel.unit_code}</span>
+                        {t("Give back")}
+                        <span className="sr-only">
+                          {" "}
+                          {t("the parcel for {unit_code}", { unit_code: parcel.unit_code })}
+                        </span>
                       </Button>
                     </div>
                   </li>
                 ))}
               </ul>
             )}
-            <LoadMore query={parcels} words="Show more parcels" />
+            <LoadMore query={parcels} words={t("Show more parcels")} />
           </Panel>
         )}
       </Loaded>
@@ -67,7 +78,7 @@ export function ParcelsHere({
 }
 
 const newParcel = z.object({
-  unit_id: chosen("Choose a unit."),
+  unit_id: chosen(say("Choose a unit.")),
   carrier: text(80),
   description: optionalText(200),
 });
@@ -89,10 +100,10 @@ export function ParcelDialog({
     case "take-in":
       return (
         <FormDialog
-          title="Take in a parcel"
+          title={t("Take in a parcel")}
           schema={newParcel}
           defaults={{ unit_id: "", carrier: "", description: "" }}
-          save="Take in parcel"
+          save={t("Take in parcel")}
           onClose={onClose}
           onSave={async (body, key) => {
             await call(
@@ -101,7 +112,11 @@ export function ParcelDialog({
                 body,
               }),
             );
-            await onDone(`The parcel for ${unit!.code} is here. The household has been told.`);
+            await onDone(
+              t("The parcel for {code} is here. The household has been told.", {
+                code: unit!.code,
+              }),
+            );
           }}
         >
           {(form) => (
@@ -117,8 +132,8 @@ export function ParcelDialog({
                   });
                 }}
               />
-              <Input form={form} name="carrier" label="Delivered by" />
-              <Input form={form} name="description" label="What it looks like (optional)" />
+              <Input form={form} name="carrier" label={t("Delivered by")} />
+              <Input form={form} name="description" label={t("What it looks like (optional)")} />
             </>
           )}
         </FormDialog>
@@ -126,10 +141,10 @@ export function ParcelDialog({
     case "hand-over":
       return (
         <FormDialog
-          title={`Parcel for ${open.parcel.unit_code}`}
+          title={t("Parcel for {unit_code}", { unit_code: open.parcel.unit_code })}
           schema={handover}
           defaults={{ to: "", code: "" }}
-          save="Hand over"
+          save={t("Hand over")}
           onClose={onClose}
           onSave={async (body) => {
             await call(
@@ -138,7 +153,11 @@ export function ParcelDialog({
                 body,
               }),
             );
-            await onDone(`The parcel for ${open.parcel.unit_code} was handed over.`);
+            await onDone(
+              t("The parcel for {unit_code} was handed over.", {
+                unit_code: open.parcel.unit_code,
+              }),
+            );
           }}
         >
           {(form) => (
@@ -148,11 +167,11 @@ export function ParcelDialog({
                   form={form}
                   name="code"
                   inputMode="numeric"
-                  label="Code"
-                  hint="The household gave six digits to whoever collects it."
+                  label={t("Code")}
+                  hint={t("The household gave six digits to whoever collects it.")}
                 />
               )}
-              <Input form={form} name="to" label="Who takes it" />
+              <Input form={form} name="to" label={t("Who takes it")} />
             </>
           )}
         </FormDialog>
@@ -160,8 +179,8 @@ export function ParcelDialog({
     case "return":
       return (
         <ReasonDialog
-          title={`Give back the parcel for ${open.parcel.unit_code}?`}
-          confirm="Give back"
+          title={t("Give back the parcel for {unit_code}?", { unit_code: open.parcel.unit_code })}
+          confirm={t("Give back")}
           onClose={onClose}
           onSave={async (reason) => {
             await call(
@@ -170,7 +189,9 @@ export function ParcelDialog({
                 body: { reason },
               }),
             );
-            await onDone(`The parcel for ${open.parcel.unit_code} went back.`);
+            await onDone(
+              t("The parcel for {unit_code} went back.", { unit_code: open.parcel.unit_code }),
+            );
           }}
         />
       );

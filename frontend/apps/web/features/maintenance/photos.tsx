@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Button, Dialog, DialogActions, Field, FormError, Loaded, Section } from "@/components/ui";
 import { api, call, errorMessage, type TicketPhoto } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 const accepted = ["image/jpeg", "image/png"];
 const maxBytes = 10 * 1024 * 1024;
@@ -13,9 +14,13 @@ export const maxPhotos = 5;
 
 /** What is wrong with the chosen files, or undefined. */
 export function photoProblem(files: File[], free = maxPhotos): string | undefined {
-  if (files.length > free) return `Choose at most ${free} ${free === 1 ? "photo" : "photos"}.`;
-  if (files.some((file) => !accepted.includes(file.type))) return "Choose JPEG or PNG photos.";
-  if (files.some((file) => file.size > maxBytes)) return "Choose photos of at most 10 MB each.";
+  if (files.length > free)
+    return t("Choose at most {free} {value}.", {
+      free,
+      value: free === 1 ? t("photo") : t("photos"),
+    });
+  if (files.some((file) => !accepted.includes(file.type))) return t("Choose JPEG or PNG photos.");
+  if (files.some((file) => file.size > maxBytes)) return t("Choose photos of at most 10 MB each.");
 }
 
 export async function sendPhoto(ticketId: string, file: File) {
@@ -88,13 +93,13 @@ export function Photos({
   const names = nameAll(photos.data ?? []);
   return (
     <Section
-      title="Photos"
+      title={t("Photos")}
       action={
         mayAdd &&
         free > 0 && (
           <Button onClick={() => setAdding(true)}>
             <Plus aria-hidden />
-            Add photos
+            {t("Add photos")}
           </Button>
         )
       }
@@ -102,7 +107,9 @@ export function Photos({
       <Loaded query={photos}>
         {(rows) =>
           rows.length === 0 ? (
-            <p className="text-muted-foreground">A photo often shows faster what is wrong.</p>
+            <p className="text-muted-foreground">
+              {t("A photo often shows faster what is wrong.")}
+            </p>
           ) : (
             <>
               <ul className="flex flex-wrap gap-3">
@@ -123,14 +130,14 @@ export function Photos({
                       />
                     </button>
                     <span className="mt-1 block text-sm text-muted-foreground">
-                      {photo.by_staff ? "From the team" : "From the request"}
+                      {photo.by_staff ? t("From the team") : t("From the request")}
                     </span>
                   </li>
                 ))}
               </ul>
               {failed && (
                 <p className="mt-2">
-                  Some photos did not load.{" "}
+                  {t("Some photos did not load.")}{" "}
                   <Button
                     variant="quiet"
                     onClick={() => {
@@ -138,7 +145,7 @@ export function Photos({
                       void client.resetQueries({ queryKey: key });
                     }}
                   >
-                    Try again
+                    {t("Try again")}
                   </Button>
                 </p>
               )}
@@ -155,7 +162,7 @@ export function Photos({
             className="max-h-[70dvh] w-full object-contain"
           />
           <div className="mt-6 flex justify-end">
-            <Button onClick={() => setShown(undefined)}>Close</Button>
+            <Button onClick={() => setShown(undefined)}>{t("Close")}</Button>
           </div>
         </Dialog>
       )}
@@ -175,7 +182,9 @@ export function Photos({
 function nameAll(photos: TicketPhoto[]): string[] {
   return photos.map((photo, index) => {
     const nth = photos.slice(0, index + 1).filter((p) => p.by_staff === photo.by_staff).length;
-    return photo.by_staff ? `Photo ${nth} of the work` : `Photo ${nth} of the problem`;
+    return photo.by_staff
+      ? t("Photo {nth} of the work", { nth })
+      : t("Photo {nth} of the problem", { nth });
   });
 }
 
@@ -204,22 +213,22 @@ function AddPhotos({
     onSettled: onSent,
   });
   return (
-    <Dialog title="Add photos" onClose={onClose}>
+    <Dialog title={t("Add photos")} onClose={onClose}>
       <form
         noValidate
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (upload.isPending) return;
-          const wrong = files.length === 0 ? "Choose a photo." : photoProblem(files, free);
+          const wrong = files.length === 0 ? t("Choose a photo.") : photoProblem(files, free);
           setProblem(wrong);
           if (!wrong) upload.mutate();
         }}
       >
         <FormError message={upload.error ? errorMessage(upload.error) : undefined} />
         <PhotoField
-          label="Photos"
-          hint={`${photoHint} ${free === 1 ? "1 more photo fits." : `${free} more photos fit.`}`}
+          label={t("Photos")}
+          hint={`${photoHint()} ${free === 1 ? t("1 more photo fits.") : t("{free} more photos fit.", { free })}`}
           error={problem}
           onChange={(next) => {
             setProblem(undefined);
@@ -228,7 +237,7 @@ function AddPhotos({
         />
         <DialogActions onCancel={onClose}>
           <Button type="submit" variant="primary" busy={upload.isPending}>
-            Add photos
+            {t("Add photos")}
           </Button>
         </DialogActions>
       </form>
@@ -236,5 +245,7 @@ function AddPhotos({
   );
 }
 
-export const photoHint =
-  "JPEG or PNG. Where a photo was taken is removed. Only the household and those who work on the request see it.";
+export const photoHint = () =>
+  t(
+    "JPEG or PNG. Where a photo was taken is removed. Only the household and those who work on the request see it.",
+  );

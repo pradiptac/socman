@@ -7,6 +7,7 @@ import { Badge, Button, Facts, Loaded, PageHeader, Panel, Prose } from "@/compon
 import { atTime } from "@/features/gate/words";
 import { api, call } from "@/lib/api/client";
 import { formatDay } from "@/lib/format";
+import { t } from "@/lib/language";
 import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -27,24 +28,24 @@ export function MaterialDetails({ id }: { id: string }) {
     <Loaded query={query}>
       {(pass) => {
         const facts: [string, string | null][] = [
-          ["Things of", pass.unit_code ?? "The society"],
-          ["Taken by", pass.carrier_name],
-          ["Vehicle", pass.registration],
-          ["Leave on", formatDay(pass.leaves_on)],
-          ["Back by", pass.back_by && formatDay(pass.back_by)],
-          ["Asked for by", `${pass.created_by}, ${atTime(pass.created_at)}`],
-          ["Decided by", pass.decided_by],
-          ["Left", pass.left_at && `${atTime(pass.left_at)}, ${pass.exit_gate_name}`],
-          ["Back", pass.back_at && `${atTime(pass.back_at)}, ${pass.return_gate_name}`],
+          [t("Things of"), pass.unit_code ?? t("The society")],
+          [t("Taken by"), pass.carrier_name],
+          [t("Vehicle"), pass.registration],
+          [t("Leave on"), formatDay(pass.leaves_on)],
+          [t("Back by"), pass.back_by && formatDay(pass.back_by)],
+          [t("Asked for by"), `${pass.created_by}, ${atTime(pass.created_at)}`],
+          [t("Decided by"), pass.decided_by],
+          [t("Left"), pass.left_at && `${atTime(pass.left_at)}, ${pass.exit_gate_name}`],
+          [t("Back"), pass.back_at && `${atTime(pass.back_at)}, ${pass.return_gate_name}`],
         ];
         const acts = gateGoesOn(me);
         return (
           <>
             <PageHeader
-              title="Things that leave"
+              title={t("Things that leave")}
               intro={
                 <Badge attention={pass.status === "waiting" || pass.late}>
-                  {pass.late ? "Not back yet" : materialStatus[pass.status]}
+                  {pass.late ? t("Not back yet") : materialStatus[pass.status]}
                 </Badge>
               }
             />
@@ -56,23 +57,25 @@ export function MaterialDetails({ id }: { id: string }) {
               <Facts items={facts.filter((fact): fact is [string, string] => !!fact[1])} />
               {acts && pass.can_decide && (
                 <div className="space-y-3 border-t border-border pt-6">
-                  <p className="text-lg font-medium">Somebody waits at the gate with these.</p>
+                  <p className="text-lg font-medium">
+                    {t("Somebody waits at the gate with these.")}
+                  </p>
                   <div className="flex flex-wrap gap-3">
                     <Button
                       variant="primary"
                       className="min-h-14 text-lg"
                       onClick={() => show({ name: "approve" })}
                     >
-                      They may leave
+                      {t("They may leave")}
                     </Button>
                     <Button className="min-h-14 text-lg" onClick={() => show({ name: "deny" })}>
-                      They stay here
+                      {t("They stay here")}
                     </Button>
                   </div>
                 </div>
               )}
               {acts && pass.can_cancel && (
-                <Button onClick={() => show({ name: "cancel" })}>Cancel this pass</Button>
+                <Button onClick={() => show({ name: "cancel" })}>{t("Cancel this pass")}</Button>
               )}
             </Panel>
             {open && (
@@ -89,7 +92,7 @@ export function MaterialDetails({ id }: { id: string }) {
                       cancel: () => api.POST("/material-passes/{materialPassId}/cancel", path),
                     }[open.name](),
                   );
-                  await finish("The gate has your answer.");
+                  await finish(t("The gate has your answer."));
                 }}
               >
                 <p>{pass.items}</p>
@@ -103,7 +106,13 @@ export function MaterialDetails({ id }: { id: string }) {
 }
 
 const asks = {
-  approve: ["May these things leave?", "They may leave"],
-  deny: ["Shall these things stay here?", "They stay here"],
-  cancel: ["Cancel this pass?", "Cancel the pass"],
-} as const;
+  get approve() {
+    return [t("May these things leave?"), t("They may leave")] as const;
+  },
+  get deny() {
+    return [t("Shall these things stay here?"), t("They stay here")] as const;
+  },
+  get cancel() {
+    return [t("Cancel this pass?"), t("Cancel the pass")] as const;
+  },
+};

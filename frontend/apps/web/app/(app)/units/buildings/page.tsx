@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Buildings } from "@/features/property/buildings";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Buildings" };
+export const generateMetadata = titled("Buildings");
 
 export default function Page() {
   return <Buildings />;

@@ -310,5 +310,19 @@ by scanning a QR code at each point, without tracking; and the household allows 
 | Photos of visitors and workers, temperature and masks | Left out | No period to keep them; no reason for health data |
 | Fees for parking | Not built | Bills already have charges for units. Phase 15 can link them |
 
+## 17. What Phase 14 built differently
+
+It comes from the same comparison. The owner approved on 2026-12-26: Hindi first, then Kannada and Marathi, each read by a native speaker; each person chooses, and the society sets the first one; units, owners,
+residents, vehicles and opening balances come from Excel, with all mistakes shown before anything is saved; own roles never hold more rights than their maker has; notices go to all, a building, owners,
+tenants or chosen units; and documents of a unit are seen by the office and its people of today, without older ones for later residents.
+
+| Expected | Built | Why |
+|---|---|---|
+| Everything in three languages | Screens for residents, guards, technicians and members, messages, emails and errors | They are used by people who may read no English. The office follows if it is wanted (ADR-0042) |
+| Translations ready for use | Written by us, **not yet read by native speakers** | We cannot judge our own work there |
+| Opening balances | Unpaid dues only | Money paid ahead is a payment, and other balances are an opening entry (ADR-0043) |
+| Proof for each owner | One confirmation for the whole list | Nobody uploads 500 deeds on the first day |
+| Any role for anybody | No rights about access, and none that the maker lacks | Otherwise a role is a way around two people (ADR-0044) |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

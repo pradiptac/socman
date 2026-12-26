@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { formatDay, formatMoney } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { seesDues } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -28,40 +29,41 @@ import { useBills } from "./lists";
 import { Amounts, PrintButton, Sheet } from "./sheet";
 import { billName, billStatus, paidBy } from "./words";
 
-const states = [
-  ["", "All bills"],
-  ["open", "Not fully paid"],
-  ["overdue", "Late"],
-  ["paid", "Paid"],
-  ["cancelled", "Cancelled"],
-] as const;
+const states = () =>
+  [
+    ["", t("All bills")],
+    ["open", t("Not fully paid")],
+    ["overdue", t("Late")],
+    ["paid", t("Paid")],
+    ["cancelled", t("Cancelled")],
+  ] as const;
 
 /** Every bill that was sent, for the office. */
 export function Bills() {
   const [typed, setTyped] = useState("");
-  const [state, setState] = useState<(typeof states)[number][0]>("");
+  const [state, setState] = useState<ReturnType<typeof states>[number][0]>("");
   const search = useDeferredValue(typed.trim());
   return (
-    <InBook title="Bills">
+    <InBook title={t("Bills")}>
       {(book) => (
         <>
-          <PageHeader title="Bills" intro="Every bill that was sent, newest first." />
+          <PageHeader title={t("Bills")} intro={t("Every bill that was sent, newest first.")} />
           <div className="mb-4 flex flex-wrap gap-3">
             <input
               type="search"
-              aria-label="Search bills"
-              placeholder="Number of the bill, unit or name"
+              aria-label={t("Search bills")}
+              placeholder={t("Number of the bill, unit or name")}
               className="control max-w-sm"
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
             />
             <select
-              aria-label="Which bills"
+              aria-label={t("Which bills")}
               className="control max-w-48"
               value={state}
               onChange={(event) => setState(event.target.value as typeof state)}
             >
-              {states.map(([value, words]) => (
+              {states().map(([value, words]) => (
                 <option key={value} value={value}>
                   {words}
                 </option>
@@ -93,8 +95,8 @@ function FoundBills({
     <Loaded query={bills}>
       {(rows) => (
         <Panel>
-          <BillTable rows={rows} currency={currency} units empty="No bill matches." />
-          <LoadMore query={bills} words="Show earlier bills" />
+          <BillTable rows={rows} currency={currency} units empty={t("No bill matches.")} />
+          <LoadMore query={bills} words={t("Show earlier bills")} />
         </Panel>
       )}
     </Loaded>
@@ -122,11 +124,15 @@ export function BillDetails({ id }: { id: string }) {
             <>
               <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
                 <Link href={office ? `/dues/${bill.unit_id}` : "/my-bills"} className="link">
-                  {office ? `Dues of ${bill.unit_code}` : "Your bills"}
+                  {office
+                    ? t("Dues of {unit_code}", { unit_code: bill.unit_code })
+                    : t("Your bills")}
                 </Link>
                 <div className="flex flex-wrap gap-3">
                   {may("finance.correction.request") && bill.status === "published" && !waits && (
-                    <Button onClick={() => show({ name: "cancel" })}>Cancel this bill</Button>
+                    <Button onClick={() => show({ name: "cancel" })}>
+                      {t("Cancel this bill")}
+                    </Button>
                   )}
                   <PrintButton />
                 </div>
@@ -136,24 +142,33 @@ export function BillDetails({ id }: { id: string }) {
                 {office && waits && (
                   <div className="mb-6">
                     <Notice tone="warning">
-                      Someone asked to cancel this bill.{" "}
-                      <Link href={`/corrections/${waits}`} className="link">
-                        See the request
-                      </Link>
+                      {tx(
+                        "Someone asked to cancel this bill. <1>See the request</1>",
+                        {},
+                        {
+                          1: (inner) => (
+                            <Link href={`/corrections/${waits}`} className="link">
+                              {inner}
+                            </Link>
+                          ),
+                        },
+                      )}
                     </Notice>
                   </div>
                 )}
               </div>
               <Sheet
                 issuer={bill.issuer}
-                name={bill.number === null ? bill.title : `Bill ${bill.number}`}
+                name={
+                  bill.number === null ? bill.title : t("Bill {number}", { number: bill.number })
+                }
                 badge={billStatus(bill)}
                 facts={[
-                  ["For", bill.title],
-                  ["Unit", bill.unit_code],
-                  ["To", bill.bill_to ?? "The owner"],
-                  ["Date", formatDay(bill.issue_on)],
-                  ["Pay by", formatDay(bill.due_on)],
+                  [t("For"), bill.title],
+                  [t("Unit"), bill.unit_code],
+                  [t("To"), bill.bill_to ?? t("The owner")],
+                  [t("Date"), formatDay(bill.issue_on)],
+                  [t("Pay by"), formatDay(bill.due_on)],
                 ]}
               >
                 <Amounts
@@ -162,48 +177,59 @@ export function BillDetails({ id }: { id: string }) {
                       label: line.description,
                       amount: money(line.amount_minor),
                     })),
-                    { label: "Total", amount: money(bill.total_minor), strong: true },
+                    { label: t("Total"), amount: money(bill.total_minor), strong: true },
                     ...bill.payments.map((payment) => ({
                       label: (
                         <>
-                          <Link href={`/payments/${payment.payment_id}`} className="link">
-                            Receipt {payment.payment_number}
-                          </Link>
-                          , {paidBy(payment.method)} on {formatDay(payment.received_on)}
+                          {tx(
+                            "<1>Receipt {payment_number}</1>, {value} on {received_on}",
+                            {
+                              payment_number: payment.payment_number,
+                              value: paidBy(payment.method),
+                              received_on: formatDay(payment.received_on),
+                            },
+                            {
+                              1: (inner) => (
+                                <Link href={`/payments/${payment.payment_id}`} className="link">
+                                  {inner}
+                                </Link>
+                              ),
+                            },
+                          )}
                         </>
                       ),
                       amount: money(-payment.amount_minor),
                     })),
                     ...(bill.status === "published"
-                      ? [{ label: "Left to pay", amount: money(left), strong: true as const }]
+                      ? [{ label: t("Left to pay"), amount: money(left), strong: true as const }]
                       : []),
                   ]}
                 />
                 {bill.status === "cancelled" && (
-                  <p className="mt-6">This bill was cancelled. There is nothing to pay.</p>
+                  <p className="mt-6">{t("This bill was cancelled. There is nothing to pay.")}</p>
                 )}
                 {bill.status === "published" && left > 0 && bill.payment_details && (
                   <div className="mt-8">
-                    <h2 className="mb-1 text-lg">How to pay</h2>
+                    <h2 className="mb-1 text-lg">{t("How to pay")}</h2>
                     <Prose>{bill.payment_details}</Prose>
                   </div>
                 )}
               </Sheet>
               {office && (bill.run_id || bill.entry_id) && (
                 <div className="mt-8 print:hidden">
-                  <Section title="In the books">
+                  <Section title={t("In the books")}>
                     <ul className="flex flex-wrap gap-x-8 gap-y-2">
                       {bill.run_id && (
                         <li>
                           <Link href={`/billing/${bill.run_id}`} className="link">
-                            All bills that were sent with it
+                            {t("All bills that were sent with it")}
                           </Link>
                         </li>
                       )}
                       {bill.entry_id && can("finance.journal.view") && (
                         <li>
                           <Link href={`/entries/${bill.entry_id}`} className="link">
-                            Its entry
+                            {t("Its entry")}
                           </Link>
                         </li>
                       )}
@@ -216,12 +242,14 @@ export function BillDetails({ id }: { id: string }) {
                   bookId={bill.book_id}
                   kind="invoice"
                   subjectId={bill.id}
-                  title={`Cancel ${billName(bill)}?`}
+                  title={t("Cancel {value}?", { value: billName(bill) })}
                   onClose={close}
                   onDone={finish}
                 >
                   <p>
-                    What was already paid for it stays with the unit and counts for its next bills.
+                    {t(
+                      "What was already paid for it stays with the unit and counts for its next bills.",
+                    )}
                   </p>
                 </AskToUndo>
               )}

@@ -293,7 +293,7 @@ export function EmployeeForm({
                 .map((person) => [person.id, `${person.name}, ${person.job_title}`])}
             />
           </div>
-          <Checks form={form} name="days_off" label="Free every week" options={weekdays} />
+          <Checks form={form} name="days_off" label="Free every week" options={weekdays()} />
           {setsPay && (
             <Input
               form={form}

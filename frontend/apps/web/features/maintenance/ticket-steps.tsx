@@ -18,6 +18,7 @@ import { Notice } from "@/components/ui";
 import { choices, codesOf } from "@/features/property/words";
 import { api, call, type Ticket, type TicketTask } from "@/lib/api/client";
 import { chosen, optionalText, text } from "@/lib/forms";
+import { say, t, type Rule } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
 import { AssetField, type ChosenAsset } from "./asset-field";
@@ -77,7 +78,7 @@ export function TicketDialog({ step, ...props }: Props & { step: Step }) {
 
 const at = (ticket: Ticket) => ({ params: { path: { ticketId: ticket.id } } });
 
-const assignForm = z.object({ user_id: chosen("Choose a person.") });
+const assignForm = z.object({ user_id: chosen(say("Choose a person.")) });
 
 function Assign({ ticket, onClose, onDone }: Props) {
   const workers = useQuery({
@@ -87,33 +88,38 @@ function Assign({ ticket, onClose, onDone }: Props) {
   const others = (workers.data ?? []).filter((worker) => worker.id !== ticket.assignee_id);
   return (
     <FormDialog
-      title="Who does it?"
+      title={t("Who does it?")}
       schema={assignForm}
       defaults={{ user_id: "" }}
-      save="Give it to them"
+      save={t("Give it to them")}
       onClose={onClose}
       onSave={async (body) => {
         await call(api.POST("/tickets/{ticketId}/assign", { ...at(ticket), body }));
         const name = others.find((worker) => worker.id === body.user_id)?.display_name;
-        await onDone(`${name ?? "They"} got a message about it.`);
+        await onDone(t("{name} got a message about it.", { name: name ?? t("They") }));
       }}
     >
       {(form) => (
         <>
           {workers.data && others.length === 0 && (
             <Notice tone="warning">
-              Nobody else works in this team. Give someone a role in it, or move the request to
-              another kind.
+              {t(
+                "Nobody else works in this team. Give someone a role in it, or move the request to another kind.",
+              )}
             </Notice>
           )}
           {ticket.status === "started" && (
-            <p>{ticket.assignee_name} has started already. The new person starts again.</p>
+            <p>
+              {t("{assignee_name} has started already. The new person starts again.", {
+                assignee_name: ticket.assignee_name,
+              })}
+            </p>
           )}
           <Select
             form={form}
             name="user_id"
-            label="Person"
-            empty="Choose a person"
+            label={t("Person")}
+            empty={t("Choose a person")}
             options={others.map((worker) => [worker.id, worker.display_name])}
           />
         </>
@@ -126,19 +132,24 @@ function Start({ ticket, onClose, onDone }: Props) {
   const { me } = useCurrent();
   return (
     <ActionDialog
-      title="Start this work?"
-      confirm="Start work"
+      title={t("Start this work?")}
+      confirm={t("Start work")}
       tone="primary"
       onClose={onClose}
       onSave={async () => {
         await call(api.POST("/tickets/{ticketId}/start", at(ticket)));
-        await onDone("The work has started.");
+        await onDone(t("The work has started."));
       }}
     >
       <p>
-        {ticket.for_resident ? "The resident sees that someone is on it." : "The team sees it."}
+        {ticket.for_resident
+          ? t("The resident sees that someone is on it.")
+          : t("The team sees it.")}
         {ticket.assignee_id !== me.user.id &&
-          ` It was given to ${ticket.assignee_name}, who stays responsible for it.`}
+          " " +
+            t("It was given to {assignee_name}, who stays responsible for it.", {
+              assignee_name: ticket.assignee_name,
+            })}
       </p>
     </ActionDialog>
   );
@@ -166,18 +177,18 @@ function Complete({ ticket, onClose, onDone }: Props) {
   const unchecked = ticket.work?.tasks.filter((task) => !task.result).length ?? 0;
   return (
     <FormDialog
-      title="Finish this work"
+      title={t("Finish this work")}
       schema={report}
       defaults={{ text: readDraft(key) }}
-      save="Finish work"
+      save={t("Finish work")}
       onClose={onClose}
       onSave={async (body) => {
         await call(api.POST("/tickets/{ticketId}/complete", { ...at(ticket), body }));
         saveDraft(key, "");
         await onDone(
           ticket.for_resident
-            ? "The work is finished. The resident is asked whether it is solved."
-            : "The work is finished. Someone else confirms it.",
+            ? t("The work is finished. The resident is asked whether it is solved.")
+            : t("The work is finished. Someone else confirms it."),
         );
       }}
     >
@@ -186,15 +197,17 @@ function Complete({ ticket, onClose, onDone }: Props) {
           <KeepDraft form={form} name="text" storageKey={key} />
           {unchecked > 0 && (
             <Notice tone="warning">
-              {unchecked === 1 ? "1 step" : `${unchecked} steps`} of the checklist still{" "}
-              {unchecked === 1 ? "has" : "have"} to be checked.
+              {t("{value} of the checklist still {value2} to be checked.", {
+                value: unchecked === 1 ? t("1 step") : t("{unchecked} steps", { unchecked }),
+                value2: unchecked === 1 ? t("has") : t("have"),
+              })}
             </Notice>
           )}
           <TextArea
             form={form}
             name="text"
-            label="What you did"
-            hint={ticket.for_resident ? "The resident reads it." : undefined}
+            label={t("What you did")}
+            hint={ticket.for_resident ? t("The resident reads it.") : undefined}
             rows={4}
           />
         </>
@@ -211,14 +224,14 @@ const confirmation = z.object({
 function Confirm({ ticket, onClose, onDone }: Props) {
   return (
     <FormDialog
-      title="It is solved"
+      title={t("It is solved")}
       schema={confirmation}
       defaults={{ rating: "", text: "" }}
-      save="Close request"
+      save={t("Close request")}
       onClose={onClose}
       onSave={async (body) => {
         await call(api.POST("/tickets/{ticketId}/close", { ...at(ticket), body }));
-        await onDone("The request is closed. You can open it again within 7 days.");
+        await onDone(t("The request is closed. You can open it again within 7 days."));
       }}
     >
       {(form) => (
@@ -226,17 +239,17 @@ function Confirm({ ticket, onClose, onDone }: Props) {
           <Select
             form={form}
             name="rating"
-            label="How well was it done? (optional)"
-            empty="No answer"
+            label={t("How well was it done? (optional)")}
+            empty={t("No answer")}
             options={[
-              ["5", "5, very well"],
-              ["4", "4, well"],
-              ["3", "3, all right"],
-              ["2", "2, not well"],
-              ["1", "1, badly"],
+              ["5", t("5, very well")],
+              ["4", t("4, well")],
+              ["3", t("3, all right")],
+              ["2", t("2, not well")],
+              ["1", t("1, badly")],
             ]}
           />
-          <TextArea form={form} name="text" label="Anything to add (optional)" rows={3} />
+          <TextArea form={form} name="text" label={t("Anything to add (optional)")} rows={3} />
         </>
       )}
     </FormDialog>
@@ -246,17 +259,17 @@ function Confirm({ ticket, onClose, onDone }: Props) {
 function Reopen({ ticket, onClose, onDone }: Props) {
   return (
     <FormDialog
-      title="It is not solved"
+      title={t("It is not solved")}
       schema={report}
       defaults={{ text: "" }}
-      save="Open again"
+      save={t("Open again")}
       onClose={onClose}
       onSave={async (body) => {
         await call(api.POST("/tickets/{ticketId}/reopen", { ...at(ticket), body }));
-        await onDone("The request is open again, and the team was told.");
+        await onDone(t("The request is open again, and the team was told."));
       }}
     >
-      {(form) => <TextArea form={form} name="text" label="What is still wrong" rows={4} />}
+      {(form) => <TextArea form={form} name="text" label={t("What is still wrong")} rows={4} />}
     </FormDialog>
   );
 }
@@ -264,26 +277,29 @@ function Reopen({ ticket, onClose, onDone }: Props) {
 function Cancel({ ticket, onClose, onDone }: Props) {
   return (
     <ReasonDialog
-      title="Cancel this request?"
-      confirm="Cancel request"
+      title={t("Cancel this request?")}
+      confirm={t("Cancel request")}
       onClose={onClose}
       onSave={async (reason) => {
         await call(
           api.POST("/tickets/{ticketId}/cancel", { ...at(ticket), body: { text: reason } }),
         );
-        await onDone("The request is cancelled.");
+        await onDone(t("The request is cancelled."));
       }}
     >
       <p>
-        It cannot be opened again.{" "}
-        {ticket.yours ? "The team reads the reason." : "Whoever asked reads the reason."}
+        {t("It cannot be opened again. {value}", {
+          value: ticket.yours
+            ? t("The team reads the reason.")
+            : t("Whoever asked reads the reason."),
+        })}
       </p>
     </ReasonDialog>
   );
 }
 
 const changeForm = z.object({
-  category_id: chosen("Choose what it is about."),
+  category_id: chosen(say("Choose what it is about.")),
   priority: z.enum(codesOf(priorities)),
 });
 
@@ -296,10 +312,10 @@ function Change({ ticket, onClose, onDone }: Props) {
   if (!categories.data) return null;
   return (
     <FormDialog
-      title="Change this request"
+      title={t("Change this request")}
       schema={changeForm}
       defaults={{ category_id: ticket.category_id, priority: ticket.priority }}
-      save="Save changes"
+      save={t("Save changes")}
       onClose={onClose}
       onSave={async (values) => {
         const team = (id: string) => categories.data.find((c) => c.id === id)?.department_id;
@@ -315,8 +331,8 @@ function Change({ ticket, onClose, onDone }: Props) {
         );
         await onDone(
           team(values.category_id) === team(ticket.category_id)
-            ? "The changes were saved."
-            : "The request went to another team, which was told.",
+            ? t("The changes were saved.")
+            : t("The request went to another team, which was told."),
         );
       }}
     >
@@ -325,16 +341,18 @@ function Change({ ticket, onClose, onDone }: Props) {
           <Select
             form={form}
             name="category_id"
-            label="What it is about"
-            hint="Another kind of request can belong to another team, which then decides who does it."
+            label={t("What it is about")}
+            hint={t(
+              "Another kind of request can belong to another team, which then decides who does it.",
+            )}
             options={categoryChoices(categories.data, ticket.category_id)}
           />
           {ticket.kind === "request" && (
             <Select
               form={form}
               name="priority"
-              label="Priority"
-              hint="The deadlines are worked out again from when it was sent."
+              label={t("Priority")}
+              hint={t("The deadlines are worked out again from when it was sent.")}
               options={choices(priorities)}
             />
           )}
@@ -350,17 +368,17 @@ const taskForm = z.object({ title: text(200) });
 function AddTask({ ticket, onClose, onDone }: Props) {
   return (
     <FormDialog
-      title="Add a step"
+      title={t("Add a step")}
       schema={taskForm}
       defaults={{ title: "" }}
-      save="Add step"
+      save={t("Add step")}
       onClose={onClose}
       onSave={async (body) => {
         await call(api.POST("/tickets/{ticketId}/tasks", { ...at(ticket), body }));
-        await onDone("The step was added to the checklist.");
+        await onDone(t("The step was added to the checklist."));
       }}
     >
-      {(form) => <Input form={form} name="title" label="What has to be checked or done" />}
+      {(form) => <Input form={form} name="title" label={t("What has to be checked or done")} />}
     </FormDialog>
   );
 }
@@ -373,7 +391,7 @@ function Problem({ task, onClose, onDone }: Props & { task: TicketTask }) {
       title={task.title}
       schema={problemForm}
       defaults={{ note: task.note ?? "" }}
-      save="Record the problem"
+      save={t("Record the problem")}
       onClose={onClose}
       onSave={async ({ note }) => {
         await call(
@@ -382,15 +400,15 @@ function Problem({ task, onClose, onDone }: Props & { task: TicketTask }) {
             body: { result: "problem", note },
           }),
         );
-        await onDone("The problem was recorded. The team is told when the work is finished.");
+        await onDone(t("The problem was recorded. The team is told when the work is finished."));
       }}
     >
-      {(form) => <TextArea form={form} name="note" label="What is wrong" rows={3} />}
+      {(form) => <TextArea form={form} name="note" label={t("What is wrong")} rows={3} />}
     </FormDialog>
   );
 }
 
-const wholeNumber = (label: string, max: number) =>
+const wholeNumber = (label: Rule, max: number) =>
   z
     .string()
     .trim()
@@ -399,22 +417,22 @@ const wholeNumber = (label: string, max: number) =>
     .refine((value) => value <= max, label);
 const timeForm = z
   .object({
-    hours: wholeNumber("Enter full hours, at most 24.", 24),
-    minutes: wholeNumber("Enter minutes from 0 to 59.", 59),
+    hours: wholeNumber(say("Enter full hours, at most 24."), 24),
+    minutes: wholeNumber(say("Enter minutes from 0 to 59."), 59),
     note: optionalText(1000),
   })
   .refine((time) => time.hours * 60 + time.minutes > 0, {
     path: ["minutes"],
-    message: "Enter how long it took.",
+    error: () => t("Enter how long it took."),
   });
 
 function LogTime({ ticket, onClose, onDone }: Props) {
   return (
     <FormDialog
-      title="Record time"
+      title={t("Record time")}
       schema={timeForm}
       defaults={{ hours: "", minutes: "", note: "" }}
-      save="Record time"
+      save={t("Record time")}
       onClose={onClose}
       onSave={async ({ hours, minutes, note }, key) => {
         await call(
@@ -423,16 +441,16 @@ function LogTime({ ticket, onClose, onDone }: Props) {
             body: { minutes: hours * 60 + minutes, note },
           }),
         );
-        await onDone("The time was recorded.");
+        await onDone(t("The time was recorded."));
       }}
     >
       {(form) => (
         <>
           <div className="grid grid-cols-2 gap-4">
-            <Input form={form} name="hours" inputMode="numeric" label="Hours" />
-            <Input form={form} name="minutes" inputMode="numeric" label="Minutes" />
+            <Input form={form} name="hours" inputMode="numeric" label={t("Hours")} />
+            <Input form={form} name="minutes" inputMode="numeric" label={t("Minutes")} />
           </div>
-          <Input form={form} name="note" label="For what (optional)" />
+          <Input form={form} name="note" label={t("For what (optional)")} />
         </>
       )}
     </FormDialog>
@@ -440,13 +458,13 @@ function LogTime({ ticket, onClose, onDone }: Props) {
 }
 
 const partForm = z.object({
-  part_id: chosen("Choose a part."),
+  part_id: chosen(say("Choose a part.")),
   quantity: z
     .string()
     .trim()
-    .regex(/^\d{1,7}(\.\d{1,3})?$/, "Enter a number, such as 2 or 1.5.")
+    .regex(/^\d{1,7}(\.\d{1,3})?$/, say("Enter a number, such as 2 or 1.5."))
     .transform(Number)
-    .refine((value) => value > 0, "Enter a number above 0."),
+    .refine((value) => value > 0, say("Enter a number above 0.")),
   what: z.enum(["used", "returned"]),
 });
 
@@ -455,10 +473,10 @@ function UsePart({ ticket, onClose, onDone }: Props) {
   const stocked = (parts.data ?? []).filter((part) => part.status === "active");
   return (
     <FormDialog
-      title="Record parts"
+      title={t("Record parts")}
       schema={partForm}
       defaults={{ part_id: "", quantity: "", what: "used" }}
-      save="Record parts"
+      save={t("Record parts")}
       onClose={onClose}
       onSave={async ({ part_id, quantity, what }, key) => {
         await call(
@@ -467,7 +485,7 @@ function UsePart({ ticket, onClose, onDone }: Props) {
             body: { part_id, quantity, returned: what === "returned" },
           }),
         );
-        await onDone("The parts were recorded, and the store was updated.");
+        await onDone(t("The parts were recorded, and the store was updated."));
       }}
     >
       {(form) => {
@@ -477,26 +495,29 @@ function UsePart({ ticket, onClose, onDone }: Props) {
             <Select
               form={form}
               name="part_id"
-              label="Part"
-              empty="Choose a part"
+              label={t("Part")}
+              empty={t("Choose a part")}
               options={stocked.map((row) => [
                 row.id,
-                `${row.name}, ${count(row.on_hand, row.unit)} in the store`,
+                t("{name}, {value} in the store", {
+                  name: row.name,
+                  value: count(row.on_hand, row.unit),
+                }),
               ])}
             />
             <Input
               form={form}
               name="quantity"
               inputMode="decimal"
-              label={part ? `How many ${part.unit}` : "How many"}
+              label={part ? t("How many {unit}", { unit: part.unit }) : t("How many")}
             />
             <Select
               form={form}
               name="what"
-              label="What happened to them"
+              label={t("What happened to them")}
               options={[
-                ["used", "Taken for this work"],
-                ["returned", "Not needed, back in the store"],
+                ["used", t("Taken for this work")],
+                ["returned", t("Not needed, back in the store")],
               ]}
             />
           </>

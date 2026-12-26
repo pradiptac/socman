@@ -1,25 +1,50 @@
 import type { MoveRequest } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 type Kind = MoveRequest["kind"];
 
 export const requestKinds: Record<Kind, string> = {
-  join: "Someone joins the household",
-  leave: "Someone leaves the household",
-  move_in: "A household moves in",
-  move_out: "The household moves out",
+  get join() {
+    return t("Someone joins the household");
+  },
+  get leave() {
+    return t("Someone leaves the household");
+  },
+  get move_in() {
+    return t("A household moves in");
+  },
+  get move_out() {
+    return t("The household moves out");
+  },
 };
 
 /** What the day of a request means. */
 export const dayLabels: Record<Kind, string> = {
-  join: "Lives here from",
-  leave: "Day of departure",
-  move_in: "Day of the move",
-  move_out: "Day of the move",
+  get join() {
+    return t("Lives here from");
+  },
+  get leave() {
+    return t("Day of departure");
+  },
+  get move_in() {
+    return t("Day of the move");
+  },
+  get move_out() {
+    return t("Day of the move");
+  },
 };
 
 export const requestStatus: Record<MoveRequest["status"], string> = {
-  pending: "Waiting for the office",
-  approved: "Approved",
-  rejected: "Turned down",
-  withdrawn: "Taken back",
+  get pending() {
+    return t("Waiting for the office");
+  },
+  get approved() {
+    return t("Approved");
+  },
+  get rejected() {
+    return t("Turned down");
+  },
+  get withdrawn() {
+    return t("Taken back");
+  },
 };

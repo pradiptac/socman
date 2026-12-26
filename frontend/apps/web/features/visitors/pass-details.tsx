@@ -7,6 +7,7 @@ import { Badge, Button, Facts, Loaded, PageHeader, Panel } from "@/components/ui
 import { passStatus, people, purposes } from "@/features/gate/words";
 import { api, call, type GateCode } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
+import { t } from "@/lib/language";
 import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -32,63 +33,72 @@ export function PassDetails({ id }: { id: string }) {
           <Panel className="space-y-6 p-6">
             <Facts
               items={[
-                ["Visits", pass.unit_code],
-                ["When", whenOf(pass)],
-                ["How often", pass.single_use ? "One visit" : "Several visits"],
-                ["Comes for", purposes[pass.purpose]],
-                ["How many", people(pass.party_size)],
+                [t("Visits"), pass.unit_code],
+                [t("When"), whenOf(pass)],
+                [t("How often"), pass.single_use ? t("One visit") : t("Several visits")],
+                [t("Comes for"), purposes[pass.purpose]],
+                [t("How many"), people(pass.party_size)],
                 ...(pass.registration
-                  ? ([["Vehicle", pass.registration]] satisfies [string, string][])
+                  ? ([[t("Vehicle"), pass.registration]] satisfies [string, string][])
                   : []),
-                ...(pass.phone ? ([["Phone", pass.phone]] satisfies [string, string][]) : []),
-                ["Invited by", `${pass.created_by_name}, ${formatDateTime(pass.created_at)}`],
+                ...(pass.phone ? ([[t("Phone"), pass.phone]] satisfies [string, string][]) : []),
+                [t("Invited by"), `${pass.created_by_name}, ${formatDateTime(pass.created_at)}`],
               ]}
             />
             {pass.can_change && pass.status === "active" && gateGoesOn(me) && (
               <div className="flex flex-wrap gap-3">
-                <Button onClick={() => show({ name: "renew" })}>Make a new code</Button>
+                <Button onClick={() => show({ name: "renew" })}>{t("Make a new code")}</Button>
                 <Button variant="danger" onClick={() => show({ name: "cancel" })}>
-                  Cancel invitation
+                  {t("Cancel invitation")}
                 </Button>
               </div>
             )}
           </Panel>
           {open?.name === "renew" && (
             <ActionDialog
-              title="Make a new code?"
-              confirm="Make a new code"
+              title={t("Make a new code?")}
+              confirm={t("Make a new code")}
               tone="primary"
               onClose={close}
               onSave={async () => {
                 const { data } = await call(api.POST("/visitor-passes/{passId}/code", path));
-                await finish("There is a new code. The old one no longer works.", {
+                await finish(t("There is a new code. The old one no longer works."), {
                   name: "code",
                   code: data,
                 });
               }}
             >
-              <p>The code that {pass.visitor_name} has now stops working.</p>
+              <p>
+                {t("The code that {visitor_name} has now stops working.", {
+                  visitor_name: pass.visitor_name,
+                })}
+              </p>
             </ActionDialog>
           )}
           {open?.name === "code" && (
             <CodeDialog
               code={open.code}
               name={pass.visitor_name}
-              about={`You are invited to ${me.context.society_name}: ${whenOf(pass)}.`}
+              about={t("You are invited to {society_name}: {value}.", {
+                society_name: me.context.society_name,
+                value: whenOf(pass),
+              })}
               onClose={close}
             />
           )}
           {open?.name === "cancel" && (
             <ActionDialog
-              title={`Cancel the invitation of ${pass.visitor_name}?`}
-              confirm="Cancel invitation"
+              title={t("Cancel the invitation of {visitor_name}?", {
+                visitor_name: pass.visitor_name,
+              })}
+              confirm={t("Cancel invitation")}
               onClose={close}
               onSave={async () => {
                 await call(api.POST("/visitor-passes/{passId}/revoke", path));
-                await finish("The invitation was cancelled. The code no longer works.");
+                await finish(t("The invitation was cancelled. The code no longer works."));
               }}
             >
-              <p>The gate will no longer let anyone in with this code.</p>
+              <p>{t("The gate will no longer let anyone in with this code.")}</p>
             </ActionDialog>
           )}
         </>

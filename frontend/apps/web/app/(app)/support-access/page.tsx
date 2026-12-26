@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { SupportDecisions } from "@/features/support/support";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Support access" };
+export const generateMetadata = titled("Support access");
 
 export default function Page() {
   return <SupportDecisions />;

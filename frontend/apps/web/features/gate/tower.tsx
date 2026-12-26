@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Done } from "@/components/forms";
 import { Button, Empty, Loaded, Notice, Panel, Section } from "@/components/ui";
 import { api, call, errorMessage } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { big, Board, EndShift, useDesk, Who, type Shift } from "./board";
@@ -38,8 +39,8 @@ export function TowerDesk({ shift }: { shift: Shift }) {
       <Done message={done} />
       <Panel className="p-4 sm:p-6">
         <CodeField
-          label="Code of the visitor"
-          hint="Six digits, or the QR code. It says whether the visitor came in at a gate."
+          label={t("Code of the visitor")}
+          hint={t("Six digits, or the QR code. It says whether the visitor came in at a gate.")}
           busy={check.isPending}
           onCode={check.mutate}
         >
@@ -52,36 +53,44 @@ export function TowerDesk({ shift }: { shift: Shift }) {
             <Notice tone={found.here ? "info" : "warning"}>
               <p className="text-xl font-semibold">
                 {found.here
-                  ? `${found.visitor_name} is right here: ${found.units}`
-                  : `${found.visitor_name} said at the gate that they go to ${found.units || "the society"}, not to this building.`}
+                  ? t("{visitor_name} is right here: {units}", {
+                      visitor_name: found.visitor_name,
+                      units: found.units,
+                    })
+                  : t(
+                      "{visitor_name} said at the gate that they go to {units}, not to this building.",
+                      { visitor_name: found.visitor_name, units: found.units || t("the society") },
+                    )}
               </p>
               <p>
-                {people(found.party_size)}, came in at {atTime(found.entered_at)}. That they came by
-                was recorded.
+                {t("{value}, came in at {value2}. That they came by was recorded.", {
+                  value: people(found.party_size),
+                  value2: atTime(found.entered_at),
+                })}
               </p>
             </Notice>
           )}
         </CodeField>
         <div className="mt-6 grid gap-3 border-t border-border pt-6 sm:grid-cols-3">
           <Button className={big} onClick={() => show({ name: "take-in" })}>
-            Take in a parcel
+            {t("Take in a parcel")}
           </Button>
           <Button className={big} onClick={() => show({ name: "vehicle" })}>
-            Whose vehicle is this?
+            {t("Whose vehicle is this?")}
           </Button>
           <Button className={big} onClick={() => show({ name: "incident" })}>
-            Report an incident
+            {t("Report an incident")}
           </Button>
         </div>
       </Panel>
-      <Section title="On the way to this building">
+      <Section title={t("On the way to this building")}>
         <Loaded query={desk}>
           {({ visits }) => {
             const here = visits.filter((visit) => visit.here && visit.status === "inside");
             return (
               <Panel>
                 {here.length === 0 ? (
-                  <Empty>No visitor of this building is inside.</Empty>
+                  <Empty>{t("No visitor of this building is inside.")}</Empty>
                 ) : (
                   <ul className="divide-y divide-border">
                     {here.map((visit) => (
@@ -94,7 +103,8 @@ export function TowerDesk({ shift }: { shift: Shift }) {
                           busy={check.isPending}
                           onClick={() => check.mutate({ visit_id: visit.id })}
                         >
-                          Came by<span className="sr-only">: {visit.visitor_name}</span>
+                          {t("Came by")}
+                          <span className="sr-only">: {visit.visitor_name}</span>
                         </Button>
                       </li>
                     ))}
@@ -112,7 +122,7 @@ export function TowerDesk({ shift }: { shift: Shift }) {
         <ReportIncident
           gateId={gateId}
           onClose={close}
-          onDone={() => finish("The incident was reported. You find it under “Incidents”.")}
+          onDone={() => finish(t("The incident was reported. You find it under “Incidents”."))}
         />
       )}
       {(open?.name === "take-in" || open?.name === "hand-over" || open?.name === "return") && (

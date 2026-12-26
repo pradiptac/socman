@@ -34,6 +34,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, errorMessage, type Notice, type NoticeListItem } from "@/lib/api/client";
 import { optionalDay, text } from "@/lib/forms";
 import { formatDate, formatDay } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -76,10 +77,15 @@ const addressed = ({ places, ...values }: z.output<typeof draft>) => ({
 function DraftFields({ form }: { form: Form<z.input<typeof draft>> }) {
   return (
     <>
-      <Select form={form} name="category" label="About" options={choices(categories)} />
-      <Input form={form} name="title" label="Title" />
-      <TextArea form={form} name="body" label="Text" rows={8} />
-      <Select form={form} name="audience" label="Who should read it" options={choices(audiences)} />
+      <Select form={form} name="category" label={t("About")} options={choices(categories)} />
+      <Input form={form} name="title" label={t("Title")} />
+      <TextArea form={form} name="body" label={t("Text")} rows={8} />
+      <Select
+        form={form}
+        name="audience"
+        label={t("Who should read it")}
+        options={choices(audiences)}
+      />
       <Controller
         control={form.control}
         name="places"
@@ -89,8 +95,8 @@ function DraftFields({ form }: { form: Form<z.input<typeof draft>> }) {
         form={form}
         name="expires_on"
         type="date"
-        label="Last day (optional)"
-        hint="The notice leaves the list after this day."
+        label={t("Last day (optional)")}
+        hint={t("The notice leaves the list after this day.")}
       />
       <label className="flex gap-3">
         <input
@@ -99,10 +105,11 @@ function DraftFields({ form }: { form: Form<z.input<typeof draft>> }) {
           {...form.register("needs_acknowledgement")}
         />
         <span>
-          <span className="block font-medium">Ask readers to confirm</span>
+          <span className="block font-medium">{t("Ask readers to confirm")}</span>
           <span className="block text-sm text-muted-foreground">
-            Each reader presses a button that says they have read it. Everyone gets an email, also
-            those who turned emails about notices off.
+            {t(
+              "Each reader presses a button that says they have read it. Everyone gets an email, also those who turned emails about notices off.",
+            )}
           </span>
         </span>
       </label>
@@ -113,10 +120,11 @@ function DraftFields({ form }: { form: Form<z.input<typeof draft>> }) {
           {...form.register("urgent")}
         />
         <span>
-          <span className="block font-medium">This is an emergency</span>
+          <span className="block font-medium">{t("This is an emergency")}</span>
           <span className="block text-sm text-muted-foreground">
-            For danger, and for what cannot wait. Everyone gets an email, and those who agreed also
-            an SMS or WhatsApp message.
+            {t(
+              "For danger, and for what cannot wait. Everyone gets an email, and those who agreed also an SMS or WhatsApp message.",
+            )}
           </span>
         </span>
       </label>
@@ -126,13 +134,13 @@ function DraftFields({ form }: { form: Form<z.input<typeof draft>> }) {
 
 /** What the reader still has to do with a notice, or where it stands. */
 export function NoticeState({ notice }: { notice: NoticeListItem }) {
-  if (notice.status === "draft") return <Badge attention>Draft</Badge>;
-  if (notice.status === "withdrawn") return <Badge>Withdrawn</Badge>;
+  if (notice.status === "draft") return <Badge attention>{t("Draft")}</Badge>;
+  if (notice.status === "withdrawn") return <Badge>{t("Withdrawn")}</Badge>;
   if (notice.needs_acknowledgement && !notice.acknowledged_at) {
-    return <Badge attention>Please confirm</Badge>;
+    return <Badge attention>{t("Please confirm")}</Badge>;
   }
   if (notice.read_at) return null;
-  return notice.urgent ? <Badge attention>Emergency</Badge> : <Badge>New</Badge>;
+  return notice.urgent ? <Badge attention>{t("Emergency")}</Badge> : <Badge>{t("New")}</Badge>;
 }
 
 /** True when only some people get it. Readers are not told who else does. */
@@ -154,8 +162,8 @@ export function NoticeList({ rows }: { rows: NoticeListItem[] }) {
             {categories[notice.category]},{" "}
             {notice.published_at
               ? formatDate(notice.published_at)
-              : `written ${formatDate(notice.created_at)}`}
-            {aimed(notice) && `, for ${audienceOf(notice)}`}
+              : t("written {created_at}", { created_at: formatDate(notice.created_at) })}
+            {aimed(notice) && t(", for {value}", { value: audienceOf(notice) })}
           </p>
         </li>
       ))}
@@ -171,12 +179,14 @@ export function Notices() {
   return (
     <>
       <PageHeader
-        title="Notices"
-        intro={`What you should know in ${me.context.society_name}.`}
+        title={t("Notices")}
+        intro={t("What you should know in {society_name}.", {
+          society_name: me.context.society_name,
+        })}
         action={
           may("society.notice.create") && (
             <Button variant="primary" onClick={() => setAdding(true)}>
-              Write a notice
+              {t("Write a notice")}
             </Button>
           )
         }
@@ -185,17 +195,17 @@ export function Notices() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>There are no notices at the moment.</Empty>
+              <Empty>{t("There are no notices at the moment.")}</Empty>
             ) : (
               <NoticeList rows={rows} />
             )}
-            <LoadMore query={notices} words="Show earlier notices" />
+            <LoadMore query={notices} words={t("Show earlier notices")} />
           </Panel>
         )}
       </Loaded>
       {adding && (
         <FormDialog
-          title="Write a notice"
+          title={t("Write a notice")}
           schema={draft}
           defaults={{
             category: "general",
@@ -207,7 +217,7 @@ export function Notices() {
             audience: "everyone",
             places: [],
           }}
-          save="Save draft"
+          save={t("Save draft")}
           onClose={() => setAdding(false)}
           onSave={async (values, key) => {
             const body = addressed(values);
@@ -262,20 +272,26 @@ export function NoticeDetails({ id }: { id: string }) {
               title={notice.title}
               intro={
                 notice.published_at
-                  ? `${categories[notice.category]}. Published by ${notice.published_by} on ${formatDate(notice.published_at)}.`
-                  : `${categories[notice.category]}. Not published.`
+                  ? t("{category}. Published by {published_by} on {published_at}.", {
+                      category: categories[notice.category],
+                      published_by: notice.published_by,
+                      published_at: formatDate(notice.published_at),
+                    })
+                  : t("{category}. Not published.", { category: categories[notice.category] })
               }
               action={
                 <div className="flex flex-wrap gap-3">
                   {live && may("society.notice.publish") && (
-                    <Button onClick={() => show({ name: "withdraw", notice })}>Withdraw</Button>
+                    <Button onClick={() => show({ name: "withdraw", notice })}>
+                      {t("Withdraw")}
+                    </Button>
                   )}
                   {isDraft && may("society.notice.create") && (
-                    <Button onClick={() => show({ name: "edit", notice })}>Edit</Button>
+                    <Button onClick={() => show({ name: "edit", notice })}>{t("Edit")}</Button>
                   )}
                   {isDraft && may("society.notice.publish") && (
                     <Button variant="primary" onClick={() => show({ name: "publish", notice })}>
-                      Publish
+                      {t("Publish")}
                     </Button>
                   )}
                 </div>
@@ -284,60 +300,86 @@ export function NoticeDetails({ id }: { id: string }) {
             <Done message={done} />
             <div className="space-y-6">
               {isDraft && (
-                <Message tone="warning">This is a draft. Residents do not see it.</Message>
+                <Message tone="warning">{t("This is a draft. Residents do not see it.")}</Message>
               )}
               {!live && (
                 <Message tone="warning">
-                  This notice was withdrawn: {notice.withdrawn_reason}
+                  {t("This notice was withdrawn: {withdrawn_reason}", {
+                    withdrawn_reason: notice.withdrawn_reason,
+                  })}
                 </Message>
               )}
-              {live && notice.urgent && <Message tone="error">This is an emergency.</Message>}
+              {live && notice.urgent && (
+                <Message tone="error">{t("This is an emergency.")}</Message>
+              )}
               <Panel className="space-y-4 p-6">
                 <Prose>{notice.body}</Prose>
                 {aimed(notice) && (
                   <p className="text-sm text-muted-foreground">
-                    For {audienceOf(notice)}
-                    {typeof notice.reaches === "number" &&
-                      `. ${notice.reaches === 1 ? "1 person" : `${notice.reaches} people`} with a login today`}
-                    .
+                    {t("For {value}{value2}.", {
+                      value: audienceOf(notice),
+                      value2:
+                        typeof notice.reaches === "number" &&
+                        t(". {value} with a login today", {
+                          value:
+                            notice.reaches === 1
+                              ? t("1 person")
+                              : t("{reaches} people", { reaches: notice.reaches }),
+                        }),
+                    })}
                   </p>
                 )}
                 {notice.expires_on && (
                   <p className="text-sm text-muted-foreground">
-                    Valid through {formatDay(notice.expires_on)}
+                    {t("Valid through {expires_on}", { expires_on: formatDay(notice.expires_on) })}
                   </p>
                 )}
               </Panel>
               {notice.status === "published" &&
                 notice.needs_acknowledgement &&
                 (notice.acknowledged_at ? (
-                  <p>You confirmed this notice on {formatDate(notice.acknowledged_at)}.</p>
+                  <p>
+                    {t("You confirmed this notice on {acknowledged_at}.", {
+                      acknowledged_at: formatDate(notice.acknowledged_at),
+                    })}
+                  </p>
                 ) : (
                   !me.context.read_only && (
                     <Button variant="primary" busy={reading.isPending} onClick={() => read(true)}>
-                      I have read this
+                      {t("I have read this")}
                     </Button>
                   )
                 ))}
               <FormError message={reading.error ? errorMessage(reading.error) : undefined} />
               {notice.reads && !isDraft && (
                 <p className="text-muted-foreground">
-                  {notice.reads.read === 1 ? "1 person" : `${notice.reads.read} people`} opened it
-                  {notice.needs_acknowledgement && `, ${notice.reads.acknowledged} confirmed it`}.
+                  {t("{value} opened it{needs_acknowledgement}.", {
+                    value:
+                      notice.reads.read === 1
+                        ? t("1 person")
+                        : t("{read} people", { read: notice.reads.read }),
+                    needs_acknowledgement:
+                      notice.needs_acknowledgement &&
+                      t(", {acknowledged} confirmed it", {
+                        acknowledged: notice.reads.acknowledged,
+                      }),
+                  })}
                 </p>
               )}
               {notice.deliveries && !isDraft && <Deliveries channels={notice.deliveries} />}
               {live && failed > 0 && (
                 <Message tone="warning">
                   <p>
-                    {failed === 1
-                      ? "1 message could not be delivered."
-                      : `${failed} messages could not be delivered.`}{" "}
-                    The notice is in the app all the same.
+                    {t("{value} The notice is in the app all the same.", {
+                      value:
+                        failed === 1
+                          ? t("1 message could not be delivered.")
+                          : t("{failed} messages could not be delivered.", { failed }),
+                    })}
                   </p>
                   {may("society.notice.publish") && (
                     <Button variant="quiet" onClick={() => show({ name: "retry", notice })}>
-                      Send again
+                      {t("Send again")}
                     </Button>
                   )}
                 </Message>
@@ -345,7 +387,7 @@ export function NoticeDetails({ id }: { id: string }) {
             </div>
             {open?.name === "edit" && (
               <FormDialog
-                title="Edit notice"
+                title={t("Edit notice")}
                 schema={draft}
                 defaults={{
                   category: open.notice.category,
@@ -357,7 +399,7 @@ export function NoticeDetails({ id }: { id: string }) {
                   audience: open.notice.audience,
                   places: open.notice.places ?? [],
                 }}
-                save="Save changes"
+                save={t("Save changes")}
                 onClose={close}
                 onSave={async (values) => {
                   await call(
@@ -366,7 +408,7 @@ export function NoticeDetails({ id }: { id: string }) {
                       body: { ...addressed(values), version: open.notice.version },
                     }),
                   );
-                  await finish("Changes saved.");
+                  await finish(t("Changes saved."));
                 }}
               >
                 {(form) => <DraftFields form={form} />}
@@ -374,52 +416,65 @@ export function NoticeDetails({ id }: { id: string }) {
             )}
             {open?.name === "publish" && (
               <ActionDialog
-                title="Publish this notice?"
-                confirm="Publish"
+                title={t("Publish this notice?")}
+                confirm={t("Publish")}
                 tone="primary"
                 onClose={close}
                 onSave={async () => {
                   await call(api.POST("/notices/{noticeId}/publish", { params }));
-                  await finish("The notice was published.");
+                  await finish(t("The notice was published."));
                 }}
               >
                 <p>
-                  {aimed(open.notice)
-                    ? `For ${audienceOf(open.notice)}: ${open.notice.reaches === 1 ? "1 person" : `${open.notice.reaches ?? 0} people`} with a login today. They`
-                    : `Everyone in ${me.context.society_name}`}{" "}
-                  can read it at once and {aimed(open.notice) ? "are" : "is"} told by email
-                  {open.notice.urgent && ", and by SMS or WhatsApp if they agreed to that"}. The
-                  text cannot change afterwards.
+                  {t(
+                    "{value} can read it at once and {value2} told by email{urgent}. The text cannot change afterwards.",
+                    {
+                      value: aimed(open.notice)
+                        ? t("For {value}: {value2} with a login today. They", {
+                            value: audienceOf(open.notice),
+                            value2:
+                              open.notice.reaches === 1
+                                ? t("1 person")
+                                : t("{reaches} people", { reaches: open.notice.reaches ?? 0 }),
+                          })
+                        : t("Everyone in {society_name}", {
+                            society_name: me.context.society_name,
+                          }),
+                      value2: aimed(open.notice) ? t("are") : t("is"),
+                      urgent:
+                        open.notice.urgent && t(", and by SMS or WhatsApp if they agreed to that"),
+                    },
+                  )}
                 </p>
               </ActionDialog>
             )}
             {open?.name === "retry" && (
               <ActionDialog
-                title="Send the failed messages again?"
-                confirm="Send again"
+                title={t("Send the failed messages again?")}
+                confirm={t("Send again")}
                 tone="primary"
                 onClose={close}
                 onSave={async () => {
                   await call(api.POST("/notices/{noticeId}/deliveries/retry", { params }));
-                  await finish("The messages are on their way again.");
+                  await finish(t("The messages are on their way again."));
                 }}
               >
-                <p>Only what did not arrive is sent again.</p>
+                <p>{t("Only what did not arrive is sent again.")}</p>
               </ActionDialog>
             )}
             {open?.name === "withdraw" && (
               <ReasonDialog
-                title="Withdraw this notice?"
-                confirm="Withdraw"
+                title={t("Withdraw this notice?")}
+                confirm={t("Withdraw")}
                 onClose={close}
                 onSave={async (reason) => {
                   await call(
                     api.POST("/notices/{noticeId}/withdraw", { params, body: { reason } }),
                   );
-                  await finish("The notice was withdrawn.");
+                  await finish(t("The notice was withdrawn."));
                 }}
               >
-                <p>Residents no longer see it. It stays in the records with your reason.</p>
+                <p>{t("Residents no longer see it. It stays in the records with your reason.")}</p>
               </ReasonDialog>
             )}
           </>

@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button, Dialog, DialogActions, Field, FormError } from "@/components/ui";
 import { errorMessage } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 const accepted = ["application/pdf", "image/jpeg", "image/png"];
 
@@ -36,14 +37,14 @@ export function FileDialog({
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!file) setProblem("Choose a file.");
-          else if (!accepted.includes(file.type)) setProblem("Choose a PDF, JPEG or PNG file.");
-          else if (file.size > 10 * 1024 * 1024) setProblem("Choose a file of at most 10 MB.");
+          if (!file) setProblem(t("Choose a file."));
+          else if (!accepted.includes(file.type)) setProblem(t("Choose a PDF, JPEG or PNG file."));
+          else if (file.size > 10 * 1024 * 1024) setProblem(t("Choose a file of at most 10 MB."));
           else upload.mutate(file);
         }}
       >
         <FormError message={upload.error ? errorMessage(upload.error) : undefined} />
-        <Field label="File" hint="PDF, JPEG or PNG, up to 10 MB." error={problem}>
+        <Field label={t("File")} hint={t("PDF, JPEG or PNG, up to 10 MB.")} error={problem}>
           {(props) => (
             <input
               type="file"

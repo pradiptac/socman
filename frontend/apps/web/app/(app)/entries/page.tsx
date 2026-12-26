@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Entries } from "@/features/finance/entries";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Entries" };
+export const generateMetadata = titled("Entries");
 
 export default function Page() {
   return <Entries />;

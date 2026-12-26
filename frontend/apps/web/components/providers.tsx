@@ -4,6 +4,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { useEffect, useState, type ReactNode } from "react";
 
 import { ApiError } from "@/lib/api/client";
+import { speak, type Language } from "@/lib/language";
 import { followOtherTabs, meKey } from "@/lib/session";
 
 /** These answers mean that the profile on screen is out of date, so the shell must look again. */
@@ -37,7 +38,16 @@ function createQueryClient(): QueryClient {
   return client;
 }
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ language, children }: { language: Language; children: ReactNode }) {
+  // The words come before the screens, which then never show in one language and jump to another.
+  const [ready, setReady] = useState(language === "en");
+  useEffect(() => {
+    if (language === "en") return;
+    // Without the words the screens still work, in English.
+    void speak(language)
+      .catch(() => {})
+      .then(() => setReady(true));
+  }, [language]);
   const [client] = useState(createQueryClient);
   useEffect(followOtherTabs, []);
   useEffect(() => {
@@ -46,5 +56,5 @@ export function Providers({ children }: { children: ReactNode }) {
       navigator.serviceWorker?.register("/sw.js").catch(() => {});
     }
   }, []);
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return <QueryClientProvider client={client}>{ready && children}</QueryClientProvider>;
 }

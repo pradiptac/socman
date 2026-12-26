@@ -3,7 +3,7 @@
 Compared on 26 December 2026: the public list at mygate.com/offerings against our code (database, endpoints and screens),
 not against our plans. MyGate's list is their own advertising. We did not try their product.
 
-**Since then:** Phase 13 built the safety and gate part. The tables show the state after it.
+**Since then:** Phase 13 built the safety and gate part, and Phase 14 the languages and the start of a society. The tables show the state after it.
 
 **Yes** works today. **Partly** works in a simpler way. **No** is missing. **Left out** was decided on purpose.
 
@@ -11,15 +11,15 @@ not against our plans. MyGate's list is their own advertising. We did not try th
 
 | Area | What works today | Biggest gaps |
 |---|---|---|
-| Bills and accounts | Monthly bills by unit or area, taxes per charge, late fees, payments in parts, credit used by itself, receipts, reminders, full books, bank comparison, budget, purchasing with approvals | Online payment, bank statement matching, GST and TDS reports, deposits, discounts and part credit notes, bulk import, Tally |
-| Messages | Email, SMS and WhatsApp (company still to be chosen), push, delivery reports, notices, meetings and minutes, documents | Notices for one building or group, polls, surveys, elections, documents for one unit |
+| Bills and accounts | Monthly bills by unit or area, taxes per charge, late fees, payments in parts, credit used by itself, receipts, reminders, full books, bank comparison, budget, purchasing with approvals | Online payment, bank statement matching, GST and TDS reports, deposits, discounts and part credit notes, Tally |
+| Messages | Email, SMS and WhatsApp (company still to be chosen), push, delivery reports, notices for all or for chosen buildings, units, owners or tenants, meetings and minutes, documents for all or for one unit | Polls, surveys, elections |
 | Amenities | Slots, capacity, guests, waiting list with a message, refunds by time, closures, late payers blocked, restaurant | Amenities without a club, repeated bookings, prime-time prices, gaps between slots, extras, approval |
 | Helpdesk | Photos, teams, deadlines with alerts, reopening, ratings, checklists, planned work | Sub-categories, automatic assignment, more levels of escalation, blocking late payers, reports by building |
 | Assets and stock | Equipment, manuals, contracts with reminders, meter readings, spare parts with minimum | Prices and value of stock, dues of shops and other non-members |
 | Gate, for residents | Passes with code and QR, repeated visits, answer from the phone, helpers with attendance, parcels with a code, emergency button, message when a child leaves or a visitor stays too long, passes for things | Automatic phone call, helper ratings, search and payments |
-| Gate, for guards | Works offline, several visitors at once, blocklist, incidents, shifts, barriers, cards and plate cameras (own standard), alarms, patrols, passes for things, tankers and other visits to the society, desks at buildings | Other languages, visitor photos |
+| Gate, for guards | Works offline, several visitors at once, blocklist, incidents, shifts, barriers, cards and plate cameras (own standard), alarms, patrols, passes for things, tankers and other visits to the society, desks at buildings, Hindi, Kannada and Marathi | Visitor photos |
 | Vehicles and parking | Register of vehicles, plate lookup by office and guard, parking places of units and visitors | Fees and rules for places |
-| Administration | Many societies in one login, 23 fixed roles, audit trail, staff attendance, leave and pay | Own roles, own start page, dues check and charges when moving, approving in an app |
+| Administration | Many societies in one login, 23 fixed roles and own ones, lists brought in from Excel, audit trail, staff attendance, leave and pay | Own start page, dues check and charges when moving, approving in an app |
 | Community | Directory of neighbours who agreed | Pets, buy and sell, property adverts, shops, calls between residents |
 | Partners | None connected | Payment company, prepaid meters, Tally, cabs, laboratories, home services |
 | Apps | One web app for phones that can be installed, with push | Apps in the Play Store and App Store, a locked guard phone |
@@ -145,7 +145,7 @@ another company starts early because contracts take time.
 | Phase | Content | Needs from the owner |
 |---|---|---|
 | 13 Safety and gate, **built** | Emergency button, child leaves, stays too long, material passes, patrols, visits to the society itself, tower check-in, parking, plate lookup by guards, parcel code | Who hears an emergency |
-| 14 Languages and start | Hindi first, then others; upload of units, people and balances from files; own roles; messages to buildings and groups; documents for one unit | Which languages |
+| 14 Languages and start, **built** | Hindi first, then others; upload of units, people and balances from files; own roles; messages to buildings and groups; documents for one unit | Native speakers for three translations |
 | 15 Bills and money | UPI QR on bills, own layout and logo, discounts and part credit notes, deposits, statement reading and matching, resident reports a transfer, automatic preparation, consumption, charge for moving, Tally file | Tax adviser for GST and TDS |
 | 16 Online payment | One payment company, automatic receipts and matching | Contract with that company |
 | 17 Amenities and helpdesk | Amenities without a club, repeated bookings, prices by time, extras, approval; automatic assignment, levels, reports | |

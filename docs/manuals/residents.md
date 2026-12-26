@@ -15,7 +15,8 @@
 | See what I owe | Your bills. Pay as the society says there, and give the bill number. The payment shows after the office has recorded it |
 | Change something about my household | Household requests: someone moves in or out, a tenant, a correction. The office checks it |
 | Register a vehicle | Vehicles. The gate then knows it. Your parking places are there too |
-| Read a notice or document | Notices, Documents |
+| Read a notice or document | Notices, Documents. Papers for your unit only are there too |
+| Read the app in my language | Language, in the menu |
 | Be found by neighbours, or not | Neighbours shows only people who agreed. Change your own choice in your profile |
 | Book the club | Clubs, if your society has one and you are a member |
 

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { Button, Loaded } from "@/components/ui";
+import { t } from "@/lib/language";
 import { requiredStep } from "@/lib/navigation";
 import { safePath } from "@/lib/safe-path";
 import { useLeave } from "./use-leave";
@@ -26,7 +27,7 @@ export function WorkspacePicker() {
       {(me) =>
         me && step !== "/verify" ? (
           <div className="space-y-5">
-            <h1>Choose a workspace</h1>
+            <h1>{t("Choose a workspace")}</h1>
             <WorkspaceList
               onDone={() =>
                 router.replace(safePath(new URLSearchParams(window.location.search).get("next")))
@@ -34,7 +35,7 @@ export function WorkspacePicker() {
             />
             <p>
               <Button variant="quiet" onClick={() => signOut()}>
-                Sign out
+                {t("Sign out")}
               </Button>
             </p>
           </div>

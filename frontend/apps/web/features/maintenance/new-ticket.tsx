@@ -10,6 +10,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { unitChoices, useMyRecord } from "@/features/residents/use-my-record";
 import { api, ApiError, call, errorMessage, type UnitListItem } from "@/lib/api/client";
 import { chosen, optionalText, text } from "@/lib/forms";
+import { say, t } from "@/lib/language";
 import { maintains } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -22,19 +23,19 @@ import { howBad, linesOf } from "./words";
 const shared = "shared";
 const newTicket = z
   .object({
-    category_id: chosen("Choose what it is about."),
+    category_id: chosen(say("Choose what it is about.")),
     priority: z.enum(codesOf(howBad)),
     title: text(120),
     description: text(5000),
     /** A home, or "shared" for a place that belongs to everyone. */
-    where: chosen("Choose where it is."),
+    where: chosen(say("Choose where it is.")),
     place: optionalText(120),
     contact: optionalText(120),
     checklist: z.string().transform(linesOf),
   })
   .refine((values) => values.where !== shared || values.place, {
     path: ["place"],
-    message: "Say where it is.",
+    error: () => t("Say where it is."),
   });
 
 /** Asks for a repair. Staff can also name the equipment and what has to be checked. */
@@ -61,7 +62,9 @@ export function NewTicket({
   const kinds = categoryChoices(categories.data);
   return (
     <FormDialog
-      title={given ? `Report a problem with ${given.name}` : "Ask for a repair"}
+      title={
+        given ? t("Report a problem with {name}", { name: given.name }) : t("Ask for a repair")
+      }
       schema={newTicket}
       defaults={{
         category_id: given?.category_id ?? "",
@@ -73,7 +76,7 @@ export function NewTicket({
         contact: "",
         checklist: "",
       }}
-      save="Send request"
+      save={t("Send request")}
       onClose={onClose}
       onSave={async ({ where, ...values }, key) => {
         const wrong = photoProblem(files);
@@ -99,7 +102,10 @@ export function NewTicket({
           throw new ApiError(
             0,
             "PHOTOS",
-            `Your request was sent, but not every photo. ${errorMessage(error)} Send again to add the rest, or close this window.`,
+            t(
+              "Your request was sent, but not every photo. {value} Send again to add the rest, or close this window.",
+              { value: errorMessage(error) },
+            ),
           );
         }
         openNew(`/maintenance/${data.id}`);
@@ -111,52 +117,60 @@ export function NewTicket({
           <>
             {kinds.length === 0 && (
               <Notice tone="warning">
-                The office has not set up any kinds of requests yet. Please contact it directly.
+                {t(
+                  "The office has not set up any kinds of requests yet. Please contact it directly.",
+                )}
               </Notice>
             )}
             <Select
               form={form}
               name="category_id"
-              label="What it is about"
-              empty="Choose one"
+              label={t("What it is about")}
+              empty={t("Choose one")}
               options={kinds}
             />
             <Input
               form={form}
               name="title"
-              label="In a few words"
-              hint="Such as: Tap in the kitchen drips."
+              label={t("In a few words")}
+              hint={t("Such as: Tap in the kitchen drips.")}
             />
             <TextArea
               form={form}
               name="description"
-              label="What is wrong"
-              hint="Since when, and what you have tried."
+              label={t("What is wrong")}
+              hint={t("Since when, and what you have tried.")}
               rows={4}
             />
-            <Select form={form} name="priority" label="How bad it is" options={choices(howBad)} />
+            <Select
+              form={form}
+              name="priority"
+              label={t("How bad it is")}
+              options={choices(howBad)}
+            />
             {form.watch("priority") === "emergency" && (
               <Notice tone="warning">
-                If someone is in danger, phone for help first. It can take a while until someone
-                reads this.
+                {t(
+                  "If someone is in danger, phone for help first. It can take a while until someone reads this.",
+                )}
               </Notice>
             )}
             {homes.length > 0 && (
               <Select
                 form={form}
                 name="where"
-                label="Where it is"
-                empty="Choose a place"
-                options={[...homes, [shared, "Somewhere else in the society"]]}
+                label={t("Where it is")}
+                empty={t("Choose a place")}
+                options={[...homes, [shared, t("Somewhere else in the society")]]}
               />
             )}
             {staff && where === shared && can("property.unit.view") && (
               <SearchField
-                label="Home (optional)"
-                hint="The household then sees the request and confirms that it is solved."
-                placeholder="Unit number or owner"
-                list="Units found"
-                another="Choose another unit"
+                label={t("Home (optional)")}
+                hint={t("The household then sees the request and confirms that it is solved.")}
+                placeholder={t("Unit number or owner")}
+                list={t("Units found")}
+                another={t("Choose another unit")}
                 queryKey={["unit-search", societyId]}
                 search={async (search) =>
                   (
@@ -175,8 +189,8 @@ export function NewTicket({
             <Input
               form={form}
               name="place"
-              label={where === shared ? "Which place" : "Which room (optional)"}
-              hint={where === shared ? "Such as: Stairs of Aster, second floor." : undefined}
+              label={where === shared ? t("Which place") : t("Which room (optional)")}
+              hint={where === shared ? t("Such as: Stairs of Aster, second floor.") : undefined}
             />
             {staff && can("maintenance.asset.view") && (
               <AssetField value={asset} onChange={setAsset} />
@@ -184,21 +198,23 @@ export function NewTicket({
             <Input
               form={form}
               name="contact"
-              label="When and how to reach you (optional)"
-              hint="Such as: After 6 in the evening, 98450 00000. Only the team sees it, until the request is closed."
+              label={t("When and how to reach you (optional)")}
+              hint={t(
+                "Such as: After 6 in the evening, 98450 00000. Only the team sees it, until the request is closed.",
+              )}
             />
             {staff && (
               <TextArea
                 form={form}
                 name="checklist"
-                label="What has to be checked (optional)"
-                hint="One step on each line."
+                label={t("What has to be checked (optional)")}
+                hint={t("One step on each line.")}
                 rows={3}
               />
             )}
             <PhotoField
-              label="Photos (optional)"
-              hint={`Up to 5. ${photoHint}`}
+              label={t("Photos (optional)")}
+              hint={t("Up to 5. {photoHint}", { photoHint: photoHint() })}
               error={photoProblem(files)}
               onChange={setFiles}
             />

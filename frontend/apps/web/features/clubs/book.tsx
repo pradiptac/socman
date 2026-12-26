@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Empty, Loaded, Notice, PageHeader, Panel } from "@/components/ui";
 import { api, call, type Club, type ClubFacility, type ClubSlot } from "@/lib/api/client";
 import { formatDay, today } from "@/lib/format";
+import { count, dates, t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -16,7 +17,6 @@ import { formatSpan, formatTime } from "./booking-list";
 import { priceWords } from "./club";
 import { useFacilities } from "./data";
 import { InClub, useMayIn } from "./frame";
-import { count } from "./words";
 
 /** The day sheet of a facility, as it would hang at the desk of the club. */
 export function Book({ id }: { id: string }) {
@@ -25,13 +25,13 @@ export function Book({ id }: { id: string }) {
     <InClub id={id}>
       {(club) => (
         <>
-          <PageHeader title="Book a place" />
+          <PageHeader title={t("Book a place")} />
           <Loaded query={facilities}>
             {(rows) => {
               const open = rows.filter((facility) => facility.status === "active");
               return open.length === 0 ? (
                 <Panel>
-                  <Empty>Nothing can be booked here yet.</Empty>
+                  <Empty>{t("Nothing can be booked here yet.")}</Empty>
                 </Panel>
               ) : (
                 <Sheet club={club} facilities={open} />
@@ -44,8 +44,8 @@ export function Book({ id }: { id: string }) {
   );
 }
 
-const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short", timeZone: "UTC" });
-const dayOfMonth = new Intl.DateTimeFormat(undefined, {
+const weekday = dates({ weekday: "short", timeZone: "UTC" });
+const dayOfMonth = dates({
   day: "numeric",
   month: "short",
   timeZone: "UTC",
@@ -96,13 +96,20 @@ function Sheet({ club, facilities }: { club: Club; facilities: ClubFacility[] })
         <div className="mb-6">
           <Notice>
             {club.membership ? (
-              "Your membership is not active, so you can look but not book."
+              t("Your membership is not active, so you can look but not book.")
             ) : (
               <>
-                Only members can book.{" "}
-                <Link href={`/clubs/${club.id}`} className="link">
-                  Become a member
-                </Link>
+                {tx(
+                  "Only members can book. <1>Become a member</1>",
+                  {},
+                  {
+                    1: (inner) => (
+                      <Link href={`/clubs/${club.id}`} className="link">
+                        {inner}
+                      </Link>
+                    ),
+                  },
+                )}
               </>
             )}
           </Notice>
@@ -110,7 +117,7 @@ function Sheet({ club, facilities }: { club: Club; facilities: ClubFacility[] })
       )}
       <div className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
         <label className="min-w-0 max-sm:w-full">
-          <span className="block font-medium">Where</span>
+          <span className="block font-medium">{t("Where")}</span>
           <select
             className="control sm:min-w-56"
             value={facility.id}
@@ -124,7 +131,7 @@ function Sheet({ club, facilities }: { club: Club; facilities: ClubFacility[] })
           </select>
         </label>
         <label>
-          <span className="block font-medium">Day</span>
+          <span className="block font-medium">{t("Day")}</span>
           <input
             type="date"
             className="control w-auto"
@@ -136,7 +143,7 @@ function Sheet({ club, facilities }: { club: Club; facilities: ClubFacility[] })
         </label>
         <p className="pb-2.5 text-muted-foreground">{priceWords(facility, club.currency)}</p>
       </div>
-      <div role="group" aria-label="Days" className="mb-5 flex flex-wrap gap-2">
+      <div role="group" aria-label={t("Days")} className="mb-5 flex flex-wrap gap-2">
         {days.map((d) => (
           <button
             key={d}
@@ -146,7 +153,7 @@ function Sheet({ club, facilities }: { club: Club; facilities: ClubFacility[] })
             className="min-h-11 rounded-md border border-input bg-card px-3 py-1 text-left leading-tight hover:border-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white"
           >
             <span className="block text-sm">
-              {d === today() ? "Today" : weekday.format(new Date(d))}
+              {d === today() ? t("Today") : weekday.format(new Date(d))}
             </span>
             <span className="font-semibold">{dayOfMonth.format(new Date(d))}</span>
           </button>
@@ -163,7 +170,9 @@ function Sheet({ club, facilities }: { club: Club; facilities: ClubFacility[] })
             />
             {!staff && day > last_day && (
               <p className="border-t border-border px-4 py-3">
-                This can be booked until {formatDay(last_day)} at the moment.
+                {t("This can be booked until {last_day} at the moment.", {
+                  last_day: formatDay(last_day),
+                })}
               </p>
             )}
           </Panel>
@@ -210,7 +219,7 @@ function DaySheet({
   if (times.length === 0) {
     return (
       <Empty>
-        {slots.length > 0 ? "Nothing is left on this day." : "It is closed on this day."}
+        {slots.length > 0 ? t("Nothing is left on this day.") : t("It is closed on this day.")}
       </Empty>
     );
   }
@@ -256,12 +265,13 @@ function Slot({
   const words = free
     ? facility.whole
       ? facility.kind === "restaurant"
-        ? `for ${slot.capacity}`
-        : "free"
-      : `${count(slot.free, "place", "places")} free`
+        ? t("for {capacity}", { capacity: slot.capacity })
+        : t("free")
+      : t("{value} free", { value: count(slot.free, "place", "places") })
     : slot.state === "closed"
-      ? (slot.note ?? "closed")
-      : (slot.note ?? "full") + (slot.waiting ? `, ${slot.waiting} waiting` : "");
+      ? (slot.note ?? t("closed"))
+      : (slot.note ?? t("full")) +
+        (slot.waiting ? t(", {waiting} waiting", { waiting: slot.waiting }) : "");
   const content = (
     <>
       <span className="font-medium">{slot.resource_name}</span>{" "}
@@ -283,7 +293,10 @@ function Slot({
     >
       {content}
       <span className="sr-only">
-        {free ? " Book" : " Join the waiting list"} at {formatTime(slot.starts_at)}
+        {t("{value} at {starts_at}", {
+          value: free ? " " + t("Book") : " " + t("Join the waiting list"),
+          starts_at: formatTime(slot.starts_at),
+        })}
       </span>
     </button>
   );

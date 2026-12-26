@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 import { api, call, errorMessage, type Ticket } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -65,13 +66,13 @@ export function TicketDetails({ id }: { id: string }) {
                   <Facts
                     items={[
                       [
-                        ticket.done_at || ticket.ended_at ? "Result" : "What is next",
+                        ticket.done_at || ticket.ended_at ? t("Result") : t("What is next"),
                         timing(ticket),
                       ],
-                      ...fact("Who works on it", ticket.assignee_name),
-                      ...fact("Team", ticket.work && ticket.department_name),
+                      ...fact(t("Who works on it"), ticket.assignee_name),
+                      ...fact(t("Team"), ticket.work && ticket.department_name),
                       ...fact(
-                        "Where",
+                        t("Where"),
                         home ? (
                           <>
                             {whereOf({ ...ticket, asset_name: null })}{" "}
@@ -83,12 +84,15 @@ export function TicketDetails({ id }: { id: string }) {
                           whereOf(ticket)
                         ),
                       ),
-                      ...fact("Asked by", ticket.created_by_name),
+                      ...fact(t("Asked by"), ticket.created_by_name),
                       ...fact(
-                        ticket.yours ? "How to reach you" : "How to reach them",
+                        ticket.yours ? t("How to reach you") : t("How to reach them"),
                         ticket.contact,
                       ),
-                      ...fact("Rating", ticket.rating && `${ticket.rating} of 5`),
+                      ...fact(
+                        t("Rating"),
+                        ticket.rating && t("{rating} of 5", { rating: ticket.rating }),
+                      ),
                     ]}
                   />
                   {ticket.description && <Prose>{ticket.description}</Prose>}
@@ -126,17 +130,19 @@ function Solved({
       aria-labelledby={id}
       className="space-y-3 rounded-xl border border-warning bg-warning-soft p-4 sm:p-6"
     >
-      <h2 id={id}>Is it solved?</h2>
+      <h2 id={id}>{t("Is it solved?")}</h2>
       {ticket.closes_at && (
         <p>
-          The request closes by itself on {formatDateTime(ticket.closes_at)} if you do not answer.
+          {t("The request closes by itself on {closes_at} if you do not answer.", {
+            closes_at: formatDateTime(ticket.closes_at),
+          })}
         </p>
       )}
       <div className="flex flex-wrap gap-3">
         <Button variant="primary" onClick={() => onShow("close")}>
-          Yes, it is solved
+          {t("Yes, it is solved")}
         </Button>
-        <Button onClick={() => onShow("reopen")}>No, it is not</Button>
+        <Button onClick={() => onShow("reopen")}>{t("No, it is not")}</Button>
       </div>
     </section>
   );
@@ -155,17 +161,21 @@ function Steps({
   const { me } = useCurrent();
   const asks = ticket.for_resident && ticket.yours; // Has its own question above.
   const steps: [boolean, Step["name"], string][] = [
-    [may("complete"), "complete", "Finish work"],
-    [may("start"), "start", "Start work"],
-    [may("assign"), "assign", ticket.assignee_id ? "Give to someone else" : "Choose who does it"],
-    [may("close") && !asks, "close", "Confirm that it is solved"],
+    [may("complete"), "complete", t("Finish work")],
+    [may("start"), "start", t("Start work")],
+    [
+      may("assign"),
+      "assign",
+      ticket.assignee_id ? t("Give to someone else") : t("Choose who does it"),
+    ],
+    [may("close") && !asks, "close", t("Confirm that it is solved")],
     [
       may("reopen") && !(asks && may("close")),
       "reopen",
-      ticket.status === "closed" ? "Open again" : "It is not solved",
+      ticket.status === "closed" ? t("Open again") : t("It is not solved"),
     ],
-    [may("change"), "change", "Change"],
-    [may("cancel"), "cancel", "Cancel request"],
+    [may("change"), "change", t("Change")],
+    [may("cancel"), "cancel", t("Cancel request")],
   ];
   const possible = steps.filter(([shown]) => shown);
   // Work of someone else is not what a supervisor starts first.
@@ -202,10 +212,14 @@ function History({
   mayNote: boolean;
 }) {
   return (
-    <Section title="What happened">
+    <Section title={t("What happened")}>
       <Panel>
         <Timeline>
-          <Entry who={ticket.created_by_name} words="sent the request" at={ticket.created_at} />
+          <Entry
+            who={ticket.created_by_name}
+            words={t("sent the request")}
+            at={ticket.created_at}
+          />
           {ticket.updates.map((update) => (
             <Entry
               key={update.id}
@@ -292,7 +306,7 @@ function Write({ ticket, mayNote }: { ticket: Ticket; mayNote: boolean }) {
       }}
     >
       <FormError message={send.error ? errorMessage(send.error) : undefined} />
-      <Field label={ticket.yours ? "Write to the team" : "Write something"}>
+      <Field label={ticket.yours ? t("Write to the team") : t("Write something")}>
         {(props) => (
           <textarea
             rows={3}
@@ -312,13 +326,13 @@ function Write({ ticket, mayNote }: { ticket: Ticket; mayNote: boolean }) {
               checked={internal}
               onChange={(event) => setInternal(event.target.checked)}
             />
-            Only the team can read it
+            {t("Only the team can read it")}
           </label>
         ) : (
           <span />
         )}
         <Button type="submit" busy={send.isPending} disabled={!text.trim()}>
-          Send
+          {t("Send")}
         </Button>
       </div>
     </form>

@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { VisitDetails } from "@/features/visitors/visit-details";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Visit" };
+export const generateMetadata = titled("Visit");
 
 export default async function Page({ params }: PageProps<"/visits/[visitId]">) {
   return <VisitDetails id={(await params).visitId} />;

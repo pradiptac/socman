@@ -10,6 +10,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type Club, type ClubPlan } from "@/lib/api/client";
 import { optionalMoney, optionalText, text, wholeNumber } from "@/lib/forms";
 import { typedMoney } from "@/lib/format";
+import { count } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 
@@ -17,7 +18,7 @@ import { priceWords } from "./club";
 import { useFacilities, usePlans } from "./data";
 import { FacilityForm } from "./facility-form";
 import { InClub, useMayIn } from "./frame";
-import { cancelRules, count, facilityKinds, periods, planKinds, planPrice } from "./words";
+import { cancelRules, facilityKinds, periods, planKinds, planPrice } from "./words";
 
 export function ClubSettings({ id }: { id: string }) {
   return <InClub id={id}>{(club) => <Settings club={club} />}</InClub>;

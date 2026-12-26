@@ -9,6 +9,7 @@ import { Badge, Button, Empty, Loaded, PageHeader, Panel } from "@/components/ui
 import { api, call, type ClubListItem } from "@/lib/api/client";
 import { optionalText, text } from "@/lib/forms";
 import { formatDay } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -24,13 +25,15 @@ export function Clubs() {
   return (
     <>
       <PageHeader
-        title="Clubs"
-        intro={`The clubs of ${me.context.society_name}. Each has its own members, rules and accounts.`}
+        title={t("Clubs")}
+        intro={t("The clubs of {society_name}. Each has its own members, rules and accounts.", {
+          society_name: me.context.society_name,
+        })}
         action={
           may("club.club.create") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add a club
+              {t("Add a club")}
             </Button>
           )
         }
@@ -39,7 +42,7 @@ export function Clubs() {
         {(rows) =>
           rows.length === 0 ? (
             <Panel>
-              <Empty>There is no club yet.</Empty>
+              <Empty>{t("There is no club yet.")}</Empty>
             </Panel>
           ) : (
             <Panel>
@@ -54,7 +57,7 @@ export function Clubs() {
                         <Link href={`/clubs/${club.id}`} className="link">
                           {club.name}
                         </Link>{" "}
-                        {club.status === "closed" && <Badge>Closed</Badge>}
+                        {club.status === "closed" && <Badge>{t("Closed")}</Badge>}
                       </h2>
                       {club.description && <p className="mt-1">{club.description}</p>}
                     </div>
@@ -68,10 +71,10 @@ export function Clubs() {
       </Loaded>
       {open && (
         <FormDialog
-          title="Add a club"
+          title={t("Add a club")}
           schema={clubForm}
           defaults={{ name: "", description: "", contact: "", outsiders: false }}
-          save="Add club"
+          save={t("Add club")}
           onClose={close}
           onSave={async ({ outsiders, ...body }) => {
             const { data } = await call(
@@ -85,21 +88,27 @@ export function Clubs() {
         >
           {(form) => (
             <>
-              <Input form={form} name="name" label="Name" />
-              <TextArea form={form} name="description" label="About the club (optional)" rows={3} />
+              <Input form={form} name="name" label={t("Name")} />
+              <TextArea
+                form={form}
+                name="description"
+                label={t("About the club (optional)")}
+                rows={3}
+              />
               <Input
                 form={form}
                 name="contact"
-                label="How to reach it (optional)"
-                hint="Such as a phone number, or where its desk is."
+                label={t("How to reach it (optional)")}
+                hint={t("Such as a phone number, or where its desk is.")}
               />
               <label className="flex min-h-11 items-center gap-2">
                 <input type="checkbox" className="size-5" {...form.register("outsiders")} />
-                People from outside the society can join
+                {t("People from outside the society can join")}
               </label>
               <p className="text-sm text-muted-foreground">
-                After this, give someone the role of club manager under “People”. They set up plans,
-                facilities and rules.
+                {t(
+                  "After this, give someone the role of club manager under “People”. They set up plans, facilities and rules.",
+                )}
               </p>
             </>
           )}
@@ -124,12 +133,13 @@ function Yours({ club }: { club: ClubListItem }) {
         <Badge attention={attention}>{words}</Badge>
         <span className="block text-sm text-muted-foreground">
           {club.membership.plan_name}
-          {club.membership.last_day && `, until ${formatDay(club.membership.last_day)}`}
+          {club.membership.last_day &&
+            t(", until {last_day}", { last_day: formatDay(club.membership.last_day) })}
         </span>
       </p>
     );
   }
   return club.can.some((permission) => permission.startsWith("club.")) ? (
-    <Badge>You work here</Badge>
+    <Badge>{t("You work here")}</Badge>
   ) : null;
 }

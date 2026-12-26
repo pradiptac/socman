@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import { api, call, type Club, type ClubEvent, type ClubEventDate } from "@/lib/api/client";
 import { optionalText, text } from "@/lib/forms";
+import { count, t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -30,7 +31,7 @@ import { priceWords } from "./club";
 import { useBookings } from "./data";
 import { dateFields, dates } from "./events";
 import { InClub, useMayIn } from "./frame";
-import { count, eventKinds } from "./words";
+import { eventKinds } from "./words";
 
 type Open =
   | { name: "edit" | "dates" | "cancel" }
@@ -83,22 +84,35 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
                   {!open
                     ? date.reason
                     : rows === over
-                      ? `${count(date.capacity - date.free, "place was", "places were")} booked, ${date.arrived} came`
+                      ? t("{value} booked, {arrived} came", {
+                          value: count(date.capacity - date.free, t("place was"), t("places were")),
+                          arrived: date.arrived,
+                        })
                       : date.free > 0
-                        ? `${date.free} of ${count(date.capacity, "place", "places")} free`
-                        : `Full${date.waiting > 0 ? `, ${date.waiting} waiting` : ""}`}
+                        ? t("{free} of {value} free", {
+                            free: date.free,
+                            value: count(date.capacity, "place", "places"),
+                          })
+                        : t("Full{value}", {
+                            value:
+                              date.waiting > 0
+                                ? t(", {waiting} waiting", { waiting: date.waiting })
+                                : "",
+                          })}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-x-4">
-                {!open && <Badge>Cancelled</Badge>}
+                {!open && <Badge>{t("Cancelled")}</Badge>}
                 {mayIn("club.booking.view") && open && (
                   <Button variant="quiet" onClick={() => show({ name: "who", date })}>
-                    Who comes<span className="sr-only">: {when}</span>
+                    {t("Who comes")}
+                    <span className="sr-only">: {when}</span>
                   </Button>
                 )}
                 {manages && open && !begun && (
                   <Button variant="quiet" onClick={() => show({ name: "cancel-date", date })}>
-                    Cancel<span className="sr-only"> {when}</span>
+                    {t("Cancel")}
+                    <span className="sr-only"> {when}</span>
                   </Button>
                 )}
                 {books && open && !begun && (
@@ -106,7 +120,7 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
                     variant={date.free > 0 ? "primary" : "secondary"}
                     onClick={() => show({ name: "book", date })}
                   >
-                    {date.free > 0 ? "Book" : "Join the waiting list"}
+                    {date.free > 0 ? t("Book") : t("Join the waiting list")}
                     <span className="sr-only">: {when}</span>
                   </Button>
                 )}
@@ -121,19 +135,25 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
     <>
       <PageHeader
         title={event.title}
-        intro={[eventKinds[event.kind], event.led_by && `with ${event.led_by}`, event.place]
+        intro={[
+          eventKinds[event.kind],
+          event.led_by && t("with {led_by}", { led_by: event.led_by }),
+          event.place,
+        ]
           .filter(Boolean)
           .join(", ")}
         action={
           manages && (
             <div className="flex flex-wrap gap-3">
               <Button onClick={() => show({ name: "cancel" })}>
-                Cancel {event.kind === "class" ? "the class" : "the event"}
+                {t("Cancel {value}", {
+                  value: event.kind === "class" ? t("the class") : t("the event"),
+                })}
               </Button>
-              <Button onClick={() => show({ name: "edit" })}>Edit</Button>
+              <Button onClick={() => show({ name: "edit" })}>{t("Edit")}</Button>
               <Button onClick={() => show({ name: "dates" })}>
                 <Plus aria-hidden />
-                Add dates
+                {t("Add dates")}
               </Button>
             </div>
           )
@@ -142,7 +162,7 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
       <Done message={done} />
       {event.status === "cancelled" && (
         <div className="mb-6">
-          <Notice tone="warning">This was cancelled.</Notice>
+          <Notice tone="warning">{t("This was cancelled.")}</Notice>
         </div>
       )}
       <div className="space-y-10">
@@ -151,23 +171,30 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
           <p className="font-medium">{priceWords(event, event.currency)}</p>
           {!books && event.status === "active" && !club.membership && (
             <p>
-              Only members can book.{" "}
-              <Link href={`/clubs/${club.id}`} className="link">
-                Become a member
-              </Link>
+              {tx(
+                "Only members can book. <1>Become a member</1>",
+                {},
+                {
+                  1: (inner) => (
+                    <Link href={`/clubs/${club.id}`} className="link">
+                      {inner}
+                    </Link>
+                  ),
+                },
+              )}
             </p>
           )}
         </div>
-        <Section title="Dates">
+        <Section title={t("Dates")}>
           {coming.length > 0 ? (
             list(coming)
           ) : (
             <Panel>
-              <Empty>There is no date to come.</Empty>
+              <Empty>{t("There is no date to come.")}</Empty>
             </Panel>
           )}
         </Section>
-        {over.length > 0 && <Section title="Earlier dates">{list(over)}</Section>}
+        {over.length > 0 && <Section title={t("Earlier dates")}>{list(over)}</Section>}
       </div>
       {open?.name === "book" && (
         <BookDialog
@@ -185,7 +212,7 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
       {open?.name === "who" && <Who club={club} date={open.date} onClose={close} />}
       {open?.name === "edit" && (
         <FormDialog
-          title={`Edit ${event.title}`}
+          title={t("Edit {title}", { title: event.title })}
           schema={editForm}
           defaults={{
             title: event.title,
@@ -193,7 +220,7 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
             led_by: event.led_by ?? "",
             place: event.place ?? "",
           }}
-          save="Save changes"
+          save={t("Save changes")}
           onClose={close}
           onSave={async (values) => {
             await call(
@@ -206,19 +233,21 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
                 },
               }),
             );
-            await finish("The changes were saved.");
+            await finish(t("The changes were saved."));
           }}
         >
           {(form) => (
             <>
-              <Input form={form} name="title" label="Name" />
-              <TextArea form={form} name="description" label="About it (optional)" />
-              <Input form={form} name="led_by" label="Led by (optional)" />
+              <Input form={form} name="title" label={t("Name")} />
+              <TextArea form={form} name="description" label={t("About it (optional)")} />
+              <Input form={form} name="led_by" label={t("Led by (optional)")} />
               {!event.resource_id && (
-                <Input form={form} name="place" label="Name of the place (optional)" />
+                <Input form={form} name="place" label={t("Name of the place (optional)")} />
               )}
               <p className="text-sm text-muted-foreground">
-                Price and places stay as they were when people booked. For others, plan a new one.
+                {t(
+                  "Price and places stay as they were when people booked. For others, plan a new one.",
+                )}
               </p>
             </>
           )}
@@ -226,47 +255,55 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
       )}
       {open?.name === "dates" && (
         <FormDialog
-          title="Add dates"
+          title={t("Add dates")}
           schema={z.object(dateFields)}
           defaults={{ starts_at: "", ends_at: "", weeks: "1" }}
-          save="Add dates"
+          save={t("Add dates")}
           onClose={close}
           onSave={async (values) => {
             await call(
               api.POST("/club-events/{clubEventId}/sessions", { params, body: dates(values) }),
             );
-            await finish("The dates were added.");
+            await finish(t("The dates were added."));
           }}
         >
           {(form) => (
             <>
-              <Input form={form} name="starts_at" type="datetime-local" label="Starts" />
-              <Input form={form} name="ends_at" type="datetime-local" label="Ends" />
-              <Input form={form} name="weeks" inputMode="numeric" label="How many weeks in a row" />
+              <Input form={form} name="starts_at" type="datetime-local" label={t("Starts")} />
+              <Input form={form} name="ends_at" type="datetime-local" label={t("Ends")} />
+              <Input
+                form={form}
+                name="weeks"
+                inputMode="numeric"
+                label={t("How many weeks in a row")}
+              />
             </>
           )}
         </FormDialog>
       )}
       {open?.name === "cancel" && (
         <ReasonDialog
-          title={`Cancel ${event.title}?`}
-          confirm="Cancel all dates"
+          title={t("Cancel {title}?", { title: event.title })}
+          confirm={t("Cancel all dates")}
           onClose={close}
           onSave={async (reason) => {
             await call(api.POST("/club-events/{clubEventId}/cancel", { params, body: { reason } }));
-            await finish("Everything still to come was cancelled, and everyone was told.");
+            await finish(t("Everything still to come was cancelled, and everyone was told."));
           }}
         >
           <p>
-            Every date still to come is cancelled. Everyone who booked is told and gets the full
-            price back.
+            {t(
+              "Every date still to come is cancelled. Everyone who booked is told and gets the full price back.",
+            )}
           </p>
         </ReasonDialog>
       )}
       {open?.name === "cancel-date" && (
         <ReasonDialog
-          title={`Cancel ${formatSpan(open.date.starts_at, open.date.ends_at)}?`}
-          confirm="Cancel this date"
+          title={t("Cancel {starts_at}?", {
+            starts_at: formatSpan(open.date.starts_at, open.date.ends_at),
+          })}
+          confirm={t("Cancel this date")}
           onClose={close}
           onSave={async (reason) => {
             await call(
@@ -275,10 +312,10 @@ function Details({ club, event }: { club: Club; event: ClubEvent }) {
                 body: { reason },
               }),
             );
-            await finish("The date was cancelled, and everyone was told.");
+            await finish(t("The date was cancelled, and everyone was told."));
           }}
         >
-          <p>Everyone who booked is told and gets the full price back.</p>
+          <p>{t("Everyone who booked is told and gets the full price back.")}</p>
         </ReasonDialog>
       )}
     </>
@@ -297,10 +334,12 @@ function Who({ club, date, onClose }: { club: Club; date: ClubEventDate; onClose
   return (
     <Dialog title={formatSpan(date.starts_at, date.ends_at)} onClose={onClose}>
       <Loaded query={bookings}>
-        {(rows) => <BookingList rows={rows} names days={false} empty="Nobody has booked yet." />}
+        {(rows) => (
+          <BookingList rows={rows} names days={false} empty={t("Nobody has booked yet.")} />
+        )}
       </Loaded>
       <div className="mt-6 flex justify-end">
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={onClose}>{t("Close")}</Button>
       </div>
     </Dialog>
   );

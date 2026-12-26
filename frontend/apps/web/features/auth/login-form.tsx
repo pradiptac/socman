@@ -10,11 +10,12 @@ import { z } from "zod";
 import { Button, Field, FormError } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { email, showErrors } from "@/lib/forms";
+import { say, t } from "@/lib/language";
 import { requiredStep } from "@/lib/navigation";
 import { safePath } from "@/lib/safe-path";
 import { startAs } from "@/lib/session";
 
-const schema = z.object({ email, password: z.string().min(1, "Enter your password.") });
+const schema = z.object({ email, password: z.string().min(1, say("Enter your password.")) });
 
 export function LoginForm() {
   const router = useRouter();
@@ -39,14 +40,14 @@ export function LoginForm() {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <h1>Sign in</h1>
+      <h1>{t("Sign in")}</h1>
       <FormError message={errors.root?.message} />
-      <Field label="Email" error={errors.email?.message}>
+      <Field label={t("Email")} error={errors.email?.message}>
         {(props) => (
           <input type="email" autoComplete="username" {...props} {...register("email")} />
         )}
       </Field>
-      <Field label="Password" error={errors.password?.message}>
+      <Field label={t("Password")} error={errors.password?.message}>
         {(props) => (
           <input
             type="password"
@@ -57,11 +58,11 @@ export function LoginForm() {
         )}
       </Field>
       <Button type="submit" variant="primary" busy={isSubmitting} className="w-full">
-        Sign in
+        {t("Sign in")}
       </Button>
       <p>
         <Link href="/forgot-password" className="link">
-          Forgot your password?
+          {t("Forgot your password?")}
         </Link>
       </p>
     </form>

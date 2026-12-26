@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Incidents } from "@/features/gate/incidents";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Incidents" };
+export const generateMetadata = titled("Incidents");
 
 export default function Page() {
   return <Incidents />;

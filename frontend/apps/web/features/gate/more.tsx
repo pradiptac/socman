@@ -29,6 +29,7 @@ import {
 } from "@/lib/api/client";
 import { headcount, optionalText, text } from "@/lib/forms";
 import { formatDay } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 
 import { UnitField } from "./unit-field";
 import { atTime, societyPurposes } from "./words";
@@ -54,7 +55,7 @@ const things = z
   })
   .refine((v) => v.whose === "society" || v.unit_id, {
     path: ["unit_id"],
-    message: "Choose a unit.",
+    error: () => t("Choose a unit."),
   });
 
 /** The rarer things that happen at a gate. */
@@ -77,31 +78,31 @@ export function MoreDialogs({
     case "for-society":
       return (
         <FormDialog
-          title="Someone for the society"
+          title={t("Someone for the society")}
           schema={forSociety}
           defaults={{ visitor_name: "", purpose: "water", party_size: "1", registration: "" }}
-          save="Let in"
+          save={t("Let in")}
           onClose={onClose}
           onSave={async (body, key) => {
             await call(api.POST("/gates/{gateId}/society-visits", { params: once(key), body }));
-            await onDone(`${body.visitor_name} came in.`);
+            await onDone(t("{visitor_name} came in.", { visitor_name: body.visitor_name }));
           }}
         >
           {(form) => (
             <>
-              <p>For those who visit nobody’s home. No household is asked.</p>
+              <p>{t("For those who visit nobody’s home. No household is asked.")}</p>
               <Select
                 form={form}
                 name="purpose"
-                label="Comes for"
+                label={t("Comes for")}
                 options={choices(societyPurposes)}
               />
-              <Input form={form} name="visitor_name" label="Name or company" />
+              <Input form={form} name="visitor_name" label={t("Name or company")} />
               <Input
                 form={form}
                 name="registration"
                 autoCapitalize="characters"
-                label="Vehicle (optional)"
+                label={t("Vehicle (optional)")}
               />
               <Input
                 form={form}
@@ -109,7 +110,7 @@ export function MoreDialogs({
                 type="number"
                 min={1}
                 max={50}
-                label="How many people"
+                label={t("How many people")}
               />
             </>
           )}
@@ -118,7 +119,7 @@ export function MoreDialogs({
     case "ask-things":
       return (
         <FormDialog
-          title="Things leave without a pass"
+          title={t("Things leave without a pass")}
           schema={things}
           defaults={{
             whose: "unit",
@@ -127,7 +128,7 @@ export function MoreDialogs({
             carrier_name: "",
             registration: "",
           }}
-          save="Ask whether they may leave"
+          save={t("Ask whether they may leave")}
           onClose={onClose}
           onSave={async ({ whose, unit_id, ...body }, key) => {
             await call(
@@ -138,8 +139,11 @@ export function MoreDialogs({
             );
             await onDone(
               whose === "unit"
-                ? `The household of ${unit!.code} was asked. The answer appears under “Things that leave”.`
-                : "The office was asked. The answer appears under “Things that leave”.",
+                ? t(
+                    "The household of {code} was asked. The answer appears under “Things that leave”.",
+                    { code: unit!.code },
+                  )
+                : t("The office was asked. The answer appears under “Things that leave”."),
             );
           }}
         >
@@ -148,15 +152,15 @@ export function MoreDialogs({
               <Select
                 form={form}
                 name="whose"
-                label="Whose things"
+                label={t("Whose things")}
                 options={[
-                  ["unit", "Of a unit"],
-                  ["society", "Of the society"],
+                  ["unit", t("Of a unit")],
+                  ["society", t("Of the society")],
                 ]}
               />
               {form.watch("whose") === "unit" && (
                 <UnitField
-                  label="From which unit"
+                  label={t("From which unit")}
                   gateId={gateId}
                   error={form.formState.errors.unit_id?.message}
                   value={unit}
@@ -168,13 +172,13 @@ export function MoreDialogs({
                   }}
                 />
               )}
-              <TextArea form={form} name="items" label="What leaves" rows={2} />
-              <Input form={form} name="carrier_name" label="Who takes them" />
+              <TextArea form={form} name="items" label={t("What leaves")} rows={2} />
+              <Input form={form} name="carrier_name" label={t("Who takes them")} />
               <Input
                 form={form}
                 name="registration"
                 autoCapitalize="characters"
-                label="Vehicle (optional)"
+                label={t("Vehicle (optional)")}
               />
             </>
           )}
@@ -192,8 +196,8 @@ export function MoreDialogs({
       const body = { material_pass_id: open.pass.id };
       return (
         <ActionDialog
-          title={leaves ? "Do these things leave now?" : "Are these things back?"}
-          confirm={leaves ? "They leave" : "They are back"}
+          title={leaves ? t("Do these things leave now?") : t("Are these things back?")}
+          confirm={leaves ? t("They leave") : t("They are back")}
           tone="primary"
           onClose={onClose}
           onSave={async () => {
@@ -202,11 +206,11 @@ export function MoreDialogs({
                 ? api.POST("/gates/{gateId}/material-exits", { params: { path }, body })
                 : api.POST("/gates/{gateId}/material-returns", { params: { path }, body }),
             );
-            await onDone(leaves ? "The things have left." : "The things are back.");
+            await onDone(leaves ? t("The things have left.") : t("The things are back."));
           }}
         >
           <p className="text-lg whitespace-pre-line">{open.pass.items}</p>
-          <p>Compare them with what you see.</p>
+          <p>{t("Compare them with what you see.")}</p>
         </ActionDialog>
       );
     }
@@ -244,20 +248,23 @@ function ChildLeaves({
           body: { child_alert_id: child.id },
         }),
       ),
-    onSuccess: (_, child) => onDone(`The household was told that ${child.name} left.`),
+    onSuccess: (_, child) =>
+      onDone(t("The household was told that {name} left.", { name: child.name })),
   });
   return (
-    <Dialog title="A child leaves alone" onClose={onClose}>
+    <Dialog title={t("A child leaves alone")} onClose={onClose}>
       <div className="space-y-4">
-        <p>Ask the child for the name and the unit. Do not hold the child back.</p>
-        <UnitField label="Unit of the child" gateId={gateId} value={unit} onChange={setUnit} />
+        <p>{t("Ask the child for the name and the unit. Do not hold the child back.")}</p>
+        <UnitField label={t("Unit of the child")} gateId={gateId} value={unit} onChange={setUnit} />
         <FormError message={record.error ? errorMessage(record.error) : undefined} />
         {unit && (
           <Loaded query={children}>
             {(rows) =>
               rows.length === 0 ? (
                 <Notice>
-                  No parent in {unit.code} asked to be told. There is nothing to record.
+                  {t("No parent in {code} asked to be told. There is nothing to record.", {
+                    code: unit.code,
+                  })}
                 </Notice>
               ) : (
                 <ul className="space-y-3">
@@ -269,7 +276,7 @@ function ChildLeaves({
                         busy={record.isPending}
                         onClick={() => record.mutate(child)}
                       >
-                        {child.name} leaves
+                        {t("{name} leaves", { name: child.name })}
                       </Button>
                     </li>
                   ))}
@@ -280,7 +287,7 @@ function ChildLeaves({
         )}
       </div>
       <div className="mt-6 flex justify-end">
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={onClose}>{t("Close")}</Button>
       </div>
     </Dialog>
   );
@@ -293,10 +300,10 @@ export function VehicleCheck({ gateId, onClose }: { gateId: string; onClose: () 
   if (!found) {
     return (
       <FormDialog
-        title="Whose vehicle is this?"
+        title={t("Whose vehicle is this?")}
         schema={plateForm}
         defaults={{ registration: "" }}
-        save="Look up"
+        save={t("Look up")}
         onClose={onClose}
         onSave={async (body) => {
           const path = { params: { path: { gateId } } };
@@ -310,8 +317,8 @@ export function VehicleCheck({ gateId, onClose }: { gateId: string; onClose: () 
             form={form}
             name="registration"
             autoCapitalize="characters"
-            label="Number of the vehicle"
-            hint="The whole number. That you looked is recorded."
+            label={t("Number of the vehicle")}
+            hint={t("The whole number. That you looked is recorded.")}
           />
         )}
       </FormDialog>
@@ -321,36 +328,45 @@ export function VehicleCheck({ gateId, onClose }: { gateId: string; onClose: () 
   return (
     <Dialog title={found.registration} onClose={onClose}>
       <div className="space-y-4 text-lg">
-        {found.blocked && <Notice tone="error">The society does not let this vehicle in.</Notice>}
+        {found.blocked && (
+          <Notice tone="error">{t("The society does not let this vehicle in.")}</Notice>
+        )}
         {unit && (
           <div>
             <p>
               <span className="text-xl font-semibold">{unit.unit_code}</span>, {unit.building_name}
             </p>
-            <p>{unit.host_names || "Nobody is recorded there."}</p>
+            <p>{unit.host_names || t("Nobody is recorded there.")}</p>
             {unit.description && <p>{unit.description}</p>}
             <p>
               {unit.parking
-                ? `Their parking place: ${unit.parking}`
-                : "They have no parking place on record."}
+                ? t("Their parking place: {parking}", { parking: unit.parking })
+                : t("They have no parking place on record.")}
             </p>
           </div>
         )}
         {visitor && (
           <div>
             <p>
-              <span className="text-xl font-semibold">{visitor.name}</span> is visiting
-              {visitor.unit_code && ` ${visitor.unit_code}`} since {atTime(visitor.entered_at)}.
+              {tx(
+                "<1>{name}</1> is visiting{unit_code} since {value}.",
+                {
+                  name: visitor.name,
+                  unit_code: visitor.unit_code && ` ${visitor.unit_code}`,
+                  value: atTime(visitor.entered_at),
+                },
+                { 1: (inner) => <span className="text-xl font-semibold">{inner}</span> },
+              )}
             </p>
-            {visitor.parking && <p>Parks at {visitor.parking}.</p>}
+            {visitor.parking && <p>{t("Parks at {parking}.", { parking: visitor.parking })}</p>}
           </div>
         )}
-        {!unit && !visitor && <p>Nobody here has registered this vehicle.</p>}
+        {!unit && !visitor && <p>{t("Nobody here has registered this vehicle.")}</p>}
       </div>
       <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <Button onClick={() => setFound(undefined)}>Look up another</Button>
+        <Button onClick={() => setFound(undefined)}>{t("Look up another")}</Button>
         <Button variant="primary" onClick={onClose}>
-          Done
+          {t("Done")}
         </Button>
       </div>
     </Dialog>
@@ -379,7 +395,10 @@ function Park({
   });
   if (!places.data) {
     return (
-      <Dialog title={`Parking for ${visit.visitor_name}`} onClose={onClose}>
+      <Dialog
+        title={t("Parking for {visitor_name}", { visitor_name: visit.visitor_name })}
+        onClose={onClose}
+      >
         <Loaded query={places}>{() => null}</Loaded>
       </Dialog>
     );
@@ -388,10 +407,10 @@ function Park({
   const free = places.data.filter((place) => !place.visitor || place === now);
   return (
     <FormDialog
-      title={`Parking for ${visit.visitor_name}`}
+      title={t("Parking for {visitor_name}", { visitor_name: visit.visitor_name })}
       schema={parkForm}
       defaults={{ parking_place_id: now?.id ?? "" }}
-      save="Save"
+      save={t("Save")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -403,22 +422,27 @@ function Park({
         const place = free.find((one) => one.id === body.parking_place_id);
         await onDone(
           place
-            ? `${visit.visitor_name} parks at ${place.label}.`
-            : `${visit.visitor_name} has no parking place.`,
+            ? t("{visitor_name} parks at {label}.", {
+                visitor_name: visit.visitor_name,
+                label: place.label,
+              })
+            : t("{visitor_name} has no parking place.", { visitor_name: visit.visitor_name }),
         );
       }}
     >
       {(form) => (
         <>
           <p>
-            {free.length} of {places.data.length} places for visitors are free. A place is free
-            again when its visitor leaves.
+            {t(
+              "{count} of {count2} places for visitors are free. A place is free again when its visitor leaves.",
+              { count: free.length, count2: places.data.length },
+            )}
           </p>
           <Select
             form={form}
             name="parking_place_id"
-            label="Place"
-            empty="None"
+            label={t("Place")}
+            empty={t("None")}
             options={free.map((place) => [place.id, place.label])}
           />
         </>
@@ -445,12 +469,12 @@ export function ThingsHere({
       query.state.data?.some((pass) => pass.status === "waiting") ? 5_000 : 60_000,
   });
   return (
-    <Section title="Things that leave">
+    <Section title={t("Things that leave")}>
       <Loaded query={passes}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>Nothing has a pass for today.</Empty>
+              <Empty>{t("Nothing has a pass for today.")}</Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((pass) => (
@@ -461,8 +485,11 @@ export function ThingsHere({
                     <div className="min-w-0">
                       <p className="text-lg font-semibold break-words">{pass.items}</p>
                       <p>
-                        {pass.unit_code ?? "The society"}, taken by {pass.carrier_name}
-                        {pass.registration && `, ${pass.registration}`}
+                        {t("{unit_code}, taken by {carrier_name}{registration}", {
+                          unit_code: pass.unit_code ?? t("The society"),
+                          carrier_name: pass.carrier_name,
+                          registration: pass.registration && `, ${pass.registration}`,
+                        })}
                       </p>
                       <p>
                         <Badge attention={pass.status === "waiting" || pass.late}>
@@ -471,19 +498,21 @@ export function ThingsHere({
                         {pass.back_by && (
                           <span className="text-sm text-muted-foreground">
                             {" "}
-                            Back by {formatDay(pass.back_by)}
+                            {t("Back by {back_by}", { back_by: formatDay(pass.back_by) })}
                           </span>
                         )}
                       </p>
                     </div>
                     {pass.status === "approved" && (
                       <Button onClick={() => onShow("things-leave", pass)}>
-                        They leave<span className="sr-only">: {pass.items}</span>
+                        {t("They leave")}
+                        <span className="sr-only">: {pass.items}</span>
                       </Button>
                     )}
                     {pass.status === "left" && (
                       <Button onClick={() => onShow("things-back", pass)}>
-                        They are back<span className="sr-only">: {pass.items}</span>
+                        {t("They are back")}
+                        <span className="sr-only">: {pass.items}</span>
                       </Button>
                     )}
                   </li>

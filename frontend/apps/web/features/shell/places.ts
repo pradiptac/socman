@@ -26,6 +26,7 @@ import {
   House,
   KeyRound,
   LifeBuoy,
+  Languages,
   Megaphone,
   MessagesSquare,
   Package,
@@ -51,11 +52,19 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { t } from "@/lib/language";
 import type { NavItem } from "@/lib/navigation";
 
 /** The parts of the menu, in the order shown. The first has no heading. */
 export const groups = ["", "Gate", "Money and work", "Homes and people", "Society"] as const;
 type Group = (typeof groups)[number];
+export const groupNames = (): Record<Group, string> => ({
+  "": "",
+  Gate: t("Gate"),
+  "Money and work": t("Money and work"),
+  "Homes and people": t("Homes and people"),
+  Society: t("Society"),
+});
 
 const looks: Record<string, [LucideIcon, Group]> = {
   "/": [House, ""],
@@ -123,17 +132,11 @@ const looks: Record<string, [LucideIcon, Group]> = {
   "/my-details": [UserRound, ""],
   "/emails": [BellRing, ""],
   "/security": [ShieldCheck, ""],
+  "/language": [Languages, ""],
 };
 
-/** Accounts and maintenance begin with whichever of their screens the person may open. */
-const byLabel: Record<string, string> = {
-  Accounts: "/finance",
-  Maintenance: "/maintenance",
-  "Society details": "/society",
-};
-
-export function look({ href, label }: NavItem): { Icon: LucideIcon; group: Group } {
-  const [Icon, group] = looks[byLabel[label] ?? href] ?? [Circle, ""];
+export function look({ href, place = href }: NavItem): { Icon: LucideIcon; group: Group } {
+  const [Icon, group] = looks[place] ?? [Circle, ""];
   return { Icon, group };
 }
 

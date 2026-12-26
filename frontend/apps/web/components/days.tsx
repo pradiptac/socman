@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { t } from "@/lib/language";
 
 /** The first and the last day of what a screen shows, or one day alone. */
 export function Days({
@@ -17,7 +18,7 @@ export function Days({
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       {!single && (
         <span className="flex items-center gap-2">
-          <label htmlFor={`${id}-from`}>From</label>
+          <label htmlFor={`${id}-from`}>{t("From")}</label>
           <input
             id={`${id}-from`}
             type="date"
@@ -28,7 +29,7 @@ export function Days({
         </span>
       )}
       <span className="flex items-center gap-2">
-        <label htmlFor={`${id}-until`}>{single ? "On" : "until"}</label>
+        <label htmlFor={`${id}-until`}>{single ? t("On") : t("until")}</label>
         <input
           id={`${id}-until`}
           type="date"

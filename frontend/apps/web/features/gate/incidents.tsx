@@ -20,6 +20,7 @@ import {
 import { api, call, type IncidentListItem } from "@/lib/api/client";
 import { chosen, optionalText, text } from "@/lib/forms";
 import { formatDateTime, localDateTime } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { onlyGuard } from "@/lib/navigation";
 import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -30,8 +31,8 @@ import { ReportIncident } from "./report-incident";
 import { incidentKinds } from "./words";
 
 function State({ incident }: { incident: IncidentListItem }) {
-  if (incident.status === "closed") return <Badge>Closed</Badge>;
-  return <Badge attention>{incident.urgent ? "Urgent" : "Open"}</Badge>;
+  if (incident.status === "closed") return <Badge>{t("Closed")}</Badge>;
+  return <Badge attention>{incident.urgent ? t("Urgent") : t("Open")}</Badge>;
 }
 
 export function Incidents() {
@@ -48,18 +49,20 @@ export function Incidents() {
   return (
     <>
       <PageHeader
-        title="Incidents"
+        title={t("Incidents")}
         intro={
           can("security.incident.manage")
-            ? "What guards and residents reported."
-            : "What you reported, and what came of it. Only those who are responsible for security can read it."
+            ? t("What guards and residents reported.")
+            : t(
+                "What you reported, and what came of it. Only those who are responsible for security can read it.",
+              )
         }
         action={
           // A guard reports from the gate, so that it is known where it happened.
           !onlyGuard(me) &&
           may("security.incident.create") && (
             <Button variant="primary" onClick={() => show({ name: "report" })}>
-              Report an incident
+              {t("Report an incident")}
             </Button>
           )
         }
@@ -68,7 +71,7 @@ export function Incidents() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>No incidents have been reported.</Empty>
+              <Empty>{t("No incidents have been reported.")}</Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((incident) => (
@@ -104,10 +107,10 @@ const aboutOf = (incident: IncidentListItem) =>
     .join(", ");
 
 const sighting = z.object({
-  camera_id: chosen("Choose a camera."),
+  camera_id: chosen(say("Choose a camera.")),
   seen_at: z
     .string()
-    .min(1, "Choose a date and a time.")
+    .min(1, say("Choose a date and a time."))
     .transform((typed) => new Date(typed).toISOString()),
   note: optionalText(300),
 });
@@ -137,7 +140,7 @@ export function IncidentDetails({ id }: { id: string }) {
               gateGoesOn(me) && (
                 <Button variant="primary" onClick={() => show({ name: "update" })}>
                   <Plus aria-hidden />
-                  Add a note
+                  {t("Add a note")}
                 </Button>
               )
             }
@@ -147,17 +150,17 @@ export function IncidentDetails({ id }: { id: string }) {
             <Panel className="p-6">
               <Prose>{incident.description}</Prose>
             </Panel>
-            <Section title="What was done">
+            <Section title={t("What was done")}>
               <Panel>
                 {incident.updates.length === 0 ? (
-                  <Empty>Nothing has been recorded yet.</Empty>
+                  <Empty>{t("Nothing has been recorded yet.")}</Empty>
                 ) : (
                   <ol className="divide-y divide-border">
                     {incident.updates.map((entry) => (
                       <li key={entry.id} className="space-y-1 px-4 py-3">
                         <p className="text-sm text-muted-foreground">
                           {entry.by}, {formatDateTime(entry.created_at)}
-                          {entry.status === "closed" && ", closed it"}
+                          {entry.status === "closed" && t(", closed it")}
                         </p>
                         <Prose>{entry.note}</Prose>
                       </li>
@@ -168,17 +171,17 @@ export function IncidentDetails({ id }: { id: string }) {
             </Section>
             {(incident.seen.length > 0 || incident.cameras.length > 0) && (
               <Section
-                title="Cameras"
+                title={t("Cameras")}
                 action={
                   incident.cameras.length > 0 &&
                   gateGoesOn(me) && (
-                    <Button onClick={() => show({ name: "camera" })}>Note a camera</Button>
+                    <Button onClick={() => show({ name: "camera" })}>{t("Note a camera")}</Button>
                   )
                 }
               >
                 <Panel>
                   {incident.seen.length === 0 ? (
-                    <Empty>No camera is noted.</Empty>
+                    <Empty>{t("No camera is noted.")}</Empty>
                   ) : (
                     <ul className="divide-y divide-border">
                       {incident.seen.map((entry) => (
@@ -187,7 +190,9 @@ export function IncidentDetails({ id }: { id: string }) {
                             {entry.camera_name}, {formatDateTime(entry.seen_at)}
                           </p>
                           {entry.note && <p>{entry.note}</p>}
-                          <p className="text-sm text-muted-foreground">Noted by {entry.added_by}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {t("Noted by {added_by}", { added_by: entry.added_by })}
+                          </p>
                         </li>
                       ))}
                     </ul>
@@ -198,61 +203,62 @@ export function IncidentDetails({ id }: { id: string }) {
           </div>
           {open?.name === "camera" && (
             <FormDialog
-              title="Note a camera"
+              title={t("Note a camera")}
               schema={sighting}
               defaults={{
                 camera_id: "",
                 seen_at: localDateTime(incident.created_at),
                 note: "",
               }}
-              save="Note camera"
+              save={t("Note camera")}
               onClose={close}
               onSave={async (body) => {
                 await call(api.POST("/incidents/{incidentId}/cameras", { ...path, body }));
-                await finish("The camera was noted.");
+                await finish(t("The camera was noted."));
               }}
             >
               {(form) => (
                 <>
                   <p>
-                    Only the camera and the time are kept here. Save the recording in the camera
-                    system before it is overwritten.
+                    {t(
+                      "Only the camera and the time are kept here. Save the recording in the camera system before it is overwritten.",
+                    )}
                   </p>
                   <Select
                     form={form}
                     name="camera_id"
-                    label="Camera"
-                    empty="Choose a camera"
+                    label={t("Camera")}
+                    empty={t("Choose a camera")}
                     options={incident.cameras.map((camera) => [camera.id, camera.name])}
                   />
-                  <Input form={form} name="seen_at" type="datetime-local" label="When" />
-                  <Input form={form} name="note" label="What it shows (optional)" />
+                  <Input form={form} name="seen_at" type="datetime-local" label={t("When")} />
+                  <Input form={form} name="note" label={t("What it shows (optional)")} />
                 </>
               )}
             </FormDialog>
           )}
           {open?.name === "update" && (
             <FormDialog
-              title="Add a note"
+              title={t("Add a note")}
               schema={update}
               defaults={{ note: "", status: incident.status }}
-              save="Add note"
+              save={t("Add note")}
               onClose={close}
               onSave={async (body) => {
                 await call(api.POST("/incidents/{incidentId}/updates", { ...path, body }));
-                await finish("The note was added. Whoever reported this is told.");
+                await finish(t("The note was added. Whoever reported this is told."));
               }}
             >
               {(form) => (
                 <>
-                  <TextArea form={form} name="note" label="What was done or found" rows={4} />
+                  <TextArea form={form} name="note" label={t("What was done or found")} rows={4} />
                   <Select
                     form={form}
                     name="status"
-                    label="Afterwards it is"
+                    label={t("Afterwards it is")}
                     options={[
-                      ["open", "Open"],
-                      ["closed", "Closed"],
+                      ["open", t("Open")],
+                      ["closed", t("Closed")],
                     ]}
                   />
                 </>

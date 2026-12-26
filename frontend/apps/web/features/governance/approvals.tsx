@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Badge, Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
 import { api, call, type Approval } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
@@ -18,17 +19,39 @@ export function useApprovals(enabled = true) {
 }
 
 const kinds: Record<Approval["kind"], string> = {
-  ownership: "Check the proof and verify the owner",
-  resolution: "Approve the resolution or send it back",
-  move_request: "Approve the change of a household or turn it down",
-  billing_run: "Check the bills and send them out, or send them back",
-  correction: "Approve the correction or refund, or turn it down",
-  vendor: "Check the vendor, and approve them or not",
-  vendor_bank: "Compare the bank details with the proof, and approve them or not",
-  contract: "Approve the contract or not",
-  purchase_order: "Approve the order or not",
-  vendor_bill: "Compare the bill with its file, and approve it or not",
-  payroll: "Approve the pay for the month, or send it back",
+  get ownership() {
+    return t("Check the proof and verify the owner");
+  },
+  get resolution() {
+    return t("Approve the resolution or send it back");
+  },
+  get move_request() {
+    return t("Approve the change of a household or turn it down");
+  },
+  get billing_run() {
+    return t("Check the bills and send them out, or send them back");
+  },
+  get correction() {
+    return t("Approve the correction or refund, or turn it down");
+  },
+  get vendor() {
+    return t("Check the vendor, and approve them or not");
+  },
+  get vendor_bank() {
+    return t("Compare the bank details with the proof, and approve them or not");
+  },
+  get contract() {
+    return t("Approve the contract or not");
+  },
+  get purchase_order() {
+    return t("Approve the order or not");
+  },
+  get vendor_bill() {
+    return t("Compare the bill with its file, and approve it or not");
+  },
+  get payroll() {
+    return t("Approve the pay for the month, or send it back");
+  },
 };
 
 const places: Record<Approval["kind"], (approval: Approval) => string> = {
@@ -49,19 +72,19 @@ export function Approvals() {
   const approvals = useApprovals();
   return (
     <>
-      <PageHeader title="Approvals" intro="What waits for a decision, newest first." />
+      <PageHeader title={t("Approvals")} intro={t("What waits for a decision, newest first.")} />
       <Loaded query={approvals}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>Nothing waits for a decision.</Empty>
+              <Empty>{t("Nothing waits for a decision.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Subject</th>
-                    <th scope="col">Asked by</th>
-                    <th scope="col">Asked on</th>
+                    <th scope="col">{t("Subject")}</th>
+                    <th scope="col">{t("Asked by")}</th>
+                    <th scope="col">{t("Asked on")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -76,13 +99,15 @@ export function Approvals() {
                             kinds[approval.kind]
                           ) : (
                             <Badge>
-                              You asked for this or approved it before, so someone else decides
+                              {t(
+                                "You asked for this or approved it before, so someone else decides",
+                              )}
                             </Badge>
                           )}
                         </p>
                       </td>
-                      <td data-label="Asked by">{approval.requested_by}</td>
-                      <td data-label="Asked on">{formatDateTime(approval.requested_at)}</td>
+                      <td data-label={t("Asked by")}>{approval.requested_by}</td>
+                      <td data-label={t("Asked on")}>{formatDateTime(approval.requested_at)}</td>
                     </tr>
                   ))}
                 </tbody>

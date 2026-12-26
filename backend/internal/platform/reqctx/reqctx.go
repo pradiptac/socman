@@ -10,6 +10,8 @@ type Info struct {
 	RequestID string
 	IP        netip.Addr
 	UserAgent string
+	// Language is what the answer should be in. It decides nothing else.
+	Language string
 }
 
 type key struct{}

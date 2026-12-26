@@ -7,38 +7,73 @@ import type {
   TicketUpdate,
 } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
+import { numbers, t } from "@/lib/language";
 
 export const ticketStatus: Record<TicketListItem["status"], string> = {
-  open: "New",
-  assigned: "Given to someone",
-  started: "In progress",
-  done: "Done",
-  closed: "Closed",
-  cancelled: "Cancelled",
+  get open() {
+    return t("New");
+  },
+  get assigned() {
+    return t("Given to someone");
+  },
+  get started() {
+    return t("In progress");
+  },
+  get done() {
+    return t("Done");
+  },
+  get closed() {
+    return t("Closed");
+  },
+  get cancelled() {
+    return t("Cancelled");
+  },
 };
 
 export const priorities: Record<TicketListItem["priority"], string> = {
-  normal: "Normal",
-  urgent: "Urgent",
-  emergency: "Emergency",
+  get normal() {
+    return t("Normal");
+  },
+  get urgent() {
+    return t("Urgent");
+  },
+  get emergency() {
+    return t("Emergency");
+  },
 };
 
 /** The same choices for whoever asks, who does not know what the office calls urgent. */
 export const howBad: Record<TicketListItem["priority"], string> = {
-  normal: "It can wait a few days",
-  urgent: "It should be solved within a day",
-  emergency: "Emergency: danger or damage right now",
+  get normal() {
+    return t("It can wait a few days");
+  },
+  get urgent() {
+    return t("It should be solved within a day");
+  },
+  get emergency() {
+    return t("Emergency: danger or damage right now");
+  },
 };
 
 export const results: Record<NonNullable<TicketTask["result"]>, string> = {
-  ok: "In order",
-  problem: "Something is wrong",
-  not_applicable: "Does not apply",
+  get ok() {
+    return t("In order");
+  },
+  get problem() {
+    return t("Something is wrong");
+  },
+  get not_applicable() {
+    return t("Does not apply");
+  },
 };
 
 export const contractKinds: Record<ServiceContract["kind"], string> = {
-  maintenance: "Service contract",
-  warranty: "Warranty",
+  get maintenance() {
+    return t("Service contract");
+  },
+  get warranty() {
+    return t("Warranty");
+  },
 };
 
 export const planUnits: Record<MaintenancePlan["unit"], string> = {
@@ -48,77 +83,103 @@ export const planUnits: Record<MaintenancePlan["unit"], string> = {
 };
 
 export const movementKinds = {
-  received: "Received",
-  used: "Used",
-  taken: "Taken out",
-  returned: "Went back into the store",
-  corrected: "Corrected after counting",
+  get received() {
+    return t("Received");
+  },
+  get used() {
+    return t("Used");
+  },
+  get taken() {
+    return t("Taken out");
+  },
+  get returned() {
+    return t("Went back into the store");
+  },
+  get corrected() {
+    return t("Corrected after counting");
+  },
 };
 
 /** "Every month", "Every 3 months". */
 export const howOften = ({ every, unit }: Pick<MaintenancePlan, "every" | "unit">) =>
-  every === 1 ? `Every ${unit}` : `Every ${every} ${planUnits[unit]}`;
+  every === 1
+    ? t("Every {unit}", { unit })
+    : t("Every {every} {unit}", { every, unit: planUnits[unit] });
 
 /** "4 hours", "1 day". */
 export const targetWords = ({ amount, unit }: Deadlines["reply"]) =>
   `${amount} ${amount === 1 ? unit.slice(0, -1) : unit}`;
 
-const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 });
+const number = numbers({ maximumFractionDigits: 3 });
 export const count = (quantity: number, unit = "") => `${number.format(quantity)} ${unit}`.trim();
 
 /** 95 becomes "1 h 35 min". */
 export function duration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(" ") || "0 min";
+  return (
+    [hours && `${hours} h`, rest && t("{rest} min", { rest })].filter(Boolean).join(" ") || "0 min"
+  );
 }
 
 export const numbered = (ticket: Pick<TicketListItem, "kind" | "number">) =>
-  `${ticket.kind === "planned" ? "Planned work" : "Request"} ${ticket.number}`;
+  `${ticket.kind === "planned" ? t("Planned work") : t("Request")} ${ticket.number}`;
 
 export const whereOf = (ticket: Pick<TicketListItem, "unit_code" | "place" | "asset_name">) =>
   [ticket.unit_code, ticket.asset_name, ticket.place].filter(Boolean).join(", ");
 
 /** What happens next and by when, or how it ended. */
 export function timing(
-  t: Pick<
+  ticket: Pick<
     TicketListItem,
     "status" | "reply_due_at" | "replied_at" | "resolve_due_at" | "done_at" | "ended_at"
   >,
 ): string {
-  if (t.status === "closed") return `Closed ${formatDateTime(t.ended_at!)}`;
-  if (t.status === "cancelled") return `Cancelled ${formatDateTime(t.ended_at!)}`;
-  if (t.status === "done") return `Done ${formatDateTime(t.done_at!)}`;
-  if (t.reply_due_at && !t.replied_at) return `First reply by ${formatDateTime(t.reply_due_at)}`;
-  return `To be solved by ${formatDateTime(t.resolve_due_at)}`;
+  if (ticket.status === "closed")
+    return t("Closed {ended_at}", { ended_at: formatDateTime(ticket.ended_at!) });
+  if (ticket.status === "cancelled")
+    return t("Cancelled {ended_at}", { ended_at: formatDateTime(ticket.ended_at!) });
+  if (ticket.status === "done")
+    return t("Done {done_at}", { done_at: formatDateTime(ticket.done_at!) });
+  if (ticket.reply_due_at && !ticket.replied_at)
+    return t("First reply by {reply_due_at}", {
+      reply_due_at: formatDateTime(ticket.reply_due_at),
+    });
+  return t("To be solved by {resolve_due_at}", {
+    resolve_due_at: formatDateTime(ticket.resolve_due_at),
+  });
 }
 
 /** What happened, as a sentence without its subject: "Asha Rao" + "started the work". */
 export function happened(update: TicketUpdate): string {
-  const to = update.assignee_name ?? "someone";
+  const to = update.assignee_name ?? t("someone");
   switch (update.kind) {
     case "comment":
-      return "wrote";
+      return t("wrote");
     case "note":
-      return "wrote to the team";
+      return t("wrote to the team");
     case "assigned":
-      return `gave it to ${to}`;
+      return update.actor_name
+        ? t("gave it to {to}", { to })
+        : t("Given to {to} by itself", { to });
     case "started":
-      return "started the work";
+      return t("started the work");
     case "done":
-      return "finished the work";
+      return t("finished the work");
     case "closed":
-      return update.actor_name ? "confirmed that it is solved" : "Closed without an answer";
+      return update.actor_name ? t("confirmed that it is solved") : t("Closed without an answer");
     case "reopened":
-      return "opened it again";
+      return t("opened it again");
     case "cancelled":
-      return "cancelled it";
+      return t("cancelled it");
     case "moved":
-      return `moved it to “${update.value}”`;
+      return t("moved it to “{value}”", { value: update.value });
     case "priority":
-      return `changed it to “${priorities[update.value as TicketListItem["priority"]]}”`;
+      return t("changed it to “{value}”", {
+        value: priorities[update.value as TicketListItem["priority"]],
+      });
     case "asset":
-      return `linked it to ${update.value}`;
+      return t("linked it to {value}", { value: update.value });
   }
 }
 

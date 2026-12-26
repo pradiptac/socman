@@ -27,6 +27,7 @@ import {
   type Workplace,
 } from "@/lib/api/client";
 import { month, optionalMoney, optionalText } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { formatDateTime, formatMoney, formatMonth, today, typedMoney } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -452,8 +453,8 @@ function WithNote({ minor, note }: { minor: string; note: string | null }) {
 
 export function LeaveTaken({ slip }: { slip: Pick<Payslip, "paid_leave" | "unpaid_leave"> }) {
   const words = [
-    slip.paid_leave > 0 && `${slip.paid_leave} on paid leave`,
-    slip.unpaid_leave > 0 && `${slip.unpaid_leave} on unpaid leave`,
+    slip.paid_leave > 0 && t("{days} on paid leave", { days: slip.paid_leave }),
+    slip.unpaid_leave > 0 && t("{days} on unpaid leave", { days: slip.unpaid_leave }),
   ].filter(Boolean);
   return words.length > 0 ? (
     <span className="block text-sm text-muted-foreground">{words.join(", ")}</span>

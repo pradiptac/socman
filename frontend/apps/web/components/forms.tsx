@@ -23,6 +23,7 @@ import {
   Notice,
 } from "@/components/ui";
 import { showErrors, text, useIdempotencyKey } from "@/lib/forms";
+import { t } from "@/lib/language";
 
 type Shape = z.ZodType<FieldValues, FieldValues>;
 // The third type is what the schema turns the fields into. The inputs below only need the first.
@@ -236,7 +237,7 @@ export function ReasonDialog({
       {(form) => (
         <>
           {children}
-          <TextArea form={form} name="reason" label="Reason" rows={3} />
+          <TextArea form={form} name="reason" label={t("Reason")} rows={3} />
         </>
       )}
     </FormDialog>

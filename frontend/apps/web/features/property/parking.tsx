@@ -18,6 +18,7 @@ import {
 import { UnitPicker, type PickedUnit } from "@/features/finance/unit-picker";
 import { api, call, type ParkingPlace } from "@/lib/api/client";
 import { text } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -40,7 +41,7 @@ const manyForm = z.object({
       .map((label) => label.trim())
       .filter(Boolean);
     if (labels.length > 0) return labels;
-    ctx.addIssue({ code: "custom", message: "Enter at least one place." });
+    ctx.addIssue({ code: "custom", message: t("Enter at least one place.") });
     return z.NEVER;
   }),
   use: z.enum(["units", "visitors"]),
@@ -58,13 +59,15 @@ export function Parking() {
   return (
     <>
       <PageHeader
-        title="Parking"
-        intro="Which place belongs to which unit, and where visitors can park. Guards see it when they look up a vehicle."
+        title={t("Parking")}
+        intro={t(
+          "Which place belongs to which unit, and where visitors can park. Guards see it when they look up a vehicle.",
+        )}
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add places
+              {t("Add places")}
             </Button>
           )
         }
@@ -72,8 +75,8 @@ export function Parking() {
       <Done message={done} />
       <input
         type="search"
-        aria-label="Search by place or unit"
-        placeholder="Place or unit number"
+        aria-label={t("Search by place or unit")}
+        placeholder={t("Place or unit number")}
         className="control mb-4 max-w-sm"
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
@@ -82,16 +85,18 @@ export function Parking() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>{search ? "No place matches this search." : "There are no places yet."}</Empty>
+              <Empty>
+                {search ? t("No place matches this search.") : t("There are no places yet.")}
+              </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Place</th>
-                    <th scope="col">For</th>
+                    <th scope="col">{t("Place")}</th>
+                    <th scope="col">{t("For")}</th>
                     {manages && (
                       <th scope="col">
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t("Actions")}</span>
                       </th>
                     )}
                   </tr>
@@ -101,15 +106,16 @@ export function Parking() {
                     <tr key={place.id}>
                       <td>
                         <span className="font-semibold">{place.label}</span>{" "}
-                        {place.status === "closed" && <Badge>Not in use</Badge>}
+                        {place.status === "closed" && <Badge>{t("Not in use")}</Badge>}
                       </td>
-                      <td data-label="For">
-                        {place.for_visitors ? "Visitors" : (place.unit_code ?? "Nobody yet")}
+                      <td data-label={t("For")}>
+                        {place.for_visitors ? t("Visitors") : (place.unit_code ?? t("Nobody yet"))}
                       </td>
                       {manages && (
                         <td className="sm:text-right">
                           <Button variant="quiet" onClick={() => show({ name: "change", place })}>
-                            Change<span className="sr-only"> {place.label}</span>
+                            {t("Change")}
+                            <span className="sr-only"> {place.label}</span>
                           </Button>
                         </td>
                       )}
@@ -118,16 +124,16 @@ export function Parking() {
                 </tbody>
               </table>
             )}
-            <LoadMore query={places} words="Show more places" />
+            <LoadMore query={places} words={t("Show more places")} />
           </Panel>
         )}
       </Loaded>
       {open?.name === "add" && (
         <FormDialog
-          title="Add parking places"
+          title={t("Add parking places")}
           schema={manyForm}
           defaults={{ labels: "", use: "units" }}
-          save="Add places"
+          save={t("Add places")}
           onClose={close}
           onSave={async ({ labels, use }) => {
             const { data } = await call(
@@ -137,7 +143,9 @@ export function Parking() {
               }),
             );
             await finish(
-              data.added === 1 ? "1 place was added." : `${data.added} places were added.`,
+              data.added === 1
+                ? t("1 place was added.")
+                : t("{added} places were added.", { added: data.added }),
             );
           }}
         >
@@ -147,16 +155,16 @@ export function Parking() {
                 form={form}
                 name="labels"
                 rows={6}
-                label="Names of the places"
-                hint="One on each line, as they are painted on the ground, such as B1-12."
+                label={t("Names of the places")}
+                hint={t("One on each line, as they are painted on the ground, such as B1-12.")}
               />
               <Select
                 form={form}
                 name="use"
-                label="For whom"
+                label={t("For whom")}
                 options={[
-                  ["units", "Units"],
-                  ["visitors", "Visitors"],
+                  ["units", t("Units")],
+                  ["visitors", t("Visitors")],
                 ]}
               />
             </>
@@ -190,10 +198,10 @@ function ChangePlace({
   );
   return (
     <FormDialog
-      title={`Change ${place.label}`}
+      title={t("Change {label}", { label: place.label })}
       schema={placeForm.refine((v) => v.use !== "unit" || v.unit_id, {
         path: ["unit_id"],
-        message: "Choose a unit.",
+        message: t("Choose a unit."),
       })}
       defaults={{
         label: place.label,
@@ -207,7 +215,7 @@ function ChangePlace({
                 : "nobody",
         unit_id: place.unit_id ?? "",
       }}
-      save="Save changes"
+      save={t("Save changes")}
       onClose={onClose}
       onSave={async ({ label, use, unit_id }) => {
         await call(
@@ -222,21 +230,21 @@ function ChangePlace({
             },
           }),
         );
-        await onDone("Changes saved.");
+        await onDone(t("Changes saved."));
       }}
     >
       {(form) => (
         <>
-          <Input form={form} name="label" label="Name of the place" />
+          <Input form={form} name="label" label={t("Name of the place")} />
           <Select
             form={form}
             name="use"
-            label="For whom"
+            label={t("For whom")}
             options={[
-              ["unit", "A unit"],
-              ["visitors", "Visitors"],
-              ["nobody", "Nobody yet"],
-              ["closed", "Not in use"],
+              ["unit", t("A unit")],
+              ["visitors", t("Visitors")],
+              ["nobody", t("Nobody yet")],
+              ["closed", t("Not in use")],
             ]}
           />
           {form.watch("use") === "unit" && (
@@ -262,7 +270,7 @@ export function MyParking() {
   const places = useParking();
   if (!places.data?.length) return null;
   return (
-    <Section title="Your parking places">
+    <Section title={t("Your parking places")}>
       <Panel>
         <ul className="divide-y divide-border">
           {places.data.map((place) => (
@@ -272,7 +280,7 @@ export function MyParking() {
             </li>
           ))}
         </ul>
-        <LoadMore query={places} words="Show more places" />
+        <LoadMore query={places} words={t("Show more places")} />
       </Panel>
     </Section>
   );

@@ -21,6 +21,7 @@ import { relationships, uses } from "@/features/property/words";
 import { PersonField, type Person } from "@/features/residents/person-search";
 import { api, call, errorMessage, type ApiError, type MoveRequest } from "@/lib/api/client";
 import { formatDateTime, formatDay } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -43,7 +44,7 @@ export function RequestDetails({ id }: { id: string }) {
     <>
       <p className="mb-4">
         <Link href="/requests" className="link">
-          All requests
+          {t("All requests")}
         </Link>
       </p>
       <Loaded query={query}>
@@ -51,21 +52,28 @@ export function RequestDetails({ id }: { id: string }) {
           <>
             <PageHeader
               title={`${requestKinds[request.kind]}: ${request.unit_code}`}
-              intro={`${request.requested_by} asked on ${formatDateTime(request.requested_at)}.`}
+              intro={t("{requested_by} asked on {requested_at}.", {
+                requested_by: request.requested_by,
+                requested_at: formatDateTime(request.requested_at),
+              })}
               action={
                 active && (
                   <div className="flex flex-wrap gap-3">
                     {request.can_withdraw && (
-                      <Button onClick={() => show({ name: "withdraw", request })}>Take back</Button>
+                      <Button onClick={() => show({ name: "withdraw", request })}>
+                        {t("Take back")}
+                      </Button>
                     )}
                     {request.can_decide && (
                       <>
-                        <Button onClick={() => show({ name: "reject", request })}>Turn down</Button>
+                        <Button onClick={() => show({ name: "reject", request })}>
+                          {t("Turn down")}
+                        </Button>
                         <Button
                           variant="primary"
                           onClick={() => show({ name: "approve", request })}
                         >
-                          Approve
+                          {t("Approve")}
                         </Button>
                       </>
                     )}
@@ -78,13 +86,13 @@ export function RequestDetails({ id }: { id: string }) {
               <Panel className="space-y-4 p-6">
                 <Facts
                   items={[
-                    ["Status", <RequestStatus key="status" status={request.status} />],
+                    [t("Status"), <RequestStatus key="status" status={request.status} />],
                     [dayLabels[request.kind], formatDay(request.planned_on)],
                     ...(request.occupancy_type
-                      ? ([["Use", uses[request.occupancy_type]]] as [string, string][])
+                      ? ([[t("Use"), uses[request.occupancy_type]]] as [string, string][])
                       : []),
                     [
-                      "Unit",
+                      t("Unit"),
                       <Link key="unit" href={`/units/${request.unit_id}`} className="link">
                         {request.unit_code}
                       </Link>,
@@ -94,14 +102,14 @@ export function RequestDetails({ id }: { id: string }) {
                 {request.note && <Prose>{request.note}</Prose>}
               </Panel>
               {request.people.length > 0 && (
-                <Section title="People">
+                <Section title={t("People")}>
                   <Panel>
                     <table className="table">
                       <thead>
                         <tr>
-                          <th scope="col">Name</th>
-                          <th scope="col">Relationship</th>
-                          <th scope="col">Contact</th>
+                          <th scope="col">{t("Name")}</th>
+                          <th scope="col">{t("Relationship")}</th>
+                          <th scope="col">{t("Contact")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -117,13 +125,13 @@ export function RequestDetails({ id }: { id: string }) {
                               )}
                             </td>
                             <td>{relationships[person.relationship]}</td>
-                            <td data-label="Contact" className="break-all">
+                            <td data-label={t("Contact")} className="break-all">
                               {person.resident_id
-                                ? "On the register"
+                                ? t("On the register")
                                 : [person.email, person.phone].filter(Boolean).join(", ") ||
                                   (request.status === "pending"
-                                    ? "Not given"
-                                    : "Not kept with the request")}
+                                    ? t("Not given")
+                                    : t("Not kept with the request"))}
                             </td>
                           </tr>
                         ))}
@@ -135,14 +143,24 @@ export function RequestDetails({ id }: { id: string }) {
               {request.decisions
                 .filter((decision) => decision.decided_at)
                 .map((decision) => (
-                  <Section key={decision.requested_at} title="Decision">
+                  <Section key={decision.requested_at} title={t("Decision")}>
                     <p>
                       {decision.status === "approved" &&
-                        `${decision.decided_by} approved it on ${formatDateTime(decision.decided_at!)}.`}
+                        t("{decided_by} approved it on {decided_at}.", {
+                          decided_by: decision.decided_by,
+                          decided_at: formatDateTime(decision.decided_at!),
+                        })}
                       {decision.status === "rejected" &&
-                        `${decision.decided_by} turned it down on ${formatDateTime(decision.decided_at!)}: ${decision.reason}`}
+                        t("{decided_by} turned it down on {decided_at}: {reason}", {
+                          decided_by: decision.decided_by,
+                          decided_at: formatDateTime(decision.decided_at!),
+                          reason: decision.reason,
+                        })}
                       {decision.status === "withdrawn" &&
-                        `${decision.decided_by} took it back on ${formatDateTime(decision.decided_at!)}.`}
+                        t("{decided_by} took it back on {decided_at}.", {
+                          decided_by: decision.decided_by,
+                          decided_at: formatDateTime(decision.decided_at!),
+                        })}
                     </p>
                   </Section>
                 ))}
@@ -154,35 +172,39 @@ export function RequestDetails({ id }: { id: string }) {
         <Approve
           request={open.request}
           onClose={close}
-          onDone={() => finish("Approved. The household is up to date.")}
+          onDone={() => finish(t("Approved. The household is up to date."))}
         />
       )}
       {open?.name === "reject" && (
         <ReasonDialog
-          title="Turn this request down?"
-          confirm="Turn down"
+          title={t("Turn this request down?")}
+          confirm={t("Turn down")}
           onClose={close}
           onSave={async (reason) => {
             await call(
               api.POST("/move-requests/{moveRequestId}/reject", { params, body: { reason } }),
             );
-            await finish("The request was turned down.");
+            await finish(t("The request was turned down."));
           }}
         >
-          <p>{open.request.requested_by} can read your reason. Nothing changes in the unit.</p>
+          <p>
+            {t("{requested_by} can read your reason. Nothing changes in the unit.", {
+              requested_by: open.request.requested_by,
+            })}
+          </p>
         </ReasonDialog>
       )}
       {open?.name === "withdraw" && (
         <ActionDialog
-          title="Take this request back?"
-          confirm="Take back"
+          title={t("Take this request back?")}
+          confirm={t("Take back")}
           onClose={close}
           onSave={async () => {
             await call(api.POST("/move-requests/{moveRequestId}/withdraw", { params }));
-            await finish("The request was taken back.");
+            await finish(t("The request was taken back."));
           }}
         >
-          <p>The office no longer sees it as waiting. You can ask again later.</p>
+          <p>{t("The office no longer sees it as waiting. You can ask again later.")}</p>
         </ActionDialog>
       )}
     </>
@@ -190,11 +212,20 @@ export function RequestDetails({ id }: { id: string }) {
 }
 
 const consequences: Record<MoveRequest["kind"], string> = {
-  join: "They become part of the household on the planned day.",
-  leave: "They leave the household on the planned day and lose access to it.",
-  move_in: "The move-in is recorded for the planned day.",
-  move_out:
-    "The whole household moves out on the planned day and loses access. It cannot be postponed later.",
+  get join() {
+    return t("They become part of the household on the planned day.");
+  },
+  get leave() {
+    return t("They leave the household on the planned day and lose access to it.");
+  },
+  get move_in() {
+    return t("The move-in is recorded for the planned day.");
+  },
+  get move_out() {
+    return t(
+      "The whole household moves out on the planned day and loses access. It cannot be postponed later.",
+    );
+  },
 };
 
 /** Makes the change. People who are on the register already are matched, so that nobody is on it twice. */
@@ -231,7 +262,7 @@ function Approve({
       errorMessage(approve.error)
     : undefined;
   return (
-    <Dialog title="Approve this request?" onClose={onClose}>
+    <Dialog title={t("Approve this request?")} onClose={onClose}>
       <div className="space-y-4">
         <p>{consequences[request.kind]}</p>
         {unknown.length > 0 && (
@@ -245,24 +276,27 @@ function Approve({
                   {match === undefined ? (
                     <>
                       <p>
-                        <span className="font-semibold">{person.display_name}</span> is added to the
-                        register.
+                        {tx(
+                          "<1>{display_name}</1> is added to the register.",
+                          { display_name: person.display_name },
+                          { 1: (inner) => <span className="font-semibold">{inner}</span> },
+                        )}
                       </p>
                       <Button variant="quiet" onClick={() => set(null)}>
-                        Already on the register
+                        {t("Already on the register")}
                         <span className="sr-only">: {person.display_name}</span>
                       </Button>
                     </>
                   ) : (
                     <>
                       <PersonField
-                        label={`Entry of ${person.display_name}`}
-                        hint="They are not added a second time."
+                        label={t("Entry of {display_name}", { display_name: person.display_name })}
+                        hint={t("They are not added a second time.")}
                         value={match}
                         onChange={set}
                       />
                       <Button variant="quiet" onClick={() => set(undefined)}>
-                        Add as someone new instead
+                        {t("Add as someone new instead")}
                       </Button>
                     </>
                   )}
@@ -280,7 +314,7 @@ function Approve({
           busy={approve.isPending}
           onClick={() => approve.mutate()}
         >
-          Approve
+          {t("Approve")}
         </Button>
       </DialogActions>
     </Dialog>

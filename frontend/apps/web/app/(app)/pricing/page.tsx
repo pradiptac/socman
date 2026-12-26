@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Pricing } from "@/features/subscription/pricing";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Plans and prices" };
+export const generateMetadata = titled("Plans and prices");
 
 export default function Page() {
   return <Pricing />;

@@ -1,4 +1,5 @@
 import type { OfflineBundle, OfflineEvent, OfflinePass } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 /** Someone who is inside as far as this device knows. */
 export type Inside = {
@@ -31,7 +32,7 @@ export function insideNow(bundle: OfflineBundle | undefined, events: OfflineEven
         who: { entry_event_id: event.id },
         key: event.id,
         token_hash: pass?.token_hash ?? null,
-        name: pass?.name ?? event.visitor_name ?? "A visitor",
+        name: pass?.name ?? event.visitor_name ?? t("A visitor"),
         units: pass?.units ?? "",
         party_size: event.party_size ?? 1,
         since: event.at,

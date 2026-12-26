@@ -18,6 +18,7 @@ import {
 import { atTime } from "@/features/gate/words";
 import { api, call, errorMessage } from "@/lib/api/client";
 import { text } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -51,7 +52,11 @@ export function EmergencyDetails({ id }: { id: string }) {
           <>
             <PageHeader
               title={alarmKinds[alarm.kind]}
-              intro={`${placeOf(alarm)}. ${alarm.raised_by} raised the alarm, ${atTime(alarm.raised_at)}.`}
+              intro={t("{value}. {raised_by} raised the alarm, {value2}.", {
+                value: placeOf(alarm),
+                raised_by: alarm.raised_by,
+                value2: atTime(alarm.raised_at),
+              })}
             />
             <Done message={done} />
             <div className="space-y-8">
@@ -59,7 +64,7 @@ export function EmergencyDetails({ id }: { id: string }) {
                 {over ? (
                   <Notice>
                     <p className="font-semibold">
-                      This alarm has ended, {atTime(alarm.closed_at!)}.
+                      {t("This alarm has ended, {value}.", { value: atTime(alarm.closed_at!) })}
                     </p>
                     <p>{alarm.closing_note}</p>
                   </Notice>
@@ -67,27 +72,29 @@ export function EmergencyDetails({ id }: { id: string }) {
                   <Notice tone="warning">
                     <p className="text-xl font-semibold">
                       {alarm.coming_by === me.user.display_name && alarm.coming
-                        ? "You are on the way."
-                        : `${alarm.coming_by} is on the way.`}
+                        ? t("You are on the way.")
+                        : t("{coming_by} is on the way.", { coming_by: alarm.coming_by })}
                     </p>
-                    <p>Since {atTime(alarm.coming_at!)}</p>
+                    <p>{t("Since {value}", { value: atTime(alarm.coming_at!) })}</p>
                   </Notice>
                 ) : (
                   <Notice tone="error">
-                    <p className="text-xl font-semibold">Nobody is on the way yet.</p>
+                    <p className="text-xl font-semibold">{t("Nobody is on the way yet.")}</p>
                     <p>
                       {alarm.mine
-                        ? "The guards on duty and the supervisor have been told. This page shows when somebody comes."
-                        : "The person waits to hear that somebody comes."}
+                        ? t(
+                            "The guards on duty and the supervisor have been told. This page shows when somebody comes.",
+                          )
+                        : t("The person waits to hear that somebody comes.")}
                     </p>
                   </Notice>
                 )}
               </div>
               {!over && (
-                <section className="space-y-3" aria-label="Numbers to call">
+                <section className="space-y-3" aria-label={t("Numbers to call")}>
                   <Numbers numbers={alarm.numbers} />
                   <p className="text-sm text-muted-foreground">
-                    Nobody has called these numbers for you.
+                    {t("Nobody has called these numbers for you.")}
                   </p>
                 </section>
               )}
@@ -101,30 +108,30 @@ export function EmergencyDetails({ id }: { id: string }) {
                       busy={come.isPending}
                       onClick={() => come.mutate()}
                     >
-                      I am going there
+                      {t("I am going there")}
                     </Button>
                   )}
                   <Button className="min-h-14 text-lg" onClick={() => show({ name: "note" })}>
-                    Write something
+                    {t("Write something")}
                   </Button>
                   {alarm.mine && !saidMistake && (
                     <Button className="min-h-14 text-lg" onClick={() => show({ name: "mistake" })}>
-                      It was a mistake
+                      {t("It was a mistake")}
                     </Button>
                   )}
                   {alarm.can_answer && (
                     <Button className="min-h-14 text-lg" onClick={() => show({ name: "end" })}>
-                      End the alarm
+                      {t("End the alarm")}
                     </Button>
                   )}
                 </div>
               )}
               {alarm.contacts && (
-                <Section title="People to call about this">
+                <Section title={t("People to call about this")}>
                   <Panel>
                     {alarm.contacts.length === 0 ? (
                       <p className="px-4 py-3 text-muted-foreground">
-                        No emergency contact is recorded.
+                        {t("No emergency contact is recorded.")}
                       </p>
                     ) : (
                       <ul className="divide-y divide-border">
@@ -136,8 +143,10 @@ export function EmergencyDetails({ id }: { id: string }) {
                             <p>
                               {contact.name}
                               <span className="text-muted-foreground">
-                                {contact.relationship && `, ${contact.relationship}`} (for{" "}
-                                {contact.resident_name})
+                                {t("{relationship} (for {resident_name})", {
+                                  relationship: contact.relationship && `, ${contact.relationship}`,
+                                  resident_name: contact.resident_name,
+                                })}
                               </span>
                             </p>
                           </li>
@@ -148,7 +157,7 @@ export function EmergencyDetails({ id }: { id: string }) {
                 </Section>
               )}
               {alarm.messages.length > 0 && (
-                <Section title="Emergency contacts who agreed to an SMS">
+                <Section title={t("Emergency contacts who agreed to an SMS")}>
                   <Panel>
                     <ul className="divide-y divide-border">
                       {alarm.messages.map((message, i) => (
@@ -163,7 +172,7 @@ export function EmergencyDetails({ id }: { id: string }) {
                   </Panel>
                 </Section>
               )}
-              <Section title="What happened">
+              <Section title={t("What happened")}>
                 <Panel>
                   <Timeline>
                     {alarm.updates.map((update) => (
@@ -182,22 +191,22 @@ export function EmergencyDetails({ id }: { id: string }) {
             </div>
             {open?.name === "note" && (
               <FormDialog
-                title="Write something"
+                title={t("Write something")}
                 schema={noteForm}
                 defaults={{ note: "" }}
-                save="Send"
+                save={t("Send")}
                 onClose={close}
                 onSave={async (body) => {
                   await call(api.POST("/emergencies/{emergencyId}/notes", { ...path, body }));
-                  await finish("Whoever follows this alarm can read it.");
+                  await finish(t("Whoever follows this alarm can read it."));
                 }}
               >
                 {(form) => (
                   <TextArea
                     form={form}
                     name="note"
-                    label="What the others should know"
-                    hint="Such as “The door is open” or “The ambulance has been called”."
+                    label={t("What the others should know")}
+                    hint={t("Such as “The door is open” or “The ambulance has been called”.")}
                     rows={3}
                   />
                 )}
@@ -205,46 +214,48 @@ export function EmergencyDetails({ id }: { id: string }) {
             )}
             {open?.name === "mistake" && (
               <ActionDialog
-                title="Was it a mistake?"
-                confirm="It was a mistake"
+                title={t("Was it a mistake?")}
+                confirm={t("It was a mistake")}
                 tone="primary"
                 onClose={close}
                 onSave={async () => {
                   await call(api.POST("/emergencies/{emergencyId}/mistake", path));
-                  await finish("Thank you. A guard still looks in on you.");
+                  await finish(t("Thank you. A guard still looks in on you."));
                 }}
               >
                 <p>
-                  The guards see that you said so. One of them still looks whether everything is all
-                  right, and then ends the alarm.
+                  {t(
+                    "The guards see that you said so. One of them still looks whether everything is all right, and then ends the alarm.",
+                  )}
                 </p>
               </ActionDialog>
             )}
             {open?.name === "end" && (
               <FormDialog
-                title="End the alarm"
+                title={t("End the alarm")}
                 schema={noteForm}
                 defaults={{ note: "" }}
-                save="End the alarm"
+                save={t("End the alarm")}
                 onClose={close}
                 onSave={async (body) => {
                   await call(api.POST("/emergencies/{emergencyId}/close", { ...path, body }));
-                  await finish("The alarm has ended.");
+                  await finish(t("The alarm has ended."));
                 }}
               >
                 {(form) => (
                   <>
                     {saidMistake && (
                       <p>
-                        Speak to the person yourself, and alone if you can. Somebody may have made
-                        them say that it was a mistake.
+                        {t(
+                          "Speak to the person yourself, and alone if you can. Somebody may have made them say that it was a mistake.",
+                        )}
                       </p>
                     )}
                     <TextArea
                       form={form}
                       name="note"
-                      label="What you found and did"
-                      hint="The person who raised the alarm can read it."
+                      label={t("What you found and did")}
+                      hint={t("The person who raised the alarm can read it.")}
                       rows={3}
                     />
                   </>

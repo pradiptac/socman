@@ -13,6 +13,7 @@ import {
   type GateBarrier,
   type GateSight,
 } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 import { openingOf, outcomeOf, stateOf } from "./words";
 
@@ -40,7 +41,7 @@ export function GateDevices({ gateId }: { gateId: string }) {
       {({ barriers, seen }) => (
         <>
           {barriers.length > 0 && (
-            <Section title={barriers.length === 1 ? "Barrier" : "Barriers"}>
+            <Section title={barriers.length === 1 ? t("Barrier") : t("Barriers")}>
               <Panel>
                 <ul className="divide-y divide-border">
                   {barriers.map((barrier) => (
@@ -51,7 +52,7 @@ export function GateDevices({ gateId }: { gateId: string }) {
             </Section>
           )}
           {seen.length > 0 && (
-            <Section title="At the readers just now">
+            <Section title={t("At the readers just now")}>
               <Panel>
                 <ul className="divide-y divide-border">
                   {seen.map((sight) => (
@@ -87,10 +88,10 @@ function BarrierRow({ barrier, gateId }: { barrier: GateBarrier; gateId: string 
           <p className="text-lg font-semibold">{barrier.name}</p>
           <p role="status" className={state.attention ? "font-medium text-destructive" : ""}>
             {!answers || state.attention
-              ? `${state.words}. ${barrier.fault === "opened" && answers ? "Look at it." : "Open it by hand."}`
+              ? `${state.words}. ${barrier.fault === "opened" && answers ? t("Look at it.") : t("Open it by hand.")}`
               : barrier.last
                 ? lately(barrier.last)
-                : "Closes by itself."}
+                : t("Closes by itself.")}
           </p>
         </div>
         {answers && (
@@ -100,7 +101,7 @@ function BarrierRow({ barrier, gateId }: { barrier: GateBarrier; gateId: string 
             busy={open.isPending || barrier.last?.status === "waiting"}
             onClick={() => open.mutate()}
           >
-            Open {barrier.name}
+            {t("Open {name}", { name: barrier.name })}
           </Button>
         )}
       </div>
@@ -110,9 +111,13 @@ function BarrierRow({ barrier, gateId }: { barrier: GateBarrier; gateId: string 
 }
 
 function lately(last: BarrierOpening): string {
-  if (last.status === "done") return `Opened ${atTime(last.asked_at)}. Closes by itself.`;
+  if (last.status === "done")
+    return t("Opened {value}. Closes by itself.", { value: atTime(last.asked_at) });
   if (last.status === "waiting") return openingOf(last);
-  return `${atTime(last.asked_at)}: ${openingOf(last)} Open it by hand.`;
+  return t("{value}: {value2} Open it by hand.", {
+    value: atTime(last.asked_at),
+    value2: openingOf(last),
+  });
 }
 
 function Sight({ sight }: { sight: GateSight }) {
@@ -120,7 +125,7 @@ function Sight({ sight }: { sight: GateSight }) {
   return (
     <li className={`border-l-4 px-4 py-3 ${needsYou ? "border-warning" : "border-transparent"}`}>
       <p className="text-lg font-semibold">
-        {sight.about ?? "Not recognised"}
+        {sight.about ?? t("Not recognised")}
         {sight.unit && <span className="font-normal">, {sight.unit}</span>}
       </p>
       <p>{outcomeOf(sight)}</p>

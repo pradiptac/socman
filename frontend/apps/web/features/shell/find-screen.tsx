@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
 import type { Me } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 const Finder = dynamic(() => import("./finder").then((module) => module.Finder));
 
@@ -26,7 +27,7 @@ export function FindScreen({ me, compact = false }: { me: Me; compact?: boolean 
       {compact ? (
         <button
           type="button"
-          aria-label="Find a screen"
+          aria-label={t("Find a screen")}
           onClick={() => setOpen(true)}
           className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-accent"
         >
@@ -39,12 +40,12 @@ export function FindScreen({ me, compact = false }: { me: Me; compact?: boolean 
           className="flex min-h-10 w-full items-center gap-2.5 rounded-lg border border-border bg-background px-3 text-left text-muted-foreground hover:border-input"
         >
           <Search aria-hidden className="size-4.5" />
-          <span className="flex-1">Find a screen</span>
+          <span className="flex-1">{t("Find a screen")}</span>
           <kbd
             aria-hidden
             className="rounded border border-border bg-card px-1.5 font-sans text-xs leading-5"
           >
-            Ctrl K
+            {t("Ctrl K")}
           </kbd>
         </button>
       )}

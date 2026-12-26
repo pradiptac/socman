@@ -37,6 +37,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type DocumentListItem, type SharedDocument } from "@/lib/api/client";
 import { optionalText, text } from "@/lib/forms";
 import { formatDate, formatDateTime, formatSize } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -56,7 +57,7 @@ const details = z
   })
   .refine((values) => values.audience !== "unit" || values.unit, {
     path: ["unit"],
-    message: "Choose a unit.",
+    error: () => t("Choose a unit."),
   })
   .transform(({ unit, ...values }) => ({
     ...values,
@@ -66,10 +67,15 @@ const details = z
 function Fields({ form }: { form: Form<z.input<typeof details>> }) {
   return (
     <>
-      <Input form={form} name="title" label="Title" />
-      <Select form={form} name="category" label="Kind" options={choices(categories)} />
-      <TextArea form={form} name="description" label="What it is about (optional)" rows={3} />
-      <Select form={form} name="audience" label="Who can open it" options={choices(audiences)} />
+      <Input form={form} name="title" label={t("Title")} />
+      <Select form={form} name="category" label={t("Kind")} options={choices(categories)} />
+      <TextArea form={form} name="description" label={t("What it is about (optional)")} rows={3} />
+      <Select
+        form={form}
+        name="audience"
+        label={t("Who can open it")}
+        options={choices(audiences)}
+      />
       {form.watch("audience") === "unit" && (
         <div className="space-y-2">
           <Controller
@@ -84,8 +90,9 @@ function Fields({ form }: { form: Form<z.input<typeof details>> }) {
             )}
           />
           <p className="text-sm text-muted-foreground">
-            The office and those who own or live in this unit today can open it. Whoever comes later
-            does not see it.
+            {t(
+              "The office and those who own or live in this unit today can open it. Whoever comes later does not see it.",
+            )}
           </p>
         </div>
       )}
@@ -96,9 +103,9 @@ function Fields({ form }: { form: Form<z.input<typeof details>> }) {
           {...form.register("sensitive")}
         />
         <span>
-          <span className="block font-medium">Record who opens it</span>
+          <span className="block font-medium">{t("Record who opens it")}</span>
           <span className="block text-sm text-muted-foreground">
-            For sensitive documents. The office then sees who opened it and when.
+            {t("For sensitive documents. The office then sees who opened it and when.")}
           </span>
         </span>
       </label>
@@ -116,9 +123,9 @@ const upload = (documentId: string, form: FormData) =>
   );
 
 function FileState({ file }: { file: DocumentListItem["file"] }) {
-  if (!file) return <Badge attention>No file yet</Badge>;
-  if (file.scan === "waiting") return <Badge>Being checked for viruses</Badge>;
-  if (file.scan === "infected") return <Badge attention>Holds a virus</Badge>;
+  if (!file) return <Badge attention>{t("No file yet")}</Badge>;
+  if (file.scan === "waiting") return <Badge>{t("Being checked for viruses")}</Badge>;
+  if (file.scan === "infected") return <Badge attention>{t("Holds a virus")}</Badge>;
   return null;
 }
 
@@ -149,13 +156,13 @@ export function Documents() {
     <>
       <DocumentTabs />
       <PageHeader
-        title="Documents"
-        intro={`What ${me.context.society_name} shares with you.`}
+        title={t("Documents")}
+        intro={t("What {society_name} shares with you.", { society_name: me.context.society_name })}
         action={
           may("documents.document.manage") && (
             <Button variant="primary" onClick={() => setAdding("details")}>
               <Plus aria-hidden />
-              Add a document
+              {t("Add a document")}
             </Button>
           )
         }
@@ -163,19 +170,19 @@ export function Documents() {
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
         <input
           type="search"
-          aria-label="Search documents"
-          placeholder="Search by title or text"
+          aria-label={t("Search documents")}
+          placeholder={t("Search by title or text")}
           className="control max-w-sm"
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
         />
         <select
-          aria-label="Kind"
+          aria-label={t("Kind")}
           className="control w-auto"
           value={category}
           onChange={(event) => setCategory(event.target.value)}
         >
-          <option value="">Every kind</option>
+          <option value="">{t("Every kind")}</option>
           {choices(categories).map(([value, words]) => (
             <option key={value} value={value}>
               {words}
@@ -190,7 +197,7 @@ export function Documents() {
               checked={withdrawn}
               onChange={(event) => setWithdrawn(event.target.checked)}
             />
-            Withdrawn ones
+            {t("Withdrawn ones")}
           </label>
         )}
       </div>
@@ -200,19 +207,19 @@ export function Documents() {
             {rows.length === 0 ? (
               <Empty>
                 {search || category
-                  ? "No document matches this search."
+                  ? t("No document matches this search.")
                   : withdrawn
-                    ? "Nothing was withdrawn."
-                    : "There are no documents yet."}
+                    ? t("Nothing was withdrawn.")
+                    : t("There are no documents yet.")}
               </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Title</th>
-                    <th scope="col">Kind</th>
-                    {can("documents.document.manage") && <th scope="col">For</th>}
-                    <th scope="col">Changed</th>
+                    <th scope="col">{t("Title")}</th>
+                    <th scope="col">{t("Kind")}</th>
+                    {can("documents.document.manage") && <th scope="col">{t("For")}</th>}
+                    <th scope="col">{t("Changed")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -225,15 +232,15 @@ export function Documents() {
                           </Link>
                           <FileState file={document.file} />
                           {document.unit_code && !can("documents.document.manage") && (
-                            <Badge>For {document.unit_code}</Badge>
+                            <Badge>{t("For {unit_code}", { unit_code: document.unit_code })}</Badge>
                           )}
                         </span>
                       </td>
-                      <td data-label="Kind">{categories[document.category]}</td>
+                      <td data-label={t("Kind")}>{categories[document.category]}</td>
                       {can("documents.document.manage") && (
-                        <td data-label="For">{readersOf(document)}</td>
+                        <td data-label={t("For")}>{readersOf(document)}</td>
                       )}
-                      <td data-label="Changed" className="whitespace-nowrap">
+                      <td data-label={t("Changed")} className="whitespace-nowrap">
                         {formatDate(document.updated_at)}
                       </td>
                     </tr>
@@ -241,13 +248,13 @@ export function Documents() {
                 </tbody>
               </table>
             )}
-            <LoadMore query={documents} words="Show more documents" />
+            <LoadMore query={documents} words={t("Show more documents")} />
           </Panel>
         )}
       </Loaded>
       {adding === "details" && (
         <FormDialog
-          title="Add a document"
+          title={t("Add a document")}
           schema={details}
           defaults={{
             title: "",
@@ -257,7 +264,7 @@ export function Documents() {
             unit: null,
             sensitive: false,
           }}
-          save="Continue to the file"
+          save={t("Continue to the file")}
           onClose={() => setAdding(undefined)}
           onSave={async (body, key) => {
             const { data } = await call(
@@ -274,8 +281,8 @@ export function Documents() {
       )}
       {typeof adding === "object" && (
         <FileDialog
-          title={`Choose the file of ${adding.title}`}
-          save="Add the file"
+          title={t("Choose the file of {title}", { title: adding.title })}
+          save={t("Add the file")}
           onSend={async (form) => {
             await upload(adding.id, form);
             openNew(`/documents/${adding.id}`);
@@ -328,19 +335,21 @@ export function DocumentDetails({ id }: { id: string }) {
                     {live ? (
                       <>
                         <Button onClick={() => show({ name: "withdraw", document })}>
-                          Withdraw
+                          {t("Withdraw")}
                         </Button>
-                        <Button onClick={() => show({ name: "edit", document })}>Edit</Button>
+                        <Button onClick={() => show({ name: "edit", document })}>
+                          {t("Edit")}
+                        </Button>
                         <Button
                           variant={file ? "secondary" : "primary"}
                           onClick={() => show({ name: "file", document })}
                         >
-                          {file ? "Add a new version" : "Add the file"}
+                          {file ? t("Add a new version") : t("Add the file")}
                         </Button>
                       </>
                     ) : (
                       <Button onClick={() => show({ name: "restore", document })}>
-                        Bring it back
+                        {t("Bring it back")}
                       </Button>
                     )}
                   </div>
@@ -351,21 +360,24 @@ export function DocumentDetails({ id }: { id: string }) {
             <div className="space-y-8">
               {!live && (
                 <Notice tone="warning">
-                  This document was withdrawn: {document.withdrawn_reason}
+                  {t("This document was withdrawn: {withdrawn_reason}", {
+                    withdrawn_reason: document.withdrawn_reason,
+                  })}
                 </Notice>
               )}
               {!file && (
                 <Notice tone="warning">
-                  It has no file yet. Others see it as soon as you add one.
+                  {t("It has no file yet. Others see it as soon as you add one.")}
                 </Notice>
               )}
               {file?.scan === "waiting" && (
-                <Notice>The file is being checked for viruses. It opens in a moment.</Notice>
+                <Notice>{t("The file is being checked for viruses. It opens in a moment.")}</Notice>
               )}
               {file?.scan === "infected" && (
                 <Notice tone="error">
-                  This file holds a virus, so nobody can open it.
-                  {mayManage && " Add a clean version."}
+                  {t("This file holds a virus, so nobody can open it.{mayManage}", {
+                    mayManage: mayManage && " " + t("Add a clean version."),
+                  })}
                 </Notice>
               )}
               <Panel className="space-y-4 p-6">
@@ -378,7 +390,7 @@ export function DocumentDetails({ id }: { id: string }) {
                     </p>
                     {opens && (
                       <OpenFile
-                        words="Download"
+                        words={t("Download")}
                         about={document.title}
                         read={() => readFile(document.id)}
                       />
@@ -387,18 +399,18 @@ export function DocumentDetails({ id }: { id: string }) {
                 )}
                 {document.sensitive && (
                   <p className="text-sm text-muted-foreground">
-                    The office sees who opened this document, and when.
+                    {t("The office sees who opened this document, and when.")}
                   </p>
                 )}
                 <Facts
                   items={[
-                    ["Who can open it", readersOf(document)],
-                    ["Changed on", formatDate(document.updated_at)],
+                    [t("Who can open it"), readersOf(document)],
+                    [t("Changed on"), formatDate(document.updated_at)],
                   ]}
                 />
               </Panel>
               {versions && versions.length > 1 && (
-                <Section title="Versions">
+                <Section title={t("Versions")}>
                   <Panel>
                     <ul className="divide-y divide-border">
                       {versions.map((version) => (
@@ -407,18 +419,25 @@ export function DocumentDetails({ id }: { id: string }) {
                           className="flex flex-wrap items-center justify-between gap-x-6 px-4 py-2"
                         >
                           <p>
-                            <span className="font-medium">Version {version.number}</span>{" "}
-                            {version.number === file?.number && <Badge>Shown to readers</Badge>}
+                            <span className="font-medium">
+                              {t("Version {number}", { number: version.number })}
+                            </span>{" "}
+                            {version.number === file?.number && (
+                              <Badge>{t("Shown to readers")}</Badge>
+                            )}
                             <span className="block text-sm text-muted-foreground">
-                              Added by {version.added_by} on {formatDate(version.added_at)}
+                              {t("Added by {added_by} on {added_at}", {
+                                added_by: version.added_by,
+                                added_at: formatDate(version.added_at),
+                              })}
                             </span>
                           </p>
                           <span className="flex items-center gap-3">
                             <FileState file={version} />
                             {version.scan !== "waiting" && version.scan !== "infected" && (
                               <OpenFile
-                                words="Download"
-                                about={`version ${version.number}`}
+                                words={t("Download")}
+                                about={t("version {number}", { number: version.number })}
                                 read={() => readFile(document.id, version.number)}
                               />
                             )}
@@ -430,17 +449,20 @@ export function DocumentDetails({ id }: { id: string }) {
                 </Section>
               )}
               {document.sensitive && readers && (
-                <Section title="Who opened it">
+                <Section title={t("Who opened it")}>
                   <Panel>
                     {readers.length === 0 ? (
-                      <Empty>Nobody yet.</Empty>
+                      <Empty>{t("Nobody yet.")}</Empty>
                     ) : (
                       <ul className="divide-y divide-border">
                         {readers.map((reader, i) => (
                           <li key={i} className="flex flex-wrap gap-x-4 px-4 py-2">
                             <span className="font-medium">{reader.name}</span>
                             <span className="text-muted-foreground">
-                              {formatDateTime(reader.opened_at)}, version {reader.number}
+                              {t("{opened_at}, version {number}", {
+                                opened_at: formatDateTime(reader.opened_at),
+                                number: reader.number,
+                              })}
                             </span>
                           </li>
                         ))}
@@ -452,7 +474,7 @@ export function DocumentDetails({ id }: { id: string }) {
             </div>
             {open?.name === "edit" && (
               <FormDialog
-                title="Edit document"
+                title={t("Edit document")}
                 schema={details}
                 defaults={{
                   title: open.document.title,
@@ -464,7 +486,7 @@ export function DocumentDetails({ id }: { id: string }) {
                     : null,
                   sensitive: open.document.sensitive,
                 }}
-                save="Save changes"
+                save={t("Save changes")}
                 onClose={close}
                 onSave={async (values) => {
                   await call(
@@ -473,7 +495,7 @@ export function DocumentDetails({ id }: { id: string }) {
                       body: { ...values, version: open.document.version },
                     }),
                   );
-                  await finish("Changes saved.");
+                  await finish(t("Changes saved."));
                 }}
               >
                 {(form) => <Fields form={form} />}
@@ -481,42 +503,46 @@ export function DocumentDetails({ id }: { id: string }) {
             )}
             {open?.name === "file" && (
               <FileDialog
-                title={open.document.file ? "Add a new version" : "Add the file"}
-                save="Add the file"
+                title={open.document.file ? t("Add a new version") : t("Add the file")}
+                save={t("Add the file")}
                 onClose={close}
                 onSend={async (form) => {
                   await upload(document.id, form);
-                  await finish("The file was added.");
+                  await finish(t("The file was added."));
                 }}
               />
             )}
             {open?.name === "withdraw" && (
               <ReasonDialog
-                title="Withdraw this document?"
-                confirm="Withdraw"
+                title={t("Withdraw this document?")}
+                confirm={t("Withdraw")}
                 onClose={close}
                 onSave={async (reason) => {
                   await call(
                     api.POST("/documents/{documentId}/withdraw", { params, body: { reason } }),
                   );
-                  await finish("The document was withdrawn.");
+                  await finish(t("The document was withdrawn."));
                 }}
               >
-                <p>Readers no longer see it. The office keeps it, with your reason.</p>
+                <p>{t("Readers no longer see it. The office keeps it, with your reason.")}</p>
               </ReasonDialog>
             )}
             {open?.name === "restore" && (
               <ActionDialog
-                title="Bring this document back?"
-                confirm="Bring it back"
+                title={t("Bring this document back?")}
+                confirm={t("Bring it back")}
                 tone="primary"
                 onClose={close}
                 onSave={async () => {
                   await call(api.POST("/documents/{documentId}/restore", { params }));
-                  await finish("The document is back.");
+                  await finish(t("The document is back."));
                 }}
               >
-                <p>These can open it again: {lowerFirst(readersOf(open.document))}.</p>
+                <p>
+                  {t("These can open it again: {value}.", {
+                    value: lowerFirst(readersOf(open.document)),
+                  })}
+                </p>
               </ActionDialog>
             )}
           </>

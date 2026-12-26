@@ -3,21 +3,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, call, type Context, type ContextKind } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { startAs } from "@/lib/session";
 
 export function contextLabel(context: Omit<Context, "kind"> & { kind: ContextKind }) {
   switch (context.kind) {
     case "platform":
-      return { name: "Platform", detail: "All customer accounts" };
+      return { name: t("Platform"), detail: t("All customer accounts") };
     case "tenant":
-      return { name: context.tenant_name, detail: "All societies of this account" };
+      return { name: context.tenant_name, detail: t("All societies of this account") };
     case "society":
       return {
         name: context.society_name,
         detail: context.tenant_name === context.society_name ? undefined : context.tenant_name,
       };
     default:
-      return { name: "No workspace", detail: undefined };
+      return { name: t("No workspace"), detail: undefined };
   }
 }
 

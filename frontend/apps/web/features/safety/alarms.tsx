@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 import { api, call } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { gateGoesOn, useCurrent } from "@/lib/session";
 
 import { alarmKinds, placeOf } from "./words";
@@ -47,14 +48,16 @@ export function Alarms() {
           href={`/emergencies/${alarm.id}`}
           className={`block rounded-xl px-6 py-4 ${alarm.coming_by ? "border-2 border-destructive bg-destructive-soft" : "bg-destructive text-white"}`}
         >
-          <span className="block text-2xl font-semibold">Alarm: {alarmKinds[alarm.kind]}</span>
+          <span className="block text-2xl font-semibold">
+            {t("Alarm: {kind}", { kind: alarmKinds[alarm.kind] })}
+          </span>
           <span className="block text-lg">
             {placeOf(alarm)}, {alarm.raised_by}
           </span>
           <span className="block font-medium underline underline-offset-4">
             {alarm.coming_by
-              ? `${alarm.coming_by} is on the way. Open`
-              : "Nobody is on the way yet. Open"}
+              ? t("{coming_by} is on the way. Open", { coming_by: alarm.coming_by })
+              : t("Nobody is on the way yet. Open")}
           </span>
         </Link>
       ))}

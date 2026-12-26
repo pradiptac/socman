@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Wording } from "@/features/messages/office";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Wording of messages" };
+export const generateMetadata = titled("Wording of messages");
 
 export default function Page() {
   return <Wording />;

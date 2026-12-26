@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 	"github.com/pradiptac/socman/backend/internal/platform/mail"
 	"github.com/pradiptac/socman/backend/internal/platform/message"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
@@ -129,6 +130,7 @@ func deliver(ctx context.Context, q *dbgen.Queries, c Channels, id uuid.UUID) er
 		if openErr != nil {
 			return openErr
 		}
+		// In English for everyone: providers send only wordings that were registered with them.
 		err = sender.Send(ctx, message.Message{Key: d.ID.String(), To: string(number), Text: d.SocietyName + ": " + d.Title + " " + link(c.PublicURL, d, d.Path)})
 	}
 	if errors.Is(err, mail.ErrRefused) {
@@ -152,7 +154,7 @@ func show(ctx context.Context, q *dbgen.Queries, sender push.Sender, d dbgen.Get
 	shown := false
 	for _, x := range devices {
 		err := sender.Send(ctx, push.Device{Endpoint: x.Endpoint, P256dh: x.P256dh, Auth: x.Auth}, push.Message{
-			Tag: d.NotificationID.String(), Title: d.SocietyName, Text: d.Title, Path: inSociety(d, d.Path), Urgent: d.Urgent,
+			Tag: d.NotificationID.String(), Title: d.SocietyName, Text: language.Say(d.Language, d.Title), Path: inSociety(d, d.Path), Urgent: d.Urgent,
 		})
 		switch {
 		case err == nil:
@@ -187,20 +189,22 @@ func inSociety(d dbgen.GetDeliveryRow, path string) string {
 // compose says that there is something to read and where. What it is about stays behind the sign-in: a
 // mailbox is outside our control and outlasts the person's time in the society.
 func compose(d dbgen.GetDeliveryRow, publicURL *url.URL) mail.Message {
-	text := "Hello " + d.DisplayName + ",\n\n" + d.Title + "\n\n"
+	say := func(english string) string { return language.Say(d.Language, english) }
+	title := say(d.Title)
+	text := say("Hello "+d.DisplayName+",") + "\n\n" + title + "\n\n"
 	if d.Body != nil {
 		text += *d.Body + "\n\n"
 	}
-	text += "Read more in CommunityOS:\n" + link(publicURL, d, d.Path) + "\n\n"
+	text += say("Read more in CommunityOS:") + "\n" + link(publicURL, d, d.Path) + "\n\n"
 	switch {
 	case d.Topic == Notices && d.Urgent:
-		text += "This notice is urgent. Such notices are always sent by email.\n"
+		text += say("This notice is urgent. Such notices are always sent by email.") + "\n"
 	case d.Topic == Notices && d.AlwaysEmail:
-		text += "This notice asks you to confirm that you have read it. Such notices are always sent by email.\n"
+		text += say("This notice asks you to confirm that you have read it. Such notices are always sent by email.") + "\n"
 	case d.Topic == Reports:
-		text += "You asked for this message each month. You can stop it on the page of the report.\n"
+		text += say("You asked for this message each month. You can stop it on the page of the report.") + "\n"
 	case d.Topic != Requests:
-		text += "You can turn off these emails here:\n" + link(publicURL, d, "/emails") + "\n"
+		text += say("You can turn off these emails here:") + "\n" + link(publicURL, d, "/emails") + "\n"
 	}
-	return mail.Message{To: *d.PrimaryEmail, Subject: d.SocietyName + ": " + d.Title, Text: text}
+	return mail.Message{To: *d.PrimaryEmail, Subject: d.SocietyName + ": " + title, Text: text}
 }

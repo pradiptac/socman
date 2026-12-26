@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { ForgotPasswordForm } from "@/features/auth/forgot-password-form";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Reset your password" };
+export const generateMetadata = titled("Reset your password");
 
 export default function Page() {
   return <ForgotPasswordForm />;

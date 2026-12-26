@@ -15,6 +15,7 @@ import {
   type ClubFacility,
 } from "@/lib/api/client";
 import { text } from "@/lib/forms";
+import { count } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { formatSpan } from "./booking-list";
@@ -23,7 +24,6 @@ import { useFacilities } from "./data";
 import { FacilityForm } from "./facility-form";
 import { InClub, useMayIn } from "./frame";
 import { Menu } from "./menu";
-import { count } from "./words";
 
 export function FacilityDetails({ clubId, id }: { clubId: string; id: string }) {
   const facilities = useFacilities(clubId);

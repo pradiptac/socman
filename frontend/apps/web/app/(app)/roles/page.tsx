@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Roles } from "@/features/roles/roles";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Roles" };
+export const generateMetadata = titled("Roles");
 
 export default function Page() {
   return <Roles />;

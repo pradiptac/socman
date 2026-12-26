@@ -13,6 +13,7 @@ import { relationTo, useMyRecord } from "@/features/residents/use-my-record";
 import { api, call, type HouseholdMember, type Occupancy, type Unit } from "@/lib/api/client";
 import { chosen, day, optionalDay } from "@/lib/forms";
 import { formatPeriod, phase, today } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -48,14 +49,16 @@ export function Occupants({ unit }: { unit: Unit }) {
     (relation.owns || relation.livesHere);
   return (
     <Section
-      title="Occupants"
+      title={t("Occupants")}
       action={
         <>
           {mayManage && unit.status === "active" && (
-            <Button onClick={() => show({ name: "in" })}>Record a move-in</Button>
+            <Button onClick={() => show({ name: "in" })}>{t("Record a move-in")}</Button>
           )}
           {mayAsk && (
-            <Button onClick={() => show({ name: "ask" })}>Tell the office about a change</Button>
+            <Button onClick={() => show({ name: "ask" })}>
+              {t("Tell the office about a change")}
+            </Button>
           )}
         </>
       }
@@ -69,7 +72,7 @@ export function Occupants({ unit }: { unit: Unit }) {
             <>
               {live.every((o) => phase(o) === "upcoming") && (
                 <Panel>
-                  <Empty>The unit is vacant.</Empty>
+                  <Empty>{t("The unit is vacant.")}</Empty>
                 </Panel>
               )}
               {live.map((occupancy) => (
@@ -84,7 +87,7 @@ export function Occupants({ unit }: { unit: Unit }) {
               {earlier.length > 0 && (
                 <details className="mt-3">
                   <summary className="cursor-pointer py-2 font-medium text-primary">
-                    Earlier occupants ({earlier.length})
+                    {t("Earlier occupants ({count})", { count: earlier.length })}
                   </summary>
                   <div className="space-y-3">
                     {earlier.map((occupancy) => (
@@ -102,10 +105,10 @@ export function Occupants({ unit }: { unit: Unit }) {
       {open?.name === "in" && <MoveIn unit={unit} onClose={close} onDone={finish} />}
       {open?.name === "out" && (
         <FormDialog
-          title={`Record the move out of ${unit.code}`}
+          title={t("Record the move out of {code}", { code: unit.code })}
           schema={endForm}
           defaults={{ valid_until: today() }}
-          save="Record move-out"
+          save={t("Record move-out")}
           tone="danger"
           onClose={close}
           onSave={async (body) => {
@@ -115,7 +118,7 @@ export function Occupants({ unit }: { unit: Unit }) {
                 body,
               }),
             );
-            await finish("The move-out was recorded.");
+            await finish(t("The move-out was recorded."));
           }}
         >
           {(form) => (
@@ -123,8 +126,10 @@ export function Occupants({ unit }: { unit: Unit }) {
               form={form}
               name="valid_until"
               type="date"
-              label="Day of the move"
-              hint="The whole household loses access on this day. It cannot be postponed later."
+              label={t("Day of the move")}
+              hint={t(
+                "The whole household loses access on this day. It cannot be postponed later.",
+              )}
             />
           )}
         </FormDialog>
@@ -132,10 +137,12 @@ export function Occupants({ unit }: { unit: Unit }) {
       {open?.name === "join" && <Join occupancy={open.occupancy} onClose={close} onDone={finish} />}
       {open?.name === "leave" && (
         <FormDialog
-          title={`${open.member.display_name} leaves the household`}
+          title={t("{display_name} leaves the household", {
+            display_name: open.member.display_name,
+          })}
           schema={endForm}
           defaults={{ valid_until: today() }}
-          save="Record departure"
+          save={t("Record departure")}
           tone="danger"
           onClose={close}
           onSave={async (body) => {
@@ -145,7 +152,11 @@ export function Occupants({ unit }: { unit: Unit }) {
                 body,
               }),
             );
-            await finish(`The departure of ${open.member.display_name} was recorded.`);
+            await finish(
+              t("The departure of {display_name} was recorded.", {
+                display_name: open.member.display_name,
+              }),
+            );
           }}
         >
           {(form) => (
@@ -153,8 +164,8 @@ export function Occupants({ unit }: { unit: Unit }) {
               form={form}
               name="valid_until"
               type="date"
-              label="Day of departure"
-              hint="They lose access on this day. The others stay."
+              label={t("Day of departure")}
+              hint={t("They lose access on this day. The others stay.")}
             />
           )}
         </FormDialog>
@@ -182,18 +193,18 @@ function Household({
           <span className="font-semibold">{uses[occupancy.occupancy_type]}</span>{" "}
           <span className="text-muted-foreground">
             {formatPeriod(occupancy)}
-            {phase(occupancy) === "upcoming" && " (not started)"}
+            {phase(occupancy) === "upcoming" && ` (${t("not started")})`}
           </span>
         </p>
         <div className="flex flex-wrap gap-x-4">
           {onJoin && (
             <Button variant="quiet" onClick={onJoin}>
-              Add someone
+              {t("Add someone")}
             </Button>
           )}
           {onOut && (
             <Button variant="quiet" onClick={onOut}>
-              Record a move-out
+              {t("Record a move-out")}
             </Button>
           )}
         </div>
@@ -202,10 +213,10 @@ function Household({
         <table className="table">
           <thead className="sr-only">
             <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Relationship</th>
-              <th scope="col">Period</th>
-              <th scope="col">Actions</th>
+              <th scope="col">{t("Name")}</th>
+              <th scope="col">{t("Relationship")}</th>
+              <th scope="col">{t("Period")}</th>
+              <th scope="col">{t("Actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -230,13 +241,17 @@ function Household({
                 <td className="text-muted-foreground">
                   {member.valid_from === occupancy.valid_from &&
                   member.valid_until === occupancy.valid_until
-                    ? "The whole time"
+                    ? t("The whole time")
                     : formatPeriod(member)}
                 </td>
                 <td className="sm:text-right">
                   {onLeave && phase(member) !== "past" && (
                     <Button variant="quiet" onClick={() => onLeave(member)}>
-                      Leaves<span className="sr-only"> the household: {member.display_name}</span>
+                      {t("Leaves")}
+                      <span className="sr-only">
+                        {" "}
+                        {t("the household: {display_name}", { display_name: member.display_name })}
+                      </span>
                     </Button>
                   )}
                 </td>
@@ -265,17 +280,17 @@ const moveIn = z.object({
   members: z
     .array(z.object({ resident_id: z.string(), name: z.string(), relationship: relation }))
     .refine((list) => list.filter((m) => m.relationship === "primary").length === 1, {
-      message: "Choose who moves in, and make exactly one of them the main contact.",
+      error: () => t("Choose who moves in, and make exactly one of them the main contact."),
     }),
 });
 
 function MoveIn({ unit, onClose, onDone }: { unit: Unit } & Saved) {
   return (
     <FormDialog
-      title={`Record a move into ${unit.code}`}
+      title={t("Record a move into {code}", { code: unit.code })}
       schema={moveIn}
       defaults={{ occupancy_type: "owner_occupied", valid_from: "", valid_until: "", members: [] }}
-      save="Record move-in"
+      save={t("Record move-in")}
       onClose={onClose}
       onSave={async ({ members, ...body }) => {
         await call(
@@ -290,7 +305,7 @@ function MoveIn({ unit, onClose, onDone }: { unit: Unit } & Saved) {
             },
           }),
         );
-        await onDone("The move-in was recorded.");
+        await onDone(t("The move-in was recorded."));
       }}
     >
       {(form) => {
@@ -300,19 +315,24 @@ function MoveIn({ unit, onClose, onDone }: { unit: Unit } & Saved) {
         const { errors } = form.formState;
         return (
           <>
-            <Select form={form} name="occupancy_type" label="Use" options={choices(occupiedUses)} />
+            <Select
+              form={form}
+              name="occupancy_type"
+              label={t("Use")}
+              options={choices(occupiedUses)}
+            />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input form={form} name="valid_from" type="date" label="Day of the move" />
+              <Input form={form} name="valid_from" type="date" label={t("Day of the move")} />
               <Input
                 form={form}
                 name="valid_until"
                 type="date"
-                label="Agreed end (optional)"
-                hint="Such as the end of the lease."
+                label={t("Agreed end (optional)")}
+                hint={t("Such as the end of the lease.")}
               />
             </div>
             <PeopleField
-              label="Who moves in"
+              label={t("Who moves in")}
               error={errors.members?.message ?? errors.members?.root?.message}
               people={members.map((m) => ({ id: m.resident_id, name: m.name }))}
               onAdd={(person) =>
@@ -331,7 +351,7 @@ function MoveIn({ unit, onClose, onDone }: { unit: Unit } & Saved) {
                 <Select
                   form={form}
                   name={`members.${index}.relationship`}
-                  label={`Relationship of ${person.name}`}
+                  label={t("Relationship of {name}", { name: person.name })}
                   options={choices(relationships)}
                 />
               )}
@@ -344,7 +364,7 @@ function MoveIn({ unit, onClose, onDone }: { unit: Unit } & Saved) {
 }
 
 const joining = z.object({
-  resident_id: chosen("Choose a person."),
+  resident_id: chosen(say("Choose a person.")),
   relationship: relation,
   valid_from: day,
   valid_until: optionalDay,
@@ -354,10 +374,10 @@ function Join({ occupancy, onClose, onDone }: { occupancy: Occupancy } & Saved) 
   const [person, setPerson] = useState<Person | null>(null);
   return (
     <FormDialog
-      title="Add someone to the household"
+      title={t("Add someone to the household")}
       schema={joining}
       defaults={{ resident_id: "", relationship: "relative", valid_from: "", valid_until: "" }}
-      save="Add to household"
+      save={t("Add to household")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -366,13 +386,13 @@ function Join({ occupancy, onClose, onDone }: { occupancy: Occupancy } & Saved) 
             body,
           }),
         );
-        await onDone(`${person?.name} was added to the household.`);
+        await onDone(t("{name} was added to the household.", { name: person?.name }));
       }}
     >
       {(form) => (
         <>
           <PersonField
-            label="Person"
+            label={t("Person")}
             error={form.formState.errors.resident_id?.message}
             value={person}
             onChange={(next) => {
@@ -385,12 +405,12 @@ function Join({ occupancy, onClose, onDone }: { occupancy: Occupancy } & Saved) 
           <Select
             form={form}
             name="relationship"
-            label="Relationship to the main contact"
+            label={t("Relationship to the main contact")}
             options={choices(relationships)}
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input form={form} name="valid_from" type="date" label="Lives here from" />
-            <Input form={form} name="valid_until" type="date" label="Until (optional)" />
+            <Input form={form} name="valid_from" type="date" label={t("Lives here from")} />
+            <Input form={form} name="valid_until" type="date" label={t("Until (optional)")} />
           </div>
         </>
       )}

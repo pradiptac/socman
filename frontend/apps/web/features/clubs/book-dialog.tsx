@@ -7,11 +7,12 @@ import { FormDialog } from "@/components/forms";
 import { Button, Dialog, Loaded } from "@/components/ui";
 import { api, call, type Club, type ClubMembership, type NewClubBooking } from "@/lib/api/client";
 import { formatMoney } from "@/lib/format";
+import { count, t, tx } from "@/lib/language";
 
 import { useMembership } from "./data";
 import { useMayIn } from "./frame";
 import { MemberField, type PickedMember } from "./member-field";
-import { bookingPrice, cancelRules, count } from "./words";
+import { bookingPrice, cancelRules } from "./words";
 
 type Target = Pick<NewClubBooking, "session_id" | "facility_id" | "starts_at" | "resource_id">;
 
@@ -50,10 +51,15 @@ export function BookDialog({
       <Dialog title={title} onClose={onClose}>
         <div className="space-y-4">
           <p>{when}</p>
-          <MemberField clubId={club.id} label="Who is it for?" value={null} onChange={setMember} />
+          <MemberField
+            clubId={club.id}
+            label={t("Who is it for?")}
+            value={null}
+            onChange={setMember}
+          />
         </div>
         <div className="mt-6 flex justify-end">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t("Cancel")}</Button>
         </div>
       </Dialog>
     );
@@ -103,24 +109,26 @@ function Details({
       .filter(Boolean);
   const form = z
     .object({
-      person_ids: z.array(z.string()).min(1, "Choose at least one member."),
+      person_ids: z.array(z.string()).min(1, t("Choose at least one member.")),
       guests: z
         .string()
         .transform(names)
         .refine((list) => list.length <= rules.max_guests, {
-          message: `At most ${count(rules.max_guests, "guest", "guests")} can come along.`,
+          message: t("At most {value} can come along.", {
+            value: count(rules.max_guests, "guest", "guests"),
+          }),
         }),
     })
     .refine((values) => values.person_ids.length + values.guests.length <= most, {
       path: ["person_ids"],
-      message: `There is room for ${count(most, "person", "people")}.`,
+      message: t("There is room for {value}.", { value: count(most, "person", "people") }),
     });
   return (
     <FormDialog
       title={title}
       schema={form}
       defaults={{ person_ids: first ? [first.id] : [], guests: "" }}
-      save={full ? "Join the waiting list" : "Book"}
+      save={full ? t("Join the waiting list") : t("Book")}
       onClose={onClose}
       onSave={async (values, key) => {
         const { data } = await call(
@@ -148,15 +156,19 @@ function Details({
             {onOther && (
               <p className="flex flex-wrap items-center gap-x-3 rounded-md bg-muted px-3">
                 <span>
-                  For <strong className="font-semibold">{membership.name}</strong>
+                  {tx(
+                    "For <1>{name}</1>",
+                    { name: membership.name },
+                    { 1: (inner) => <strong className="font-semibold">{inner}</strong> },
+                  )}
                 </span>
                 <Button variant="quiet" onClick={onOther}>
-                  Another member
+                  {t("Another member")}
                 </Button>
               </p>
             )}
             <fieldset>
-              <legend className="font-medium">Who comes</legend>
+              <legend className="font-medium">{t("Who comes")}</legend>
               <div className="flex flex-wrap gap-x-6">
                 {people.map((person) => (
                   <label key={person.id} className="flex min-h-11 items-center gap-2">
@@ -176,9 +188,11 @@ function Details({
             </fieldset>
             {rules.max_guests > 0 && (
               <label className="block space-y-1">
-                <span className="block font-medium">Guests (optional)</span>
+                <span className="block font-medium">{t("Guests (optional)")}</span>
                 <span className="block text-sm text-muted-foreground">
-                  One name on each line, at most {rules.max_guests}. The member answers for them.
+                  {t("One name on each line, at most {max_guests}. The member answers for them.", {
+                    max_guests: rules.max_guests,
+                  })}
                 </span>
                 <textarea
                   rows={Math.min(3, rules.max_guests + 1)}
@@ -195,14 +209,17 @@ function Details({
             )}
             <div className="rounded-md bg-muted px-4 py-3">
               <p className="text-lg font-semibold" aria-live="polite">
-                {price === 0 ? "Free" : formatMoney(price, club.currency)}
+                {price === 0 ? t("Free") : formatMoney(price, club.currency)}
               </p>
               <p className="text-sm">
                 {full
-                  ? `You pay only if you get a place. The first in the list gets one by itself until ${count(club.waitlist_until_hours, "hour", "hours")} before the start.`
+                  ? t(
+                      "You pay only if you get a place. The first in the list gets one by itself until {value} before the start.",
+                      { value: count(club.waitlist_until_hours, "hour", "hours") },
+                    )
                   : price > 0
                     ? cancelRules(club)
-                    : "Cancel it if nobody can come, so that others get the place."}
+                    : t("Cancel it if nobody can come, so that others get the place.")}
               </p>
             </div>
           </>

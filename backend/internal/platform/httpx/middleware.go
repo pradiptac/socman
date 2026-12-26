@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 	"github.com/pradiptac/socman/backend/internal/platform/reqctx"
 )
 
@@ -27,6 +28,7 @@ func RequestInfo(trusted []netip.Prefix) func(http.Handler) http.Handler {
 				RequestID: "req_" + strings.ReplaceAll(uuid.NewString(), "-", ""),
 				IP:        clientIP(r, trusted),
 				UserAgent: strings.ToValidUTF8(ua, ""),
+				Language:  language.Asked(r.Header.Get("Accept-Language")),
 			}
 			w.Header().Set("X-Request-Id", info.RequestID)
 			next.ServeHTTP(w, r.WithContext(reqctx.With(r.Context(), info)))

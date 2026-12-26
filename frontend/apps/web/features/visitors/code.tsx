@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Button, Dialog, Notice } from "@/components/ui";
 import type { GateCode } from "@/lib/api/client";
+import { t, tx } from "@/lib/language";
 
 const spaced = (digits: string) => digits.replace(/^(\d{3})(\d{3})$/, "$1 $2");
 
@@ -25,7 +26,11 @@ export function CodeDialog({
   const [copied, setCopied] = useState(false);
   // What follows # stays in the browser: no server sees the code on its way to the visitor.
   const link = `${window.location.origin}/pass#${code.token}`;
-  const message = `${about} Show this code at the gate: ${link} Or say these digits: ${spaced(code.digits)}`;
+  const message = t("{about} Show this code at the gate: {link} Or say these digits: {value}", {
+    about,
+    link,
+    value: spaced(code.digits),
+  });
   const share = useMutation({
     mutationFn: async () => {
       if (navigator.share) return navigator.share({ text: message });
@@ -36,35 +41,39 @@ export function CodeDialog({
   const stopped =
     share.error && !(share.error instanceof DOMException && share.error.name === "AbortError");
   return (
-    <Dialog title={`Code for ${name}`} onClose={onClose}>
+    <Dialog title={t("Code for {name}", { name })} onClose={onClose}>
       <div className="space-y-4">
         <Notice tone="warning">
-          This code is shown only now. If it gets lost, you can make a new one.
+          {t("This code is shown only now. If it gets lost, you can make a new one.")}
         </Notice>
         <div className="flex flex-wrap items-center gap-6">
           <QRCodeSVG
             value={code.token}
             size={208}
             marginSize={2}
-            title={`QR code for ${name}`}
+            title={t("QR code for {name}", { name })}
             className="rounded-md border border-border"
           />
           <p>
-            <span className="block text-sm text-muted-foreground">Or the digits</span>
+            <span className="block text-sm text-muted-foreground">{t("Or the digits")}</span>
             <span className="text-4xl font-bold tracking-wide">{spaced(code.digits)}</span>
           </p>
         </div>
-        {copied && <Notice>The message was copied. Paste it to {name}.</Notice>}
+        {copied && <Notice>{t("The message was copied. Paste it to {name}.", { name })}</Notice>}
         {stopped && (
           <Notice tone="error">
-            It could not be sent from here. Copy this: <span className="break-all">{message}</span>
+            {tx(
+              "It could not be sent from here. Copy this: <1>{message}</1>",
+              { message },
+              { 1: (inner) => <span className="break-all">{inner}</span> },
+            )}
           </Notice>
         )}
       </div>
       <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <Button onClick={onClose}>Done</Button>
+        <Button onClick={onClose}>{t("Done")}</Button>
         <Button variant="primary" busy={share.isPending} onClick={() => share.mutate()}>
-          Send to {name}
+          {t("Send to {name}", { name })}
         </Button>
       </div>
     </Dialog>

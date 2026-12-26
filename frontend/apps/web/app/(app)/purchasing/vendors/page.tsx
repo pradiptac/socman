@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Vendors } from "@/features/purchasing/vendors";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Vendors" };
+export const generateMetadata = titled("Vendors");
 
 export default function Page() {
   return <Vendors />;

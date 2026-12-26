@@ -10,6 +10,7 @@ import { z } from "zod";
 import { Button, Field, FormError, Panel } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { showErrors } from "@/lib/forms";
+import { say, t, tx } from "@/lib/language";
 import { startAs, useCurrent } from "@/lib/session";
 
 type Step =
@@ -25,24 +26,26 @@ export function TwoStep() {
   return (
     <section aria-labelledby="two-step">
       <h2 id="two-step" className="mb-3">
-        Two-step verification
+        {t("Two-step verification")}
       </h2>
       <Panel className="p-6">
         {step.name === "status" && (
           <div className="max-w-prose space-y-4">
             <p>
               {me.mfa.enrolled
-                ? "On. You enter a code from your authenticator app each time you sign in."
-                : "Off. When it is on, signing in also needs a code from an app on your phone, so a stolen password is not enough."}
+                ? t("On. You enter a code from your authenticator app each time you sign in.")
+                : t(
+                    "Off. When it is on, signing in also needs a code from an app on your phone, so a stolen password is not enough.",
+                  )}
             </p>
             {me.mfa.needed && !me.mfa.enrolled && (
-              <p className="font-medium">Your role works only after you turn this on.</p>
+              <p className="font-medium">{t("Your role works only after you turn this on.")}</p>
             )}
             <Button
               variant={me.mfa.enrolled ? "secondary" : "primary"}
               onClick={() => setStep({ name: "password" })}
             >
-              {me.mfa.enrolled ? "Move to another app" : "Turn on"}
+              {me.mfa.enrolled ? t("Move to another app") : t("Turn on")}
             </Button>
           </div>
         )}
@@ -56,7 +59,7 @@ export function TwoStep() {
   );
 }
 
-const passwordForm = z.object({ password: z.string().min(1, "Enter your password.") });
+const passwordForm = z.object({ password: z.string().min(1, say("Enter your password.")) });
 
 function ConfirmPassword({
   onCancel,
@@ -82,8 +85,8 @@ function ConfirmPassword({
     <form onSubmit={submit} noValidate className="max-w-sm space-y-4">
       <FormError message={errors.root?.message} />
       <Field
-        label="Password"
-        hint="Confirms that it is you changing this."
+        label={t("Password")}
+        hint={t("Confirms that it is you changing this.")}
         error={errors.password?.message}
       >
         {(props) => (
@@ -98,9 +101,9 @@ function ConfirmPassword({
       </Field>
       <div className="flex gap-3">
         <Button type="submit" variant="primary" busy={isSubmitting}>
-          Continue
+          {t("Continue")}
         </Button>
-        <Button onClick={onCancel}>Cancel</Button>
+        <Button onClick={onCancel}>{t("Cancel")}</Button>
       </div>
     </form>
   );
@@ -110,7 +113,7 @@ const codeForm = z.object({
   code: z
     .string()
     .transform((v) => v.replace(/\s/g, ""))
-    .pipe(z.string().regex(/^\d{6}$/, "Enter the six digits.")),
+    .pipe(z.string().regex(/^\d{6}$/, say("Enter the six digits."))),
 });
 
 function Scan({
@@ -146,23 +149,28 @@ function Scan({
         value={uri}
         size={192}
         marginSize={2}
-        title="QR code for your authenticator app"
+        title={t("QR code for your authenticator app")}
         className="shrink-0 rounded-md border border-border"
       />
       <div className="min-w-0 flex-1 basis-72 space-y-4">
         <p>
-          Scan this with an authenticator app, such as Google Authenticator, Microsoft Authenticator
-          or 1Password. On this phone,{" "}
-          <a href={uri} className="link">
-            open it in the app
-          </a>{" "}
-          or type this key:
+          {tx(
+            "Scan this with an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password. On this phone, <1>open it in the app</1> or type this key:",
+            {},
+            {
+              1: (inner) => (
+                <a href={uri} className="link">
+                  {inner}
+                </a>
+              ),
+            },
+          )}
         </p>
         <p className="font-semibold tracking-wide break-all select-all">
           {secret.replace(/(.{4})(?=.)/g, "$1 ")}
         </p>
         <FormError message={errors.root?.message} />
-        <Field label="Code from the app" error={errors.code?.message}>
+        <Field label={t("Code from the app")} error={errors.code?.message}>
           {(props) => (
             <input
               inputMode="numeric"
@@ -174,9 +182,9 @@ function Scan({
         </Field>
         <div className="flex gap-3">
           <Button type="submit" variant="primary" busy={isSubmitting}>
-            Turn on
+            {t("Turn on")}
           </Button>
-          <Button onClick={onCancel}>Cancel</Button>
+          <Button onClick={onCancel}>{t("Cancel")}</Button>
         </div>
       </div>
     </form>
@@ -188,10 +196,11 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   return (
     <div className="max-w-prose space-y-4">
       <p>
-        <strong className="font-semibold">
-          Two-step verification is on. Save these recovery codes now.
-        </strong>{" "}
-        They are not shown again. If you lose your phone, each one signs you in once.
+        {tx(
+          "<1>Two-step verification is on. Save these recovery codes now.</1> They are not shown again. If you lose your phone, each one signs you in once.",
+          {},
+          { 1: (inner) => <strong className="font-semibold">{inner}</strong> },
+        )}
       </p>
       <ul className="grid grid-cols-2 gap-x-8 gap-y-1 font-semibold tracking-wide tabular-nums select-all">
         {codes.map((code) => (
@@ -205,12 +214,12 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
             setCopied(true);
           }}
         >
-          Copy codes
+          {t("Copy codes")}
         </Button>
         <Button variant="primary" onClick={onDone}>
-          I have saved them
+          {t("I have saved them")}
         </Button>
-        <span role="status">{copied && "Copied"}</span>
+        <span role="status">{copied && t("Copied")}</span>
       </div>
     </div>
   );

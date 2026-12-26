@@ -1,3 +1,5 @@
+import { t } from "@/lib/language";
+
 /** What a printed code of a patrol holds. The words in front tell it from the pass of a visitor. */
 const mark = "communityos-patrol:";
 
@@ -20,4 +22,8 @@ export function readTimes(typed: string): number[] | undefined {
 
 /** "3 of 5 points" */
 export const pointsOf = (scanned: number, points: number) =>
-  `${scanned} of ${points} ${points === 1 ? "point" : "points"}`;
+  t("{scanned} of {points} {value}", {
+    scanned,
+    points,
+    value: points === 1 ? t("point") : t("points"),
+  });

@@ -7,6 +7,7 @@ import { Button, Empty, Facts, Loaded, Notice, PageHeader, Panel, Section } from
 import { atTime, helperKinds } from "@/features/gate/words";
 import { api, call, type GateCode, type Helper } from "@/lib/api/client";
 import { formatDate } from "@/lib/format";
+import { t } from "@/lib/language";
 import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -35,7 +36,9 @@ export function HelperDetails({ id }: { id: string }) {
           <div className="space-y-10">
             {helper.blocked && (
               <Notice tone="error">
-                <p className="font-semibold">The gate does not let {helper.name} in.</p>
+                <p className="font-semibold">
+                  {t("The gate does not let {name} in.", { name: helper.name })}
+                </p>
                 {helper.blocked_reason && <p>{helper.blocked_reason}</p>}
               </Notice>
             )}
@@ -43,35 +46,37 @@ export function HelperDetails({ id }: { id: string }) {
               <Facts
                 items={[
                   [
-                    "Now",
+                    t("Now"),
                     helper.inside_since
-                      ? `Inside since ${atTime(helper.inside_since)}`
-                      : "Not here",
+                      ? t("Inside since {value}", { value: atTime(helper.inside_since) })
+                      : t("Not here"),
                   ],
-                  ["Registered", formatDate(helper.created_at)],
-                  ...(helper.phone ? ([["Phone", helper.phone]] satisfies [string, string][]) : []),
+                  [t("Registered"), formatDate(helper.created_at)],
+                  ...(helper.phone
+                    ? ([[t("Phone"), helper.phone]] satisfies [string, string][])
+                    : []),
                 ]}
               />
               {writes && (helper.can_renew || helper.can_block) && (
                 <div className="flex flex-wrap gap-3">
                   {helper.can_renew && (
-                    <Button onClick={() => show({ name: "renew" })}>Make a new code</Button>
+                    <Button onClick={() => show({ name: "renew" })}>{t("Make a new code")}</Button>
                   )}
                   {helper.can_block && !helper.blocked && (
                     <Button variant="danger" onClick={() => show({ name: "block" })}>
-                      Stop letting in
+                      {t("Stop letting in")}
                     </Button>
                   )}
                   {helper.can_block && helper.blocked && (
-                    <Button onClick={() => show({ name: "unblock" })}>Let in again</Button>
+                    <Button onClick={() => show({ name: "unblock" })}>{t("Let in again")}</Button>
                   )}
                 </div>
               )}
             </Panel>
-            <Section title="Works for">
+            <Section title={t("Works for")}>
               <Panel>
                 {helper.engagements.length === 0 ? (
-                  <Empty>Nobody at the moment.</Empty>
+                  <Empty>{t("Nobody at the moment.")}</Empty>
                 ) : (
                   <ul className="divide-y divide-border">
                     {helper.engagements.map((work) => (
@@ -82,13 +87,16 @@ export function HelperDetails({ id }: { id: string }) {
                         <span>
                           <span className="font-semibold">{work.unit_code}</span>{" "}
                           <span className="text-muted-foreground">
-                            since {formatDate(work.since)}
+                            {t("since {since}", { since: formatDate(work.since) })}
                           </span>
                         </span>
                         {writes && helper.can_change && (
                           <Button variant="quiet" onClick={() => show({ name: "end", work })}>
-                            No longer works here
-                            <span className="sr-only"> in {work.unit_code}</span>
+                            {t("No longer works here")}
+                            <span className="sr-only">
+                              {" "}
+                              {t("in {unit_code}", { unit_code: work.unit_code })}
+                            </span>
                           </Button>
                         )}
                       </li>
@@ -97,24 +105,24 @@ export function HelperDetails({ id }: { id: string }) {
                 )}
               </Panel>
             </Section>
-            <Section title="The last 31 days">
+            <Section title={t("The last 31 days")}>
               <Panel>
                 {helper.days.length === 0 ? (
-                  <Empty>Has not come in this time.</Empty>
+                  <Empty>{t("Has not come in this time.")}</Empty>
                 ) : (
                   <table className="table">
                     <thead>
                       <tr>
-                        <th scope="col">Came</th>
-                        <th scope="col">Left</th>
+                        <th scope="col">{t("Came")}</th>
+                        <th scope="col">{t("Left")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {helper.days.map((visit) => (
                         <tr key={visit.visit_id}>
-                          <td data-label="Came">{atTime(visit.entered_at)}</td>
-                          <td data-label="Left">
-                            {visit.left_at ? atTime(visit.left_at) : "Still inside"}
+                          <td data-label={t("Came")}>{atTime(visit.entered_at)}</td>
+                          <td data-label={t("Left")}>
+                            {visit.left_at ? atTime(visit.left_at) : t("Still inside")}
                           </td>
                         </tr>
                       ))}
@@ -126,33 +134,42 @@ export function HelperDetails({ id }: { id: string }) {
           </div>
           {open?.name === "renew" && (
             <ActionDialog
-              title="Make a new code?"
-              confirm="Make a new code"
+              title={t("Make a new code?")}
+              confirm={t("Make a new code")}
               tone="primary"
               onClose={close}
               onSave={async () => {
                 const { data } = await call(api.POST("/helpers/{helperId}/code", path));
-                await finish("There is a new code. The old one no longer works.", {
+                await finish(t("There is a new code. The old one no longer works."), {
                   name: "code",
                   code: data,
                 });
               }}
             >
-              <p>The code that {helper.name} has now stops working, for every household.</p>
+              <p>
+                {t("The code that {name} has now stops working, for every household.", {
+                  name: helper.name,
+                })}
+              </p>
             </ActionDialog>
           )}
           {open?.name === "code" && (
             <CodeDialog
               code={open.code}
               name={helper.name}
-              about={`This is your code for ${me.context.society_name}. Keep it for every working day.`}
+              about={t("This is your code for {society_name}. Keep it for every working day.", {
+                society_name: me.context.society_name,
+              })}
               onClose={close}
             />
           )}
           {open?.name === "end" && (
             <ActionDialog
-              title={`${helper.name} no longer works in ${open.work.unit_code}?`}
-              confirm="End"
+              title={t("{name} no longer works in {unit_code}?", {
+                name: helper.name,
+                unit_code: open.work.unit_code,
+              })}
+              confirm={t("End")}
               onClose={close}
               onSave={async () => {
                 await call(
@@ -160,40 +177,47 @@ export function HelperDetails({ id }: { id: string }) {
                     params: { path: { engagementId: open.work.id } },
                   }),
                 );
-                await finish(`${helper.name} no longer works in ${open.work.unit_code}.`);
+                await finish(
+                  t("{name} no longer works in {unit_code}.", {
+                    name: helper.name,
+                    unit_code: open.work.unit_code,
+                  }),
+                );
               }}
             >
-              <p>If nobody else here employs them, the gate no longer lets them in.</p>
+              <p>{t("If nobody else here employs them, the gate no longer lets them in.")}</p>
             </ActionDialog>
           )}
           {open?.name === "block" && (
             <ReasonDialog
-              title={`Stop letting in ${helper.name}?`}
-              confirm="Stop letting in"
+              title={t("Stop letting in {name}?", { name: helper.name })}
+              confirm={t("Stop letting in")}
               onClose={close}
               onSave={async (reason) => {
                 await call(api.POST("/helpers/{helperId}/block", { ...path, body: { reason } }));
-                await finish(`The gate no longer lets ${helper.name} in.`);
+                await finish(t("The gate no longer lets {name} in.", { name: helper.name }));
               }}
             >
               <p>
-                This counts for every household. They see that {helper.name} is not let in, but not
-                your reason.
+                {t(
+                  "This counts for every household. They see that {name} is not let in, but not your reason.",
+                  { name: helper.name },
+                )}
               </p>
             </ReasonDialog>
           )}
           {open?.name === "unblock" && (
             <ActionDialog
-              title={`Let ${helper.name} in again?`}
-              confirm="Let in again"
+              title={t("Let {name} in again?", { name: helper.name })}
+              confirm={t("Let in again")}
               tone="primary"
               onClose={close}
               onSave={async () => {
                 await call(api.POST("/helpers/{helperId}/unblock", path));
-                await finish(`The gate lets ${helper.name} in again.`);
+                await finish(t("The gate lets {name} in again.", { name: helper.name }));
               }}
             >
-              <p>Their code works again.</p>
+              <p>{t("Their code works again.")}</p>
             </ActionDialog>
           )}
         </>

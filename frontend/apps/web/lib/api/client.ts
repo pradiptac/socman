@@ -1,4 +1,5 @@
 import createClient from "openapi-fetch";
+import { language, t } from "@/lib/language";
 
 import type { components, paths } from "./schema";
 import { sessionFetch } from "./session-fetch";
@@ -235,6 +236,14 @@ export const api = createClient<paths>({
   ),
 });
 
+// The API answers in the language of the screen, not in that of the browser.
+api.use({
+  onRequest({ request }) {
+    request.headers.set("Accept-Language", language());
+    return request;
+  },
+});
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -257,7 +266,7 @@ export function toApiError(status: number, body: unknown): ApiError {
   return new ApiError(
     status,
     "UNAVAILABLE",
-    "CommunityOS is not responding. Try again in a minute.",
+    t("CommunityOS is not responding. Try again in a minute."),
   );
 }
 
@@ -272,7 +281,7 @@ export async function call<T>(
     throw new ApiError(
       0,
       "OFFLINE",
-      "Cannot reach CommunityOS. Check your connection and try again.",
+      t("Cannot reach CommunityOS. Check your connection and try again."),
     );
   }
   if (!result.response.ok) throw toApiError(result.response.status, result.error);
@@ -280,5 +289,5 @@ export async function call<T>(
 }
 
 export function errorMessage(error: unknown): string {
-  return error instanceof ApiError ? error.message : "This page stopped working. Reload it.";
+  return error instanceof ApiError ? error.message : t("This page stopped working. Reload it.");
 }

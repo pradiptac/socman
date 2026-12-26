@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { BudgetScreen } from "@/features/finance/budget";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Budget" };
+export const generateMetadata = titled("Budget");
 
 export default function Page() {
   return <BudgetScreen />;

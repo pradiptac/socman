@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Button, Field, FormError } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { email, showErrors } from "@/lib/forms";
+import { t } from "@/lib/language";
 
 const schema = z.object({ email });
 
@@ -29,7 +30,7 @@ export function ForgotPasswordForm() {
   const signIn = (
     <p>
       <Link href="/login" className="link">
-        Back to sign in
+        {t("Back to sign in")}
       </Link>
     </p>
   );
@@ -37,10 +38,12 @@ export function ForgotPasswordForm() {
   if (isSubmitSuccessful) {
     return (
       <div role="status" className="space-y-4">
-        <h1>Check your email</h1>
+        <h1>{t("Check your email")}</h1>
         <p>
-          If {getValues("email")} has an account, a link to choose a new password is on its way. It
-          works for one hour.
+          {t(
+            "If {value} has an account, a link to choose a new password is on its way. It works for one hour.",
+            { value: getValues("email") },
+          )}
         </p>
         {signIn}
       </div>
@@ -48,16 +51,16 @@ export function ForgotPasswordForm() {
   }
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <h1>Reset your password</h1>
-      <p>We will email you a link to choose a new one.</p>
+      <h1>{t("Reset your password")}</h1>
+      <p>{t("We will email you a link to choose a new one.")}</p>
       <FormError message={errors.root?.message} />
-      <Field label="Email" error={errors.email?.message}>
+      <Field label={t("Email")} error={errors.email?.message}>
         {(props) => (
           <input type="email" autoComplete="username" {...props} {...register("email")} />
         )}
       </Field>
       <Button type="submit" variant="primary" busy={isSubmitting} className="w-full">
-        Email me a link
+        {t("Email me a link")}
       </Button>
       {signIn}
     </form>

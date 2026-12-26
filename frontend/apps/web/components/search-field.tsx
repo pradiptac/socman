@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useId, useState } from "react";
 
 import { Button, Loaded } from "@/components/ui";
+import { t } from "@/lib/language";
 
 type Found = { id: string };
 
@@ -97,7 +98,7 @@ export function SearchField<T extends Found>({
               className="max-h-56 overflow-y-auto rounded-md border border-border"
             >
               {found.length === 0 && (
-                <li className="px-3 py-2 text-muted-foreground">Nothing found.</li>
+                <li className="px-3 py-2 text-muted-foreground">{t("Nothing found.")}</li>
               )}
               {found.map((item) => {
                 const [name, second, third] = describe(item);

@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Recoveries } from "@/features/recovery/recovery";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Account recovery" };
+export const generateMetadata = titled("Account recovery");
 
 export default function Page() {
   return <Recoveries />;

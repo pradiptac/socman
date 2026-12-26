@@ -9,6 +9,7 @@ import { FormDialog, TextArea } from "@/components/forms";
 import { Badge, Button, Notice } from "@/components/ui";
 import { api, call, type DeskVisit, type MyShift } from "@/lib/api/client";
 import { optionalText } from "@/lib/forms";
+import { t, tx } from "@/lib/language";
 
 import { clearDevice, refreshDevice, type DeviceStatus } from "./offline/sync";
 import { atTime, visitPurposes } from "./words";
@@ -33,16 +34,21 @@ export function Board({ shift, onEnd }: { shift: Shift; onEnd: () => void }) {
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl bg-primary px-6 py-5 text-white">
         <div>
           <h1 className="text-4xl sm:text-4xl">{shift.gate_name}</h1>
-          <p className="text-lg">You are on shift since {atTime(shift.started_at)}.</p>
+          <p className="text-lg">
+            {t("You are on shift since {value}.", { value: atTime(shift.started_at) })}
+          </p>
         </div>
         <Button className={big} onClick={onEnd}>
-          End shift
+          {t("End shift")}
         </Button>
       </div>
       {shift.handover?.note && (
         <Notice tone="warning">
           <p className="text-sm">
-            {shift.handover.by} left this note, {atTime(shift.handover.at)}
+            {t("{by} left this note, {value}", {
+              by: shift.handover.by,
+              value: atTime(shift.handover.at),
+            })}
           </p>
           <p className="whitespace-pre-line">{shift.handover.note}</p>
         </Notice>
@@ -87,36 +93,46 @@ function DeviceState({ gateId }: { gateId: string }) {
     <div role="status" className="space-y-3">
       {!online && status.kind === "problem" && (
         <Notice tone="error">
-          <p className="font-semibold">There is no connection.</p>
+          <p className="font-semibold">{t("There is no connection.")}</p>
           {/* A full load, because the page comes from what this device keeps. */}
           <a href="/gate/offline" className="link">
-            Go on without a connection
+            {t("Go on without a connection")}
           </a>
         </Notice>
       )}
       {toReview > 0 && (
         <Notice tone="warning">
-          {toReview === 1
-            ? "1 entry that was recorded without a connection broke a rule."
-            : `${toReview} entries that were recorded without a connection broke a rule.`}{" "}
-          The supervisor has been told.
+          {t("{value} The supervisor has been told.", {
+            value:
+              toReview === 1
+                ? t("1 entry that was recorded without a connection broke a rule.")
+                : t("{toReview} entries that were recorded without a connection broke a rule.", {
+                    toReview,
+                  }),
+          })}
         </Notice>
       )}
       <p className="text-sm text-muted-foreground">
         {status.kind === "none" &&
-          "This device needs a connection. A supervisor can prepare it to work without one."}
+          t("This device needs a connection. A supervisor can prepare it to work without one.")}
         {status.kind === "ready" &&
-          `Everything is sent. Without a connection this device can go on until ${atTime(status.until)}.`}
+          t("Everything is sent. Without a connection this device can go on until {value}.", {
+            value: atTime(status.until),
+          })}
         {status.kind === "elsewhere" &&
-          `This device belongs to ${status.gateName}, so here it needs a connection.`}
+          t("This device belongs to {gateName}, so here it needs a connection.", {
+            gateName: status.gateName,
+          })}
         {status.kind === "withdrawn" &&
-          "A supervisor has withdrawn this device. From now on it needs a connection."}
+          t("A supervisor has withdrawn this device. From now on it needs a connection.")}
         {status.kind === "problem" &&
           online &&
-          `This device is not ready to work without a connection: ${status.message}`}
+          t("This device is not ready to work without a connection: {message}", {
+            message: status.message,
+          })}
         {status.kind === "problem" &&
           status.unsent > 0 &&
-          ` Entries still to be sent: ${status.unsent}.`}
+          " " + t("Entries still to be sent: {unsent}.", { unsent: status.unsent })}
       </p>
     </div>
   );
@@ -127,11 +143,12 @@ export function Who({ visit }: { visit: DeskVisit }) {
     <div className="min-w-0">
       <p className="text-lg font-semibold break-words">
         {visit.visitor_name}
-        {visit.party_size > 1 && ` and ${visit.party_size - 1} more`}
+        {visit.party_size > 1 &&
+          " " + t("and {party_size} more", { party_size: visit.party_size - 1 })}
       </p>
       <p>
         {[visit.units, visit.host_names].filter(Boolean).join(", ") ||
-          (visit.kind === "society" ? "The society" : "No unit")}
+          (visit.kind === "society" ? t("The society") : t("No unit"))}
         <span className="text-muted-foreground">
           {" "}
           ({visitPurposes[visit.purpose].toLowerCase()}
@@ -140,12 +157,14 @@ export function Who({ visit }: { visit: DeskVisit }) {
       </p>
       {visit.entered_at && (
         <p className="text-sm text-muted-foreground">
-          Came in at {atTime(visit.entered_at)}
-          {visit.entry_gate_name && `, ${visit.entry_gate_name}`}
-          {visit.parking && `, parks at ${visit.parking}`}
+          {t("Came in at {value}{entry_gate_name}{parking}", {
+            value: atTime(visit.entered_at),
+            entry_gate_name: visit.entry_gate_name && `, ${visit.entry_gate_name}`,
+            parking: visit.parking && t(", parks at {parking}", { parking: visit.parking }),
+          })}
         </p>
       )}
-      {visit.too_long && <Badge attention>Inside for a long time</Badge>}
+      {visit.too_long && <Badge attention>{t("Inside for a long time")}</Badge>}
     </div>
   );
 }
@@ -161,10 +180,10 @@ export function EndShift({
 }) {
   return (
     <FormDialog
-      title="End your shift?"
+      title={t("End your shift?")}
       schema={shiftEnd}
       defaults={{ handover_note: "" }}
-      save="End shift"
+      save={t("End shift")}
       onClose={onClose}
       onSave={async (body) => {
         await clearDevice();
@@ -175,16 +194,22 @@ export function EndShift({
       {(form) => (
         <>
           <p>
-            Visitors who are inside stay on the list for the next guard.{" "}
-            <Link href="/incidents" className="link">
-              Incidents
-            </Link>{" "}
-            go to the supervisor.
+            {tx(
+              "Visitors who are inside stay on the list for the next guard. <1>Incidents</1> go to the supervisor.",
+              {},
+              {
+                1: (inner) => (
+                  <Link href="/incidents" className="link">
+                    {inner}
+                  </Link>
+                ),
+              },
+            )}
           </p>
           <TextArea
             form={form}
             name="handover_note"
-            label="Note for the next guard (optional)"
+            label={t("Note for the next guard (optional)")}
             rows={3}
           />
         </>

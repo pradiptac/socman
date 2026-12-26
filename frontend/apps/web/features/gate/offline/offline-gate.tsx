@@ -7,6 +7,7 @@ import { ActionDialog, Done, FormDialog, Input, TextArea } from "@/components/fo
 import { Button, Dialog, Empty, Notice, Panel, Section } from "@/components/ui";
 import type { OfflineEvent } from "@/lib/api/client";
 import { headcount, optionalText, text } from "@/lib/forms";
+import { t } from "@/lib/language";
 
 import { CodeField, type Code } from "../code-field";
 import { atTime, people, visitPurposes } from "../words";
@@ -46,11 +47,13 @@ export function OfflineGate() {
             <OfflineDesk shift={stored.shift} onRecorded={read} />
           ) : (
             <div className="space-y-2">
-              <h1>You are offline</h1>
+              <h1>{t("You are offline")}</h1>
               <p className="max-w-prose">
                 {stored.device
-                  ? "Nothing is stored for a shift, so this device cannot check anyone. Write down who comes in and enter it later."
-                  : "This device was not prepared to work without a connection."}
+                  ? t(
+                      "Nothing is stored for a shift, so this device cannot check anyone. Write down who comes in and enter it later.",
+                    )
+                  : t("This device was not prepared to work without a connection.")}
               </p>
             </div>
           )}
@@ -77,20 +80,26 @@ function Connection({ unsent }: { unsent: number }) {
     <div role="status">
       {back ? (
         <Notice>
-          <p className="text-lg font-semibold">The connection is back.</p>
+          <p className="text-lg font-semibold">{t("The connection is back.")}</p>
           {/* A full load: this page knows nothing of the rest of the application. */}
           {}
           <a href="/gate" className="link text-lg">
-            {unsent > 0 ? "Go back to the gate and send what was recorded" : "Go back to the gate"}
+            {unsent > 0
+              ? t("Go back to the gate and send what was recorded")
+              : t("Go back to the gate")}
           </a>
         </Notice>
       ) : (
         <Notice tone="warning">
-          <p className="text-lg font-semibold">Working without a connection</p>
+          <p className="text-lg font-semibold">{t("Working without a connection")}</p>
           <p>
-            {unsent > 0 &&
-              `${unsent === 1 ? "1 entry waits" : `${unsent} entries wait`} to be sent. `}
-            A pass may have been cancelled since this device last had a connection.
+            {t("{unsent}A pass may have been cancelled since this device last had a connection.", {
+              unsent:
+                unsent > 0 &&
+                t("{value} to be sent.", {
+                  value: unsent === 1 ? t("1 entry waits") : t("{unsent} entries wait", { unsent }),
+                }) + " ",
+            })}
           </p>
         </Notice>
       )}
@@ -140,39 +149,43 @@ function OfflineDesk({ shift, onRecorded }: { shift: OpenShift; onRecorded: () =
         <h1 className="text-4xl">{bundle.gate_name}</h1>
         <p className="text-lg">
           {bundle.guard_name}
-          {state === "ready" && `. Passes can be checked until ${atTime(bundle.expires_at, now)}.`}
+          {state === "ready" &&
+            t(". Passes can be checked until {value}.", { value: atTime(bundle.expires_at, now) })}
         </p>
       </div>
       <Done message={done} />
       <Panel className="space-y-6 p-4 sm:p-6">
         {state === "ready" ? (
           <CodeField
-            label="QR code of the visitor"
-            hint="Without a connection only the QR code can be checked, not the six digits."
+            label={t("QR code of the visitor")}
+            hint={t("Without a connection only the QR code can be checked, not the six digits.")}
             busy={false}
             onCode={check}
           />
         ) : (
           <Notice tone="error">
             {state === "wrong clock"
-              ? "The clock of this device is wrong, so it cannot check any pass. Set the time right."
-              : "What this device stored is out of date, so it can no longer check passes."}
+              ? t(
+                  "The clock of this device is wrong, so it cannot check any pass. Set the time right.",
+                )
+              : t("What this device stored is out of date, so it can no longer check passes.")}
           </Notice>
         )}
         <div className="border-t border-border pt-6">
           <p className="mb-3">
-            Households cannot be asked now. Whoever has no valid QR code comes in only for a reason
-            that you record.
+            {t(
+              "Households cannot be asked now. Whoever has no valid QR code comes in only for a reason that you record.",
+            )}
           </p>
           <Button className={`${big} w-full`} onClick={() => show({ name: "reason" })}>
-            Let in with a reason
+            {t("Let in with a reason")}
           </Button>
         </div>
       </Panel>
-      <Section title="Inside, as far as this device knows">
+      <Section title={t("Inside, as far as this device knows")}>
         <Panel>
           {inside.length === 0 ? (
-            <Empty>No visitors are inside.</Empty>
+            <Empty>{t("No visitors are inside.")}</Empty>
           ) : (
             <ul className="divide-y divide-border">
               {inside.map((person) => (
@@ -189,7 +202,8 @@ function OfflineDesk({ shift, onRecorded }: { shift: OpenShift; onRecorded: () =
                     </p>
                   </div>
                   <Button onClick={() => show({ name: "exit", person })}>
-                    Record exit<span className="sr-only"> of {person.name}</span>
+                    {t("Record exit")}
+                    <span className="sr-only"> {t("of {name}", { name: person.name })}</span>
                   </Button>
                 </li>
               ))}
@@ -212,55 +226,62 @@ function OfflineDesk({ shift, onRecorded }: { shift: OpenShift; onRecorded: () =
                 party_size: pass.party_size,
                 registration: pass.registration,
               },
-              `${pass.name} came in. This will be sent later.`,
+              t("{name} came in. This will be sent later.", { name: pass.name }),
             )
           }
         />
       )}
       {open?.name === "exit" && (
         <ActionDialog
-          title={`${open.person.name} leaves?`}
-          confirm="Record exit"
+          title={t("{name} leaves?", { name: open.person.name })}
+          confirm={t("Record exit")}
           tone="primary"
           onClose={close}
-          onSave={() => record({ kind: "left", ...open.person.who }, `${open.person.name} left.`)}
+          onSave={() =>
+            record(
+              { kind: "left", ...open.person.who },
+              t("{name} left.", { name: open.person.name }),
+            )
+          }
         >
           <p>{open.person.units}</p>
         </ActionDialog>
       )}
       {open?.name === "reason" && (
         <FormDialog
-          title="Let in with a reason"
+          title={t("Let in with a reason")}
           schema={reasonForm}
           defaults={{ visitor_name: "", reason: "", party_size: "1", registration: "" }}
-          save="Let in"
+          save={t("Let in")}
           tone="danger"
           onClose={close}
           onSave={(values) =>
             record(
               { kind: "entered", ...values },
-              `${values.visitor_name} came in. The supervisor will look at it.`,
+              t("{visitor_name} came in. The supervisor will look at it.", {
+                visitor_name: values.visitor_name,
+              }),
             )
           }
         >
           {(form) => (
             <>
-              <p>The supervisor sees this as soon as the connection is back.</p>
-              <Input form={form} name="visitor_name" label="Who" />
-              <TextArea form={form} name="reason" label="Reason" rows={2} />
+              <p>{t("The supervisor sees this as soon as the connection is back.")}</p>
+              <Input form={form} name="visitor_name" label={t("Who")} />
+              <TextArea form={form} name="reason" label={t("Reason")} rows={2} />
               <Input
                 form={form}
                 name="party_size"
                 type="number"
                 min={1}
                 max={50}
-                label="How many people"
+                label={t("How many people")}
               />
               <Input
                 form={form}
                 name="registration"
                 autoCapitalize="characters"
-                label="Vehicle (optional)"
+                label={t("Vehicle (optional)")}
               />
             </>
           )}
@@ -273,10 +294,17 @@ function OfflineDesk({ shift, onRecorded }: { shift: OpenShift; onRecorded: () =
 const digitsOnly: Verdict = { kind: "refused", why: "unknown" };
 
 const whyNot = {
-  unknown:
-    "This device does not know the code. It may be six digits, too new, cancelled, or not for today.",
-  used: "This pass was for one visit and has been used at this gate.",
-  closed: "This pass is not valid at this time.",
+  get unknown() {
+    return t(
+      "This device does not know the code. It may be six digits, too new, cancelled, or not for today.",
+    );
+  },
+  get used() {
+    return t("This pass was for one visit and has been used at this gate.");
+  },
+  get closed() {
+    return t("This pass is not valid at this time.");
+  },
 };
 
 function VerdictDialog({
@@ -297,7 +325,7 @@ function VerdictDialog({
     return (
       <ActionDialog
         title={pass.name}
-        confirm="Let in"
+        confirm={t("Let in")}
         tone="primary"
         onClose={onClose}
         onSave={() => onEnter(pass)}
@@ -310,27 +338,32 @@ function VerdictDialog({
             .filter(Boolean)
             .join(", ")}
         </p>
-        <p>The pass was valid when this device last had a connection.</p>
+        <p>{t("The pass was valid when this device last had a connection.")}</p>
       </ActionDialog>
     );
   }
   const inside = verdict.kind === "inside";
   return (
-    <Dialog title={inside ? `${verdict.person.name} is inside` : "Not valid"} onClose={onClose}>
+    <Dialog
+      title={inside ? t("{name} is inside", { name: verdict.person.name }) : t("Not valid")}
+      onClose={onClose}
+    >
       <p className="text-lg">
-        {inside ? `Came in at ${atTime(verdict.person.since)}.` : whyNot[verdict.why]}
+        {inside
+          ? t("Came in at {value}.", { value: atTime(verdict.person.since) })
+          : whyNot[verdict.why]}
       </p>
       <div className="mt-6 flex flex-wrap justify-end gap-3">
         <Button className={big} onClick={onClose}>
-          Close
+          {t("Close")}
         </Button>
         {inside ? (
           <Button variant="primary" className={big} onClick={() => onExit(verdict.person)}>
-            Record exit
+            {t("Record exit")}
           </Button>
         ) : (
           <Button className={big} onClick={onReason}>
-            Let in with a reason
+            {t("Let in with a reason")}
           </Button>
         )}
       </div>

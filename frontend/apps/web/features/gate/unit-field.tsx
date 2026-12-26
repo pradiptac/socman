@@ -2,11 +2,12 @@
 
 import { SearchField } from "@/components/search-field";
 import { api, call, type GateUnit } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 /** Finds the unit that someone wants to go to, by its number or by a name. */
 export function UnitField({
   gateId,
-  label = "Going to",
+  label = t("Going to"),
   ...field
 }: {
   gateId: string;
@@ -19,9 +20,9 @@ export function UnitField({
     <SearchField
       {...field}
       label={label}
-      placeholder="Unit number or name"
-      list="Units found"
-      another="Choose another unit"
+      placeholder={t("Unit number or name")}
+      list={t("Units found")}
+      another={t("Choose another unit")}
       queryKey={["gate-units", gateId]}
       search={async (search) =>
         (
@@ -30,7 +31,7 @@ export function UnitField({
           )
         ).data
       }
-      describe={(unit) => [unit.code, unit.host_names || "Nobody recorded", unit.building_name]}
+      describe={(unit) => [unit.code, unit.host_names || t("Nobody recorded"), unit.building_name]}
     />
   );
 }

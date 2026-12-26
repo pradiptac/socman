@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Badge, Button, Panel } from "@/components/ui";
+import { t } from "@/lib/language";
 
 /** A bill or receipt, laid out so that it can be printed as it is. */
 export function Sheet({
@@ -30,8 +31,11 @@ export function Sheet({
         )}
         <p className="text-sm text-muted-foreground">
           {[
-            issuer.registration_number && `Registration number ${issuer.registration_number}`,
-            issuer.tax_number && `Tax number ${issuer.tax_number}`,
+            issuer.registration_number &&
+              t("Registration number {registration_number}", {
+                registration_number: issuer.registration_number,
+              }),
+            issuer.tax_number && t("Tax number {tax_number}", { tax_number: issuer.tax_number }),
           ]
             .filter(Boolean)
             .join(", ")}
@@ -60,8 +64,8 @@ export function Amounts({ rows }: { rows: { label: ReactNode; amount: string; st
     <table className="w-full text-left">
       <thead className="sr-only">
         <tr>
-          <th scope="col">What for</th>
-          <th scope="col">Amount</th>
+          <th scope="col">{t("What for")}</th>
+          <th scope="col">{t("Amount")}</th>
         </tr>
       </thead>
       <tbody>
@@ -82,5 +86,5 @@ export function Amounts({ rows }: { rows: { label: ReactNode; amount: string; st
 }
 
 export function PrintButton() {
-  return <Button onClick={() => window.print()}>Print or save as PDF</Button>;
+  return <Button onClick={() => window.print()}>{t("Print or save as PDF")}</Button>;
 }

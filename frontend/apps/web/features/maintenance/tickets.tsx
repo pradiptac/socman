@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Badge, Button, Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
 import { api, call, type TicketListItem } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
+import { t } from "@/lib/language";
 import { onlyResident } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useAsked, useDialogs } from "@/lib/use-dialogs";
@@ -36,11 +37,11 @@ export function TicketState({ ticket }: { ticket: TicketListItem }) {
   const asks = ticket.status === "done" && onlyResident(me);
   return (
     <span className="inline-flex flex-wrap gap-2">
-      <Badge attention={asks}>{asks ? "Is it solved?" : ticketStatus[ticket.status]}</Badge>
+      <Badge attention={asks}>{asks ? t("Is it solved?") : ticketStatus[ticket.status]}</Badge>
       {!ended && ticket.priority !== "normal" && (
         <Badge attention>{priorities[ticket.priority]}</Badge>
       )}
-      {!ended && ticket.late && <Badge attention>Late</Badge>}
+      {!ended && ticket.late && <Badge attention>{t("Late")}</Badge>}
     </span>
   );
 }
@@ -70,7 +71,8 @@ export function TicketList({
             {[
               numbered(ticket),
               what === "place" && whereOf(ticket),
-              ticket.assignee_name && `with ${ticket.assignee_name}`,
+              ticket.assignee_name &&
+                t("with {assignee_name}", { assignee_name: ticket.assignee_name }),
               formatDateTime(ticket.created_at),
             ]
               .filter(Boolean)
@@ -96,30 +98,30 @@ export function Tickets() {
     <>
       <MaintenanceTabs />
       <PageHeader
-        title={own ? "Maintenance" : "Requests"}
+        title={own ? t("Maintenance") : t("Requests")}
         intro={
           own
-            ? "Ask for a repair in your home or a shared place, and see how far it is."
+            ? t("Ask for a repair in your home or a shared place, and see how far it is.")
             : team
-              ? "Everything that residents and staff asked for, the newest first."
-              : "The requests that you may see, the newest first."
+              ? t("Everything that residents and staff asked for, the newest first.")
+              : t("The requests that you may see, the newest first.")
         }
         action={
           may("maintenance.ticket.create") && (
             <Button variant="primary" onClick={() => show({ name: "new" })}>
-              Ask for a repair
+              {t("Ask for a repair")}
             </Button>
           )
         }
       />
       <select
-        aria-label="Which requests"
+        aria-label={t("Which requests")}
         className="control mb-4 max-w-xs"
         value={state}
         onChange={(event) => setState(event.target.value as typeof state)}
       >
-        <option value="open">Not closed yet</option>
-        <option value="ended">Closed and cancelled</option>
+        <option value="open">{t("Not closed yet")}</option>
+        <option value="ended">{t("Closed and cancelled")}</option>
       </select>
       <Loaded query={tickets}>
         {(rows) => (
@@ -127,10 +129,10 @@ export function Tickets() {
             {rows.length === 0 ? (
               <Empty>
                 {state === "ended"
-                  ? "Nothing has been closed yet."
+                  ? t("Nothing has been closed yet.")
                   : own
-                    ? "You have no open request. When something is broken, ask for a repair."
-                    : "There is no open request."}
+                    ? t("You have no open request. When something is broken, ask for a repair.")
+                    : t("There is no open request.")}
               </Empty>
             ) : (
               <TicketList rows={rows} />

@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { WorkspacePicker } from "@/features/auth/workspace-picker";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Choose a workspace" };
+export const generateMetadata = titled("Choose a workspace");
 
 export default function Page() {
   return <WorkspacePicker />;

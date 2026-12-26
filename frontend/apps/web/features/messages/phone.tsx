@@ -9,6 +9,7 @@ import { Button, Loaded, Panel, Section } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { text } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -29,29 +30,41 @@ export function PhoneMessages() {
   if (query.data && query.data.offered.length === 0 && !query.data.channel) return null;
   const locked = me.context.read_only;
   return (
-    <Section title="Urgent messages to your phone">
+    <Section title={t("Urgent messages to your phone")}>
       <Loaded query={query}>
         {({ offered, channel, ending, agreed_at }) => (
           <Panel className="flex flex-col gap-3 px-4 py-3">
             {!channel && (
               <p>
-                {me.context.society_name} can reach you by{" "}
-                {offered.map((name) => channels[name]).join(" or ")} when something cannot wait: a
-                visitor at the gate, an emergency, or a bill that is 30 days late. Nothing else.
+                {t(
+                  "{society_name} can reach you by {value} when something cannot wait: a visitor at the gate, an emergency, or a bill that is 30 days late. Nothing else.",
+                  {
+                    society_name: me.context.society_name,
+                    value: offered.map((name) => channels[name]).join(" " + (t("or") + " ")),
+                  },
+                )}
               </p>
             )}
             {channel && agreed_at && (
               <p>
                 <span className="block font-medium">
-                  {channels[channel]} to the number that ends in {ending}
+                  {t("{channel} to the number that ends in {ending}", {
+                    channel: channels[channel],
+                    ending,
+                  })}
                 </span>
                 <span className="block text-sm text-muted-foreground">
-                  You agreed on {formatDate(agreed_at)}. Only visitors at the gate, emergencies and
-                  bills that are 30 days late.
+                  {t(
+                    "You agreed on {agreed_at}. Only visitors at the gate, emergencies and bills that are 30 days late.",
+                    { agreed_at: formatDate(agreed_at) },
+                  )}
                 </span>
                 {!offered.includes(channel) && (
                   <span className="mt-1 block">
-                    {me.context.society_name} does not send {channels[channel]} at the moment.
+                    {t("{society_name} does not send {channel} at the moment.", {
+                      society_name: me.context.society_name,
+                      channel: channels[channel],
+                    })}
                   </span>
                 )}
               </p>
@@ -59,27 +72,30 @@ export function PhoneMessages() {
             {channel && !agreed_at && (
               <p>
                 <span className="block font-medium">
-                  We sent a code by {channels[channel]} to the number that ends in {ending}
+                  {t("We sent a code by {channel} to the number that ends in {ending}", {
+                    channel: channels[channel],
+                    ending,
+                  })}
                 </span>
                 <span className="block text-sm text-muted-foreground">
-                  It works for 15 minutes. Enter it to show that the number is yours.
+                  {t("It works for 15 minutes. Enter it to show that the number is yours.")}
                 </span>
               </p>
             )}
             <div className="flex flex-wrap gap-3">
               {channel && !agreed_at && (
                 <Button variant="primary" disabled={locked} onClick={() => show({ name: "code" })}>
-                  Enter the code
+                  {t("Enter the code")}
                 </Button>
               )}
               {offered.length > 0 && (
                 <Button disabled={locked} onClick={() => show({ name: "number" })}>
-                  {channel ? "Use another number" : "Give a number"}
+                  {channel ? t("Use another number") : t("Give a number")}
                 </Button>
               )}
               {channel && (
                 <Button disabled={locked} onClick={() => show({ name: "stop" })}>
-                  {agreed_at ? "Stop these messages" : "Remove the number"}
+                  {agreed_at ? t("Stop these messages") : t("Remove the number")}
                 </Button>
               )}
             </div>
@@ -88,10 +104,10 @@ export function PhoneMessages() {
             </p>
             {open?.name === "number" && (
               <FormDialog
-                title="Urgent messages to your phone"
+                title={t("Urgent messages to your phone")}
                 schema={newNumber}
                 defaults={{ channel: offered[0]!, number: "" }}
-                save="Send me a code"
+                save={t("Send me a code")}
                 onClose={close}
                 onSave={async (body) => {
                   await call(api.PUT("/message-phone", { body }));
@@ -104,7 +120,7 @@ export function PhoneMessages() {
                     <Select
                       form={form}
                       name="channel"
-                      label="By"
+                      label={t("By")}
                       options={offered.map((name) => [name, channels[name]])}
                     />
                     <Input
@@ -112,12 +128,14 @@ export function PhoneMessages() {
                       name="number"
                       type="tel"
                       autoComplete="tel"
-                      label="Your number"
-                      hint="With the country code, such as +91 98765 43210."
+                      label={t("Your number")}
+                      hint={t("With the country code, such as +91 98765 43210.")}
                     />
                     <p className="text-sm text-muted-foreground">
-                      By entering the code you agree that {me.context.society_name} sends urgent
-                      messages to this number. You can stop them here at any time.
+                      {t(
+                        "By entering the code you agree that {society_name} sends urgent messages to this number. You can stop them here at any time.",
+                        { society_name: me.context.society_name },
+                      )}
                     </p>
                   </>
                 )}
@@ -125,23 +143,23 @@ export function PhoneMessages() {
             )}
             {open?.name === "code" && (
               <FormDialog
-                title="Enter the code"
+                title={t("Enter the code")}
                 schema={newCode}
                 defaults={{ code: "" }}
-                save="Agree to urgent messages"
+                save={t("Agree to urgent messages")}
                 onClose={close}
                 onSave={async (body) => {
                   await call(api.POST("/message-phone/confirm", { body }));
-                  await finish("Urgent messages now also come to your phone.");
+                  await finish(t("Urgent messages now also come to your phone."));
                 }}
               >
                 {(form) => (
                   <>
-                    {asked && <p>A code is on its way. It can take a minute.</p>}
+                    {asked && <p>{t("A code is on its way. It can take a minute.")}</p>}
                     <Input
                       form={form}
                       name="code"
-                      label="Code"
+                      label={t("Code")}
                       inputMode="numeric"
                       autoComplete="one-time-code"
                     />
@@ -151,16 +169,18 @@ export function PhoneMessages() {
             )}
             {open?.name === "stop" && (
               <ActionDialog
-                title={agreed_at ? "Stop these messages?" : "Remove this number?"}
-                confirm={agreed_at ? "Stop them" : "Remove it"}
+                title={agreed_at ? t("Stop these messages?") : t("Remove this number?")}
+                confirm={agreed_at ? t("Stop them") : t("Remove it")}
                 onClose={close}
                 onSave={async () => {
                   await call(api.DELETE("/message-phone"));
-                  await finish("Your number was removed.");
+                  await finish(t("Your number was removed."));
                 }}
               >
                 <p>
-                  We delete the number. Urgent messages still show in the app and come by email.
+                  {t(
+                    "We delete the number. Urgent messages still show in the app and come by email.",
+                  )}
                 </p>
               </ActionDialog>
             )}

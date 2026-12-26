@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { AssetDetails } from "@/features/maintenance/asset-details";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Equipment" };
+export const generateMetadata = titled("Equipment");
 
 export default async function Page({ params }: PageProps<"/equipment/[assetId]">) {
   return <AssetDetails id={(await params).assetId} />;

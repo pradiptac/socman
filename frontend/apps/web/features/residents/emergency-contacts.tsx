@@ -7,6 +7,7 @@ import { ActionDialog, Done, FormDialog, Input, Tick } from "@/components/forms"
 import { Button, Empty, Loaded, Panel } from "@/components/ui";
 import { api, call, type EmergencyContact } from "@/lib/api/client";
 import { optionalText, text } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -46,7 +47,7 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
         {(contacts) => (
           <Panel>
             {contacts.length === 0 ? (
-              <Empty>Nobody is recorded.</Empty>
+              <Empty>{t("Nobody is recorded.")}</Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {contacts.map((contact) => (
@@ -64,17 +65,19 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
                       </a>
                       {contact.tell_by_sms && (
                         <span className="block text-sm text-muted-foreground">
-                          Gets an SMS when an alarm is raised
+                          {t("Gets an SMS when an alarm is raised")}
                         </span>
                       )}
                     </p>
                     {mayManage && (
                       <div className="flex gap-x-4">
                         <Button variant="quiet" onClick={() => show({ name: "edit", contact })}>
-                          Edit<span className="sr-only"> {contact.name}</span>
+                          {t("Edit")}
+                          <span className="sr-only"> {contact.name}</span>
                         </Button>
                         <Button variant="quiet" onClick={() => show({ name: "remove", contact })}>
-                          Remove<span className="sr-only"> {contact.name}</span>
+                          {t("Remove")}
+                          <span className="sr-only"> {contact.name}</span>
                         </Button>
                       </div>
                     )}
@@ -85,7 +88,7 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
             {mayManage && contacts.length < most && (
               <div className="border-t border-border px-3">
                 <Button variant="quiet" onClick={() => show({ name: "add" })}>
-                  Add an emergency contact
+                  {t("Add an emergency contact")}
                 </Button>
               </div>
             )}
@@ -94,7 +97,7 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
       </Loaded>
       {(open?.name === "add" || editing) && (
         <FormDialog
-          title={editing ? `Edit ${editing.name}` : "Add an emergency contact"}
+          title={editing ? t("Edit {name}", { name: editing.name }) : t("Add an emergency contact")}
           schema={contactForm}
           defaults={{
             name: editing?.name ?? "",
@@ -102,7 +105,7 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
             phone: editing?.phone ?? "",
             tell_by_sms: editing?.tell_by_sms ?? false,
           }}
-          save={editing ? "Save changes" : "Add contact"}
+          save={editing ? t("Save changes") : t("Add contact")}
           onClose={close}
           onSave={async (values) => {
             if (editing) {
@@ -120,24 +123,28 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
                 }),
               );
             }
-            await finish(editing ? "Changes saved." : `${values.name} was added.`);
+            await finish(
+              editing ? t("Changes saved.") : t("{name} was added.", { name: values.name }),
+            );
           }}
         >
           {(form) => (
             <>
-              <Input form={form} name="name" label="Name" />
-              <Input form={form} name="phone" type="tel" label="Phone" />
+              <Input form={form} name="name" label={t("Name")} />
+              <Input form={form} name="phone" type="tel" label={t("Phone")} />
               <Input
                 form={form}
                 name="relationship"
-                label="Relationship (optional)"
-                hint="Such as sister or doctor."
+                label={t("Relationship (optional)")}
+                hint={t("Such as sister or doctor.")}
               />
               <Tick
                 form={form}
                 name="tell_by_sms"
-                label="Send them an SMS when this resident raises an alarm"
-                hint="Ask them first. Enter the number with the country code. It works once the society has turned SMS on."
+                label={t("Send them an SMS when this resident raises an alarm")}
+                hint={t(
+                  "Ask them first. Enter the number with the country code. It works once the society has turned SMS on.",
+                )}
               />
             </>
           )}
@@ -145,8 +152,8 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
       )}
       {open?.name === "remove" && (
         <ActionDialog
-          title={`Remove ${open.contact.name}?`}
-          confirm="Remove contact"
+          title={t("Remove {name}?", { name: open.contact.name })}
+          confirm={t("Remove contact")}
           onClose={close}
           onSave={async () => {
             await call(
@@ -154,10 +161,10 @@ export function EmergencyContacts({ residentId }: { residentId: string }) {
                 params: { path: { emergencyContactId: open.contact.id } },
               }),
             );
-            await finish(`${open.contact.name} was removed.`);
+            await finish(t("{name} was removed.", { name: open.contact.name }));
           }}
         >
-          <p>Their name and phone number are deleted.</p>
+          <p>{t("Their name and phone number are deleted.")}</p>
         </ActionDialog>
       )}
     </>

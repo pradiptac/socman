@@ -14,6 +14,7 @@ import {
 
 import { errorMessage } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
+import { t } from "@/lib/language";
 
 const button = cva(
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,border-color,filter,scale] active:scale-[0.98] disabled:opacity-50 aria-disabled:cursor-wait aria-disabled:opacity-70 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
@@ -153,14 +154,14 @@ export function Loaded<T>({
       <Notice tone="error">
         <p>{errorMessage(query.error)}</p>
         <Button variant="quiet" onClick={() => query.refetch()}>
-          Try again
+          {t("Try again")}
         </Button>
       </Notice>
     );
   }
   return (
     <div role="status" className="space-y-3 py-4">
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">{t("Loading…")}</span>
       <div className="bone h-5 w-2/5" />
       <div className="bone h-5 w-4/5" />
       <div className="bone h-5 w-3/5" />
@@ -249,7 +250,7 @@ export function DialogActions({
 }) {
   return (
     <div className="mt-6 flex flex-wrap justify-end gap-3 max-sm:[&>button]:flex-1">
-      <Button onClick={onCancel}>Cancel</Button>
+      <Button onClick={onCancel}>{t("Cancel")}</Button>
       {children}
     </div>
   );
@@ -288,7 +289,7 @@ export function ConfirmDialog({
 
 export function LoadMore({
   query,
-  words = "Show older entries",
+  words = t("Show older entries"),
 }: {
   words?: string;
   query: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown };

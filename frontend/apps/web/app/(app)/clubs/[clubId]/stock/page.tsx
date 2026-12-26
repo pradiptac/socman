@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { ClubStock } from "@/features/clubs/stock";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Stock" };
+export const generateMetadata = titled("Stock");
 
 export default async function Page({ params }: PageProps<"/clubs/[clubId]/stock">) {
   return <ClubStock id={(await params).clubId} />;

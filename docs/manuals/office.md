@@ -2,8 +2,8 @@
 
 ## A new society, in this order
 
-1. **Society details**: name, address, time zone.
-2. **Units**: buildings, floors, units.
+1. **Society details**: name, time zone, and the language for everyone who has not chosen their own.
+2. **Units**: buildings, floors, units. **Many of them? Bring in lists**, see below.
 3. **People**: invite the colleagues and give each the smallest role that is enough. **At least two administrators**, so that one can help the other.
 4. **Residents**: who owns, with proof, and who lives there since when. Invite those who want to use the app.
 5. **Gates**, and prepare the devices. A desk at the door of a building is a gate too: choose the building.
@@ -11,13 +11,30 @@
 7. **Documents**: rules of the house. **Notices**: tell everybody.
 8. Accounts and maintenance, if they are in your plan.
 
+## Bring in lists
+
+For the start, with Excel. Get the empty table there, fill it, choose the file. Nothing is saved until you say so.
+
+1. **Units**, then **Owners and residents**, then **Vehicles**, in this order.
+2. Every mistake is shown with its row. Correct the file and choose it again.
+3. Tick that you compared the owners with their papers. After this, sales need a proof and a second person.
+4. **Invite everyone without a login** when the register is right. They need an email address.
+5. **Unpaid dues** are brought in by the treasurer or accountant, once the books are open. They become bills, which a second person approves.
+
+A file holds up to 3,000 rows. Bigger society? Use several files.
+
+## Your own roles
+
+Roles, "Make your own role". Choose what it may do. You can give only what you may do yourself, and never the right to give access. A change counts at once for everybody who has it.
+
 ## Every day
 
 | | Where |
 |---|---|
 | Somebody moves in or out | Residents, or Household requests if they asked. **End the old stay with its date**, do not write over it |
 | A flat is sold | Units, ownership: end the old one, enter the new one with proof. A second person checks it if there is one |
-| Something to tell | Notices. Everybody in the society can read it, and gets a message |
+| Something to tell | Notices. For everybody, or only owners, tenants, some buildings or units. You see how many people it reaches |
+| A paper for one flat | Documents, readers: the people of one unit. Those who move in later do not see it |
 | Somebody did not get a message | Messages, Delivery |
 | Somebody leaves the office | People, remove. They are out at once |
 | Something of the society goes to a repair | Things that leave, make a pass. If the guard asks, Home shows it |

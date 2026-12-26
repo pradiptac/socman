@@ -10,115 +10,218 @@ import type {
   ClubPlan,
 } from "@/lib/api/client";
 import { formatMoney } from "@/lib/format";
+import { dates, t } from "@/lib/language";
 
 export const planKinds: Record<ClubPlan["kind"], string> = {
-  individual: "One person",
-  family: "People of one home",
-  corporate: "A company",
+  get individual() {
+    return t("One person");
+  },
+  get family() {
+    return t("People of one home");
+  },
+  get corporate() {
+    return t("A company");
+  },
 };
 
 export const periods: Record<ClubPlan["period"], string> = {
-  month: "Month",
-  quarter: "Three months",
-  year: "Year",
+  get month() {
+    return t("Month");
+  },
+  get quarter() {
+    return t("Three months");
+  },
+  get year() {
+    return t("Year");
+  },
 };
 
 const each: Record<ClubPlan["period"], string> = {
-  month: "a month",
-  quarter: "for three months",
-  year: "a year",
+  get month() {
+    return t("a month");
+  },
+  get quarter() {
+    return t("for three months");
+  },
+  get year() {
+    return t("a year");
+  },
 };
 export const planPrice = (plan: Pick<ClubPlan, "price_minor" | "period">, currency: string) =>
   plan.price_minor === 0
-    ? "Free"
+    ? t("Free")
     : `${formatMoney(plan.price_minor, currency)} ${each[plan.period]}`;
 
 export type MembershipState = ClubMembershipListItem["state"];
 export const states: Record<MembershipState, string> = {
-  applied: "Waiting for the club",
-  current: "Active",
-  not_started: "Starts later",
-  expired: "Expired",
-  suspended: "Suspended",
-  ended: "Ended",
-  declined: "Turned down",
-  withdrawn: "Taken back",
+  get applied() {
+    return t("Waiting for the club");
+  },
+  get current() {
+    return t("Active");
+  },
+  get not_started() {
+    return t("Starts later");
+  },
+  get expired() {
+    return t("Expired");
+  },
+  get suspended() {
+    return t("Suspended");
+  },
+  get ended() {
+    return t("Ended");
+  },
+  get declined() {
+    return t("Turned down");
+  },
+  get withdrawn() {
+    return t("Taken back");
+  },
 };
 
 /** What to call a membership in a word or two, and whether someone should look at it. */
 export function standing(m: { state: MembershipState; blocked: boolean }): [string, boolean] {
-  if (m.state === "current" && m.blocked) return ["No bookings: bill late", true];
+  if (m.state === "current" && m.blocked) return [t("No bookings: bill late"), true];
   return [states[m.state], ["applied", "expired", "suspended"].includes(m.state)];
 }
 
 export const facilityKinds: Record<ClubFacility["kind"], string> = {
-  sport: "Sport",
-  pool: "Pool",
-  gym: "Gym",
-  room: "Room or hall",
-  restaurant: "Restaurant",
-  other: "Something else",
+  get sport() {
+    return t("Sport");
+  },
+  get pool() {
+    return t("Pool");
+  },
+  get gym() {
+    return t("Gym");
+  },
+  get room() {
+    return t("Room or hall");
+  },
+  get restaurant() {
+    return t("Restaurant");
+  },
+  get other() {
+    return t("Something else");
+  },
 };
 
-export const eventKinds: Record<ClubEvent["kind"], string> = { event: "Event", class: "Class" };
+export const eventKinds: Record<ClubEvent["kind"], string> = {
+  get event() {
+    return t("Event");
+  },
+  get class() {
+    return t("Class");
+  },
+};
 
 export const bookingStates: Record<ClubBookingItem["status"], string> = {
-  waiting: "On the waiting list",
-  booked: "Booked",
-  arrived: "Arrived",
-  missed: "Did not come",
-  cancelled: "Cancelled",
+  get waiting() {
+    return t("On the waiting list");
+  },
+  get booked() {
+    return t("Booked");
+  },
+  get arrived() {
+    return t("Arrived");
+  },
+  get missed() {
+    return t("Did not come");
+  },
+  get cancelled() {
+    return t("Cancelled");
+  },
 };
 
 export const billKinds: Record<ClubBill["kind"], string> = {
-  membership: "Memberships",
-  booking: "Bookings",
-  event: "Events and classes",
-  restaurant: "Restaurant",
+  get membership() {
+    return t("Memberships");
+  },
+  get booking() {
+    return t("Bookings");
+  },
+  get event() {
+    return t("Events and classes");
+  },
+  get restaurant() {
+    return t("Restaurant");
+  },
 };
 
 export function billState(
   bill: Pick<ClubBillListItem, "open_minor" | "owed_back_minor" | "total_minor" | "due_on">,
   today: string,
 ): [string, boolean] {
-  if (bill.owed_back_minor > 0) return ["To pay back", true];
-  if (bill.open_minor === 0) return ["Settled", false];
-  if (bill.due_on < today) return ["Late", true];
-  return [bill.open_minor < bill.total_minor ? "Partly paid" : "Not paid yet", false];
+  if (bill.owed_back_minor > 0) return [t("To pay back"), true];
+  if (bill.open_minor === 0) return [t("Settled"), false];
+  if (bill.due_on < today) return [t("Late"), true];
+  return [bill.open_minor < bill.total_minor ? t("Partly paid") : t("Not paid yet"), false];
 }
 
 const happenings: Record<string, string> = {
-  applied: "Asked to become a member",
-  approved: "Became a member",
-  declined: "Turned down",
-  withdrawn: "Request taken back",
-  renewed: "Renewed",
-  suspended: "Suspended",
-  resumed: "Active again",
-  ended: "Ended",
-  lenient: "May book although a bill is late",
-  people: "People changed",
-  waiting: "Put on the waiting list",
-  booked: "Booked",
-  moved_up: "Got a place from the waiting list",
-  arrived: "Arrived",
-  cancelled: "Cancelled",
+  get applied() {
+    return t("Asked to become a member");
+  },
+  get approved() {
+    return t("Became a member");
+  },
+  get declined() {
+    return t("Turned down");
+  },
+  get withdrawn() {
+    return t("Request taken back");
+  },
+  get renewed() {
+    return t("Renewed");
+  },
+  get suspended() {
+    return t("Suspended");
+  },
+  get resumed() {
+    return t("Active again");
+  },
+  get ended() {
+    return t("Ended");
+  },
+  get lenient() {
+    return t("May book although a bill is late");
+  },
+  get people() {
+    return t("People changed");
+  },
+  get waiting() {
+    return t("Put on the waiting list");
+  },
+  get booked() {
+    return t("Booked");
+  },
+  get moved_up() {
+    return t("Got a place from the waiting list");
+  },
+  get arrived() {
+    return t("Arrived");
+  },
+  get cancelled() {
+    return t("Cancelled");
+  },
 };
 export const happened = ({ kind, refund_percent }: ClubHappening) =>
   (happenings[kind] ?? kind) +
   (kind === "cancelled" && refund_percent != null && refund_percent < 100
-    ? `, with ${refund_percent}% taken off the bill`
+    ? t(", with {refund_percent}% taken off the bill", { refund_percent })
     : "");
 
-export const weekdays = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-] as const;
+export const weekdays = () =>
+  [
+    t("Sunday"),
+    t("Monday"),
+    t("Tuesday"),
+    t("Wednesday"),
+    t("Thursday"),
+    t("Friday"),
+    t("Saturday"),
+  ] as const;
 
 const two = (n: number) => String(n).padStart(2, "0");
 /** 390 becomes "06:30". The end of a day is "24:00". */
@@ -150,7 +253,7 @@ export const dayHours = (hours: ClubHours[], weekday: number) =>
     .join(", ");
 
 /** Days with the same hours together: "Monday to Friday, 06:00-22:00". */
-const time = new Intl.DateTimeFormat(undefined, {
+const time = dates({
   hour: "numeric",
   minute: "2-digit",
   timeZone: "UTC",
@@ -163,18 +266,20 @@ export function openingTimes(hours: ClubHours[]): [days: string, times: string][
     const times =
       hours
         .filter((h) => h.weekday === weekday)
-        .map((h) => `${timeOfDay(h.opens)} to ${timeOfDay(h.closes)}`)
-        .join(", ") || "Closed";
+        .map((h) =>
+          t("{value} to {value2}", { value: timeOfDay(h.opens), value2: timeOfDay(h.closes) }),
+        )
+        .join(", ") || t("Closed");
     const group = groups.at(-1);
     if (group?.times === times) group.last = weekday;
     else groups.push({ first: weekday, last: weekday, times });
   }
   return groups.map(({ first, last, times }) => [
     first === last
-      ? weekdays[first]!
+      ? weekdays()[first]!
       : first === 1 && last === 0
-        ? "Every day"
-        : `${weekdays[first]} to ${weekdays[last]}`,
+        ? t("Every day")
+        : t("{first} to {last}", { first: weekdays()[first], last: weekdays()[last] }),
     times,
   ]);
 }
@@ -193,15 +298,18 @@ export function cancelRules(rules: {
   part_refund_percent: number;
 }): string {
   const { full_refund_hours: full, part_refund_hours: part, part_refund_percent: percent } = rules;
-  const hours = (n: number) => (n === 1 ? "1 hour" : `${n} hours`);
+  const hours = (n: number) => (n === 1 ? t("1 hour") : t("{n} hours", { n }));
   const first =
     full === 0
-      ? "You can cancel for free until it starts."
-      : `You can cancel for free until ${hours(full)} before.`;
+      ? t("You can cancel for free until it starts.")
+      : t("You can cancel for free until {value} before.", { value: hours(full) });
   if (full === 0) return first;
-  if (percent === 0 || part >= full) return `${first} After that the full price stays.`;
-  if (part === 0) return `${first} After that ${percent}% is taken off the bill.`;
-  return `${first} Until ${hours(part)} before, ${percent}% is taken off the bill, and after that nothing.`;
+  if (percent === 0 || part >= full)
+    return t("{first} After that the full price stays.", { first });
+  if (part === 0)
+    return t("{first} After that {percent}% is taken off the bill.", { first, percent });
+  return t(
+    "{first} Until {value} before, {percent}% is taken off the bill, and after that nothing.",
+    { first, value: hours(part), percent },
+  );
 }
-
-export const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

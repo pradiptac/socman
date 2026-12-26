@@ -2,11 +2,12 @@ package identity
 
 import (
 	"context"
-	"fmt"
+	"strings"
 	"time"
 
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 	"github.com/pradiptac/socman/backend/internal/platform/mail"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
@@ -36,9 +37,8 @@ func (s *Service) tellOwner(ctx context.Context, q *dbgen.Queries, sender mail.S
 	if e.EventType == EventSecondStepAdded {
 		subject, what = "Two-step verification was set up", "An authenticator app was just set up for your CommunityOS account. Other devices were signed out."
 	}
-	return sender.Send(ctx, mail.Message{To: *user.PrimaryEmail, Subject: subject, Text: fmt.Sprintf(
-		"Hello %s,\n\n%s\n\nWas it you? Then there is nothing to do.\n\nIf not, somebody knows your password. Choose a new one at once with “Forgot password” on %s, and call the office of your society or your administrator.\n",
-		user.DisplayName, what, s.publicURL.JoinPath("login"))})
+	return write(ctx, q, sender, user, subject, what, "Was it you? Then there is nothing to do.",
+		"If not, somebody knows your password. Choose a new one at once with “Forgot password” on "+s.publicURL.JoinPath("login").String()+", and call the office of your society or your administrator.")
 }
 
 // sendPasswordLink creates the link here rather than when the event was written, so that the secret is
@@ -80,7 +80,19 @@ func (s *Service) sendPasswordLink(ctx context.Context, q *dbgen.Queries, sender
 	}
 	link := s.publicURL.JoinPath("set-password")
 	link.Fragment = "token=" + token // A fragment stays out of server logs and Referer headers.
-	return sender.Send(ctx, mail.Message{To: *user.PrimaryEmail, Subject: subject, Text: fmt.Sprintf(
-		"Hello %s,\n\n%s\n\n%s\n\nThe link works once and expires in %s. If you did not expect this email, you can ignore it.\n",
-		user.DisplayName, intro, link, lifetime)})
+	return write(ctx, q, sender, user, subject, intro, link.String(),
+		"The link works once and expires in "+lifetime+". If you did not expect this email, you can ignore it.")
+}
+
+// write sends an email in the language of its reader.
+func write(ctx context.Context, q *dbgen.Queries, sender mail.Sender, user dbgen.IdentityUser, subject string, paragraphs ...string) error {
+	code, err := q.GetUserLanguage(ctx, user.ID)
+	if err != nil {
+		return err
+	}
+	text := []string{language.Say(code, "Hello "+user.DisplayName+",")}
+	for _, p := range paragraphs {
+		text = append(text, language.Say(code, p))
+	}
+	return sender.Send(ctx, mail.Message{To: *user.PrimaryEmail, Subject: language.Say(code, subject), Text: strings.Join(text, "\n\n") + "\n"})
 }

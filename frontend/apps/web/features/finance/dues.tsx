@@ -18,6 +18,7 @@ import {
 } from "@/components/ui";
 import type { Dues as DuesSummary, UnitBalance } from "@/lib/api/client";
 import { formatDay, formatMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -36,21 +37,21 @@ export function Dues() {
   const dues = useDues();
   const records = may("finance.payment.record");
   return (
-    <InBook title="Dues">
+    <InBook title={t("Dues")}>
       {(book) => (
         <>
           <PageHeader
-            title="Dues"
-            intro="What units still have to pay, and what they have paid ahead."
+            title={t("Dues")}
+            intro={t("What units still have to pay, and what they have paid ahead.")}
             action={
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Link href="/bills" className="link">
-                  Find a bill
+                  {t("Find a bill")}
                 </Link>
                 {records && (
                   <Button variant="primary" onClick={() => show({ name: "pay" })}>
                     <Plus aria-hidden />
-                    Record a payment
+                    {t("Record a payment")}
                   </Button>
                 )}
               </div>
@@ -84,9 +85,9 @@ const DueSums = ({ dues }: { dues: DuesSummary }) => (
   <Sums
     currency={dues.currency}
     items={[
-      ["To pay", dues.due_minor],
-      ["Of this, late", dues.overdue_minor, true],
-      ...(dues.credit_minor > 0 ? [["Paid ahead", dues.credit_minor] as [string, number]] : []),
+      [t("To pay"), dues.due_minor],
+      [t("Of this, late"), dues.overdue_minor, true],
+      ...(dues.credit_minor > 0 ? [[t("Paid ahead"), dues.credit_minor] as [string, number]] : []),
     ]}
   />
 );
@@ -101,7 +102,7 @@ function UnitsThatOwe({ dues, onPay }: { dues: DuesSummary; onPay?: (unit: UnitB
   if (dues.units.length === 0) {
     return (
       <Panel>
-        <Empty>No unit owes anything, and nobody has paid ahead.</Empty>
+        <Empty>{t("No unit owes anything, and nobody has paid ahead.")}</Empty>
       </Panel>
     );
   }
@@ -110,8 +111,8 @@ function UnitsThatOwe({ dues, onPay }: { dues: DuesSummary; onPay?: (unit: UnitB
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <input
           type="search"
-          aria-label="Search units"
-          placeholder="Unit number"
+          aria-label={t("Search units")}
+          placeholder={t("Unit number")}
           className="control max-w-56"
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
@@ -123,30 +124,30 @@ function UnitsThatOwe({ dues, onPay }: { dues: DuesSummary; onPay?: (unit: UnitB
             checked={late}
             onChange={(event) => setLate(event.target.checked)}
           />
-          Only those that are late
+          {t("Only those that are late")}
         </label>
       </div>
       <Panel>
         {rows.length === 0 ? (
-          <Empty>No unit matches.</Empty>
+          <Empty>{t("No unit matches.")}</Empty>
         ) : (
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Unit</th>
-                <th scope="col">Oldest bill due</th>
+                <th scope="col">{t("Unit")}</th>
+                <th scope="col">{t("Oldest bill due")}</th>
                 <th scope="col" className="amount">
-                  To pay
+                  {t("To pay")}
                 </th>
                 <th scope="col" className="amount">
-                  Of this, late
+                  {t("Of this, late")}
                 </th>
                 <th scope="col" className="amount">
-                  Paid ahead
+                  {t("Paid ahead")}
                 </th>
                 {onPay && (
                   <th scope="col">
-                    <span className="sr-only">Record a payment</span>
+                    <span className="sr-only">{t("Record a payment")}</span>
                   </th>
                 )}
               </tr>
@@ -159,26 +160,30 @@ function UnitsThatOwe({ dues, onPay }: { dues: DuesSummary; onPay?: (unit: UnitB
                       {unit.unit_code}
                     </Link>
                   </td>
-                  <td data-label="Oldest bill due">
-                    {unit.oldest_due_on ? formatDay(unit.oldest_due_on) : "None"}
+                  <td data-label={t("Oldest bill due")}>
+                    {unit.oldest_due_on ? formatDay(unit.oldest_due_on) : t("None")}
                   </td>
-                  <td data-label="To pay" className="amount">
+                  <td data-label={t("To pay")} className="amount">
                     {formatMoney(unit.due_minor, dues.currency)}
                   </td>
-                  <td data-label="Of this, late" className="amount">
+                  <td data-label={t("Of this, late")} className="amount">
                     {unit.overdue_minor > 0 ? (
                       <Badge attention>{formatMoney(unit.overdue_minor, dues.currency)}</Badge>
                     ) : (
                       formatMoney(0, dues.currency)
                     )}
                   </td>
-                  <td data-label="Paid ahead" className="amount">
+                  <td data-label={t("Paid ahead")} className="amount">
                     {formatMoney(unit.credit_minor, dues.currency)}
                   </td>
                   {onPay && (
                     <td className="sm:text-right">
                       <Button variant="quiet" onClick={() => onPay(unit)}>
-                        Record a payment<span className="sr-only"> for {unit.unit_code}</span>
+                        {t("Record a payment")}
+                        <span className="sr-only">
+                          {" "}
+                          {t("for {unit_code}", { unit_code: unit.unit_code })}
+                        </span>
                       </Button>
                     </td>
                   )}
@@ -198,7 +203,7 @@ export function UnitAccount({ id }: { id: string }) {
   const { open, done, show, close, finish } = useDialogs<Paying>();
   const dues = useDues({ unit_id: id });
   return (
-    <InBook title="Dues of a unit">
+    <InBook title={t("Dues of a unit")}>
       {(book) => (
         <>
           <Loaded query={dues}>
@@ -207,22 +212,22 @@ export function UnitAccount({ id }: { id: string }) {
               if (!unit) {
                 return (
                   <PageHeader
-                    title="Dues of a unit"
-                    intro="This unit does not exist or you cannot see it."
+                    title={t("Dues of a unit")}
+                    intro={t("This unit does not exist or you cannot see it.")}
                   />
                 );
               }
               return (
                 <>
                   <PageHeader
-                    title={`Dues of ${unit.unit_code}`}
+                    title={t("Dues of {unit_code}", { unit_code: unit.unit_code })}
                     action={
                       may("finance.payment.record") && (
                         <Button
                           variant="primary"
                           onClick={() => show({ name: "pay", unit: { id, code: unit.unit_code } })}
                         >
-                          Record a payment
+                          {t("Record a payment")}
                         </Button>
                       )
                     }
@@ -256,7 +261,7 @@ function History({
   const payments = usePayments(bookId, filter);
   return (
     <div className="space-y-10">
-      <Section title="Bills">
+      <Section title={t("Bills")}>
         <Loaded query={bills}>
           {(rows) => (
             <Panel>
@@ -264,14 +269,14 @@ function History({
                 rows={rows}
                 currency={currency}
                 units={units}
-                empty="There are no bills yet."
+                empty={t("There are no bills yet.")}
               />
-              <LoadMore query={bills} words="Show earlier bills" />
+              <LoadMore query={bills} words={t("Show earlier bills")} />
             </Panel>
           )}
         </Loaded>
       </Section>
-      <Section title="Payments">
+      <Section title={t("Payments")}>
         <Loaded query={payments}>
           {(rows) => (
             <Panel>
@@ -279,9 +284,9 @@ function History({
                 rows={rows}
                 currency={currency}
                 units={units}
-                empty="No payment is recorded yet."
+                empty={t("No payment is recorded yet.")}
               />
-              <LoadMore query={payments} words="Show earlier payments" />
+              <LoadMore query={payments} words={t("Show earlier payments")} />
             </Panel>
           )}
         </Loaded>
@@ -299,11 +304,13 @@ export function MyBills() {
         if (mine.units.length === 0 || !mine.book_id) {
           return (
             <PageHeader
-              title="Your bills"
+              title={t("Your bills")}
               intro={
                 mine.book_id
-                  ? "Bills go to the owners of a unit. You are not recorded as an owner here, so there are none for you."
-                  : "This society does not send its bills through CommunityOS yet."
+                  ? t(
+                      "Bills go to the owners of a unit. You are not recorded as an owner here, so there are none for you.",
+                    )
+                  : t("This society does not send its bills through CommunityOS yet.")
               }
             />
           );
@@ -311,15 +318,16 @@ export function MyBills() {
         const units = mine.units.map((unit) => unit.unit_code).join(", ");
         return (
           <>
-            <PageHeader title="Your bills" intro={`For ${units}.`} />
+            <PageHeader title={t("Your bills")} intro={t("For {units}.", { units })} />
             <DueSums dues={mine} />
             {mine.due_minor > 0 && mine.payment_details && (
               <Panel className="mb-10 px-5 py-4">
-                <h2 className="mb-1 text-lg">How to pay</h2>
+                <h2 className="mb-1 text-lg">{t("How to pay")}</h2>
                 <Prose>{mine.payment_details}</Prose>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  The office records your payment when it arrives. It settles the oldest bill first,
-                  unless you name another.
+                  {t(
+                    "The office records your payment when it arrives. It settles the oldest bill first, unless you name another.",
+                  )}
                 </p>
               </Panel>
             )}

@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { SetPasswordForm } from "@/features/auth/set-password-form";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Choose a password" };
+export const generateMetadata = titled("Choose a password");
 
 export default function Page() {
   return <SetPasswordForm />;

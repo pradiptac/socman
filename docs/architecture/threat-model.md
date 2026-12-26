@@ -113,11 +113,18 @@ Scope: Phases 1 to 13. Extend it in each phase. "Tested" names where the control
 | The database is lost, or damaged by mistake | The log is sent away every 5 minutes; a drill loses one and puts it back twice, on every change | `infrastructure/recovery/drill.sh` |
 | One busy customer makes it slow for all | Queries start from one person or unit, limited connections, 30 seconds at most | `backend/tools/loadtest`, `docs/operations/load-test.md` |
 | Nonsense makes the program fail | Every endpoint is sent values that nobody should send | `tests/garbage_test.go` |
+| A list that somebody brings in blocks the server or unpacks to gigabytes | Limits on size, rows, columns and what a workbook unpacks to; formulas are read, never calculated | `intake` unit tests and fuzzing |
+| A list overwrites or doubles a register | It only adds, all or nothing, and two at once wait for each other | `tests/intake_test.go` |
+| Someone makes a role to get more rights | Only rights that the maker holds at that moment, none about access, checked again by the service and kept apart by row security | `tests/start_test.go` |
+| A notice or document for some reaches others | Readers are asked at each request, also for messages; anything else does not exist | `tests/start_test.go`, `start.spec.ts` |
+| Later residents read what was about earlier ones | Documents of a unit open only to people whose time there had begun when they were added | `tests/start_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |
 
 ## Accepted for now
 
+- Whoever brings in a list confirms all its owners at once, without a proof for each. The audit trail names them and how many (ADR-0043).
+- The translations were not read by native speakers yet. Fixed messages about security are translated too.
 - Anyone with a database owner login can alter the audit rows of the last day before anybody notices. Older days have a copy that nobody can change (ADR-0034).
 - A targeted attacker can lock one account for 15 minutes by failing often enough from many addresses.
 - If the list of stolen passwords does not answer, a new password is checked only against the short list in the program. An alert tells us.

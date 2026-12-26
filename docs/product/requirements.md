@@ -21,13 +21,14 @@ The short version. The [blueprint](../master-development-blueprint.md) has the f
 | Area | It is right when |
 |---|---|
 | Customers and roles | Nobody sees another customer or society. Each role can do what it needs and no more |
-| Units and residents | It is known who owned and who lived where on any day |
+| Units and residents | It is known who owned and who lived where on any day. A list from Excel is saved whole or not at all, and all its mistakes are shown |
 | Gate | A pass lets in once if it is for once; the gate works without internet and without a paid plan |
 | Safety | An alarm reaches guards on duty, tells the person who comes, and never claims to have called the police or an ambulance |
 | Maintenance | Each request has someone who works on it and a time by which it is done |
 | Accounts | Both sides of every entry agree; nothing posted can be changed; no payment counts twice |
 | Clubs | A place is never given twice; money of a club stays apart from that of the society |
 | Purchasing and staff | Nobody approves what they asked for, or anything about themselves |
+| Languages | Residents, guards and technicians never need English for a screen, a message or an error |
 | Documents and messages | Only its readers open a document; urgent messages arrive, and we know when they do not |
 | Devices | They only let in who has a valid pass or card, and never stop a gate from being opened by hand |
 | Our business | Plans, trials, invoices, and support that looks only when the customer agrees |

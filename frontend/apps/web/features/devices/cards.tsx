@@ -23,6 +23,7 @@ import { unitChoices } from "@/features/residents/use-my-record";
 import { api, call, type AccessCard } from "@/lib/api/client";
 import { chosen } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -45,12 +46,14 @@ export function AccessCards() {
   return (
     <>
       <PageHeader
-        title="Gate cards"
-        intro="Cards with which residents open the gates themselves. A card stops working when its holder moves out."
+        title={t("Gate cards")}
+        intro={t(
+          "Cards with which residents open the gates themselves. A card stops working when its holder moves out.",
+        )}
         action={
           may("security.card.manage") && (
             <Button variant="primary" onClick={() => show({ name: "issue" })}>
-              Give out a card
+              {t("Give out a card")}
             </Button>
           )
         }
@@ -60,7 +63,7 @@ export function AccessCards() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>No card has been given out.</Empty>
+              <Empty>{t("No card has been given out.")}</Empty>
             ) : (
               <CardTable
                 rows={rows}
@@ -68,7 +71,7 @@ export function AccessCards() {
                 onBlock={(card) => show({ name: "block", card })}
               />
             )}
-            <LoadMore query={cards} words="Show earlier cards" />
+            <LoadMore query={cards} words={t("Show earlier cards")} />
           </Panel>
         )}
       </Loaded>
@@ -87,13 +90,13 @@ export function UnitCards({ unitId }: { unitId: string }) {
       (await call(api.GET("/units/{unitId}/access-cards", { params: { path: { unitId } } }))).data,
   });
   return (
-    <Section title="Gate cards">
+    <Section title={t("Gate cards")}>
       <Done message={done} />
       <Loaded query={cards}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>Nobody here has a card for the gates. The office gives them out.</Empty>
+              <Empty>{t("Nobody here has a card for the gates. The office gives them out.")}</Empty>
             ) : (
               <CardTable rows={rows} onBlock={(card) => show({ name: "block", card })} />
             )}
@@ -120,13 +123,13 @@ function CardTable({
     <table className="table">
       <thead>
         <tr>
-          <th scope="col">Holder</th>
-          {units && <th scope="col">Unit</th>}
-          <th scope="col">Number ends in</th>
-          <th scope="col">Last used</th>
-          <th scope="col">State</th>
+          <th scope="col">{t("Holder")}</th>
+          {units && <th scope="col">{t("Unit")}</th>}
+          <th scope="col">{t("Number ends in")}</th>
+          <th scope="col">{t("Last used")}</th>
+          <th scope="col">{t("State")}</th>
           <th scope="col">
-            <span className="sr-only">Actions</span>
+            <span className="sr-only">{t("Actions")}</span>
           </th>
         </tr>
       </thead>
@@ -136,11 +139,11 @@ function CardTable({
             <td>
               <span className="font-semibold">{card.holder_name}</span>
               <p className="text-sm text-muted-foreground">
-                Given out {formatDate(card.issued_at)}
+                {t("Given out {issued_at}", { issued_at: formatDate(card.issued_at) })}
               </p>
             </td>
             {units && (
-              <td data-label="Unit">
+              <td data-label={t("Unit")}>
                 {units === "links" ? (
                   <Link href={`/units/${card.unit_id}`} className="link">
                     {card.unit_code}
@@ -150,17 +153,21 @@ function CardTable({
                 )}
               </td>
             )}
-            <td data-label="Number ends in">{card.ending}</td>
-            <td data-label="Last used">
-              {card.last_used_at ? atTime(card.last_used_at) : "Never"}
+            <td data-label={t("Number ends in")}>{card.ending}</td>
+            <td data-label={t("Last used")}>
+              {card.last_used_at ? atTime(card.last_used_at) : t("Never")}
             </td>
-            <td data-label="State">
+            <td data-label={t("State")}>
               <Badge>{cardStatus[card.status]}</Badge>
             </td>
             <td className="sm:text-right">
               {card.status !== "blocked" && may("security.card.block") && (
                 <Button variant="quiet" onClick={() => onBlock(card)}>
-                  Block<span className="sr-only"> the card of {card.holder_name}</span>
+                  {t("Block")}
+                  <span className="sr-only">
+                    {" "}
+                    {t("the card of {holder_name}", { holder_name: card.holder_name })}
+                  </span>
                 </Button>
               )}
             </td>
@@ -184,10 +191,10 @@ function BlockCard({
 }) {
   return (
     <FormDialog
-      title={`Block the card of ${card.holder_name}?`}
+      title={t("Block the card of {holder_name}?", { holder_name: card.holder_name })}
       schema={block}
       defaults={{ reason: "lost" }}
-      save="Block card"
+      save={t("Block card")}
       tone="danger"
       onClose={onClose}
       onSave={async (body) => {
@@ -197,16 +204,20 @@ function BlockCard({
             body,
           }),
         );
-        await onDone(`The card of ${card.holder_name} opens nothing any more.`);
+        await onDone(
+          t("The card of {holder_name} opens nothing any more.", { holder_name: card.holder_name }),
+        );
       }}
     >
       {(form) => (
         <>
           <p>
-            The card that ends in {card.ending} stops working at once and for good. If it is found,
-            the office gives it out again.
+            {t(
+              "The card that ends in {ending} stops working at once and for good. If it is found, the office gives it out again.",
+              { ending: card.ending },
+            )}
           </p>
-          <Select form={form} name="reason" label="Why" options={choices(blockReasons)} />
+          <Select form={form} name="reason" label={t("Why")} options={choices(blockReasons)} />
         </>
       )}
     </FormDialog>
@@ -214,9 +225,9 @@ function BlockCard({
 }
 
 const newCard = z.object({
-  resident_id: chosen("Choose a person."),
-  unit_id: chosen("Choose a unit."),
-  number: z.string().trim().min(4, "Enter the whole number of the card."),
+  resident_id: chosen(say("Choose a person.")),
+  unit_id: chosen(say("Choose a unit.")),
+  number: z.string().trim().min(4, say("Enter the whole number of the card.")),
 });
 
 function IssueCard({
@@ -239,22 +250,22 @@ function IssueCard({
   });
   return (
     <FormDialog
-      title="Give out a card"
+      title={t("Give out a card")}
       schema={newCard}
       defaults={{ resident_id: "", unit_id: "", number: "" }}
-      save="Give out card"
+      save={t("Give out card")}
       onClose={onClose}
       onSave={async ({ unit_id, ...body }) => {
         await call(
           api.POST("/units/{unitId}/access-cards", { params: { path: { unitId: unit_id } }, body }),
         );
-        await onDone(`${person!.name} can use the card now.`);
+        await onDone(t("{name} can use the card now.", { name: person!.name }));
       }}
     >
       {(form) => (
         <>
           <PersonField
-            label="Who gets it"
+            label={t("Who gets it")}
             error={form.formState.errors.resident_id?.message}
             value={person}
             onChange={(next) => {
@@ -269,8 +280,8 @@ function IssueCard({
             <Select
               form={form}
               name="unit_id"
-              label="Unit"
-              empty="Choose a unit"
+              label={t("Unit")}
+              empty={t("Choose a unit")}
               options={unitChoices(record.data?.units ?? [])}
             />
           )}
@@ -278,8 +289,8 @@ function IssueCard({
             form={form}
             name="number"
             autoCapitalize="characters"
-            label="Number of the card"
-            hint="As printed on it. Only its end is kept in readable form."
+            label={t("Number of the card")}
+            hint={t("As printed on it. Only its end is kept in readable form.")}
           />
         </>
       )}

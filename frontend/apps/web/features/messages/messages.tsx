@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import { api, call, errorMessage } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
@@ -58,19 +59,26 @@ export function Messages() {
     <>
       <MessageTabs />
       <PageHeader
-        title="Messages"
+        title={t("Messages")}
         intro={
           <>
-            What {me.context.society_name} told you.{" "}
-            <Link href="/emails" className="link">
-              Choose how messages reach you
-            </Link>
+            {tx(
+              "What {society_name} told you. <1>Choose how messages reach you</1>",
+              { society_name: me.context.society_name },
+              {
+                1: (inner) => (
+                  <Link href="/emails" className="link">
+                    {inner}
+                  </Link>
+                ),
+              },
+            )}
           </>
         }
         action={
           fresh && (
             <Button busy={readAll.isPending} onClick={() => readAll.mutate()}>
-              Mark all as read
+              {t("Mark all as read")}
             </Button>
           )
         }
@@ -81,7 +89,7 @@ export function Messages() {
           <Panel>
             {rows.length === 0 ? (
               <Empty>
-                Nothing yet. New notices, meetings and answers to your requests appear here.
+                {t("Nothing yet. New notices, meetings and answers to your requests appear here.")}
               </Empty>
             ) : (
               <ul className="divide-y divide-border">
@@ -97,7 +105,7 @@ export function Messages() {
                       >
                         {message.title}
                       </Link>
-                      {!message.read_at && <Badge attention>New</Badge>}
+                      {!message.read_at && <Badge attention>{t("New")}</Badge>}
                     </div>
                     <p className="text-sm text-muted-foreground">
                       {formatDateTime(message.created_at)}
@@ -106,7 +114,7 @@ export function Messages() {
                 ))}
               </ul>
             )}
-            <LoadMore query={messages} words="Show earlier messages" />
+            <LoadMore query={messages} words={t("Show earlier messages")} />
           </Panel>
         )}
       </Loaded>

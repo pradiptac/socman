@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Payroll } from "@/features/staff/payroll";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Pay" };
+export const generateMetadata = titled("Pay");
 
 export default function Page() {
   return <Payroll />;

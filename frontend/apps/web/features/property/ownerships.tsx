@@ -24,6 +24,7 @@ import { PeopleField, PersonField, type Person } from "@/features/residents/pers
 import { api, call, errorMessage, type Ownership, type Unit } from "@/lib/api/client";
 import { chosen, day, optionalDay, share } from "@/lib/forms";
 import { formatPeriod, formatShare, phase, today } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -79,16 +80,16 @@ export function Owners({ unit }: { unit: Unit }) {
 
   return (
     <Section
-      title="Owners"
+      title={t("Owners")}
       action={
         mayManage &&
         unit.status === "active" && (
           <>
             <Button onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add owner
+              {t("Add owner")}
             </Button>
-            <Button onClick={() => show({ name: "transfer" })}>Transfer ownership</Button>
+            <Button onClick={() => show({ name: "transfer" })}>{t("Transfer ownership")}</Button>
           </>
         )
       }
@@ -104,7 +105,7 @@ export function Owners({ unit }: { unit: Unit }) {
             <>
               <Panel>
                 {live.length === 0 ? (
-                  <Empty>No owner is recorded.</Empty>
+                  <Empty>{t("No owner is recorded.")}</Empty>
                 ) : (
                   <OwnerTable rows={live} actions={unit.history_visible ? actions : undefined} />
                 )}
@@ -112,7 +113,7 @@ export function Owners({ unit }: { unit: Unit }) {
               {earlier.length > 0 && (
                 <details className="mt-3">
                   <summary className="cursor-pointer py-2 font-medium text-primary">
-                    Earlier owners and rejected entries ({earlier.length})
+                    {t("Earlier owners and rejected entries ({count})", { count: earlier.length })}
                   </summary>
                   <Panel>
                     <OwnerTable rows={earlier} actions={actions} />
@@ -130,13 +131,15 @@ export function Owners({ unit }: { unit: Unit }) {
         <AttachProof
           ownership={open.ownership}
           onClose={close}
-          onDone={() => finish("The proof was attached.")}
+          onDone={() => finish(t("The proof was attached."))}
         />
       )}
       {open?.name === "verify" && (
         <ActionDialog
-          title={`Verify ${open.ownership.display_name} as owner?`}
-          confirm="Verify owner"
+          title={t("Verify {display_name} as owner?", {
+            display_name: open.ownership.display_name,
+          })}
+          confirm={t("Verify owner")}
           tone="primary"
           onClose={close}
           onSave={async () => {
@@ -145,20 +148,28 @@ export function Owners({ unit }: { unit: Unit }) {
                 params: { path: { ownershipId: open.ownership.id } },
               }),
             );
-            await finish(`${open.ownership.display_name} is a verified owner of ${unit.code}.`);
+            await finish(
+              t("{display_name} is a verified owner of {code}.", {
+                display_name: open.ownership.display_name,
+                code: unit.code,
+              }),
+            );
           }}
         >
           <p>
-            You confirm that you compared this entry with a document such as the sale deed or the
-            share certificate.
-            {!open.ownership.proof_file_name && " No proof is attached."}
+            {t(
+              "You confirm that you compared this entry with a document such as the sale deed or the share certificate.",
+            )}{" "}
+            {!open.ownership.proof_file_name && t("No proof is attached.")}
           </p>
         </ActionDialog>
       )}
       {open?.name === "reject" && (
         <ReasonDialog
-          title={`Reject this entry for ${open.ownership.display_name}?`}
-          confirm="Reject entry"
+          title={t("Reject this entry for {display_name}?", {
+            display_name: open.ownership.display_name,
+          })}
+          confirm={t("Reject entry")}
           onClose={close}
           onSave={async (reason) => {
             await call(
@@ -167,21 +178,24 @@ export function Owners({ unit }: { unit: Unit }) {
                 body: { reason },
               }),
             );
-            await finish("The entry was rejected. It stays in the history of the unit.");
+            await finish(t("The entry was rejected. It stays in the history of the unit."));
           }}
         >
           <p>
-            Use this for a mistake. When an owner sold the unit, transfer the ownership or end it
-            instead.
+            {t(
+              "Use this for a mistake. When an owner sold the unit, transfer the ownership or end it instead.",
+            )}
           </p>
         </ReasonDialog>
       )}
       {open?.name === "end" && (
         <FormDialog
-          title={`End the ownership of ${open.ownership.display_name}?`}
+          title={t("End the ownership of {display_name}?", {
+            display_name: open.ownership.display_name,
+          })}
           schema={endForm}
           defaults={{ valid_until: today() }}
-          save="End ownership"
+          save={t("End ownership")}
           tone="danger"
           onClose={close}
           onSave={async (body) => {
@@ -191,7 +205,11 @@ export function Owners({ unit }: { unit: Unit }) {
                 body,
               }),
             );
-            await finish(`The ownership of ${open.ownership.display_name} has an end date.`);
+            await finish(
+              t("The ownership of {display_name} has an end date.", {
+                display_name: open.ownership.display_name,
+              }),
+            );
           }}
         >
           {(form) => (
@@ -199,8 +217,10 @@ export function Owners({ unit }: { unit: Unit }) {
               form={form}
               name="valid_until"
               type="date"
-              label="No longer owner from"
-              hint="They lose access to the unit on this day. An end cannot be postponed later."
+              label={t("No longer owner from")}
+              hint={t(
+                "They lose access to the unit on this day. An end cannot be postponed later.",
+              )}
             />
           )}
         </FormDialog>
@@ -221,12 +241,12 @@ function OwnerTable({
     <table className="table">
       <thead>
         <tr>
-          <th scope="col">Owner</th>
-          <th scope="col">Share</th>
-          <th scope="col">Period</th>
+          <th scope="col">{t("Owner")}</th>
+          <th scope="col">{t("Share")}</th>
+          <th scope="col">{t("Period")}</th>
           {actions && (
             <th scope="col">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t("Actions")}</span>
             </th>
           )}
         </tr>
@@ -253,12 +273,14 @@ function OwnerTable({
                 <p className="text-sm text-muted-foreground">{o.rejected_reason}</p>
               )}
             </td>
-            <td data-label="Share">
-              {o.share_basis_points === null ? "Not recorded" : formatShare(o.share_basis_points)}
+            <td data-label={t("Share")}>
+              {o.share_basis_points === null
+                ? t("Not recorded")
+                : formatShare(o.share_basis_points)}
             </td>
-            <td data-label="Period">
+            <td data-label={t("Period")}>
               {formatPeriod(o)}
-              {phase(o) === "upcoming" && " (not started)"}
+              {phase(o) === "upcoming" && ` (${t("not started")})`}
             </td>
             {actions && <td>{actions(o)}</td>}
           </tr>
@@ -272,20 +294,20 @@ function OpenProof({ ownership }: { ownership: Ownership }) {
   const params = { path: { ownershipId: ownership.id } };
   return (
     <OpenFile
-      words="Download proof"
-      about={`for ${ownership.display_name}`}
+      words={t("Download proof")}
+      about={t("for {display_name}", { display_name: ownership.display_name })}
       read={() => call(api.GET("/ownerships/{ownershipId}/proof", { params }))}
     />
   );
 }
 
 const endForm = z.object({ valid_until: day });
-const shareHint = "In percent. Leave it empty when it is not known.";
+const shareHint = () => t("In percent. Leave it empty when it is not known.");
 
 type Saved = { onClose: () => void; onDone: (message: string) => Promise<unknown> };
 
 const newOwner = z.object({
-  resident_id: chosen("Choose a person."),
+  resident_id: chosen(say("Choose a person.")),
   share_basis_points: share,
   valid_from: day,
   valid_until: optionalDay,
@@ -295,10 +317,10 @@ function AddOwner({ unit, onClose, onDone }: { unit: Unit } & Saved) {
   const [person, setPerson] = useState<Person | null>(null);
   return (
     <FormDialog
-      title={`Add an owner to ${unit.code}`}
+      title={t("Add an owner to {code}", { code: unit.code })}
       schema={newOwner}
       defaults={{ resident_id: "", share_basis_points: "", valid_from: "", valid_until: "" }}
-      save="Add owner"
+      save={t("Add owner")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -307,17 +329,18 @@ function AddOwner({ unit, onClose, onDone }: { unit: Unit } & Saved) {
             body,
           }),
         );
-        await onDone(`${person?.name} was added and now waits for verification.`);
+        await onDone(t("{name} was added and now waits for verification.", { name: person?.name }));
       }}
     >
       {(form) => (
         <>
           <p>
-            For a unit that was sold, use “Transfer ownership”. It ends the earlier owners on the
-            same day.
+            {t(
+              "For a unit that was sold, use “Transfer ownership”. It ends the earlier owners on the same day.",
+            )}
           </p>
           <PersonField
-            label="Owner"
+            label={t("Owner")}
             error={form.formState.errors.resident_id?.message}
             value={person}
             onChange={(next) => {
@@ -331,16 +354,16 @@ function AddOwner({ unit, onClose, onDone }: { unit: Unit } & Saved) {
             form={form}
             name="share_basis_points"
             inputMode="decimal"
-            label="Share (optional)"
-            hint={shareHint}
+            label={t("Share (optional)")}
+            hint={shareHint()}
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input form={form} name="valid_from" type="date" label="Owner since" />
+            <Input form={form} name="valid_from" type="date" label={t("Owner since")} />
             <Input
               form={form}
               name="valid_until"
               type="date"
-              label="No longer owner from (optional)"
+              label={t("No longer owner from (optional)")}
             />
           </div>
         </>
@@ -353,17 +376,17 @@ const transferForm = z.object({
   on: day,
   owners: z
     .array(z.object({ resident_id: z.string(), name: z.string(), share_basis_points: share }))
-    .min(1, "Choose at least one new owner."),
+    .min(1, say("Choose at least one new owner.")),
 });
 type TransferForm = z.input<typeof transferForm>;
 
 function Transfer({ unit, onClose, onDone }: { unit: Unit } & Saved) {
   return (
     <FormDialog
-      title={`Transfer ${unit.code} to new owners`}
+      title={t("Transfer {code} to new owners", { code: unit.code })}
       schema={transferForm}
       defaults={{ on: "", owners: [] }}
-      save="Transfer ownership"
+      save={t("Transfer ownership")}
       onClose={onClose}
       onSave={async ({ on, owners }) => {
         await call(
@@ -378,7 +401,9 @@ function Transfer({ unit, onClose, onDone }: { unit: Unit } & Saved) {
             },
           }),
         );
-        await onDone(`${unit.code} was transferred. The new owners wait for verification.`);
+        await onDone(
+          t("{code} was transferred. The new owners wait for verification.", { code: unit.code }),
+        );
       }}
     >
       {(form: Form<TransferForm>) => {
@@ -389,13 +414,15 @@ function Transfer({ unit, onClose, onDone }: { unit: Unit } & Saved) {
         return (
           <>
             <p>
-              Every present owner of {unit.code} stops being one on this day. The history keeps
-              them.
+              {t(
+                "Every present owner of {code} stops being one on this day. The history keeps them.",
+                { code: unit.code },
+              )}
             </p>
-            <Input form={form} name="on" type="date" label="Date of transfer" />
+            <Input form={form} name="on" type="date" label={t("Date of transfer")} />
             <PeopleField
-              label="New owners"
-              hint="Someone who keeps a share is named again."
+              label={t("New owners")}
+              hint={t("Someone who keeps a share is named again.")}
               error={errors.owners?.message ?? errors.owners?.root?.message}
               people={owners.map((owner) => ({ id: owner.resident_id, name: owner.name }))}
               onAdd={(person) =>
@@ -415,8 +442,8 @@ function Transfer({ unit, onClose, onDone }: { unit: Unit } & Saved) {
                   form={form}
                   name={`owners.${index}.share_basis_points`}
                   inputMode="decimal"
-                  label={`Share of ${person.name}`}
-                  hint={shareHint}
+                  label={t("Share of {name}", { name: person.name })}
+                  hint={shareHint()}
                 />
               )}
             </PeopleField>
@@ -455,24 +482,28 @@ function AttachProof({
     },
   });
   return (
-    <Dialog title={`Proof of ownership for ${ownership.display_name}`} onClose={onClose}>
+    <Dialog
+      title={t("Proof of ownership for {display_name}", { display_name: ownership.display_name })}
+      onClose={onClose}
+    >
       <form
         noValidate
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!file) setProblem("Choose a file.");
-          else if (!accepted.includes(file.type)) setProblem("Choose a PDF, JPEG or PNG file.");
-          else if (file.size > 10 * 1024 * 1024) setProblem("Choose a file of at most 10 MB.");
+          if (!file) setProblem(t("Choose a file."));
+          else if (!accepted.includes(file.type)) setProblem(t("Choose a PDF, JPEG or PNG file."));
+          else if (file.size > 10 * 1024 * 1024) setProblem(t("Choose a file of at most 10 MB."));
           else upload.mutate(file);
         }}
       >
         <FormError message={upload.error ? errorMessage(upload.error) : undefined} />
         <p>
-          Such as the sale deed or share certificate. Only people who verify ownership can open it,
-          and the audit trail records each time.
+          {t(
+            "Such as the sale deed or share certificate. Only people who verify ownership can open it, and the audit trail records each time.",
+          )}
         </p>
-        <Field label="File" hint="PDF, JPEG or PNG, up to 10 MB." error={problem}>
+        <Field label={t("File")} hint={t("PDF, JPEG or PNG, up to 10 MB.")} error={problem}>
           {(props) => (
             <input
               type="file"
@@ -487,7 +518,7 @@ function AttachProof({
         </Field>
         <DialogActions onCancel={onClose}>
           <Button type="submit" variant="primary" busy={upload.isPending}>
-            Attach proof
+            {t("Attach proof")}
           </Button>
         </DialogActions>
       </form>

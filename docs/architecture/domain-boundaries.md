@@ -58,4 +58,5 @@ Each module owns its tables. Another module reads them through the owner's Go se
 14. `subscription` counts units and knows nothing else about a society. It never posts to `accounting`, whose books belong to customers. No other
    module asks for a plan: `authorization` answers what an account may use, and background work asks it the same.
 15. `recovery` resets a second step through `identity` and names an administrator through `authorization`. It never touches a password.
-16. `auditcopy` and `datacheck` read across customers and change no business data. `datacheck` runs only from the command line.
+16. `intake` reads lists and hands them over: people, units and vehicles in one transaction with the rules of their modules, dues to `finance` as a billing run. It has no tables of its own.
+17. `auditcopy` and `datacheck` read across customers and change no business data. `datacheck` runs only from the command line.

@@ -8,6 +8,7 @@ import { Button, FormError, Notice, PageHeader, Panel } from "@/components/ui";
 import { Scanner } from "@/features/gate/code-field";
 import { api, call, errorMessage, type ClubCardResult } from "@/lib/api/client";
 import { formatDay } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
 import { states } from "./words";
@@ -19,7 +20,10 @@ export const isCard = (text: string) => /^club\.[0-9a-f-]{36}\.\d+\.[0-9a-f]+$/.
 export function ClubCards() {
   return (
     <>
-      <PageHeader title="Club cards" intro="Check whether someone is a member of a club." />
+      <PageHeader
+        title={t("Club cards")}
+        intro={t("Check whether someone is a member of a club.")}
+      />
       <CardCheck />
     </>
   );
@@ -63,10 +67,10 @@ export function CardCheck({
       >
         <div className="min-w-0 flex-1 basis-60">
           <label htmlFor={id} className="block text-lg font-semibold">
-            Member card
+            {t("Member card")}
           </label>
           <p id={`${id}-hint`} className="mb-1 text-sm text-muted-foreground">
-            Scan it here with a hand scanner, or use the camera.
+            {t("Scan it here with a hand scanner, or use the camera.")}
           </p>
           <input
             id={id}
@@ -80,14 +84,14 @@ export function CardCheck({
           />
         </div>
         <Button type="submit" busy={check.isPending} className="min-h-14 text-lg max-sm:flex-1">
-          Check card
+          {t("Check card")}
         </Button>
         <Button
           variant="primary"
           className="min-h-14 text-lg max-sm:flex-1"
           onClick={() => setScanning(true)}
         >
-          Scan with the camera
+          {t("Scan with the camera")}
         </Button>
       </form>
       <FormError message={check.error ? errorMessage(check.error) : undefined} />
@@ -100,8 +104,8 @@ export function CardCheck({
       {scanning && (
         <Scanner
           accepts={isCard}
-          otherwise="This QR code is not a member card."
-          byHand="find the member in the list"
+          otherwise={t("This QR code is not a member card.")}
+          byHand={t("find the member in the list")}
           onClose={() => setScanning(false)}
           onRead={(text) => {
             setScanning(false);
@@ -119,23 +123,28 @@ function Answer({ card }: { card: ClubCardResult }) {
   return (
     <Notice tone={good ? "info" : "error"}>
       <p className="text-2xl font-semibold">
-        {good ? `${card.name} is a member` : `Not valid: ${states[card.state].toLowerCase()}`}
+        {good
+          ? t("{name} is a member", { name: card.name })
+          : t("Not valid: {value}", { value: states[card.state].toLowerCase() })}
       </p>
       <p>
         {[
           !good && card.name,
           card.club_name,
-          card.number && `member ${card.number}`,
+          card.number && t("member {number}", { number: card.number }),
           card.plan_name,
-          card.last_day && `${good ? "until" : "last day"} ${formatDay(card.last_day)}`,
+          card.last_day &&
+            (good
+              ? t("until {day}", { day: formatDay(card.last_day) })
+              : t("last day {day}", { day: formatDay(card.last_day) })),
         ]
           .filter(Boolean)
           .join(", ")}
       </p>
-      {good && card.blocked && <p>A bill is late, so nothing new can be booked.</p>}
+      {good && card.blocked && <p>{t("A bill is late, so nothing new can be booked.")}</p>}
       {can("club.membership.view") && (
         <Link href={`/club-memberships/${card.membership_id}`} className="link">
-          Open the membership
+          {t("Open the membership")}
         </Link>
       )}
     </Notice>

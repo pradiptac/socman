@@ -10,6 +10,7 @@ import { UnitCards } from "@/features/devices/cards";
 import { UnitVehicles } from "@/features/residents/vehicles";
 import { api, call, type Unit } from "@/lib/api/client";
 import { text } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { onlyResident } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -31,7 +32,7 @@ export function UnitDetails({ id }: { id: string }) {
     <>
       <p className="mb-4">
         <Link href="/units" className="link">
-          {onlyResident(me) ? "Your units" : "All units"}
+          {onlyResident(me) ? t("Your units") : t("All units")}
         </Link>
       </p>
       <Loaded query={query}>
@@ -49,9 +50,9 @@ export function UnitDetails({ id }: { id: string }) {
                 .join(", ")}
               action={
                 <div className="flex flex-wrap items-center gap-3">
-                  {unit.status === "retired" && <Badge>Retired</Badge>}
+                  {unit.status === "retired" && <Badge>{t("Retired")}</Badge>}
                   {may("property.unit.manage") && (
-                    <Button onClick={() => show({ name: "edit", unit })}>Edit unit</Button>
+                    <Button onClick={() => show({ name: "edit", unit })}>{t("Edit unit")}</Button>
                   )}
                 </div>
               }
@@ -68,7 +69,7 @@ export function UnitDetails({ id }: { id: string }) {
       </Loaded>
       {open && (
         <FormDialog
-          title={`Edit ${open.unit.code}`}
+          title={t("Edit {code}", { code: open.unit.code })}
           schema={unitChange}
           defaults={{
             code: open.unit.code,
@@ -77,7 +78,7 @@ export function UnitDetails({ id }: { id: string }) {
             area_sq_m: open.unit.area_sq_m?.toString() ?? "",
             status: open.unit.status,
           }}
-          save="Save changes"
+          save={t("Save changes")}
           onClose={close}
           onSave={async (values) => {
             await call(
@@ -86,37 +87,39 @@ export function UnitDetails({ id }: { id: string }) {
                 body: { ...values, version: open.unit.version },
               }),
             );
-            await finish("Changes saved.");
+            await finish(t("Changes saved."));
           }}
         >
           {(form) => (
             <>
-              <Input form={form} name="code" label="Number" />
-              <Select form={form} name="unit_type" label="Type" options={choices(unitTypes)} />
+              <Input form={form} name="code" label={t("Number")} />
+              <Select form={form} name="unit_type" label={t("Type")} options={choices(unitTypes)} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input
                   form={form}
                   name="floor_number"
                   inputMode="numeric"
-                  label="Floor (optional)"
-                  hint="0 is the ground floor."
+                  label={t("Floor (optional)")}
+                  hint={t("0 is the ground floor.")}
                 />
                 <Input
                   form={form}
                   name="area_sq_m"
                   inputMode="decimal"
-                  label="Area (optional)"
-                  hint="In square metres."
+                  label={t("Area (optional)")}
+                  hint={t("In square metres.")}
                 />
               </div>
               <Select
                 form={form}
                 name="status"
-                label="Status"
-                hint="A retired unit no longer exists, for example because it was merged with another. Its history stays."
+                label={t("Status")}
+                hint={t(
+                  "A retired unit no longer exists, for example because it was merged with another. Its history stays.",
+                )}
                 options={[
-                  ["active", "In use"],
-                  ["retired", "Retired"],
+                  ["active", t("In use")],
+                  ["retired", t("Retired")],
                 ]}
               />
             </>

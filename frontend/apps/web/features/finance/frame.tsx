@@ -9,6 +9,7 @@ import { Tabs } from "@/components/tabs";
 import { Loaded, PageHeader } from "@/components/ui";
 import type { Book } from "@/lib/api/client";
 import { formatMoney } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { financeScreens } from "@/lib/navigation";
 
 import { chooseBooks, useBooks } from "./data";
@@ -20,7 +21,7 @@ export function AccountsTabs({ bookId }: { bookId?: string }) {
     <>
       {owners.length > 1 && !bookId ? (
         <label className="mb-3 flex flex-wrap items-center gap-x-3 print:hidden">
-          Accounts of
+          {t("Accounts of")}
           <select
             className="control w-auto max-w-full font-semibold"
             value={club?.id ?? "society"}
@@ -36,14 +37,21 @@ export function AccountsTabs({ bookId }: { bookId?: string }) {
       ) : (
         club && (
           <p className="mb-3 print:hidden">
-            Accounts of{" "}
-            <Link href={`/clubs/${club.id}`} className="link">
-              {club.name}
-            </Link>
+            {tx(
+              "Accounts of <1>{name}</1>",
+              { name: club.name },
+              {
+                1: (inner) => (
+                  <Link href={`/clubs/${club.id}`} className="link">
+                    {inner}
+                  </Link>
+                ),
+              },
+            )}
           </p>
         )
       )}
-      <Tabs label="Accounts" screens={financeScreens(can, !!club)} />
+      <Tabs label={t("Accounts")} screens={financeScreens(can, !!club)} />
     </>
   );
 }
@@ -68,10 +76,12 @@ export function InBook({
             <>
               <PageHeader
                 title={title}
-                intro={`The books of this ${place} are not open yet, so there is nothing here.`}
+                intro={t("The books of this {place} are not open yet, so there is nothing here.", {
+                  place,
+                })}
               />
               <Link href="/book-settings" className="link">
-                {may("finance.book.manage") ? "Open the books" : "See what is missing"}
+                {may("finance.book.manage") ? t("Open the books") : t("See what is missing")}
               </Link>
             </>
           )

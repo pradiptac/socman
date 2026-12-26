@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Helpers } from "@/features/visitors/helpers";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Household help" };
+export const generateMetadata = titled("Household help");
 
 export default function Page() {
   return <Helpers />;

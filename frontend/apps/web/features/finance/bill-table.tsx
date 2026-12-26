@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge, Empty } from "@/components/ui";
 import type { BillListItem, PaymentListItem } from "@/lib/api/client";
 import { formatDay, formatMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 
 import { billName, billStatus, methods } from "./words";
 
@@ -23,15 +24,15 @@ export function BillTable({
     <table className="table">
       <thead>
         <tr>
-          <th scope="col">Bill</th>
-          {units && <th scope="col">Unit</th>}
-          <th scope="col">Due</th>
-          <th scope="col">Status</th>
+          <th scope="col">{t("Bill")}</th>
+          {units && <th scope="col">{t("Unit")}</th>}
+          <th scope="col">{t("Due")}</th>
+          <th scope="col">{t("Status")}</th>
           <th scope="col" className="amount">
-            Total
+            {t("Total")}
           </th>
           <th scope="col" className="amount">
-            Left to pay
+            {t("Left to pay")}
           </th>
         </tr>
       </thead>
@@ -46,15 +47,15 @@ export function BillTable({
                   {billName(bill)}
                 </Link>
               </td>
-              {units && <td data-label="Unit">{bill.unit_code}</td>}
-              <td data-label="Due">{formatDay(bill.due_on)}</td>
-              <td data-label="Status">
+              {units && <td data-label={t("Unit")}>{bill.unit_code}</td>}
+              <td data-label={t("Due")}>{formatDay(bill.due_on)}</td>
+              <td data-label={t("Status")}>
                 <Badge attention={attention}>{words}</Badge>
               </td>
-              <td data-label="Total" className="amount">
+              <td data-label={t("Total")} className="amount">
                 {formatMoney(bill.total_minor, currency)}
               </td>
-              <td data-label="Left to pay" className="amount">
+              <td data-label={t("Left to pay")} className="amount">
                 {formatMoney(left, currency)}
               </td>
             </tr>
@@ -81,13 +82,13 @@ export function PaymentTable({
     <table className="table">
       <thead>
         <tr>
-          <th scope="col">Receipt</th>
-          {units && <th scope="col">Unit</th>}
-          <th scope="col">From</th>
-          <th scope="col">Received</th>
-          <th scope="col">How</th>
+          <th scope="col">{t("Receipt")}</th>
+          {units && <th scope="col">{t("Unit")}</th>}
+          <th scope="col">{t("Paid by")}</th>
+          <th scope="col">{t("Received")}</th>
+          <th scope="col">{t("How")}</th>
           <th scope="col" className="amount">
-            Amount
+            {t("Amount")}
           </th>
         </tr>
       </thead>
@@ -96,25 +97,27 @@ export function PaymentTable({
           <tr key={payment.id}>
             <td>
               <Link href={`/payments/${payment.id}`} className="link">
-                Receipt {payment.number}
+                {t("Receipt {number}", { number: payment.number })}
               </Link>{" "}
-              {payment.status === "reversed" && <Badge>Undone</Badge>}
+              {payment.status === "reversed" && <Badge>{t("Undone")}</Badge>}
             </td>
-            {units && <td data-label="Unit">{payment.unit_code}</td>}
-            <td data-label="From">{payment.payer}</td>
-            <td data-label="Received">{formatDay(payment.received_on)}</td>
-            <td data-label="How">
+            {units && <td data-label={t("Unit")}>{payment.unit_code}</td>}
+            <td data-label={t("Paid by")}>{payment.payer}</td>
+            <td data-label={t("Received")}>{formatDay(payment.received_on)}</td>
+            <td data-label={t("How")}>
               {methods[payment.method]}
               {payment.reference && (
                 <span className="text-sm text-muted-foreground sm:block"> {payment.reference}</span>
               )}
             </td>
-            <td data-label="Amount" className="amount">
+            <td data-label={t("Amount")} className="amount">
               {formatMoney(payment.amount_minor, currency)}
               {payment.left_minor > 0 && (
                 <span className="text-sm text-muted-foreground sm:block">
                   {" "}
-                  {formatMoney(payment.left_minor, currency)} paid ahead
+                  {t("{left_minor} paid ahead", {
+                    left_minor: formatMoney(payment.left_minor, currency),
+                  })}
                 </span>
               )}
             </td>

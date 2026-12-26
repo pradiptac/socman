@@ -18,6 +18,7 @@ import {
 } from "@/components/ui";
 import { atTime, passStatus, visitPurposes, visitStatus } from "@/features/gate/words";
 import { api, call, type VisitListItem } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useAsked, useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -58,29 +59,31 @@ export function Visitors() {
   return (
     <>
       <PageHeader
-        title="Visitors"
+        title={t("Visitors")}
         intro={
           invites
-            ? "Invite someone and send them the code. The gate then lets them in without asking you."
-            : "Whom residents invited, and who came."
+            ? t(
+                "Invite someone and send them the code. The gate then lets them in without asking you.",
+              )
+            : t("Whom residents invited, and who came.")
         }
         action={
           may("visitor.pass.create") && (
             <Button variant="primary" onClick={() => show({ name: "invite" })}>
               <Plus aria-hidden />
-              Invite a visitor
+              {t("Invite a visitor")}
             </Button>
           )
         }
       />
       <Done message={done} />
       <div className="space-y-10">
-        <Section title="Invitations">
+        <Section title={t("Invitations")}>
           <Loaded query={passes}>
             {(rows) => (
               <Panel>
                 {rows.length === 0 ? (
-                  <Empty>Nobody has been invited yet.</Empty>
+                  <Empty>{t("Nobody has been invited yet.")}</Empty>
                 ) : (
                   <ul className="divide-y divide-border">
                     {rows.map((pass) => (
@@ -104,7 +107,7 @@ export function Visitors() {
           </Loaded>
         </Section>
         <Section
-          title="Who came"
+          title={t("Who came")}
           action={
             can("security.override.review") && (
               <Button
@@ -112,7 +115,7 @@ export function Visitors() {
                 className={pressed}
                 onClick={() => setTooLong(!tooLong)}
               >
-                Only those inside for a long time
+                {t("Only those inside for a long time")}
               </Button>
             )
           }
@@ -122,7 +125,7 @@ export function Visitors() {
               <Panel>
                 {rows.length === 0 ? (
                   <Empty>
-                    {tooLong ? "Nobody is inside for a long time." : "Nobody has come yet."}
+                    {tooLong ? t("Nobody is inside for a long time.") : t("Nobody has come yet.")}
                   </Empty>
                 ) : (
                   <VisitList rows={rows} />
@@ -136,14 +139,19 @@ export function Visitors() {
       {open?.name === "invite" && (
         <InviteDialog
           onClose={close}
-          onDone={(invited) => finish(`${invited.name} is invited.`, { name: "code", invited })}
+          onDone={(invited) =>
+            finish(t("{name} is invited.", { name: invited.name }), { name: "code", invited })
+          }
         />
       )}
       {open?.name === "code" && (
         <CodeDialog
           code={open.invited.code}
           name={open.invited.name}
-          about={`You are invited to ${me.context.society_name}: ${open.invited.when}.`}
+          about={t("You are invited to {society_name}: {when}.", {
+            society_name: me.context.society_name,
+            when: open.invited.when,
+          })}
           onClose={close}
         />
       )}
@@ -156,10 +164,10 @@ function VisitList({ rows }: { rows: VisitListItem[] }) {
     <table className="table">
       <thead>
         <tr>
-          <th scope="col">Visitor</th>
-          <th scope="col">Unit</th>
-          <th scope="col">Came</th>
-          <th scope="col">Left</th>
+          <th scope="col">{t("Visitor")}</th>
+          <th scope="col">{t("Unit")}</th>
+          <th scope="col">{t("Came")}</th>
+          <th scope="col">{t("Left")}</th>
         </tr>
       </thead>
       <tbody>
@@ -171,23 +179,23 @@ function VisitList({ rows }: { rows: VisitListItem[] }) {
               </Link>
               <p className="text-sm text-muted-foreground">{visitPurposes[visit.purpose]}</p>
             </td>
-            <td data-label="Unit">
-              {visit.unit_code ?? (visit.kind === "society" ? "The society" : "")}
+            <td data-label={t("Unit")}>
+              {visit.unit_code ?? (visit.kind === "society" ? t("The society") : "")}
             </td>
-            <td data-label="Came">
+            <td data-label={t("Came")}>
               {visit.entered_at ? (
                 atTime(visit.entered_at)
               ) : (
                 <Badge attention={visit.status === "waiting"}>{visitStatus[visit.status]}</Badge>
               )}
             </td>
-            <td data-label="Left">
+            <td data-label={t("Left")}>
               {visit.left_at ? (
                 atTime(visit.left_at)
               ) : visit.too_long ? (
-                <Badge attention>Inside for a long time</Badge>
+                <Badge attention>{t("Inside for a long time")}</Badge>
               ) : visit.entered_at ? (
-                "Still inside"
+                t("Still inside")
               ) : (
                 ""
               )}

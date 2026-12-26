@@ -9,12 +9,13 @@ import { unitChoices, useMyRecord } from "@/features/residents/use-my-record";
 import { api, call, type GateCode, type NewVisitorPass } from "@/lib/api/client";
 import { chosen, day, headcount, optionalText, text } from "@/lib/forms";
 import { today } from "@/lib/format";
+import { say, t } from "@/lib/language";
 
 import { toMinutes, weekdays, whenOf } from "./schedule";
 
 const invitation = z
   .object({
-    unit_id: chosen("Choose a unit."),
+    unit_id: chosen(say("Choose a unit.")),
     visitor_name: text(120),
     purpose: z.enum(codesOf(purposes)),
     party_size: headcount,
@@ -30,11 +31,11 @@ const invitation = z
     phone: optionalText(30),
   })
   .superRefine((v, context) => {
-    const say = (path: string, message: string) =>
+    const miss = (path: string, message: string) =>
       context.addIssue({ code: "custom", path: [path], message });
-    if (v.often === "several" && !v.last_day) say("last_day", "Choose a date.");
-    if (v.hours === "some" && !v.from) say("from", "Choose a time.");
-    if (v.hours === "some" && !v.until) say("until", "Choose a time.");
+    if (v.often === "several" && !v.last_day) miss("last_day", t("Choose a date."));
+    if (v.hours === "some" && !v.from) miss("from", t("Choose a time."));
+    if (v.hours === "some" && !v.until) miss("until", t("Choose a time."));
   });
 
 export type Invited = { id: string; name: string; when: string; code: GateCode };
@@ -51,7 +52,7 @@ export function InviteDialog({
   if (!mine.data) return null;
   return (
     <FormDialog
-      title="Invite a visitor"
+      title={t("Invite a visitor")}
       schema={invitation}
       defaults={{
         unit_id: units.length === 1 ? units[0]![0] : "",
@@ -69,7 +70,7 @@ export function InviteDialog({
         registration: "",
         phone: "",
       }}
-      save="Make a code"
+      save={t("Make a code")}
       onClose={onClose}
       onSave={async ({ unit_id, often, hours, from, until, ...v }) => {
         const several = often === "several";
@@ -110,28 +111,28 @@ export function InviteDialog({
               <Select
                 form={form}
                 name="unit_id"
-                label="To which unit"
-                empty="Choose a unit"
+                label={t("To which unit")}
+                empty={t("Choose a unit")}
                 options={units}
               />
             )}
-            <Input form={form} name="visitor_name" label="Name of the visitor" />
-            <Select form={form} name="purpose" label="Comes for" options={choices(purposes)} />
+            <Input form={form} name="visitor_name" label={t("Name of the visitor")} />
+            <Select form={form} name="purpose" label={t("Comes for")} options={choices(purposes)} />
             <Input
               form={form}
               name="party_size"
               type="number"
               min={1}
               max={50}
-              label="How many people"
+              label={t("How many people")}
             />
             <Select
               form={form}
               name="often"
-              label="How often"
+              label={t("How often")}
               options={[
-                ["once", "One visit"],
-                ["several", "Several visits"],
+                ["once", t("One visit")],
+                ["several", t("Several visits")],
               ]}
             />
             <div className="grid gap-4 sm:grid-cols-2">
@@ -140,7 +141,7 @@ export function InviteDialog({
                 name="first_day"
                 type="date"
                 min={today()}
-                label={several ? "From" : "Day"}
+                label={several ? t("From") : t("Day")}
               />
               {several && (
                 <Input
@@ -148,13 +149,13 @@ export function InviteDialog({
                   name="last_day"
                   type="date"
                   min={form.watch("first_day")}
-                  label="Until"
+                  label={t("Until")}
                 />
               )}
             </div>
             {several && (
               <fieldset>
-                <legend className="font-medium">Only on these days (optional)</legend>
+                <legend className="font-medium">{t("Only on these days (optional)")}</legend>
                 <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
                   {weekdays.map(({ number, name }) => (
                     <label key={number} className="flex min-h-8 items-center gap-2">
@@ -173,31 +174,31 @@ export function InviteDialog({
             <Select
               form={form}
               name="hours"
-              label="Time of day"
+              label={t("Time of day")}
               options={[
-                ["all", "All day"],
-                ["some", "Between two times"],
+                ["all", t("All day")],
+                ["some", t("Between two times")],
               ]}
             />
             {some && (
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input form={form} name="from" type="time" label="From this time" />
-                <Input form={form} name="until" type="time" label="Until this time" />
+                <Input form={form} name="from" type="time" label={t("From this time")} />
+                <Input form={form} name="until" type="time" label={t("Until this time")} />
               </div>
             )}
-            <Tick form={form} name="overnight" label="Stays the night" />
+            <Tick form={form} name="overnight" label={t("Stays the night")} />
             <Input
               form={form}
               name="registration"
               autoCapitalize="characters"
-              label="Their vehicle (optional)"
+              label={t("Their vehicle (optional)")}
             />
             <Input
               form={form}
               name="phone"
               type="tel"
-              label="Their phone number (optional)"
-              hint="The guard does not see it. Supervisors and the office do."
+              label={t("Their phone number (optional)")}
+              hint={t("The guard does not see it. Supervisors and the office do.")}
             />
           </>
         );

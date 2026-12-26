@@ -4,6 +4,7 @@
  * with it. See docs/decisions/ADR-0015-offline-gate.md.
  */
 import type { OfflineBundle, OfflineEvent } from "@/lib/api/client";
+import { t, wordsFile } from "@/lib/language";
 
 import { newStoreKey, seal, unseal, type Sealed } from "./seal";
 
@@ -125,11 +126,15 @@ const page = "/gate/offline";
 export async function keepPage() {
   const answer = await fetch(page, { cache: "no-store" });
   if (!answer.ok) throw new Error("The page is not available.");
-  const files = filesOf(await answer.clone().text());
+  const words = wordsFile();
+  const files = [
+    ...filesOf(await answer.clone().text()),
+    ...(words ? [new URL(words, location.origin).pathname] : []),
+  ];
   const contents = await Promise.all(
     files.map(async (file) => {
       const content = await fetch(file);
-      if (!content.ok) throw new Error(`${file} is not available.`);
+      if (!content.ok) throw new Error(t("{file} is not available.", { file }));
       return [file, content] as const;
     }),
   );

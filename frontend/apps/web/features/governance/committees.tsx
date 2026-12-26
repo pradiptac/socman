@@ -13,6 +13,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type Committee, type Term } from "@/lib/api/client";
 import { chosen, day, optionalDay, optionalText, text } from "@/lib/forms";
 import { formatPeriod, phase, today } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -44,13 +45,15 @@ export function Committees() {
   return (
     <>
       <PageHeader
-        title="Committees"
-        intro={`Who runs ${me.context.society_name}, today and in earlier terms.`}
+        title={t("Committees")}
+        intro={t("Who runs {society_name}, today and in earlier terms.", {
+          society_name: me.context.society_name,
+        })}
         action={
           mayManage && (
             <Button variant="primary" onClick={() => setAdding(true)}>
               <Plus aria-hidden />
-              Add committee
+              {t("Add committee")}
             </Button>
           )
         }
@@ -59,13 +62,13 @@ export function Committees() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>There are no committees yet.</Empty>
+              <Empty>{t("There are no committees yet.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Committee</th>
-                    <th scope="col">Members today</th>
+                    <th scope="col">{t("Committee")}</th>
+                    <th scope="col">{t("Members today")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -75,12 +78,12 @@ export function Committees() {
                         <Link href={`/committees/${committee.id}`} className="link">
                           {committee.name}
                         </Link>{" "}
-                        {committee.status === "dissolved" && <Badge>Dissolved</Badge>}
+                        {committee.status === "dissolved" && <Badge>{t("Dissolved")}</Badge>}
                         {committee.purpose && (
                           <p className="text-sm text-muted-foreground">{committee.purpose}</p>
                         )}
                       </td>
-                      <td data-label="Members today">{committee.member_count}</td>
+                      <td data-label={t("Members today")}>{committee.member_count}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -91,10 +94,10 @@ export function Committees() {
       </Loaded>
       {adding && (
         <FormDialog
-          title="Add committee"
+          title={t("Add committee")}
           schema={z.object(details)}
           defaults={{ name: "", purpose: "" }}
-          save="Add committee"
+          save={t("Add committee")}
           onClose={() => setAdding(false)}
           onSave={async (body) => {
             const { data } = await call(
@@ -108,8 +111,13 @@ export function Committees() {
         >
           {(form) => (
             <>
-              <Input form={form} name="name" label="Name" hint="Such as Managing committee." />
-              <TextArea form={form} name="purpose" label="Purpose (optional)" rows={3} />
+              <Input
+                form={form}
+                name="name"
+                label={t("Name")}
+                hint={t("Such as Managing committee.")}
+              />
+              <TextArea form={form} name="purpose" label={t("Purpose (optional)")} rows={3} />
             </>
           )}
         </FormDialog>
@@ -135,12 +143,12 @@ export function CommitteeDetails({ id }: { id: string }) {
     <table className="table">
       <thead>
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Position</th>
-          <th scope="col">Term</th>
+          <th scope="col">{t("Name")}</th>
+          <th scope="col">{t("Position")}</th>
+          <th scope="col">{t("Term")}</th>
           {mayEnd && (
             <th scope="col">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t("Actions")}</span>
             </th>
           )}
         </tr>
@@ -149,15 +157,19 @@ export function CommitteeDetails({ id }: { id: string }) {
         {terms.map((term) => (
           <tr key={term.id}>
             <td className="font-semibold">{term.display_name}</td>
-            <td data-label="Position">{positions[term.position]}</td>
-            <td data-label="Term">
+            <td data-label={t("Position")}>{positions[term.position]}</td>
+            <td data-label={t("Term")}>
               {formatPeriod(term)}
               {phase(term) === "upcoming" && " (not started)"}
             </td>
             {mayEnd && (
               <td className="sm:text-right">
                 <Button variant="quiet" onClick={() => show({ name: "end", term })}>
-                  End term<span className="sr-only"> of {term.display_name}</span>
+                  {t("End term")}
+                  <span className="sr-only">
+                    {" "}
+                    {t("of {display_name}", { display_name: term.display_name })}
+                  </span>
                 </Button>
               </td>
             )}
@@ -179,14 +191,14 @@ export function CommitteeDetails({ id }: { id: string }) {
               title={committee.name}
               action={
                 <div className="flex flex-wrap items-center gap-3">
-                  {!active && <Badge>Dissolved</Badge>}
+                  {!active && <Badge>{t("Dissolved")}</Badge>}
                   {mayManage && active && (
-                    <Button onClick={() => show({ name: "edit", committee })}>Edit</Button>
+                    <Button onClick={() => show({ name: "edit", committee })}>{t("Edit")}</Button>
                   )}
                   {mayAdd && active && (
                     <Button variant="primary" onClick={() => show({ name: "add" })}>
                       <Plus aria-hidden />
-                      Add member
+                      {t("Add member")}
                     </Button>
                   )}
                 </div>
@@ -195,31 +207,31 @@ export function CommitteeDetails({ id }: { id: string }) {
             <Done message={done} />
             <div className="space-y-10">
               {committee.purpose && <Prose>{committee.purpose}</Prose>}
-              <Section title="Members">
+              <Section title={t("Members")}>
                 <Panel>
                   {live.length === 0 ? (
-                    <Empty>Nobody serves on this committee today.</Empty>
+                    <Empty>{t("Nobody serves on this committee today.")}</Empty>
                   ) : (
                     table(live, mayManage && active)
                   )}
                 </Panel>
               </Section>
               {past.length > 0 && (
-                <Section title="Earlier terms">
+                <Section title={t("Earlier terms")}>
                   <Panel>{table(past, false)}</Panel>
                 </Section>
               )}
             </div>
             {open?.name === "edit" && (
               <FormDialog
-                title={`Edit ${open.committee.name}`}
+                title={t("Edit {name}", { name: open.committee.name })}
                 schema={z.object({ ...details, status: z.enum(["active", "dissolved"]) })}
                 defaults={{
                   name: open.committee.name,
                   purpose: open.committee.purpose ?? "",
                   status: open.committee.status,
                 }}
-                save="Save changes"
+                save={t("Save changes")}
                 onClose={close}
                 onSave={async (values) => {
                   await call(
@@ -228,21 +240,23 @@ export function CommitteeDetails({ id }: { id: string }) {
                       body: { ...values, version: open.committee.version },
                     }),
                   );
-                  await finish("Changes saved.");
+                  await finish(t("Changes saved."));
                 }}
               >
                 {(form) => (
                   <>
-                    <Input form={form} name="name" label="Name" />
-                    <TextArea form={form} name="purpose" label="Purpose (optional)" rows={3} />
+                    <Input form={form} name="name" label={t("Name")} />
+                    <TextArea form={form} name="purpose" label={t("Purpose (optional)")} rows={3} />
                     <Select
                       form={form}
                       name="status"
-                      label="Status"
-                      hint="Dissolving it ends every term today and cannot be undone. The history stays."
+                      label={t("Status")}
+                      hint={t(
+                        "Dissolving it ends every term today and cannot be undone. The history stays.",
+                      )}
                       options={[
-                        ["active", "Active"],
-                        ["dissolved", "Dissolved"],
+                        ["active", t("Active")],
+                        ["dissolved", t("Dissolved")],
                       ]}
                     />
                   </>
@@ -252,10 +266,12 @@ export function CommitteeDetails({ id }: { id: string }) {
             {open?.name === "add" && <AddMember id={id} onClose={close} onDone={finish} />}
             {open?.name === "end" && (
               <FormDialog
-                title={`End the term of ${open.term.display_name}`}
+                title={t("End the term of {display_name}", {
+                  display_name: open.term.display_name,
+                })}
                 schema={z.object({ valid_until: day })}
                 defaults={{ valid_until: today() }}
-                save="End term"
+                save={t("End term")}
                 tone="danger"
                 onClose={close}
                 onSave={async (body) => {
@@ -265,7 +281,11 @@ export function CommitteeDetails({ id }: { id: string }) {
                       body,
                     }),
                   );
-                  await finish(`The term of ${open.term.display_name} has an end date.`);
+                  await finish(
+                    t("The term of {display_name} has an end date.", {
+                      display_name: open.term.display_name,
+                    }),
+                  );
                 }}
               >
                 {(form) => (
@@ -273,8 +293,10 @@ export function CommitteeDetails({ id }: { id: string }) {
                     form={form}
                     name="valid_until"
                     type="date"
-                    label="No longer in office from"
-                    hint="Roles in CommunityOS are separate. Take them away under Roles when they are no longer needed."
+                    label={t("No longer in office from")}
+                    hint={t(
+                      "Roles in CommunityOS are separate. Take them away under Roles when they are no longer needed.",
+                    )}
                   />
                 )}
               </FormDialog>
@@ -287,7 +309,7 @@ export function CommitteeDetails({ id }: { id: string }) {
 }
 
 const newTerm = z.object({
-  resident_id: chosen("Choose a person."),
+  resident_id: chosen(say("Choose a person.")),
   position: z.enum(codesOf(positions)),
   valid_from: day,
   valid_until: optionalDay,
@@ -305,10 +327,10 @@ function AddMember({
   const [person, setPerson] = useState<Person | null>(null);
   return (
     <FormDialog
-      title="Add a committee member"
+      title={t("Add a committee member")}
       schema={newTerm}
       defaults={{ resident_id: "", position: "member", valid_from: "", valid_until: "" }}
-      save="Add member"
+      save={t("Add member")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -317,13 +339,18 @@ function AddMember({
             body,
           }),
         );
-        await onDone(`${person?.name} was added as ${positions[body.position].toLowerCase()}.`);
+        await onDone(
+          t("{name} was added as {value}.", {
+            name: person?.name,
+            value: positions[body.position].toLowerCase(),
+          }),
+        );
       }}
     >
       {(form) => (
         <>
           <PersonField
-            label="Person"
+            label={t("Person")}
             error={form.formState.errors.resident_id?.message}
             value={person}
             onChange={(next) => {
@@ -333,10 +360,15 @@ function AddMember({
               });
             }}
           />
-          <Select form={form} name="position" label="Position" options={choices(positions)} />
+          <Select form={form} name="position" label={t("Position")} options={choices(positions)} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input form={form} name="valid_from" type="date" label="In office from" />
-            <Input form={form} name="valid_until" type="date" label="End of the term (optional)" />
+            <Input form={form} name="valid_from" type="date" label={t("In office from")} />
+            <Input
+              form={form}
+              name="valid_until"
+              type="date"
+              label={t("End of the term (optional)")}
+            />
           </div>
         </>
       )}

@@ -10,6 +10,7 @@ import (
 	"net/http"
 
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 	"github.com/pradiptac/socman/backend/internal/platform/reqctx"
 )
 
@@ -56,13 +57,14 @@ func Fail(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error) {
 		log.ErrorContext(r.Context(), "request failed", "error", err, "method", r.Method, "path", r.URL.Path)
 		e = apperr.New(http.StatusInternalServerError, "INTERNAL", "Something went wrong on our side. Try again.")
 	}
-	details := e.Details
-	if details == nil {
-		details = []apperr.Detail{}
+	info := reqctx.From(r.Context())
+	details := make([]apperr.Detail, len(e.Details))
+	for i, d := range e.Details {
+		details[i] = apperr.Detail{Field: d.Field, Message: language.Say(info.Language, d.Message)}
 	}
 	_ = write(w, e.Status, map[string]any{"error": map[string]any{
-		"code": e.Code, "message": e.Message, "details": details,
-		"request_id": reqctx.From(r.Context()).RequestID,
+		"code": e.Code, "message": language.Say(info.Language, e.Message), "details": details,
+		"request_id": info.RequestID,
 	}})
 }
 

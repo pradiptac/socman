@@ -48,6 +48,10 @@ Open **Patrol** on your phone, start the round, and scan the code at each point,
 
 The device keeps working with what it knew. It says so at the top. Codes are checked, entries are kept, and go out by themselves when the connection is back. **Do not sign out until then.**
 
+## In your language
+
+Menu, **Language**. Prepare for work without internet after you changed it, so that this page has the new words too.
+
 ## A barrier or reader does not work
 
 Open by hand and go on. The supervisor sees which device is silent.

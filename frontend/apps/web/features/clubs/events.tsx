@@ -11,13 +11,14 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type Club } from "@/lib/api/client";
 import { optionalMoney, optionalText, text, wholeNumber } from "@/lib/forms";
 import { formatDateTime } from "@/lib/format";
+import { count, say, t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 
 import { priceWords } from "./club";
 import { useClubEvents, useFacilities } from "./data";
 import { InClub, useMayIn } from "./frame";
-import { count, eventKinds } from "./words";
+import { eventKinds } from "./words";
 
 export function Events({ id }: { id: string }) {
   return <InClub id={id}>{(club) => <EventList club={club} />}</InClub>;
@@ -32,12 +33,12 @@ function EventList({ club }: { club: Club }) {
   return (
     <>
       <PageHeader
-        title="Events and classes"
+        title={t("Events and classes")}
         action={
           mayIn("club.settings.manage") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Plan an event or class
+              {t("Plan an event or class")}
             </Button>
           )
         }
@@ -46,7 +47,9 @@ function EventList({ club }: { club: Club }) {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>{past ? "There was none yet." : "Nothing is planned at the moment."}</Empty>
+              <Empty>
+                {past ? t("There was none yet.") : t("Nothing is planned at the moment.")}
+              </Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((event) => (
@@ -63,7 +66,7 @@ function EventList({ club }: { club: Club }) {
                       <p>
                         {[
                           eventKinds[event.kind],
-                          event.led_by && `with ${event.led_by}`,
+                          event.led_by && t("with {led_by}", { led_by: event.led_by }),
                           event.place,
                         ]
                           .filter(Boolean)
@@ -74,15 +77,17 @@ function EventList({ club }: { club: Club }) {
                       </p>
                     </div>
                     {event.status === "cancelled" ? (
-                      <Badge>Cancelled</Badge>
+                      <Badge>{t("Cancelled")}</Badge>
                     ) : (
                       event.next_at && (
                         <p className="sm:text-right">
                           {formatDateTime(event.next_at)}
                           <span className="block text-sm text-muted-foreground">
                             {event.next_free
-                              ? `${count(event.next_free, "place", "places")} free`
-                              : "Full"}
+                              ? t("{value} free", {
+                                  value: count(event.next_free, "place", "places"),
+                                })
+                              : t("Full")}
                           </span>
                         </p>
                       )
@@ -96,7 +101,7 @@ function EventList({ club }: { club: Club }) {
       </Loaded>
       <p className="mt-4">
         <Button variant="quiet" onClick={() => setPast(!past)}>
-          {past ? "Show what is to come" : "Show what is over"}
+          {past ? t("Show what is to come") : t("Show what is over")}
         </Button>
       </p>
       {open && (
@@ -110,7 +115,7 @@ function EventList({ club }: { club: Club }) {
   );
 }
 
-const moment = z.string().min(1, "Choose a day and time.");
+const moment = z.string().min(1, say("Choose a day and time."));
 const inUtc = (local: string) => new Date(local).toISOString();
 export const dateFields = { starts_at: moment, ends_at: moment, weeks: wholeNumber(52) };
 export const dates = (v: { starts_at: string; ends_at: string; weeks: number }) => ({
@@ -157,7 +162,7 @@ function NewEvent({
     );
   return (
     <FormDialog
-      title="Plan an event or class"
+      title={t("Plan an event or class")}
       schema={eventForm(club.currency)}
       defaults={{
         kind: "event",
@@ -174,7 +179,7 @@ function NewEvent({
         ends_at: "",
         weeks: "1",
       }}
-      save="Publish"
+      save={t("Publish")}
       onClose={onClose}
       onSave={async (values, key) => {
         const { data } = await call(
@@ -196,53 +201,53 @@ function NewEvent({
       {(form) => (
         <>
           <div className="grid items-end gap-4 sm:grid-cols-[10rem_1fr]">
-            <Select form={form} name="kind" label="Kind" options={choices(eventKinds)} />
-            <Input form={form} name="title" label="Name" />
+            <Select form={form} name="kind" label={t("Kind")} options={choices(eventKinds)} />
+            <Input form={form} name="title" label={t("Name")} />
           </div>
-          <TextArea form={form} name="description" label="About it (optional)" rows={3} />
-          <Input form={form} name="led_by" label="Led by (optional)" />
+          <TextArea form={form} name="description" label={t("About it (optional)")} rows={3} />
+          <Input form={form} name="led_by" label={t("Led by (optional)")} />
           <div className="grid items-end gap-4 sm:grid-cols-2">
-            <Input form={form} name="starts_at" type="datetime-local" label="Starts" />
-            <Input form={form} name="ends_at" type="datetime-local" label="Ends" />
+            <Input form={form} name="starts_at" type="datetime-local" label={t("Starts")} />
+            <Input form={form} name="ends_at" type="datetime-local" label={t("Ends")} />
           </div>
           <Input
             form={form}
             name="weeks"
             inputMode="numeric"
-            label="How many weeks in a row"
-            hint="1 for a single time. Members book each date on its own."
+            label={t("How many weeks in a row")}
+            hint={t("1 for a single time. Members book each date on its own.")}
           />
           <Select
             form={form}
             name="resource_id"
-            label="Where"
-            hint="A place of the club is taken for this time, so nobody else can book it."
-            empty="Somewhere else"
+            label={t("Where")}
+            hint={t("A place of the club is taken for this time, so nobody else can book it.")}
+            empty={t("Somewhere else")}
             options={places}
           />
           {!form.watch("resource_id") && (
-            <Input form={form} name="place" label="Name of the place (optional)" />
+            <Input form={form} name="place" label={t("Name of the place (optional)")} />
           )}
           <div className="grid items-end gap-4 sm:grid-cols-2">
-            <Input form={form} name="capacity" inputMode="numeric" label="Places" />
+            <Input form={form} name="capacity" inputMode="numeric" label={t("Places")} />
             <Input
               form={form}
               name="price_minor"
               inputMode="decimal"
-              label={`Price for a member in ${club.currency}`}
-              hint="Empty if it is free."
+              label={t("Price for a member in {currency}", { currency: club.currency })}
+              hint={t("Empty if it is free.")}
             />
             <Input
               form={form}
               name="max_guests"
               inputMode="numeric"
-              label="Guests a member can bring"
+              label={t("Guests a member can bring")}
             />
             <Input
               form={form}
               name="guest_fee_minor"
               inputMode="decimal"
-              label={`Price for a guest in ${club.currency}`}
+              label={t("Price for a guest in {currency}", { currency: club.currency })}
             />
           </div>
         </>

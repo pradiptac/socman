@@ -9,6 +9,7 @@ import { Button, Facts, FormError, Loaded, PageHeader, Panel, Section } from "@/
 import { api, call, errorMessage, type MyRecord, type Sharing } from "@/lib/api/client";
 import { optionalText } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -25,8 +26,10 @@ export function MyDetails() {
   return (
     <>
       <PageHeader
-        title="Your details"
-        intro={`What ${me.context.society_name} has on record about you.`}
+        title={t("Your details")}
+        intro={t("What {society_name} has on record about you.", {
+          society_name: me.context.society_name,
+        })}
       />
       <Done message={done} />
       <Loaded query={query}>
@@ -35,30 +38,34 @@ export function MyDetails() {
             <Panel className="space-y-4 p-6">
               <Facts
                 items={[
-                  ["Name", record.display_name],
-                  ["Email", record.email ?? "Not recorded"],
-                  ["Phone", record.phone ?? "Not recorded"],
+                  [t("Name"), record.display_name],
+                  [t("Email"), record.email ?? t("Not recorded")],
+                  [t("Phone"), record.phone ?? t("Not recorded")],
                   [
-                    "Identity",
+                    t("Identity"),
                     record.identity_check
-                      ? `Checked on ${formatDate(record.identity_check.checked_at)}: ${documents[record.identity_check.document_type].toLowerCase()}`
-                      : "Not checked",
+                      ? t("Checked on {checked_at}: {value}", {
+                          checked_at: formatDate(record.identity_check.checked_at),
+                          value: documents[record.identity_check.document_type].toLowerCase(),
+                        })
+                      : t("Not checked"),
                   ],
                 ]}
               />
               <p className="text-sm text-muted-foreground">
-                Your name and email address are changed by the society’s office.
+                {t("Your name and email address are changed by the society’s office.")}
               </p>
               {may("resident.self.manage") && (
                 <Button onClick={() => show({ name: "phone", record })}>
-                  Change your phone number
+                  {t("Change your phone number")}
                 </Button>
               )}
             </Panel>
-            <Section title="In an emergency">
+            <Section title={t("In an emergency")}>
               <p className="mb-3 max-w-prose text-muted-foreground">
-                Whom the office may call if something happens to you. Tell these people that you
-                name them here.
+                {t(
+                  "Whom the office may call if something happens to you. Tell these people that you name them here.",
+                )}
               </p>
               <EmergencyContacts residentId={record.id} />
             </Section>
@@ -68,16 +75,16 @@ export function MyDetails() {
       </Loaded>
       {open && (
         <FormDialog
-          title="Change your phone number"
+          title={t("Change your phone number")}
           schema={phoneForm}
           defaults={{ phone: open.record.phone ?? "" }}
-          save="Save number"
+          save={t("Save number")}
           onClose={close}
           onSave={async (values) => {
             await call(
               api.PATCH("/me/resident", { body: { ...values, version: open.record.version } }),
             );
-            await finish("Your phone number was saved.");
+            await finish(t("Your phone number was saved."));
           }}
         >
           {(form) => (
@@ -86,8 +93,8 @@ export function MyDetails() {
               name="phone"
               type="tel"
               autoComplete="tel"
-              label="Phone"
-              hint="Leave it empty to remove the number."
+              label={t("Phone")}
+              hint={t("Leave it empty to remove the number.")}
             />
           )}
         </FormDialog>
@@ -111,14 +118,16 @@ function Choices({ record }: { record: MyRecord }) {
   const locked = !may("resident.self.manage");
   return (
     <>
-      <Section title="At the gate">
+      <Section title={t("At the gate")}>
         <Panel>
           <Toggle
-            label="The gate may phone me when someone is waiting"
+            label={t("The gate may phone me when someone is waiting")}
             hint={
               record.phone
-                ? "The guard gets your number for one call, and only while a visitor waits for your answer."
-                : "Add your phone number first."
+                ? t(
+                    "The guard gets your number for one call, and only while a visitor waits for your answer.",
+                  )
+                : t("Add your phone number first.")
             }
             checked={now.gate_calls}
             disabled={locked || (!record.phone && !now.gate_calls)}
@@ -126,11 +135,13 @@ function Choices({ record }: { record: MyRecord }) {
           />
         </Panel>
       </Section>
-      <Section title="What neighbours see">
+      <Section title={t("What neighbours see")}>
         <Panel className="divide-y divide-border">
           <Toggle
-            label="List me among the neighbours"
-            hint="Other residents then see your name and unit. The office sees your details either way."
+            label={t("List me among the neighbours")}
+            hint={t(
+              "Other residents then see your name and unit. The office sees your details either way.",
+            )}
             checked={now.listed}
             disabled={locked}
             onChange={(listed) =>
@@ -140,13 +151,13 @@ function Choices({ record }: { record: MyRecord }) {
             }
           />
           <Toggle
-            label="Show my phone number"
+            label={t("Show my phone number")}
             checked={now.phone}
             disabled={locked || !now.listed}
             onChange={(phone) => save.mutate({ ...now, phone })}
           />
           <Toggle
-            label="Show my email address"
+            label={t("Show my email address")}
             checked={now.email}
             disabled={locked || !now.listed}
             onChange={(email) => save.mutate({ ...now, email })}
@@ -155,7 +166,7 @@ function Choices({ record }: { record: MyRecord }) {
         <div className="mt-3">
           <FormError message={save.error ? errorMessage(save.error) : undefined} />
           <p role="status" className="text-muted-foreground">
-            {save.isSuccess && "Saved."}
+            {save.isSuccess && t("Saved.")}
           </p>
         </div>
       </Section>

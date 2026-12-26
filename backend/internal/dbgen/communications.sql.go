@@ -278,6 +278,7 @@ func (q *Queries) GetChannelSettings(ctx context.Context, societyID uuid.UUID) (
 const getDelivery = `-- name: GetDelivery :one
 SELECT d.id, d.status, d.channel, n.id AS notification_id, n.title, n.body, n.path, n.topic, n.always_email, n.urgent, n.society_id, n.user_id,
     s.name AS society_name, u.display_name, u.primary_email, h.number_sealed,
+    COALESCE(u.language, s.language)::text AS language,
     (u.status = 'active' AND communications.still_matters(n.subject_type, n.subject_id)
         AND communications.reaches(d.channel, n.user_id, n.society_id, n.topic, n.always_email, n.urgent)
         AND iam.may_enter(n.user_id, n.society_id))::boolean AS wanted
@@ -306,6 +307,7 @@ type GetDeliveryRow struct {
 	DisplayName    string
 	PrimaryEmail   *string
 	NumberSealed   []byte
+	Language       string
 	Wanted         bool
 }
 
@@ -329,6 +331,7 @@ func (q *Queries) GetDelivery(ctx context.Context, id uuid.UUID) (GetDeliveryRow
 		&i.DisplayName,
 		&i.PrimaryEmail,
 		&i.NumberSealed,
+		&i.Language,
 		&i.Wanted,
 	)
 	return i, err

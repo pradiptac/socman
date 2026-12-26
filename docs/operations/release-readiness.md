@@ -93,4 +93,5 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 - A visit counts as entered even if the barrier did not open. Cheap gate cards can be copied.
 - A new `ENCRYPTION_KEY` means that devices and cards have to be connected again.
 - Customers' own domains only with an installation of their own. No name or logo of a customer yet.
+- Hindi, Kannada and Marathi were not yet read by native speakers. Office screens, SMS and WhatsApp are in English only.
 - What MyGate has and we do not: [comparison](../product/mygate-gap-analysis.md).

@@ -18,7 +18,9 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
+	"github.com/pradiptac/socman/backend/internal/platform/reqctx"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
 	"github.com/pradiptac/socman/backend/internal/tenancy"
 )
@@ -188,7 +190,7 @@ func (s *Service) Inbox(ctx context.Context, p *authorization.Principal, c httpx
 		page = httpx.NewPage(rows, c,
 			func(r dbgen.CommunicationsNotification) (time.Time, uuid.UUID) { return r.CreatedAt, r.ID },
 			func(r dbgen.CommunicationsNotification) Notification {
-				return Notification{r.ID, r.Topic, r.Title, r.Path, r.CreatedAt, r.ReadAt}
+				return Notification{r.ID, r.Topic, language.Say(reqctx.From(ctx).Language, r.Title), r.Path, r.CreatedAt, r.ReadAt}
 			})
 		return err
 	})

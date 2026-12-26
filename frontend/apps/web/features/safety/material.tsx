@@ -9,6 +9,7 @@ import { unitChoices, useMyRecord } from "@/features/residents/use-my-record";
 import { api, call } from "@/lib/api/client";
 import { day, optionalDay, optionalText, text } from "@/lib/forms";
 import { formatDay, today } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { onlyResident } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -39,12 +40,12 @@ export function Material() {
   return (
     <>
       <PageHeader
-        title="Things that leave"
-        intro="Guards let furniture, machines and other large things out only with a pass."
+        title={t("Things that leave")}
+        intro={t("Guards let furniture, machines and other large things out only with a pass.")}
         action={
           may("security.material.approve") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
-              Make a pass
+              {t("Make a pass")}
             </Button>
           )
         }
@@ -54,15 +55,15 @@ export function Material() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>There are no passes yet.</Empty>
+              <Empty>{t("There are no passes yet.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Things</th>
-                    <th scope="col">Of</th>
-                    <th scope="col">Day</th>
-                    <th scope="col">Now</th>
+                    <th scope="col">{t("Things")}</th>
+                    <th scope="col">{t("Of")}</th>
+                    <th scope="col">{t("Day")}</th>
+                    <th scope="col">{t("Now")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -73,14 +74,14 @@ export function Material() {
                           {pass.items}
                         </Link>
                         <p className="text-sm text-muted-foreground">
-                          Taken by {pass.carrier_name}
+                          {t("Taken by {carrier_name}", { carrier_name: pass.carrier_name })}
                         </p>
                       </td>
-                      <td data-label="Of">{pass.unit_code ?? "The society"}</td>
-                      <td data-label="Day">{formatDay(pass.leaves_on)}</td>
-                      <td data-label="Now">
+                      <td data-label={t("Of")}>{pass.unit_code ?? t("The society")}</td>
+                      <td data-label={t("Day")}>{formatDay(pass.leaves_on)}</td>
+                      <td data-label={t("Now")}>
                         <Badge attention={pass.status === "waiting" || pass.late}>
-                          {pass.late ? "Not back yet" : materialStatus[pass.status]}
+                          {pass.late ? t("Not back yet") : materialStatus[pass.status]}
                         </Badge>
                       </td>
                     </tr>
@@ -99,7 +100,7 @@ export function Material() {
 
 const passForm = z
   .object({
-    whose: z.string().min(1, "Choose whose things they are."),
+    whose: z.string().min(1, say("Choose whose things they are.")),
     items: text(1000),
     carrier_name: text(120),
     registration: optionalText(20),
@@ -108,7 +109,7 @@ const passForm = z
   })
   .refine((v) => !v.back_by || v.back_by >= v.leaves_on, {
     path: ["back_by"],
-    message: "Choose a day that is not before they leave.",
+    error: () => t("Choose a day that is not before they leave."),
   });
 
 function NewPass({
@@ -124,10 +125,10 @@ function NewPass({
   const mine = useMyRecord();
   if (can("resident.self.view") && !mine.data) return null;
   const whose = unitChoices(mine.data?.units ?? []);
-  if (office) whose.push([ofSociety, "The society"]);
+  if (office) whose.push([ofSociety, t("The society")]);
   return (
     <FormDialog
-      title="Make a pass for things"
+      title={t("Make a pass for things")}
       schema={passForm}
       defaults={{
         whose: whose.length === 1 ? whose[0]![0] : "",
@@ -137,7 +138,7 @@ function NewPass({
         leaves_on: today(),
         back_by: "",
       }}
-      save="Make the pass"
+      save={t("Make the pass")}
       onClose={onClose}
       onSave={async ({ whose, ...body }, key) => {
         await call(
@@ -146,36 +147,48 @@ function NewPass({
             body: { ...body, unit_id: whose === ofSociety ? null : whose },
           }),
         );
-        await onDone("The guards can see the pass. Nobody has to carry a paper.");
+        await onDone(t("The guards can see the pass. Nobody has to carry a paper."));
       }}
     >
       {(form) => (
         <>
           {whose.length !== 1 && (
-            <Select form={form} name="whose" label="Whose things" empty="Choose" options={whose} />
+            <Select
+              form={form}
+              name="whose"
+              label={t("Whose things")}
+              empty={t("Choose")}
+              options={whose}
+            />
           )}
           <TextArea
             form={form}
             name="items"
-            label="What leaves"
-            hint="Such as “1 cupboard, 2 chairs”. The guard compares it."
+            label={t("What leaves")}
+            hint={t("Such as “1 cupboard, 2 chairs”. The guard compares it.")}
             rows={3}
           />
-          <Input form={form} name="carrier_name" label="Who takes them" />
+          <Input form={form} name="carrier_name" label={t("Who takes them")} />
           <Input
             form={form}
             name="registration"
             autoCapitalize="characters"
-            label="Vehicle (optional)"
+            label={t("Vehicle (optional)")}
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input form={form} name="leaves_on" type="date" min={today()} label="They leave on" />
+            <Input
+              form={form}
+              name="leaves_on"
+              type="date"
+              min={today()}
+              label={t("They leave on")}
+            />
             <Input
               form={form}
               name="back_by"
               type="date"
               min={form.watch("leaves_on")}
-              label="Back by (optional)"
+              label={t("Back by (optional)")}
             />
           </div>
         </>

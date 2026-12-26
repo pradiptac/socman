@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers";
+import { readerLanguage } from "@/lib/reader";
 
 import "./globals.css";
 
@@ -16,10 +17,11 @@ export const viewport: Viewport = { themeColor: "#14418b" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   await connection(); // The security policy needs a new nonce on every request.
+  const language = await readerLanguage();
   return (
-    <html lang="en">
+    <html lang={language}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers language={language}>{children}</Providers>
       </body>
     </html>
   );

@@ -96,6 +96,7 @@ describe("navigation", () => {
     expect(navigation({ ...resident, roles: ["resident"] })).toContainEqual({
       href: "/maintenance",
       label: "Maintenance",
+      place: "/maintenance",
       also: [],
     });
     const technician = person("society", [
@@ -107,6 +108,7 @@ describe("navigation", () => {
     expect(navigation(technician)).toContainEqual({
       href: "/work",
       label: "Maintenance",
+      place: "/maintenance",
       also: ["/maintenance", "/equipment", "/parts"],
     });
   });
@@ -125,6 +127,7 @@ describe("navigation", () => {
     expect(both).toContainEqual({
       href: "/dues",
       label: "Accounts",
+      place: "/finance",
       also: expect.arrayContaining(["/bills", "/payments", "/corrections", "/statements"]),
     });
     // Whoever only reads reports is not offered what units owe.

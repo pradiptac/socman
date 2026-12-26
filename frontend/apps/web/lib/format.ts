@@ -1,11 +1,13 @@
-const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+import { dates, t } from "@/lib/language";
+
+const dateTime = dates({ dateStyle: "medium", timeStyle: "short" });
+const date = dates({ dateStyle: "medium" });
 
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 export const formatDate = (iso: string) => date.format(new Date(iso));
 
 /** A day without a time, such as a move-in date. It is the same day in every timezone. */
-const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
+const day = dates({ dateStyle: "medium", timeZone: "UTC" });
 export const formatDay = (iso: string) => day.format(new Date(iso));
 
 /** A moment as a date and time field wants it, in the timezone of the reader. */
@@ -28,8 +30,11 @@ export function phase(period: Period, on = today()): "past" | "current" | "upcom
 }
 
 export function formatPeriod({ valid_from, valid_until }: Period): string {
-  if (!valid_until) return `Since ${formatDay(valid_from)}`;
-  return `${formatDay(valid_from)} to ${formatDay(valid_until)}`;
+  if (!valid_until) return t("Since {valid_from}", { valid_from: formatDay(valid_from) });
+  return t("{valid_from} to {valid_until}", {
+    valid_from: formatDay(valid_from),
+    valid_until: formatDay(valid_until),
+  });
 }
 
 /** How many digits follow the point in a currency: 2 for INR, 0 for JPY. */
@@ -60,7 +65,7 @@ export function formatMoney(minor: number, currency: string, sign = true): strin
 export const typedMoney = (minor: number, currency: string) =>
   (minor / 10 ** decimals(currency)).toFixed(decimals(currency));
 
-const monthName = new Intl.DateTimeFormat(undefined, {
+const monthName = dates({
   month: "long",
   year: "numeric",
   timeZone: "UTC",
@@ -70,15 +75,15 @@ export const formatMonth = (iso: string) => monthName.format(new Date(iso));
 /** 1536 becomes "2 KB". */
 export const formatSize = (bytes: number) =>
   bytes < 1_000_000
-    ? `${Math.max(1, Math.round(bytes / 1000))} KB`
-    : `${(bytes / 1_000_000).toFixed(1)} MB`;
+    ? t("{value} KB", { value: Math.max(1, Math.round(bytes / 1000)) })
+    : t("{value} MB", { value: (bytes / 1_000_000).toFixed(1) });
 
 /** 3333 becomes "33.33%". */
 export const formatShare = (basisPoints: number) => `${basisPoints / 100}%`;
 
 /** "Chrome on Windows", or the reason why there is no better answer. */
 export function deviceName(userAgent: string | null): string {
-  if (!userAgent) return "Unknown device";
+  if (!userAgent) return t("Unknown device");
   const find = (names: [RegExp, string][]) =>
     names.find(([pattern]) => pattern.test(userAgent))?.[1];
   // Order matters: Edge also says Chrome, Chrome also says Safari, and Android also says Linux.
@@ -96,6 +101,6 @@ export function deviceName(userAgent: string | null): string {
     [/Mac OS X/, "Mac"],
     [/Linux/, "Linux"],
   ]);
-  if (browser && system) return `${browser} on ${system}`;
-  return browser ?? system ?? "Unknown device";
+  if (browser && system) return t("{browser} on {system}", { browser, system });
+  return browser ?? system ?? t("Unknown device");
 }

@@ -15,6 +15,7 @@ import {
   visitStatus,
 } from "@/features/gate/words";
 import { api, call, type Visit } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -42,7 +43,7 @@ export function VisitDetails({ id }: { id: string }) {
               title={visit.visitor_name}
               intro={
                 <Badge attention={visit.status === "waiting" || visit.too_long}>
-                  {visit.too_long ? "Inside for a long time" : visitStatus[visit.status]}
+                  {visit.too_long ? t("Inside for a long time") : visitStatus[visit.status]}
                 </Badge>
               }
             />
@@ -54,17 +55,23 @@ export function VisitDetails({ id }: { id: string }) {
                   <div className="space-y-3 border-t border-border pt-6">
                     <p>
                       {visit.too_long
-                        ? "The gate still counts this visitor as inside. If they have left, tell the guard."
-                        : "Does this visitor stay the night? Then nobody asks later why they are still inside."}
+                        ? t(
+                            "The gate still counts this visitor as inside. If they have left, tell the guard.",
+                          )
+                        : t(
+                            "Does this visitor stay the night? Then nobody asks later why they are still inside.",
+                          )}
                     </p>
-                    <Button onClick={() => show({ name: "stay" })}>Stays the night</Button>
+                    <Button onClick={() => show({ name: "stay" })}>{t("Stays the night")}</Button>
                   </div>
                 )}
                 {answers && !visit.answer_needs_reason && (
                   <div className="space-y-3 border-t border-border pt-6">
                     <p className="text-lg font-medium">
-                      Shall the gate let {visit.visitor_name} in? If nobody answers until{" "}
-                      {atTime(visit.answer_by!)}, the guard decides.
+                      {t(
+                        "Shall the gate let {visitor_name} in? If nobody answers until {value}, the guard decides.",
+                        { visitor_name: visit.visitor_name, value: atTime(visit.answer_by!) },
+                      )}
                     </p>
                     <Answer visitId={id} name={visit.visitor_name} />
                   </div>
@@ -72,17 +79,18 @@ export function VisitDetails({ id }: { id: string }) {
                 {answers && visit.answer_needs_reason && (
                   <div className="space-y-3 border-t border-border pt-6">
                     <p>
-                      The household has been asked. You can answer for them if you know what they
-                      want.
+                      {t(
+                        "The household has been asked. You can answer for them if you know what they want.",
+                      )}
                     </p>
                     <div className="flex flex-wrap gap-3">
-                      <Button onClick={() => show({ name: "approve" })}>Let in</Button>
-                      <Button onClick={() => show({ name: "deny" })}>Do not let in</Button>
+                      <Button onClick={() => show({ name: "approve" })}>{t("Let in")}</Button>
+                      <Button onClick={() => show({ name: "deny" })}>{t("Do not let in")}</Button>
                     </div>
                   </div>
                 )}
               </Panel>
-              <Section title="What happened">
+              <Section title={t("What happened")}>
                 <Panel>
                   <Timeline>
                     {visit.events.map((event) => (
@@ -99,8 +107,9 @@ export function VisitDetails({ id }: { id: string }) {
                         {event.reason && <p>“{reasonOf(event)}”</p>}
                         {event.offline && (
                           <p className="text-sm text-muted-foreground">
-                            Recorded without a connection, so nothing could be confirmed at that
-                            moment.
+                            {t(
+                              "Recorded without a connection, so nothing could be confirmed at that moment.",
+                            )}
                           </p>
                         )}
                         {event.flag && (
@@ -116,26 +125,30 @@ export function VisitDetails({ id }: { id: string }) {
             </div>
             {open?.name === "stay" && (
               <ActionDialog
-                title={`Does ${visit.visitor_name} stay the night?`}
-                confirm="Stays the night"
+                title={t("Does {visitor_name} stay the night?", {
+                  visitor_name: visit.visitor_name,
+                })}
+                confirm={t("Stays the night")}
                 tone="primary"
                 onClose={close}
                 onSave={async () => {
                   await call(api.POST("/visits/{visitId}/overnight", path));
-                  await finish(`${visit.visitor_name} stays the night.`);
+                  await finish(
+                    t("{visitor_name} stays the night.", { visitor_name: visit.visitor_name }),
+                  );
                 }}
               >
-                <p>Nobody is told any more that they are inside for a long time.</p>
+                <p>{t("Nobody is told any more that they are inside for a long time.")}</p>
               </ActionDialog>
             )}
             {(open?.name === "approve" || open?.name === "deny") && (
               <ReasonDialog
                 title={
                   open.name === "approve"
-                    ? `Let in ${visit.visitor_name}?`
-                    : `Do not let in ${visit.visitor_name}?`
+                    ? t("Let in {visitor_name}?", { visitor_name: visit.visitor_name })
+                    : t("Do not let in {visitor_name}?", { visitor_name: visit.visitor_name })
                 }
-                confirm={open.name === "approve" ? "Let in" : "Do not let in"}
+                confirm={open.name === "approve" ? t("Let in") : t("Do not let in")}
                 onClose={close}
                 onSave={async (reason) => {
                   const request = { ...path, body: { reason } };
@@ -144,10 +157,10 @@ export function VisitDetails({ id }: { id: string }) {
                       ? api.POST("/visits/{visitId}/approve", request)
                       : api.POST("/visits/{visitId}/deny", request),
                   );
-                  await finish("The gate has your answer.");
+                  await finish(t("The gate has your answer."));
                 }}
               >
-                <p>You answer in place of the household, so say why. They can read it.</p>
+                <p>{t("You answer in place of the household, so say why. They can read it.")}</p>
               </ReasonDialog>
             )}
           </>
@@ -160,14 +173,14 @@ export function VisitDetails({ id }: { id: string }) {
 const factsOf = (visit: Visit): [string, string][] =>
   (
     [
-      ["Visits", visit.unit_code ?? (visit.kind === "society" ? "The society" : null)],
-      ["Comes for", visitPurposes[visit.purpose]],
-      ["How many", people(visit.party_size)],
-      ["Vehicle", visit.registration],
-      ["Parks at", visit.parking],
-      ["Phone", visit.phone],
-      ["Stays", visit.overnight ? "Overnight" : null],
-      ["Came in", visit.entered_at && atTime(visit.entered_at)],
-      ["Left", visit.left_at && atTime(visit.left_at)],
+      [t("Visits"), visit.unit_code ?? (visit.kind === "society" ? t("The society") : null)],
+      [t("Comes for"), visitPurposes[visit.purpose]],
+      [t("How many"), people(visit.party_size)],
+      [t("Vehicle"), visit.registration],
+      [t("Parks at"), visit.parking],
+      [t("Phone"), visit.phone],
+      [t("Stays"), visit.overnight ? t("Overnight") : null],
+      [t("Came in"), visit.entered_at && atTime(visit.entered_at)],
+      [t("Left"), visit.left_at && atTime(visit.left_at)],
     ] as [string, string | null][]
   ).filter((fact): fact is [string, string] => !!fact[1]);

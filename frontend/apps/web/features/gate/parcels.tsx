@@ -16,6 +16,7 @@ import {
   Panel,
 } from "@/components/ui";
 import { api, call, errorMessage, type Parcel } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { onlyResident } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
@@ -40,26 +41,26 @@ export function Parcels() {
   return (
     <>
       <PageHeader
-        title="Parcels"
+        title={t("Parcels")}
         intro={
           onlyResident(me)
-            ? "What the gate took in for you. Collect it there and tell the guard your name."
-            : "What the gates took in for residents."
+            ? t("What the gate took in for you. Collect it there and tell the guard your name.")
+            : t("What the gates took in for residents.")
         }
       />
       <Loaded query={parcels}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>No parcels have arrived.</Empty>
+              <Empty>{t("No parcels have arrived.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Parcel</th>
-                    <th scope="col">Unit</th>
-                    <th scope="col">Arrived</th>
-                    <th scope="col">Where it is</th>
+                    <th scope="col">{t("Parcel")}</th>
+                    <th scope="col">{t("Unit")}</th>
+                    <th scope="col">{t("Arrived")}</th>
+                    <th scope="col">{t("Where it is")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -71,20 +72,25 @@ export function Parcels() {
                           <p className="text-sm text-muted-foreground">{parcel.description}</p>
                         )}
                       </td>
-                      <td data-label="Unit">{parcel.unit_code}</td>
-                      <td data-label="Arrived">{atTime(parcel.received_at)}</td>
-                      <td data-label="Where it is">
+                      <td data-label={t("Unit")}>{parcel.unit_code}</td>
+                      <td data-label={t("Arrived")}>{atTime(parcel.received_at)}</td>
+                      <td data-label={t("Where it is")}>
                         {parcel.status === "at_gate" ? (
                           <>
                             <Badge attention>{parcel.gate_name}</Badge>
                             {parcel.has_code && (
-                              <p className="text-sm text-muted-foreground">Only against the code</p>
+                              <p className="text-sm text-muted-foreground">
+                                {t("Only against the code")}
+                              </p>
                             )}
                             {may("security.parcel.claim") && (
                               <p>
                                 <Button variant="quiet" onClick={() => setChosen(parcel)}>
-                                  {parcel.has_code ? "Make a new code" : "Make a code"}
-                                  <span className="sr-only"> for {parcel.carrier}</span>
+                                  {parcel.has_code ? t("Make a new code") : t("Make a code")}
+                                  <span className="sr-only">
+                                    {" "}
+                                    {t("for {carrier}", { carrier: parcel.carrier })}
+                                  </span>
                                 </Button>
                               </p>
                             )}
@@ -123,32 +129,33 @@ function ParcelCode({ parcel, onClose }: { parcel: Parcel; onClose: () => void }
     onSuccess: () => client.invalidateQueries({ queryKey: ["parcels"] }),
   });
   return (
-    <Dialog title={`Code for ${parcel.carrier}`} onClose={onClose}>
+    <Dialog title={t("Code for {carrier}", { carrier: parcel.carrier })} onClose={onClose}>
       <div className="space-y-4">
         {make.data ? (
           <>
             <Notice tone="warning">
-              This code is shown only now. If it gets lost, you can make a new one.
+              {t("This code is shown only now. If it gets lost, you can make a new one.")}
             </Notice>
             <p className="text-4xl font-bold tracking-wide">
               {make.data.code.replace(/^(\d{3})/, "$1 ")}
             </p>
-            <p>Give it to whoever collects the parcel. They tell it to the guard.</p>
+            <p>{t("Give it to whoever collects the parcel. They tell it to the guard.")}</p>
           </>
         ) : (
           <p>
-            With a code, the guard gives the parcel only to somebody who knows it
-            {parcel.has_code && ". The earlier code stops working"}. You need it too when you
-            collect the parcel yourself.
+            {t(
+              "With a code, the guard gives the parcel only to somebody who knows it{has_code}. You need it too when you collect the parcel yourself.",
+              { has_code: parcel.has_code && t(". The earlier code stops working") },
+            )}
           </p>
         )}
         <FormError message={make.error ? errorMessage(make.error) : undefined} />
       </div>
       <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <Button onClick={onClose}>{make.data ? "Done" : "Cancel"}</Button>
+        <Button onClick={onClose}>{make.data ? t("Done") : t("Cancel")}</Button>
         {!make.data && (
           <Button variant="primary" busy={make.isPending} onClick={() => make.mutate()}>
-            Make a code
+            {t("Make a code")}
           </Button>
         )}
       </div>

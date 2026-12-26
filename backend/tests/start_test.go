@@ -8,6 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 )
 
 type addressedNotice struct {
@@ -226,6 +228,7 @@ func TestOwnRoles(t *testing.T) {
 	refused("finance.journal.post")
 	refused("iam.role.assign")
 	refused("iam.role.manage")
+	refused("society.management.manage")
 	refused("tenant.society.create")
 	refused("platform.tenant.view")
 	refused("resident.self.manage")
@@ -328,6 +331,43 @@ func TestLanguageOfAPersonAndASociety(t *testing.T) {
 	h.admin.do("PUT", "/me/language", object{"language": nil}).want(204)
 	is("kn", false)
 	h.client().do("PUT", "/me/language", object{"language": "hi"}).want(401)
+}
+
+func TestMessagesInTheLanguageOfTheReader(t *testing.T) {
+	t.Parallel()
+	h := newHome(t)
+	rita, _ := h.participant("rita")
+	omar, _ := h.participant("omar")
+	h.admin.do("PATCH", h.at, object{"name": "Lake", "timezone": "Asia/Kolkata", "version": 1, "language": "kn"}).want(200)
+	rita.do("PUT", "/me/language", object{"language": "hi"}).want(204)
+	id := h.publish("Water off", false)
+	h.work()
+	said := map[string]string{}
+	for _, m := range h.mail.messages {
+		if m.To == "rita@example.com" || m.To == "omar@example.com" {
+			said[m.To] = m.Subject
+			if strings.Contains(m.Text, "Hello") || strings.Contains(m.Text, "Read more") || !strings.Contains(m.Text, "/notices/"+id.String()) {
+				t.Errorf("the email reads %q", m.Text)
+			}
+		}
+	}
+	for to, code := range map[string]string{"rita@example.com": "hi", "omar@example.com": "kn"} {
+		if want := "Lake: " + language.Say(code, "New notice: Water off"); said[to] != want || !strings.Contains(want, "Water off") || strings.Contains(want, "notice") {
+			t.Errorf("%s got %q, want %q", to, said[to], want)
+		}
+	}
+
+	// On screen, the language of the request counts, for messages and for what went wrong.
+	omar.header.Set("Accept-Language", "mr")
+	if got, want := inbox(omar)[0].Title, language.Say("mr", "New notice: Water off"); got != want {
+		t.Errorf("the inbox says %q, want %q", got, want)
+	}
+	wrong := omar.do("PUT", "/me/language", object{"language": "xx"}).wantCode(422, "VALIDATION_FAILED")
+	for _, english := range []string{"Check the highlighted fields.", "Choose one of the languages."} {
+		if got := string(wrong.body); strings.Contains(got, english) || !strings.Contains(got, language.Say("mr", english)) {
+			t.Errorf("the answer is %s", got)
+		}
+	}
 }
 
 // asTenant runs one statement as the API does for a customer, and reports how many rows it touched.

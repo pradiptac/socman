@@ -41,6 +41,7 @@ import { Answer } from "@/features/visitors/answer";
 import { useVisits } from "@/features/visitors/visitors";
 import { api, call } from "@/lib/api/client";
 import { formatDateTime, formatDay, formatMoney } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import {
   decides,
   maintains,
@@ -70,11 +71,14 @@ export function Home() {
   return (
     <>
       <PageHeader
-        title={`Hello, ${me.user.display_name}`}
+        title={t("Hello, {display_name}", { display_name: me.user.display_name })}
         intro={
           links.length || me.mfa.needed
-            ? `You are signed in to ${place}.`
-            : `You are signed in to ${place}. This version has no screens for your role; you can manage your password and devices under “Your sign-in”.`
+            ? t("You are signed in to {place}.", { place })
+            : t(
+                "You are signed in to {place}. This version has no screens for your role; you can manage your password and devices under “Your sign-in”.",
+                { place },
+              )
         }
       />
       <div className="space-y-8">
@@ -83,7 +87,7 @@ export function Home() {
         {/* The parts say by themselves whether there is something. Without any, the heading goes too. */}
         <section aria-labelledby="for-you" className="not-has-[li]:hidden">
           <h2 id="for-you" className="mb-3">
-            For you
+            {t("For you")}
           </h2>
           <Panel>
             <ul className="divide-y divide-border">
@@ -121,7 +125,7 @@ function InDanger() {
       className="flex min-h-14 items-center justify-center gap-3 rounded-xl bg-destructive px-4 font-semibold text-white shadow-xs sm:px-6 sm:text-lg hover:brightness-110 sm:inline-flex"
     >
       <Siren aria-hidden className="size-6 shrink-0" />
-      Emergency: call or raise an alarm
+      {t("Emergency: call or raise an alarm")}
     </Link>
   );
 }
@@ -155,10 +159,10 @@ function QuickActions() {
   const clubs = useClubs();
   if (!onlyResident(me)) return null;
   const actions: [string, string, LucideIcon, boolean][] = [
-    ["/visitors?invite=1", "Invite somebody", UserRoundPlus, can("visitor.pass.create")],
-    ["/maintenance?new=1", "Ask for a repair", Wrench, can("maintenance.ticket.create")],
-    ["/clubs", "Book in a club", CalendarPlus, !!clubs.data?.length],
-    ["/documents", "Read the rules", FileText, can("documents.document.view")],
+    ["/visitors?invite=1", t("Invite somebody"), UserRoundPlus, can("visitor.pass.create")],
+    ["/maintenance?new=1", t("Ask for a repair"), Wrench, can("maintenance.ticket.create")],
+    ["/clubs", t("Book in a club"), CalendarPlus, !!clubs.data?.length],
+    ["/documents", t("Read the rules"), FileText, can("documents.document.view")],
   ];
   const shown = actions.filter(([, , , may]) => may);
   if (shown.length === 0) return null;
@@ -190,14 +194,24 @@ function ThingsToDecide() {
   const waiting = passes.data?.filter((pass) => pass.status === "waiting") ?? [];
   return waiting.map((pass) => (
     <Item key={pass.id} Icon={Armchair} attention>
-      Somebody wants to take this out of the gate:{" "}
-      <Link href={`/material/${pass.id}`} className="link">
-        {pass.items}
-      </Link>
-      {pass.unit_code && `, ${pass.unit_code}`}
+      {tx(
+        "Somebody wants to take this out of the gate: <1>{items}</1>{unit_code}",
+        { items: pass.items, unit_code: pass.unit_code && `, ${pass.unit_code}` },
+        {
+          1: (inner) => (
+            <Link href={`/material/${pass.id}`} className="link">
+              {inner}
+            </Link>
+          ),
+        },
+      )}
     </Item>
   ));
 }
+
+/** "20+" where only the first page was counted. */
+const atLeast = (count: number, { hasNextPage }: { hasNextPage: boolean }) =>
+  hasNextPage ? `${count}+` : count;
 
 function InsideTooLong() {
   const visits = useVisits({ too_long: true });
@@ -206,8 +220,12 @@ function InsideTooLong() {
   return (
     <Item Icon={Clock} attention>
       <Link href="/visitors?too_long=1" className="link">
-        {visits.hasNextPage ? "More than " : ""}
-        {count === 1 ? "1 visitor is" : `${count} visitors are`} inside for a long time
+        {t("{value} inside for a long time", {
+          value:
+            count === 1
+              ? t("1 visitor is")
+              : t("{count} visitors are", { count: atLeast(count, visits) }),
+        })}
       </Link>
     </Item>
   );
@@ -234,7 +252,7 @@ function AtTheGate() {
   const waiting = visits.data ?? [];
   if (waiting.length === 0) return <Done message={done} />;
   return (
-    <Section title="Waiting at the gate">
+    <Section title={t("Waiting at the gate")}>
       <Panel className="border-2 border-warning">
         <ul className="divide-y divide-border">
           {waiting.map((visit) => (
@@ -247,8 +265,8 @@ function AtTheGate() {
                   {[
                     visitPurposes[visit.purpose],
                     people(visit.party_size),
-                    `for ${visit.unit_code}`,
-                    `since ${atTime(visit.created_at)}`,
+                    t("for {unit_code}", { unit_code: visit.unit_code }),
+                    t("since {value}", { value: atTime(visit.created_at) }),
                   ].join(", ")}
                 </span>
               </p>
@@ -271,7 +289,9 @@ function MyParcels() {
   return (
     <Item Icon={Package}>
       <Link href="/parcels" className="link">
-        {count === 1 ? "1 parcel waits" : `${count} parcels wait`} for you at the gate
+        {t("{value} for you at the gate", {
+          value: count === 1 ? t("1 parcel waits") : t("{count} parcels wait", { count }),
+        })}
       </Link>
     </Item>
   );
@@ -283,11 +303,24 @@ function ToPay() {
   const { due_minor, overdue_minor, currency } = dues.data;
   return (
     <Item Icon={ReceiptText} attention={overdue_minor > 0}>
-      <Link href="/my-bills" className="link">
-        {formatMoney(due_minor, currency)} to pay
-      </Link>{" "}
-      for your unit
-      {overdue_minor > 0 && `, of which ${formatMoney(overdue_minor, currency)} is late`}
+      {tx(
+        "<1>{due_minor} to pay</1> for your unit{overdue_minor}",
+        {
+          due_minor: formatMoney(due_minor, currency),
+          overdue_minor:
+            overdue_minor > 0 &&
+            t(", of which {overdue_minor} is late", {
+              overdue_minor: formatMoney(overdue_minor, currency),
+            }),
+        },
+        {
+          1: (inner) => (
+            <Link href="/my-bills" className="link">
+              {inner}
+            </Link>
+          ),
+        },
+      )}
     </Item>
   );
 }
@@ -298,11 +331,21 @@ function ClubDues() {
     ({ id, name, currency, membership: m }) =>
       !!m?.open_minor && (
         <Item key={id} Icon={ReceiptText} attention={m.blocked}>
-          <Link href={`/club-memberships/${m.id}`} className="link">
-            {formatMoney(m.open_minor, currency)} to pay
-          </Link>{" "}
-          to {name}
-          {m.blocked && ", and no new bookings until then"}
+          {tx(
+            "<1>{open_minor} to pay</1> to {name}{blocked}",
+            {
+              open_minor: formatMoney(m.open_minor, currency),
+              name,
+              blocked: m.blocked && t(", and no new bookings until then"),
+            },
+            {
+              1: (inner) => (
+                <Link href={`/club-memberships/${m.id}`} className="link">
+                  {inner}
+                </Link>
+              ),
+            },
+          )}
         </Item>
       ),
   );
@@ -315,7 +358,7 @@ function WhereYouWork() {
   );
   if (!works?.length) return null;
   return (
-    <Section title="Where you work">
+    <Section title={t("Where you work")}>
       <Panel>
         <ul className="divide-y divide-border">
           {works.map((club) => (
@@ -336,10 +379,17 @@ function ToConfirm() {
   const done = tickets.data?.filter((ticket) => ticket.status === "done") ?? [];
   return done.map((ticket) => (
     <Item key={ticket.id} Icon={Wrench} attention>
-      Is this solved?{" "}
-      <Link href={`/maintenance/${ticket.id}`} className="link">
-        {ticket.title}
-      </Link>
+      {tx(
+        "Is this solved? <1>{title}</1>",
+        { title: ticket.title },
+        {
+          1: (inner) => (
+            <Link href={`/maintenance/${ticket.id}`} className="link">
+              {inner}
+            </Link>
+          ),
+        },
+      )}
     </Item>
   ));
 }
@@ -348,10 +398,14 @@ function MaintenanceWork() {
   const { me, can } = useCurrent();
   const work = useWork();
   const rows = work.data ?? [];
+  const late = t("late");
   const some = [
-    [rows.filter((t) => can("maintenance.ticket.assign") && t.status === "open"), "for nobody yet"],
-    [rows.filter((t) => t.assignee_id === me.user.id && t.status !== "done"), "for you"],
-    [rows.filter((t) => t.late && t.status !== "done"), "late"],
+    [
+      rows.filter((t) => can("maintenance.ticket.assign") && t.status === "open"),
+      t("for nobody yet"),
+    ],
+    [rows.filter((t) => t.assignee_id === me.user.id && t.status !== "done"), t("for you")],
+    [rows.filter((t) => t.late && t.status !== "done"), late],
   ] as const;
   const words = some
     .filter(([tickets]) => tickets.length > 0)
@@ -360,7 +414,7 @@ function MaintenanceWork() {
   return (
     <Item Icon={Wrench} attention>
       <Link href="/work" className="link">
-        Maintenance work
+        {t("Maintenance work")}
       </Link>
       : {words.join(", ")}
     </Item>
@@ -371,15 +425,15 @@ function ToReview() {
   const events = useGateEvents(true);
   const count = events.data?.length ?? 0;
   if (count === 0) return null;
-  const more = events.hasNextPage ? "More than " : "";
   return (
     <Item Icon={ClipboardCheck} attention>
       <Link href="/gate-log" className="link">
-        {more}
-        {count === 1
-          ? "1 exception at the gates waits"
-          : `${count} exceptions at the gates wait`}{" "}
-        for a review
+        {t("{value} for a review", {
+          value:
+            count === 1
+              ? t("1 exception at the gates waits")
+              : t("{count} exceptions at the gates wait", { count: atLeast(count, events) }),
+        })}
       </Link>
     </Item>
   );
@@ -391,7 +445,7 @@ function NewMessages() {
   return (
     <Item Icon={Bell}>
       <Link href="/messages" className="link">
-        {unread === 1 ? "1 new message" : `${unread} new messages`}
+        {unread === 1 ? t("1 new message") : t("{unread} new messages", { unread })}
       </Link>
     </Item>
   );
@@ -401,12 +455,15 @@ function Waiting() {
   const approvals = useApprovals();
   const count = approvals.data?.filter((approval) => approval.can_decide).length ?? 0;
   if (count === 0) return null;
-  const more = approvals.hasNextPage ? "More than " : "";
   return (
     <Item Icon={BadgeCheck} attention>
       <Link href="/approvals" className="link">
-        {more}
-        {count === 1 ? "1 decision waits" : `${count} decisions wait`} for you
+        {t("{value} for you", {
+          value:
+            count === 1
+              ? t("1 decision waits")
+              : t("{count} decisions wait", { count: atLeast(count, approvals) }),
+        })}
       </Link>
     </Item>
   );
@@ -416,10 +473,10 @@ function LatestNotices() {
   const notices = useNotices();
   return (
     <Section
-      title="Notices"
+      title={t("Notices")}
       action={
         <Link href="/notices" className="link">
-          All notices
+          {t("All notices")}
         </Link>
       }
     >
@@ -429,7 +486,7 @@ function LatestNotices() {
           return (
             <Panel>
               {latest.length === 0 ? (
-                <Empty>There are no notices at the moment.</Empty>
+                <Empty>{t("There are no notices at the moment.")}</Empty>
               ) : (
                 <NoticeList rows={latest} />
               )}
@@ -451,7 +508,7 @@ function NextMeetings() {
     .reverse();
   if (!next?.length) return null;
   return (
-    <Section title="Next meetings">
+    <Section title={t("Next meetings")}>
       <Panel>
         <ul className="divide-y divide-border">
           {next.map((meeting) => (
@@ -475,7 +532,7 @@ function OpenRequests() {
   // Someone who also works in the office finds the requests of others under “Approvals”.
   if (!waiting?.length || !onlyResident(me)) return null;
   return (
-    <Section title="Waiting for the office">
+    <Section title={t("Waiting for the office")}>
       <Panel>
         <ul className="divide-y divide-border">
           {waiting.map((request) => (
@@ -484,7 +541,10 @@ function OpenRequests() {
                 {requestKinds[request.kind]}
               </Link>
               <p className="text-sm text-muted-foreground">
-                {request.unit_code}, planned for {formatDay(request.planned_on)}
+                {t("{unit_code}, planned for {planned_on}", {
+                  unit_code: request.unit_code,
+                  planned_on: formatDay(request.planned_on),
+                })}
               </p>
             </li>
           ))}
@@ -504,7 +564,7 @@ function MyUnits() {
     ),
   );
   return (
-    <Section title="Your units">
+    <Section title={t("Your units")}>
       <Loaded query={units}>
         {(rows) => (
           <ul className="grid gap-3">

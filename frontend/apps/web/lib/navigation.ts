@@ -1,8 +1,11 @@
 import type { Me } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 export type NavItem = {
   href: string;
   label: string;
+  /** Its place in the menu, where `href` leads to whichever of its screens the person may open. */
+  place?: string;
   /** Other screens that belong to it. */
   also?: string[];
 };
@@ -13,43 +16,47 @@ export function navigation(me: Me): NavItem[] {
   const { kind, society_id } = me.context;
   const items: (NavItem | false)[] = [
     kind === "platform" &&
-      can("platform.tenant.view") && { href: "/accounts", label: "Customer accounts" },
-    kind === "platform" && can("platform.billing.view") && { href: "/invoices", label: "Invoices" },
+      can("platform.tenant.view") && { href: "/accounts", label: t("Customer accounts") },
     kind === "platform" &&
-      can("platform.billing.view") && { href: "/pricing", label: "Plans and prices" },
+      can("platform.billing.view") && { href: "/invoices", label: t("Invoices") },
     kind === "platform" &&
-      can("platform.support.view") && { href: "/support", label: "Support access" },
+      can("platform.billing.view") && { href: "/pricing", label: t("Plans and prices") },
     kind === "platform" &&
-      can("platform.recovery.view") && { href: "/recovery", label: "Account recovery" },
+      can("platform.support.view") && { href: "/support", label: t("Support access") },
     kind === "platform" &&
-      can("platform.installation.view") && { href: "/installations", label: "Installations" },
-    kind === "tenant" && can("tenant.society.view") && { href: "/societies", label: "Societies" },
-    kind === "tenant" && can("tenant.society.view") && { href: "/companies", label: "Companies" },
+      can("platform.recovery.view") && { href: "/recovery", label: t("Account recovery") },
+    kind === "platform" &&
+      can("platform.installation.view") && { href: "/installations", label: t("Installations") },
+    kind === "tenant" &&
+      can("tenant.society.view") && { href: "/societies", label: t("Societies") },
+    kind === "tenant" &&
+      can("tenant.society.view") && { href: "/companies", label: t("Companies") },
     kind === "tenant" &&
       can("tenant.management.manage") && {
         href: "/managed-societies",
-        label: "Societies of others",
+        label: t("Societies of others"),
       },
     kind === "tenant" &&
-      can("tenant.subscription.view") && { href: "/plan", label: "Plan and invoices" },
+      can("tenant.subscription.view") && { href: "/plan", label: t("Plan and invoices") },
     kind === "tenant" &&
-      can("tenant.support.view") && { href: "/support-access", label: "Support access" },
+      can("tenant.support.view") && { href: "/support-access", label: t("Support access") },
     ...(kind === "society" ? societyScreens(me, can) : []),
     kind === "society" &&
       can("society.settings.view") && {
         href: `/societies/${society_id}`,
-        label: "Society details",
+        label: t("Society details"),
+        place: "/society",
       },
     kind === "society" &&
       bringsIn(can) && {
         href: "/bring-in",
-        label: "Bring in lists",
+        label: t("Bring in lists"),
       },
-    can("iam.membership.view") && { href: "/people", label: "People" },
-    can("iam.role.view") && { href: "/roles", label: "Roles" },
+    can("iam.membership.view") && { href: "/people", label: t("People") },
+    can("iam.role.view") && { href: "/roles", label: t("Roles") },
     can(kind === "platform" ? "platform.audit.view" : "audit.event.view") && {
       href: "/audit",
-      label: "Audit trail",
+      label: t("Audit trail"),
     },
   ];
   return items.filter((item) => item !== false);
@@ -58,120 +65,120 @@ export function navigation(me: Me): NavItem[] {
 function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem | false)[] {
   const work = can("hr.self.view") && {
     href: "/my-work",
-    label: "My work",
+    label: t("My work"),
     // For supervisors, who find the screens of their people through it.
     also: looksAfterStaff(can) ? [] : ["/staff"],
   };
-  const sells = can("procurement.portal.view") && { href: "/vendor", label: "Orders and bills" };
-  if (onlyWorker(me)) return [work, sells, { href: "/messages", label: "Messages" }];
+  const sells = can("procurement.portal.view") && { href: "/vendor", label: t("Orders and bills") };
+  if (onlyWorker(me)) return [work, sells, { href: "/messages", label: t("Messages") }];
   if (onlyGuard(me)) {
     // Their role belongs to a gate. Lists of the whole society are closed to them.
     return [
-      { href: "/gate", label: "Gate" },
-      can("security.patrol.walk") && { href: "/patrol", label: "Patrol" },
+      { href: "/gate", label: t("Gate") },
+      can("security.patrol.walk") && { href: "/patrol", label: t("Patrol") },
       can("security.emergency.raise") && {
         href: "/safety",
-        label: "Safety",
+        label: t("Safety"),
         also: ["/emergencies"],
       },
       work,
-      { href: "/messages", label: "Messages" },
-      { href: "/incidents", label: "Incidents" },
-      can("club.membership.check") && { href: "/club-cards", label: "Club cards" },
+      { href: "/messages", label: t("Messages") },
+      { href: "/incidents", label: t("Incidents") },
+      can("club.membership.check") && { href: "/club-cards", label: t("Club cards") },
     ];
   }
   return [
-    { href: "/", label: "Home" },
-    { href: "/messages", label: "Messages" },
+    { href: "/", label: t("Home") },
+    { href: "/messages", label: t("Messages") },
     can("security.emergency.view") && {
       href: "/safety",
-      label: "Safety",
+      label: t("Safety"),
       also: ["/emergencies"],
     },
     work,
     sells,
-    can("visitor.entry.record") && { href: "/gate", label: "Gate" },
-    can("visitor.pass.view") && { href: "/visitors", label: "Visitors" },
-    can("resident.helper.view") && { href: "/helpers", label: "Household help" },
-    can("security.parcel.view") && { href: "/parcels", label: "Parcels" },
-    can("security.material.view") && { href: "/material", label: "Things that leave" },
+    can("visitor.entry.record") && { href: "/gate", label: t("Gate") },
+    can("visitor.pass.view") && { href: "/visitors", label: t("Visitors") },
+    can("resident.helper.view") && { href: "/helpers", label: t("Household help") },
+    can("security.parcel.view") && { href: "/parcels", label: t("Parcels") },
+    can("security.material.view") && { href: "/material", label: t("Things that leave") },
     maintenance(me),
     can("finance.invoice.view") &&
       me.roles.includes("resident") && {
         href: "/my-bills",
-        label: "Your bills",
+        label: t("Your bills"),
         also: seesDues(can) ? [] : ["/bills", "/payments"],
       },
     finance(me),
     can("procurement.requisition.view") && {
       href: "/purchasing/requests",
-      label: "Purchasing",
+      label: t("Purchasing"),
       also: ["/purchasing"],
     },
     looksAfterStaff(can) && {
       // Whoever only keeps the accounts sees what is paid, and not who works here.
       href: can("hr.summary.view") || can("hr.roster.manage") ? "/staff/people" : "/staff/payroll",
-      label: "Staff",
+      label: t("Staff"),
       also: ["/staff"],
     },
-    seesReports(can) && { href: "/reports", label: "Reports" },
-    can("security.incident.view") && { href: "/incidents", label: "Incidents" },
-    can("security.override.review") && { href: "/gate-log", label: "Gate log" },
-    can("security.blocklist.manage") && { href: "/blocklist", label: "Not let in" },
+    seesReports(can) && { href: "/reports", label: t("Reports") },
+    can("security.incident.view") && { href: "/incidents", label: t("Incidents") },
+    can("security.override.review") && { href: "/gate-log", label: t("Gate log") },
+    can("security.blocklist.manage") && { href: "/blocklist", label: t("Not let in") },
     can("security.patrol.view") && {
       href: "/patrols",
-      label: "Patrols",
+      label: t("Patrols"),
       also: ["/patrol-rounds"],
     },
-    can("security.shift.view") && { href: "/gates", label: "Gates" },
-    can("integrations.device.view") && { href: "/devices", label: "Devices" },
+    can("security.shift.view") && { href: "/gates", label: t("Gates") },
+    can("integrations.device.view") && { href: "/devices", label: t("Devices") },
     // A household sees its own cards with its unit.
     (can("security.card.manage") || can("integrations.gate_device.watch")) && {
       href: "/access-cards",
-      label: "Gate cards",
+      label: t("Gate cards"),
     },
     can("club.club.view") && {
       href: "/clubs",
-      label: "Clubs",
+      label: t("Clubs"),
       also: ["/club-memberships", "/bookings", "/club-events", "/club-bills", "/orders"],
     },
-    decides(can) && { href: "/approvals", label: "Approvals" },
-    can("society.notice.view") && { href: "/notices", label: "Notices" },
-    can("documents.document.view") && { href: "/documents", label: "Documents" },
+    decides(can) && { href: "/approvals", label: t("Approvals") },
+    can("society.notice.view") && { href: "/notices", label: t("Notices") },
+    can("documents.document.view") && { href: "/documents", label: t("Documents") },
     can("property.unit.view") && {
       href: "/units",
-      label: onlyResident(me) ? "Your units" : "Units",
+      label: onlyResident(me) ? t("Your units") : t("Units"),
     },
-    can("resident.profile.view") && { href: "/residents", label: "Residents" },
-    can("property.move_request.view") && { href: "/requests", label: "Household requests" },
-    can("resident.vehicle.view") && { href: "/vehicles", label: "Vehicles" },
+    can("resident.profile.view") && { href: "/residents", label: t("Residents") },
+    can("property.move_request.view") && { href: "/requests", label: t("Household requests") },
+    can("resident.vehicle.view") && { href: "/vehicles", label: t("Vehicles") },
     // Residents find their own place beside their vehicles.
-    can("property.parking.view") && !onlyResident(me) && { href: "/parking", label: "Parking" },
-    can("resident.directory.view") && { href: "/neighbours", label: "Neighbours" },
-    can("society.committee.view") && { href: "/committees", label: "Committees" },
-    can("society.committee.view") && { href: "/meetings", label: "Meetings" },
-    can("society.committee.view") && { href: "/resolutions", label: "Resolutions" },
+    can("property.parking.view") && !onlyResident(me) && { href: "/parking", label: t("Parking") },
+    can("resident.directory.view") && { href: "/neighbours", label: t("Neighbours") },
+    can("society.committee.view") && { href: "/committees", label: t("Committees") },
+    can("society.committee.view") && { href: "/meetings", label: t("Meetings") },
+    can("society.committee.view") && { href: "/resolutions", label: t("Resolutions") },
   ];
 }
 
 /** One entry in the menu. The screens behind it are beside each other at the top of each of them. */
 function maintenance(me: Me): NavItem | false {
   const [first, ...others] = maintenanceScreens(me).map((screen) => screen.href);
-  return !!first && { href: first, label: "Maintenance", also: others };
+  return !!first && { href: first, label: t("Maintenance"), place: "/maintenance", also: others };
 }
 
 export function maintenanceScreens(me: Me): NavItem[] {
   const can = (permission: string) => me.permissions.includes(permission);
   const screens: (NavItem | false)[] = [
-    maintains(can) && { href: "/work", label: "Work" },
-    can("maintenance.ticket.view") && { href: "/maintenance", label: "Requests" },
-    can("maintenance.asset.view") && { href: "/equipment", label: "Equipment" },
-    can("maintenance.plan.manage") && { href: "/plans", label: "Regular work" },
-    can("maintenance.contract.manage") && { href: "/contracts", label: "Contracts" },
+    maintains(can) && { href: "/work", label: t("Work") },
+    can("maintenance.ticket.view") && { href: "/maintenance", label: t("Requests") },
+    can("maintenance.asset.view") && { href: "/equipment", label: t("Equipment") },
+    can("maintenance.plan.manage") && { href: "/plans", label: t("Regular work") },
+    can("maintenance.contract.manage") && { href: "/contracts", label: t("Contracts") },
     // The stock of a club is with the club.
-    can("maintenance.part.view") && !onlyInClubs(me) && { href: "/parts", label: "Spare parts" },
-    can("society.department.view") && { href: "/teams", label: "Teams" },
-    can("maintenance.settings.manage") && { href: "/maintenance-settings", label: "Settings" },
+    can("maintenance.part.view") && !onlyInClubs(me) && { href: "/parts", label: t("Spare parts") },
+    can("society.department.view") && { href: "/teams", label: t("Teams") },
+    can("maintenance.settings.manage") && { href: "/maintenance-settings", label: t("Settings") },
   ];
   return screens.filter((screen) => screen !== false);
 }
@@ -188,7 +195,8 @@ function finance(me: Me): NavItem | false {
   return (
     !!first && {
       href: first.href,
-      label: "Accounts",
+      label: t("Accounts"),
+      place: "/finance",
       also: [first, ...others].flatMap(({ href, also = [] }) => [href, ...also]),
     }
   );
@@ -201,16 +209,16 @@ export const seesDues = (can: (permission: string) => boolean) => can("finance.c
 export function financeScreens(can: (permission: string) => boolean, ofClub = false): NavItem[] {
   if (!can("finance.report.view")) return [];
   const screens: (NavItem | false)[] = [
-    !ofClub && seesDues(can) && { href: "/dues", label: "Dues", also: ["/bills"] },
-    !ofClub && can("finance.invoice.create") && { href: "/billing", label: "Monthly bills" },
-    !ofClub && seesDues(can) && { href: "/payments", label: "Payments" },
-    { href: "/expenses", label: "Expenses" },
-    { href: "/budget", label: "Budget" },
-    { href: "/bank", label: "Bank and cash", also: ["/comparisons"] },
-    can("finance.journal.view") && { href: "/entries", label: "Entries" },
-    seesDues(can) && { href: "/corrections", label: "Corrections" },
-    { href: "/statements", label: "Statements" },
-    { href: "/book-settings", label: "Settings" },
+    !ofClub && seesDues(can) && { href: "/dues", label: t("Dues"), also: ["/bills"] },
+    !ofClub && can("finance.invoice.create") && { href: "/billing", label: t("Monthly bills") },
+    !ofClub && seesDues(can) && { href: "/payments", label: t("Payments") },
+    { href: "/expenses", label: t("Expenses") },
+    { href: "/budget", label: t("Budget") },
+    { href: "/bank", label: t("Bank and cash"), also: ["/comparisons"] },
+    can("finance.journal.view") && { href: "/entries", label: t("Entries") },
+    seesDues(can) && { href: "/corrections", label: t("Corrections") },
+    { href: "/statements", label: t("Statements") },
+    { href: "/book-settings", label: t("Settings") },
   ];
   return screens.filter((screen) => screen !== false);
 }
@@ -218,12 +226,12 @@ export function financeScreens(can: (permission: string) => boolean, ofClub = fa
 /** `can` is about the place that is shown, without the "procurement." that all of these begin with. */
 export function purchasingScreens(can: (permission: string) => boolean): NavItem[] {
   const screens: (NavItem | false)[] = [
-    can("requisition.view") && { href: "/purchasing/requests", label: "Requests" },
-    can("purchase_order.view") && { href: "/purchasing/orders", label: "Orders" },
-    can("vendor.view") && { href: "/purchasing/bills", label: "Bills of vendors" },
-    can("vendor.view") && { href: "/purchasing/vendors", label: "Vendors" },
-    can("contract.view") && { href: "/purchasing/contracts", label: "Contracts" },
-    can("requisition.view") && { href: "/purchasing/settings", label: "Settings" },
+    can("requisition.view") && { href: "/purchasing/requests", label: t("Requests") },
+    can("purchase_order.view") && { href: "/purchasing/orders", label: t("Orders") },
+    can("vendor.view") && { href: "/purchasing/bills", label: t("Bills of vendors") },
+    can("vendor.view") && { href: "/purchasing/vendors", label: t("Vendors") },
+    can("contract.view") && { href: "/purchasing/contracts", label: t("Contracts") },
+    can("requisition.view") && { href: "/purchasing/settings", label: t("Settings") },
   ];
   return screens.filter((screen) => screen !== false);
 }
@@ -236,12 +244,12 @@ const looksAfterStaff = (can: (permission: string) => boolean) =>
 export function staffScreens(can: (permission: string) => boolean, leads: boolean): NavItem[] {
   const sees = can("employee.view") || leads;
   const screens: (NavItem | false)[] = [
-    (sees || can("summary.view")) && { href: "/staff/people", label: "People" },
-    sees && { href: "/staff/roster", label: "Roster" },
-    (can("attendance.record") || leads) && { href: "/staff/attendance", label: "Attendance" },
-    (can("leave.approve") || leads) && { href: "/staff/leave", label: "Leave" },
-    (can("payroll.view") || can("payroll.approve")) && { href: "/staff/payroll", label: "Pay" },
-    can("employee.manage") && { href: "/staff/settings", label: "Settings" },
+    (sees || can("summary.view")) && { href: "/staff/people", label: t("People") },
+    sees && { href: "/staff/roster", label: t("Roster") },
+    (can("attendance.record") || leads) && { href: "/staff/attendance", label: t("Attendance") },
+    (can("leave.approve") || leads) && { href: "/staff/leave", label: t("Leave") },
+    (can("payroll.view") || can("payroll.approve")) && { href: "/staff/payroll", label: t("Pay") },
+    can("employee.manage") && { href: "/staff/settings", label: t("Settings") },
   ];
   return screens.filter((screen) => screen !== false);
 }
@@ -276,12 +284,12 @@ const seesReports = (can: (permission: string) => boolean) =>
 /** What the office sees beside its own messages. */
 export function messageScreens(can: (permission: string) => boolean): NavItem[] {
   const screens: (NavItem | false)[] = [
-    { href: "/messages", label: "Your messages" },
-    can("communications.message.manage") && { href: "/messages/delivery", label: "Delivery" },
-    can("communications.message.manage") && { href: "/messages/wording", label: "Wording" },
+    { href: "/messages", label: t("Your messages") },
+    can("communications.message.manage") && { href: "/messages/delivery", label: t("Delivery") },
+    can("communications.message.manage") && { href: "/messages/wording", label: t("Wording") },
     can("communications.channel.manage") && {
       href: "/messages/channels",
-      label: "SMS and WhatsApp",
+      label: t("SMS and WhatsApp"),
     },
   ];
   return screens.filter((screen) => screen !== false);

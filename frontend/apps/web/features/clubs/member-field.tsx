@@ -7,6 +7,7 @@ import { SearchField } from "@/components/search-field";
 import { Button, FormError } from "@/components/ui";
 import { Scanner } from "@/features/gate/code-field";
 import { api, call, errorMessage } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
 import { isCard } from "./check";
@@ -17,7 +18,7 @@ export type PickedMember = { id: string; name: string; about: string };
 /** For staff: finds a member by name or number, or by their card. */
 export function MemberField({
   clubId,
-  label = "Member",
+  label = t("Member"),
   hint,
   error,
   value,
@@ -46,7 +47,7 @@ export function MemberField({
       onChange({
         id: card.membership_id,
         name: card.name,
-        about: [`member ${card.number}`, standing(card)[0]].join(", "),
+        about: [t("member {number}", { number: card.number }), standing(card)[0]].join(", "),
       }),
   });
   return (
@@ -54,9 +55,9 @@ export function MemberField({
       <SearchField<PickedMember>
         label={label}
         hint={hint}
-        placeholder="Name or member number"
-        list="Members"
-        another="Choose another"
+        placeholder={t("Name or member number")}
+        list={t("Members")}
+        another={t("Choose another")}
         queryKey={["club-member-search", clubId]}
         search={async (search) =>
           (
@@ -71,7 +72,9 @@ export function MemberField({
             .map((m) => ({
               id: m.id,
               name: m.name,
-              about: [`member ${m.number}`, m.company, standing(m)[0]].filter(Boolean).join(", "),
+              about: [t("member {number}", { number: m.number }), m.company, standing(m)[0]]
+                .filter(Boolean)
+                .join(", "),
             }))
         }
         describe={(member) => [member.name, member.about]}
@@ -81,15 +84,15 @@ export function MemberField({
       />
       {!value && (
         <Button variant="quiet" busy={read.isPending} onClick={() => setScanning(true)}>
-          Scan their card
+          {t("Scan their card")}
         </Button>
       )}
       <FormError message={read.error && !value ? errorMessage(read.error) : undefined} />
       {scanning && (
         <Scanner
           accepts={isCard}
-          otherwise="This QR code is not a member card."
-          byHand="search for the name"
+          otherwise={t("This QR code is not a member card.")}
+          byHand={t("search for the name")}
           onClose={() => setScanning(false)}
           onRead={(text) => {
             setScanning(false);

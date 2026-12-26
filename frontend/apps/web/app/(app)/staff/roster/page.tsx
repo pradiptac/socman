@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { Roster } from "@/features/staff/roster";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Roster" };
+export const generateMetadata = titled("Roster");
 
 export default function Page() {
   return <Roster />;

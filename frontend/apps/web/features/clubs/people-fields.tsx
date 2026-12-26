@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { SearchField } from "@/components/search-field";
 import { Button, Field } from "@/components/ui";
 import { api, call, type ClubNeighbour } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 import { useClub } from "./data";
 
@@ -60,7 +61,8 @@ export function PeopleFields({
             <li key={i} className="flex items-center justify-between gap-4 px-3">
               {person.name}
               <Button variant="quiet" onClick={() => onChange(value.filter((_, at) => at !== i))}>
-                Remove<span className="sr-only"> {person.name}</span>
+                {t("Remove")}
+                <span className="sr-only"> {person.name}</span>
               </Button>
             </li>
           ))}
@@ -76,13 +78,13 @@ export function PeopleFields({
           <div className="flex flex-wrap gap-2">
             {others.map((person) => (
               <Button key={person.id} onClick={() => addResident(person)}>
-                Add {person.name}
+                {t("Add {name}", { name: person.name })}
               </Button>
             ))}
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Nobody else is recorded in your home. The office of the society can add them.
+            {t("Nobody else is recorded in your home. The office of the society can add them.")}
           </p>
         )
       ) : (
@@ -99,7 +101,7 @@ export function PeopleFields({
           />
         ) : (
           <Button variant="quiet" onClick={() => setOutsider(true)}>
-            Add someone from outside the society
+            {t("Add someone from outside the society")}
           </Button>
         ))}
     </fieldset>
@@ -115,10 +117,10 @@ function ResidentField({
 }) {
   return (
     <SearchField<ClubNeighbour>
-      label="Find a resident or owner"
-      placeholder="Name, or number of the unit"
-      list="Residents and owners"
-      another="Choose another"
+      label={t("Find a resident or owner")}
+      placeholder={t("Name, or number of the unit")}
+      list={t("Residents and owners")}
+      another={t("Choose another")}
       queryKey={["club-residents", clubId]}
       search={async (search) =>
         (
@@ -142,7 +144,7 @@ function Outsider({ onAdd }: { onAdd: (person: NewPerson) => void }) {
   const set = (change: Partial<typeof person>) => setPerson({ ...person, ...change });
   return (
     <div className="space-y-3 rounded-md border border-border p-3">
-      <Field label="Name" error={missing ? "This is required." : undefined}>
+      <Field label={t("Name")} error={missing ? t("This is required.") : undefined}>
         {(props) => (
           <input
             autoComplete="off"
@@ -153,7 +155,7 @@ function Outsider({ onAdd }: { onAdd: (person: NewPerson) => void }) {
         )}
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Email (optional)">
+        <Field label={t("Email (optional)")}>
           {(props) => (
             <input
               type="email"
@@ -164,7 +166,7 @@ function Outsider({ onAdd }: { onAdd: (person: NewPerson) => void }) {
             />
           )}
         </Field>
-        <Field label="Phone (optional)">
+        <Field label={t("Phone (optional)")}>
           {(props) => (
             <input
               type="tel"
@@ -185,7 +187,7 @@ function Outsider({ onAdd }: { onAdd: (person: NewPerson) => void }) {
           }
         }}
       >
-        Add this person
+        {t("Add this person")}
       </Button>
     </div>
   );

@@ -1,13 +1,14 @@
 import type { VisitorPass } from "@/lib/api/client";
 import { formatDay } from "@/lib/format";
+import { dates, t } from "@/lib/language";
 
 /** Monday is 1, as in ISO 8601. */
 export const weekdays = [1, 2, 3, 4, 5, 6, 7].map((number) => ({
   number,
   // 1 January 2024 was a Monday.
-  name: new Intl.DateTimeFormat(undefined, { weekday: "long", timeZone: "UTC" }).format(
-    Date.UTC(2024, 0, number),
-  ),
+  get name() {
+    return dates({ weekday: "long", timeZone: "UTC" }).format(Date.UTC(2024, 0, number));
+  },
 }));
 
 export const toMinutes = (time: string) => {
@@ -28,14 +29,21 @@ export function whenOf(pass: Times): string {
   const days =
     pass.first_day === pass.last_day
       ? formatDay(pass.first_day)
-      : `${formatDay(pass.first_day)} to ${formatDay(pass.last_day)}`;
+      : t("{first_day} to {last_day}", {
+          first_day: formatDay(pass.first_day),
+          last_day: formatDay(pass.last_day),
+        });
   const only = pass.weekdays?.length
-    ? `only ${pass.weekdays.map((day) => weekdays[day - 1]!.name).join(", ")}`
+    ? t("only {value}", { value: pass.weekdays.map((day) => weekdays[day - 1]!.name).join(", ") })
     : "";
   const allDay = pass.from_minute === 0 && pass.until_minute === 1440;
-  const overnight = pass.until_minute <= pass.from_minute ? " the next day" : "";
+  const overnight = pass.until_minute <= pass.from_minute ? " " + t("the next day") : "";
   const hours = allDay
-    ? "all day"
-    : `${toTime(pass.from_minute)} to ${toTime(pass.until_minute)}${overnight}`;
+    ? t("all day")
+    : t("{value} to {value2}{overnight}", {
+        value: toTime(pass.from_minute),
+        value2: toTime(pass.until_minute),
+        overnight,
+      });
   return [days, only, hours].filter(Boolean).join(", ");
 }

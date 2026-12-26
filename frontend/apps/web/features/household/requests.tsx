@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Badge, Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
 import { api, call, type MoveRequestListItem } from "@/lib/api/client";
 import { formatDate, formatDay } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
@@ -32,17 +33,23 @@ export function Requests() {
   return (
     <>
       <PageHeader
-        title="Household requests"
+        title={t("Household requests")}
         intro={
           office ? (
-            "What residents ask you to record about who lives where."
+            t("What residents ask you to record about who lives where.")
           ) : (
             <>
-              What you asked the office to record. To ask for something new, open{" "}
-              <Link href="/units" className="link">
-                your unit
-              </Link>
-              .
+              {tx(
+                "What you asked the office to record. To ask for something new, open <1>your unit</1>.",
+                {},
+                {
+                  1: (inner) => (
+                    <Link href="/units" className="link">
+                      {inner}
+                    </Link>
+                  ),
+                },
+              )}
             </>
           )
         }
@@ -51,16 +58,16 @@ export function Requests() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>There are no requests yet.</Empty>
+              <Empty>{t("There are no requests yet.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Request</th>
-                    <th scope="col">Unit</th>
-                    <th scope="col">Planned for</th>
-                    {office && <th scope="col">Asked by</th>}
-                    <th scope="col">Status</th>
+                    <th scope="col">{t("Request")}</th>
+                    <th scope="col">{t("Unit")}</th>
+                    <th scope="col">{t("Planned for")}</th>
+                    {office && <th scope="col">{t("Asked by")}</th>}
+                    <th scope="col">{t("Status")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -71,12 +78,14 @@ export function Requests() {
                           {requestKinds[request.kind]}
                         </Link>
                         <p className="text-sm text-muted-foreground">
-                          Asked on {formatDate(request.requested_at)}
+                          {t("Asked on {requested_at}", {
+                            requested_at: formatDate(request.requested_at),
+                          })}
                         </p>
                       </td>
-                      <td data-label="Unit">{request.unit_code}</td>
-                      <td data-label="Planned for">{formatDay(request.planned_on)}</td>
-                      {office && <td data-label="Asked by">{request.requested_by}</td>}
+                      <td data-label={t("Unit")}>{request.unit_code}</td>
+                      <td data-label={t("Planned for")}>{formatDay(request.planned_on)}</td>
+                      {office && <td data-label={t("Asked by")}>{request.requested_by}</td>}
                       <td>
                         <RequestStatus status={request.status} />
                       </td>
@@ -85,7 +94,7 @@ export function Requests() {
                 </tbody>
               </table>
             )}
-            <LoadMore query={requests} words="Show earlier requests" />
+            <LoadMore query={requests} words={t("Show earlier requests")} />
           </Panel>
         )}
       </Loaded>

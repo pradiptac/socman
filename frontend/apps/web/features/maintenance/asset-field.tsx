@@ -3,13 +3,14 @@
 import { Button } from "@/components/ui";
 import { SearchField } from "@/components/search-field";
 import { api, call } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
 export type ChosenAsset = { id: string; name: string; code?: string; place?: string | null };
 
 /** Finds equipment by its number, name or place. */
 export function AssetField({
-  label = "Equipment (optional)",
+  label = t("Equipment (optional)"),
   ...field
 }: {
   label?: string;
@@ -23,9 +24,9 @@ export function AssetField({
     <SearchField<ChosenAsset>
       {...field}
       label={label}
-      placeholder="Number, name or place"
-      list="Equipment found"
-      another="Choose something else"
+      placeholder={t("Number, name or place")}
+      list={t("Equipment found")}
+      another={t("Choose something else")}
       queryKey={["asset-search", societyId]}
       search={async (search) =>
         (
@@ -54,7 +55,7 @@ export function AssetsField({
   return (
     <div className="space-y-2">
       <AssetField
-        label="Add equipment that it covers"
+        label={t("Add equipment that it covers")}
         error={error}
         value={null}
         onChange={(asset) => {
@@ -62,7 +63,10 @@ export function AssetsField({
         }}
       />
       {value.length > 0 && (
-        <ul aria-label="Covers" className="divide-y divide-border rounded-md border border-border">
+        <ul
+          aria-label={t("Covers")}
+          className="divide-y divide-border rounded-md border border-border"
+        >
           {value.map((asset) => (
             <li key={asset.id} className="flex items-center justify-between gap-4 px-3">
               <span className="font-medium">{asset.name}</span>
@@ -70,7 +74,8 @@ export function AssetsField({
                 variant="quiet"
                 onClick={() => onChange(value.filter((chosen) => chosen.id !== asset.id))}
               >
-                Leave out<span className="sr-only"> {asset.name}</span>
+                {t("Leave out")}
+                <span className="sr-only"> {asset.name}</span>
               </Button>
             </li>
           ))}

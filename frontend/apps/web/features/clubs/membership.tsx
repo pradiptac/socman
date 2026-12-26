@@ -33,6 +33,7 @@ import {
 } from "@/lib/api/client";
 import { day, optionalDay, text } from "@/lib/forms";
 import { formatDateTime, formatDay, formatMoney, today } from "@/lib/format";
+import { count, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -42,7 +43,7 @@ import { ShowCard } from "./card";
 import { useBookings, useMembership, usePlans } from "./data";
 import { InClub, useMayIn } from "./frame";
 import { PeopleFields, type NewPerson } from "./people-fields";
-import { count, happened, planKinds, planPrice, standing } from "./words";
+import { happened, planKinds, planPrice, standing } from "./words";
 
 type Open =
   | { name: "approve" | "decline" | "withdraw" | "renew" | "people" | "suspend" | "resume" }
@@ -69,9 +70,9 @@ export function MembershipDetails({ id }: { id: string }) {
             {() => (
               <>
                 <PageHeader
-                  title={m.mine ? "Your membership" : m.name}
+                  title={m.mine ? t("Your membership") : m.name}
                   intro={[
-                    m.number ? `Member ${m.number}` : "Not a member yet",
+                    m.number ? t("Member {number}", { number: m.number }) : t("Not a member yet"),
                     m.company,
                     m.plan_name,
                   ]
@@ -80,30 +81,34 @@ export function MembershipDetails({ id }: { id: string }) {
                   action={
                     <div className="flex flex-wrap gap-3">
                       {m.state === "applied" && main && !office && (
-                        <Button onClick={() => show({ name: "withdraw" })}>Take it back</Button>
+                        <Button onClick={() => show({ name: "withdraw" })}>
+                          {t("Take it back")}
+                        </Button>
                       )}
                       {m.state === "applied" && office && (
                         <>
-                          <Button onClick={() => show({ name: "decline" })}>Turn down</Button>
+                          <Button onClick={() => show({ name: "decline" })}>
+                            {t("Turn down")}
+                          </Button>
                           <Button variant="primary" onClick={() => show({ name: "approve" })}>
-                            Accept as a member
+                            {t("Accept as a member")}
                           </Button>
                         </>
                       )}
                       {office && (live || m.state === "suspended") && (
-                        <Button onClick={() => show({ name: "end" })}>End it</Button>
+                        <Button onClick={() => show({ name: "end" })}>{t("End it")}</Button>
                       )}
                       {office && live && (
-                        <Button onClick={() => show({ name: "suspend" })}>Suspend</Button>
+                        <Button onClick={() => show({ name: "suspend" })}>{t("Suspend")}</Button>
                       )}
                       {office && m.state === "suspended" && (
                         <Button variant="primary" onClick={() => show({ name: "resume" })}>
-                          Make it active again
+                          {t("Make it active again")}
                         </Button>
                       )}
                       {(office || main) && m.renewable && (
                         <Button variant="primary" onClick={() => show({ name: "renew" })}>
-                          Renew
+                          {t("Renew")}
                         </Button>
                       )}
                     </div>
@@ -115,39 +120,43 @@ export function MembershipDetails({ id }: { id: string }) {
                     <Facts
                       items={[
                         [
-                          "Status",
+                          t("Status"),
                           <Badge key="s" attention={attention}>
                             {words}
                           </Badge>,
                         ],
-                        ["For", planKinds[m.plan_kind]],
-                        ...((last ? [["Runs until", formatDay(last.ends_on)]] : []) as [
+                        [t("For"), planKinds[m.plan_kind]],
+                        ...((last ? [[t("Runs until"), formatDay(last.ends_on)]] : []) as [
                           string,
                           string,
                         ][]),
-                        ["To pay", formatMoney(m.open_minor, m.currency)],
+                        [t("To pay"), formatMoney(m.open_minor, m.currency)],
                       ]}
                     />
                     <State m={m} />
                     {m.blocked && mayHere("club.booking.approve") && (
                       <Button onClick={() => show({ name: "lenient" })}>
-                        Let them book anyway
+                        {t("Let them book anyway")}
                       </Button>
                     )}
                     {m.note && (
                       <div>
-                        <h2 className="text-lg">{m.mine ? "What you wrote" : "What they wrote"}</h2>
+                        <h2 className="text-lg">
+                          {m.mine ? t("What you wrote") : t("What they wrote")}
+                        </h2>
                         <Prose>{m.note}</Prose>
                       </div>
                     )}
                   </Panel>
                   <Section
-                    title="People"
+                    title={t("People")}
                     action={
                       (office || main) &&
                       !over &&
                       m.max_people > 1 && (
-                        <Button onClick={() => show({ name: "people" })}>Change people</Button>
+                        <Button onClick={() => show({ name: "people" })}>
+                          {t("Change people")}
+                        </Button>
                       )
                     }
                   >
@@ -160,10 +169,12 @@ export function MembershipDetails({ id }: { id: string }) {
                           >
                             <span>
                               <span className="font-medium">{person.name}</span>
-                              {person.you && <span className="text-muted-foreground"> (you)</span>}
+                              {person.you && (
+                                <span className="text-muted-foreground"> {t("(you)")}</span>
+                              )}
                               {person.is_main && m.people.length > 1 && (
                                 <span className="text-muted-foreground">
-                                  , responsible for the others
+                                  {t(", responsible for the others")}
                                 </span>
                               )}
                               {(person.email || person.phone) && (
@@ -178,7 +189,11 @@ export function MembershipDetails({ id }: { id: string }) {
                                   variant="quiet"
                                   onClick={() => show({ name: "card", person })}
                                 >
-                                  Card<span className="sr-only"> of {person.name}</span>
+                                  {t("Card")}
+                                  <span className="sr-only">
+                                    {" "}
+                                    {t("of {name}", { name: person.name })}
+                                  </span>
                                 </Button>
                               )}
                           </li>
@@ -195,25 +210,29 @@ export function MembershipDetails({ id }: { id: string }) {
                 )}
                 {open?.name === "approve" && (
                   <FormDialog
-                    title={`Accept ${m.name} as a member?`}
+                    title={t("Accept {name} as a member?", { name: m.name })}
                     schema={startForm}
                     defaults={{ starts_on: today() }}
-                    save="Accept as a member"
+                    save={t("Accept as a member")}
                     onClose={close}
                     onSave={async (body) => {
                       await call(
                         api.POST("/club-memberships/{clubMembershipId}/approve", { params, body }),
                       );
-                      await finish(`${m.name} is a member now and got the first bill.`);
+                      await finish(
+                        t("{name} is a member now and got the first bill.", { name: m.name }),
+                      );
                     }}
                   >
-                    {(form) => <Input form={form} name="starts_on" type="date" label="First day" />}
+                    {(form) => (
+                      <Input form={form} name="starts_on" type="date" label={t("First day")} />
+                    )}
                   </FormDialog>
                 )}
                 {open?.name === "decline" && (
                   <ReasonDialog
-                    title={`Turn down ${m.name}?`}
-                    confirm="Turn down"
+                    title={t("Turn down {name}?", { name: m.name })}
+                    confirm={t("Turn down")}
                     onClose={close}
                     onSave={async (reason) => {
                       await call(
@@ -222,29 +241,29 @@ export function MembershipDetails({ id }: { id: string }) {
                           body: { reason },
                         }),
                       );
-                      await finish("The request was turned down.");
+                      await finish(t("The request was turned down."));
                     }}
                   />
                 )}
                 {open?.name === "withdraw" && (
                   <ActionDialog
-                    title="Take back your request?"
-                    confirm="Take it back"
+                    title={t("Take back your request?")}
+                    confirm={t("Take it back")}
                     onClose={close}
                     onSave={async () => {
                       await call(
                         api.POST("/club-memberships/{clubMembershipId}/withdraw", { params }),
                       );
-                      await finish("Your request was taken back.");
+                      await finish(t("Your request was taken back."));
                     }}
                   >
-                    <p>You can ask again later.</p>
+                    <p>{t("You can ask again later.")}</p>
                   </ActionDialog>
                 )}
                 {open?.name === "suspend" && (
                   <ReasonDialog
-                    title={`Suspend ${m.name}?`}
-                    confirm="Suspend"
+                    title={t("Suspend {name}?", { name: m.name })}
+                    confirm={t("Suspend")}
                     onClose={close}
                     onSave={async (reason) => {
                       await call(
@@ -253,35 +272,36 @@ export function MembershipDetails({ id }: { id: string }) {
                           body: { reason },
                         }),
                       );
-                      await finish("The membership is suspended.");
+                      await finish(t("The membership is suspended."));
                     }}
                   >
                     <p>
-                      Nobody on this membership can book or get in until you make it active again.
-                      Its last day stays the same.
+                      {t(
+                        "Nobody on this membership can book or get in until you make it active again. Its last day stays the same.",
+                      )}
                     </p>
                   </ReasonDialog>
                 )}
                 {open?.name === "resume" && (
                   <ActionDialog
-                    title="Make the membership active again?"
-                    confirm="Make it active"
+                    title={t("Make the membership active again?")}
+                    confirm={t("Make it active")}
                     tone="primary"
                     onClose={close}
                     onSave={async () => {
                       await call(
                         api.POST("/club-memberships/{clubMembershipId}/resume", { params }),
                       );
-                      await finish("The membership is active again.");
+                      await finish(t("The membership is active again."));
                     }}
                   >
-                    <p>They can book and get in at once.</p>
+                    <p>{t("They can book and get in at once.")}</p>
                   </ActionDialog>
                 )}
                 {open?.name === "end" && (
                   <ReasonDialog
-                    title={`End the membership of ${m.name}?`}
-                    confirm="End membership"
+                    title={t("End the membership of {name}?", { name: m.name })}
+                    confirm={t("End membership")}
                     onClose={close}
                     onSave={async (reason) => {
                       await call(
@@ -290,34 +310,36 @@ export function MembershipDetails({ id }: { id: string }) {
                           body: { reason },
                         }),
                       );
-                      await finish("The membership has ended.");
+                      await finish(t("The membership has ended."));
                     }}
                   >
                     <p>
-                      This cannot be undone. Their bookings are cancelled and taken off the bill.
-                      What they paid for the membership itself stays; to give some of it back, take
-                      it off its bill.
+                      {t(
+                        "This cannot be undone. Their bookings are cancelled and taken off the bill. What they paid for the membership itself stays; to give some of it back, take it off its bill.",
+                      )}
                     </p>
                   </ReasonDialog>
                 )}
                 {open?.name === "lenient" && (
                   <FormDialog
-                    title={`Let ${m.name} book although a bill is late?`}
+                    title={t("Let {name} book although a bill is late?", { name: m.name })}
                     schema={lenientForm}
                     defaults={{ until: today(), reason: "" }}
-                    save="Let them book"
+                    save={t("Let them book")}
                     onClose={close}
                     onSave={async (body) => {
                       await call(
                         api.POST("/club-memberships/{clubMembershipId}/lenient", { params, body }),
                       );
-                      await finish(`They can book until ${formatDay(body.until)}.`);
+                      await finish(
+                        t("They can book until {until}.", { until: formatDay(body.until) }),
+                      );
                     }}
                   >
                     {(form) => (
                       <>
-                        <Input form={form} name="until" type="date" label="Until" />
-                        <TextArea form={form} name="reason" label="Reason" rows={3} />
+                        <Input form={form} name="until" type="date" label={t("Until")} />
+                        <TextArea form={form} name="reason" label={t("Reason")} rows={3} />
                       </>
                     )}
                   </FormDialog>
@@ -344,32 +366,44 @@ function State({ m }: { m: ClubMembership }) {
     return (
       <p>
         {m.mine
-          ? "The club has your request and will answer."
-          : "This request waits for an answer."}
+          ? t("The club has your request and will answer.")
+          : t("This request waits for an answer.")}
       </p>
     );
   }
   if (m.blocked) {
     return (
       <Notice tone="warning">
-        A bill is late since {m.late_since && formatDay(m.late_since)}, so nothing new can be booked
-        until it is paid.
+        {t("A bill is late since {late_since}, so nothing new can be booked until it is paid.", {
+          late_since: m.late_since && formatDay(m.late_since),
+        })}
       </Notice>
     );
   }
   if (m.late_since) {
     return (
       <Notice tone="warning">
-        A bill is late since {formatDay(m.late_since)}.
-        {m.lenient_until && ` Bookings are allowed until ${formatDay(m.lenient_until)}.`}
+        {t("A bill is late since {late_since}.{lenient_until}", {
+          late_since: formatDay(m.late_since),
+          lenient_until:
+            m.lenient_until &&
+            " " +
+              t("Bookings are allowed until {lenient_until}.", {
+                lenient_until: formatDay(m.lenient_until),
+              }),
+        })}
       </Notice>
     );
   }
   if (m.state === "expired")
-    return <Notice tone="warning">It has run out. Renew it to go on.</Notice>;
+    return <Notice tone="warning">{t("It has run out. Renew it to go on.")}</Notice>;
   if (m.state === "suspended") {
     const reason = m.history.find((x) => x.kind === "suspended")?.reason;
-    return <Notice tone="warning">It is suspended{reason ? `: ${reason}` : "."}</Notice>;
+    return (
+      <Notice tone="warning">
+        {t("It is suspended{value}", { value: reason ? `: ${reason}` : "." })}
+      </Notice>
+    );
   }
   return null;
 }
@@ -384,10 +418,10 @@ function Bookings({ m }: { m: ClubMembership }) {
   );
   return (
     <Section
-      title={past ? "Earlier bookings" : "Bookings"}
+      title={past ? t("Earlier bookings") : t("Bookings")}
       action={
         <Button variant="quiet" onClick={() => setPast(!past)}>
-          {past ? "Show what is to come" : "Show earlier ones"}
+          {past ? t("Show what is to come") : t("Show earlier ones")}
         </Button>
       }
     >
@@ -395,7 +429,7 @@ function Bookings({ m }: { m: ClubMembership }) {
         {(rows) => (
           <BookingList
             rows={past ? [...rows].reverse() : rows}
-            empty={past ? "Nothing was booked." : "Nothing is booked at the moment."}
+            empty={past ? t("Nothing was booked.") : t("Nothing is booked at the moment.")}
           />
         )}
       </Loaded>
@@ -418,9 +452,11 @@ function Bills({ m }: { m: ClubMembership }) {
   });
   if (!m.mine && !m.can.includes("club.bill.view")) return null;
   return (
-    <Section title="Bills">
+    <Section title={t("Bills")}>
       <Loaded query={bills}>
-        {(rows) => <BillTable rows={rows} currency={m.currency} empty="There is no bill yet." />}
+        {(rows) => (
+          <BillTable rows={rows} currency={m.currency} empty={t("There is no bill yet.")} />
+        )}
       </Loaded>
     </Section>
   );
@@ -428,7 +464,7 @@ function Bills({ m }: { m: ClubMembership }) {
 
 export function History({ rows }: { rows: ClubHappening[] }) {
   return (
-    <Section title="What happened">
+    <Section title={t("What happened")}>
       <Panel>
         <ol className="divide-y divide-border">
           {rows.map((row, i) => (
@@ -465,12 +501,12 @@ function Renew({
   );
   return (
     <FormDialog
-      title="Renew the membership"
+      title={t("Renew the membership")}
       schema={renewForm}
       defaults={{
         plan_id: offered.some((plan) => plan.id === m.plan_id) ? m.plan_id : (offered[0]?.id ?? ""),
       }}
-      save="Renew"
+      save={t("Renew")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -479,7 +515,7 @@ function Renew({
             body,
           }),
         );
-        await onDone("The membership was renewed. The bill is below.");
+        await onDone(t("The membership was renewed. The bill is below."));
       }}
     >
       {(form) => (
@@ -487,14 +523,14 @@ function Renew({
           <Select
             form={form}
             name="plan_id"
-            label="Plan"
+            label={t("Plan")}
             options={offered.map((plan) => [
               plan.id,
               `${plan.name}, ${planPrice(plan, m.currency)}`,
             ])}
           />
           <p className="text-muted-foreground">
-            It goes on without a gap after the last day, and a new bill is sent.
+            {t("It goes on without a gap after the last day, and a new bill is sent.")}
           </p>
         </>
       )}
@@ -516,10 +552,12 @@ function ChangePeople({
   const main = m.people.find((person) => person.is_main);
   return (
     <FormDialog
-      title="Change people"
+      title={t("Change people")}
       schema={z.object({
         people: z.custom<NewPerson[]>().refine((list) => list.length < m.max_people, {
-          message: `This plan is for at most ${count(m.max_people, "person", "people")}.`,
+          message: t("This plan is for at most {value}.", {
+            value: count(m.max_people, "person", "people"),
+          }),
         }),
       })}
       defaults={{
@@ -527,7 +565,7 @@ function ChangePeople({
           .filter((person) => !person.is_main)
           .map(({ id, name }): NewPerson => ({ id, name })),
       }}
-      save="Save changes"
+      save={t("Save changes")}
       onClose={onClose}
       onSave={async ({ people }) => {
         await call(
@@ -536,14 +574,14 @@ function ChangePeople({
             body: { people, version: m.version },
           }),
         );
-        await onDone("The changes were saved.");
+        await onDone(t("The changes were saved."));
       }}
     >
       {(form) => (
         <PeopleFields
           clubId={m.club_id}
           household={!office}
-          label={`Beside ${main?.name ?? m.name}`}
+          label={t("Beside {name}", { name: main?.name ?? m.name })}
           value={form.watch("people")}
           error={form.formState.errors.people?.message as string | undefined}
           onChange={(people) =>

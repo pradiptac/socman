@@ -6,12 +6,12 @@ import { useState } from "react";
 import { Button, FormError, Loaded, PageHeader, Section } from "@/components/ui";
 import { api, call, errorMessage, type Club, type ClubBookingItem } from "@/lib/api/client";
 import { today } from "@/lib/format";
+import { count } from "@/lib/language";
 
 import { BookingList } from "./booking-list";
 import { CardCheck } from "./check";
 import { useBookings } from "./data";
 import { InClub, useMayIn } from "./frame";
-import { count } from "./words";
 
 /** The workplace of the reception: who stands here, and who else comes today. */
 export function Desk({ id }: { id: string }) {

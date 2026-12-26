@@ -2,26 +2,32 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Button, FormError, Loaded, PageHeader, Panel } from "@/components/ui";
 import { api, call, errorMessage } from "@/lib/api/client";
 import { deviceName, formatDateTime } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 
 import { TwoStep } from "./two-step";
 
 export function SignInSecurity() {
   return (
     <>
-      <PageHeader title="Your sign-in" />
+      <PageHeader title={t("Your sign-in")} />
       <div className="space-y-10">
         <TwoStep />
         <Devices />
         <section aria-labelledby="password">
           <h2 id="password" className="mb-3">
-            Password
+            {t("Password")}
           </h2>
           <p>
-            To change it, <PasswordLink />. Saving a new password signs you out on every device.
+            {tx(
+              "To change it, <1>email yourself a link</1>. Saving a new password signs you out on every device.",
+              {},
+              { 1: (inner) => <PasswordLink>{inner}</PasswordLink> },
+            )}
           </p>
         </section>
       </div>
@@ -29,10 +35,10 @@ export function SignInSecurity() {
   );
 }
 
-function PasswordLink() {
+function PasswordLink({ children }: { children: ReactNode }) {
   return (
     <Link href="/forgot-password" className="link">
-      email yourself a link
+      {children}
     </Link>
   );
 }
@@ -51,7 +57,7 @@ function Devices() {
   return (
     <section aria-labelledby="devices">
       <h2 id="devices" className="mb-3">
-        Where you are signed in
+        {t("Where you are signed in")}
       </h2>
       <div className="space-y-3">
         {revoke.error && <FormError message={errorMessage(revoke.error)} />}
@@ -68,15 +74,24 @@ function Devices() {
                       <p className="font-semibold">
                         {deviceName(session.user_agent)}
                         {session.current && (
-                          <span className="font-normal text-muted-foreground"> (this device)</span>
+                          <span className="font-normal text-muted-foreground">
+                            {" "}
+                            {t("(this device)")}
+                          </span>
                         )}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Signed in {formatDateTime(session.created_at)}
-                        {session.ip_address && ` from ${session.ip_address}`}
+                        {t("Signed in {created_at}{ip_address}", {
+                          created_at: formatDateTime(session.created_at),
+                          ip_address:
+                            session.ip_address &&
+                            " " + t("from {ip_address}", { ip_address: session.ip_address }),
+                        })}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Last used {formatDateTime(session.last_seen_at)}
+                        {t("Last used {last_seen_at}", {
+                          last_seen_at: formatDateTime(session.last_seen_at),
+                        })}
                       </p>
                     </div>
                     {!session.current && (
@@ -85,7 +100,8 @@ function Devices() {
                         busy={revoke.isPending && revoke.variables === session.id}
                         onClick={() => revoke.mutate(session.id)}
                       >
-                        Sign out<span className="sr-only"> {deviceName(session.user_agent)}</span>
+                        {t("Sign out")}
+                        <span className="sr-only"> {deviceName(session.user_agent)}</span>
                       </Button>
                     )}
                   </li>

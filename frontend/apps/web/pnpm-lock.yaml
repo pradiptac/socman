@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/anek-devanagari':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource-variable/anek-kannada':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource-variable/anek-latin':
         specifier: ^5.3.1
         version: 5.3.1
@@ -222,6 +228,12 @@ packages:
   '@eslint/plugin-kit@0.4.1':
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@fontsource-variable/anek-devanagari@6.0.0':
+    resolution: {integrity: sha512-5TccSE0wgCP3ofLrmWWUuOVYN+hqptjGomHjXZ81StTm1Na4lw7K56E/B8S2cGVYdY81LBj+3yEc3gxiM5tfXQ==}
+
+  '@fontsource-variable/anek-kannada@6.0.0':
+    resolution: {integrity: sha512-puT467a4N7CiqLeeDhi6K10ZUWhD6qbAxWFxJKjPqppelwlfj3Gy21231qv6KTDIwjRWPDJCuF/xNhkEE9ezfQ==}
 
   '@fontsource-variable/anek-latin@5.3.1':
     resolution: {integrity: sha512-lDmFd9E4p4hd9d7gB/2MTGTHrXElLiT/uJQ/tVaBCGjA7A95l00i3DusqIStikvd+f7+J3cvwIMEwa1JXT51Yw==}
@@ -2978,6 +2990,10 @@ snapshots:
     dependencies:
       '@eslint/core': 0.17.0
       levn: 0.4.1
+
+  '@fontsource-variable/anek-devanagari@6.0.0': {}
+
+  '@fontsource-variable/anek-kannada@6.0.0': {}
 
   '@fontsource-variable/anek-latin@5.3.1': {}
 

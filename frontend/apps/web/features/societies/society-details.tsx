@@ -12,6 +12,7 @@ import { SocietyManagement } from "@/features/management/society-management";
 import { api, ApiError, call, type Society } from "@/lib/api/client";
 import { showErrors, text } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
+import { languages, type Language } from "@/lib/language";
 import { meKey, useCurrent } from "@/lib/session";
 
 import { statusNames } from "./status";
@@ -64,6 +65,7 @@ const details = z.object({
   registered_name: z.string().trim().max(300, "This is too long."),
   registration_number: z.string().trim().max(100, "This is too long."),
   timezone: text(100),
+  language: z.enum(Object.keys(languages) as [Language, ...Language[]]),
 });
 
 function DetailsForm({ society, editable }: { society: Society; editable: boolean }) {
@@ -78,6 +80,7 @@ function DetailsForm({ society, editable }: { society: Society; editable: boolea
       registered_name: society.registered_name ?? "",
       registration_number: society.registration_number ?? "",
       timezone: society.timezone,
+      language: society.language,
     },
     resetOptions: { keepDirtyValues: true, keepErrors: true },
   });
@@ -136,6 +139,21 @@ function DetailsForm({ society, editable }: { society: Society; editable: boolea
         {(props) => (
           <select {...props} {...register("timezone")}>
             <TimezoneOptions current={society.timezone} />
+          </select>
+        )}
+      </Field>
+      <Field
+        label="Language"
+        hint="For everyone who has not chosen their own. It counts for screens and messages."
+        error={errors.language?.message}
+      >
+        {(props) => (
+          <select {...props} {...register("language")}>
+            {Object.entries(languages).map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
           </select>
         )}
       </Field>

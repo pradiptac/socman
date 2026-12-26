@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/anek-latin/wdth.css";
+@import "@fontsource-variable/anek-devanagari/wght.css";
+@import "@fontsource-variable/anek-kannada/wght.css";
 
 /*
  * The names of the colours are those of shadcn/ui, so that its parts and those of ReUI fit in as they are.
@@ -7,7 +9,9 @@
  * you are; its colour, which the buttons share, says what kind of place that is.
  */
 @theme {
-  --font-sans: "Anek Latin Variable", system-ui, sans-serif;
+  --font-sans:
+    "Anek Latin Variable", "Anek Devanagari Variable", "Anek Kannada Variable", system-ui,
+    sans-serif;
 
   --color-*: initial;
   --color-white: #fff;

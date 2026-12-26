@@ -10,13 +10,14 @@ import { z } from "zod";
 import { Button, Field, FormError } from "@/components/ui";
 import { api, ApiError, call } from "@/lib/api/client";
 import { newPassword, showErrors } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { startAs } from "@/lib/session";
 
 const schema = z
   .object({ password: newPassword, repeat: z.string() })
   .refine((v) => v.password === v.repeat, {
     path: ["repeat"],
-    message: "The two passwords are different.",
+    error: () => t("The two passwords are different."),
   });
 
 /** Opened from an emailed link. The token is in the fragment, which browsers never send to a server. */
@@ -52,11 +53,11 @@ export function SetPasswordForm() {
   if (state === "done") {
     return (
       <div role="status" className="space-y-4">
-        <h1>Your password is set</h1>
-        <p>Any device that was signed in to your account has been signed out.</p>
+        <h1>{t("Your password is set")}</h1>
+        <p>{t("Any device that was signed in to your account has been signed out.")}</p>
         <p>
           <Link href="/login" className="link">
-            Sign in
+            {t("Sign in")}
           </Link>
         </p>
       </div>
@@ -65,11 +66,11 @@ export function SetPasswordForm() {
   if (state === "expired" || !token) {
     return (
       <div role="alert" className="space-y-4">
-        <h1>This link no longer works</h1>
-        <p>Links work once and only for a limited time. Ask for a new one to continue.</p>
+        <h1>{t("This link no longer works")}</h1>
+        <p>{t("Links work once and only for a limited time. Ask for a new one to continue.")}</p>
         <p>
           <Link href="/forgot-password" className="link">
-            Email me a new link
+            {t("Email me a new link")}
           </Link>
         </p>
       </div>
@@ -77,24 +78,24 @@ export function SetPasswordForm() {
   }
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <h1>Choose a password</h1>
+      <h1>{t("Choose a password")}</h1>
       <FormError message={errors.root?.message} />
       <Field
-        label="New password"
-        hint="At least 12 characters. A few unrelated words work well."
+        label={t("New password")}
+        hint={t("At least 12 characters. A few unrelated words work well.")}
         error={errors.password?.message}
       >
         {(props) => (
           <input type="password" autoComplete="new-password" {...props} {...register("password")} />
         )}
       </Field>
-      <Field label="Repeat the password" error={errors.repeat?.message}>
+      <Field label={t("Repeat the password")} error={errors.repeat?.message}>
         {(props) => (
           <input type="password" autoComplete="new-password" {...props} {...register("repeat")} />
         )}
       </Field>
       <Button type="submit" variant="primary" busy={isSubmitting} className="w-full">
-        Save password
+        {t("Save password")}
       </Button>
     </form>
   );

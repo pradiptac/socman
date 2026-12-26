@@ -8,6 +8,7 @@ import { Tabs } from "@/components/tabs";
 import { Badge, Loaded } from "@/components/ui";
 import { chooseBooks } from "@/features/finance/data";
 import type { Club } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import type { NavItem } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 
@@ -18,15 +19,15 @@ export function clubScreens(club: Pick<Club, "id" | "can" | "membership">): NavI
   const can = (permission: string) => club.can.includes(permission);
   const at = `/clubs/${club.id}`;
   const screens: (NavItem | false)[] = [
-    can("club.booking.checkin") && { href: `${at}/desk`, label: "Reception" },
-    { href: `${at}/book`, label: "Book a place" },
-    { href: `${at}/events`, label: "Events and classes", also: ["/club-events"] },
-    can("club.membership.view") && { href: `${at}/members`, label: "Members" },
-    can("club.order.manage") && { href: `${at}/orders`, label: "Restaurant", also: ["/orders"] },
-    can("maintenance.part.view") && { href: `${at}/stock`, label: "Stock" },
-    can("club.bill.view") && { href: `${at}/bills`, label: "Bills", also: ["/club-bills"] },
-    can("club.membership.view") && { href: `${at}/report`, label: "Report" },
-    can("club.settings.manage") && { href: `${at}/settings`, label: "Settings" },
+    can("club.booking.checkin") && { href: `${at}/desk`, label: t("Reception") },
+    { href: `${at}/book`, label: t("Book a place") },
+    { href: `${at}/events`, label: t("Events and classes"), also: ["/club-events"] },
+    can("club.membership.view") && { href: `${at}/members`, label: t("Members") },
+    can("club.order.manage") && { href: `${at}/orders`, label: t("Restaurant"), also: ["/orders"] },
+    can("maintenance.part.view") && { href: `${at}/stock`, label: t("Stock") },
+    can("club.bill.view") && { href: `${at}/bills`, label: t("Bills"), also: ["/club-bills"] },
+    can("club.membership.view") && { href: `${at}/report`, label: t("Report") },
+    can("club.settings.manage") && { href: `${at}/settings`, label: t("Settings") },
   ];
   return screens.filter((screen) => screen !== false);
 }
@@ -61,7 +62,7 @@ export function InClub({
                 <Link href={`/clubs/${club.id}`} className="link font-semibold">
                   {club.name}
                 </Link>{" "}
-                {club.status === "closed" && <Badge attention>Closed</Badge>}
+                {club.status === "closed" && <Badge attention>{t("Closed")}</Badge>}
               </p>
             )}
             {club.can.includes("club.accounting.view") && (
@@ -70,7 +71,7 @@ export function InClub({
                 className="link mb-3"
                 onClick={() => chooseBooks(societyId, club.id)}
               >
-                Its accounts
+                {t("Its accounts")}
               </Link>
             )}
           </div>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { Dialog } from "@/components/ui";
 import type { Me } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import {
   financeScreens,
   maintenanceScreens,
@@ -26,11 +27,11 @@ export function allScreens(me: Me): { part: string; item: NavItem }[] {
   const parts: [string, NavItem[]][] = [["", main]];
   if (me.context.kind === "society" && !onlyGuard(me) && !onlyWorker(me)) {
     parts.push(
-      ["Messages", messageScreens(can)],
-      ["Maintenance", maintenanceScreens(me)],
-      ["Accounts", financeScreens(can)],
-      ["Purchasing", purchasingScreens((permission) => can(`procurement.${permission}`))],
-      ["Staff", staffScreens((permission) => can(`hr.${permission}`), false)],
+      [t("Messages"), messageScreens(can)],
+      [t("Maintenance"), maintenanceScreens(me)],
+      [t("Accounts"), financeScreens(can)],
+      [t("Purchasing"), purchasingScreens((permission) => can(`procurement.${permission}`))],
+      [t("Staff"), staffScreens((permission) => can(`hr.${permission}`), false)],
     );
   }
   const seen = new Set<string>();
@@ -51,12 +52,12 @@ export function Finder({ me, onClose }: { me: Me; onClose: () => void }) {
   const screens = allScreens(me);
   const main = navigation(me);
   return (
-    <Dialog title="Find a screen" onClose={onClose} light>
-      <Command label="Find a screen">
-        <Command.Input autoFocus placeholder="Bills, parcels, roster…" className="control" />
+    <Dialog title={t("Find a screen")} onClose={onClose} light>
+      <Command label={t("Find a screen")}>
+        <Command.Input autoFocus placeholder={t("Bills, parcels, roster…")} className="control" />
         <Command.List className="-mx-2 mt-3 h-80 max-h-[50dvh] overflow-y-auto overscroll-contain px-2">
           <Command.Empty className="px-3 py-8 text-center text-muted-foreground">
-            There is no such screen for you here.
+            {t("There is no such screen for you here.")}
           </Command.Empty>
           {screens.map(({ part, item }) => {
             const { Icon } = look(part ? (main.find((m) => m.label === part) ?? item) : item);

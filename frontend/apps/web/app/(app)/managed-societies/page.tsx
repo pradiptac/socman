@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { ManagedSocieties } from "@/features/management/managed-societies";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Societies of other accounts" };
+export const generateMetadata = titled("Societies of other accounts");
 
 export default function Page() {
   return <ManagedSocieties />;

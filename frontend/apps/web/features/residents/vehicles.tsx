@@ -21,6 +21,7 @@ import { MyParking } from "@/features/property/parking";
 import { choices, codesOf } from "@/features/property/words";
 import { api, call, type Vehicle } from "@/lib/api/client";
 import { chosen, optionalText } from "@/lib/forms";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -31,15 +32,15 @@ import { vehicleKinds } from "./words";
 
 const newVehicle = z
   .object({
-    resident_id: chosen("Choose a person."),
-    unit_id: chosen("Choose a unit."),
+    resident_id: chosen(say("Choose a person.")),
+    unit_id: chosen(say("Choose a unit.")),
     kind: z.enum(codesOf(vehicleKinds)),
     registration: optionalText(20),
     description: optionalText(100),
   })
   .refine((v) => v.registration || (v.kind !== "car" && v.kind !== "motorcycle"), {
     path: ["registration"],
-    message: "Enter the registration number.",
+    error: () => t("Enter the registration number."),
   });
 
 function useVehicles(filter: { search?: string; unit_id?: string }) {
@@ -65,17 +66,17 @@ export function Vehicles() {
   return (
     <>
       <PageHeader
-        title="Vehicles"
+        title={t("Vehicles")}
         intro={
           office
-            ? "Vehicles of everyone who owns or lives in a unit today."
-            : "Your vehicles and those of your household."
+            ? t("Vehicles of everyone who owns or lives in a unit today.")
+            : t("Your vehicles and those of your household.")
         }
         action={
           may("resident.vehicle.manage") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add vehicle
+              {t("Add vehicle")}
             </Button>
           )
         }
@@ -84,8 +85,8 @@ export function Vehicles() {
       {office && (
         <input
           type="search"
-          aria-label="Search vehicles by registration or unit number"
-          placeholder="Registration or unit number"
+          aria-label={t("Search vehicles by registration or unit number")}
+          placeholder={t("Registration or unit number")}
           className="control mb-4 max-w-sm"
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
@@ -96,7 +97,9 @@ export function Vehicles() {
           <Panel>
             {rows.length === 0 ? (
               <Empty>
-                {search ? "No vehicle matches this search." : "No vehicles are registered yet."}
+                {search
+                  ? t("No vehicle matches this search.")
+                  : t("No vehicles are registered yet.")}
               </Empty>
             ) : (
               <VehicleTable
@@ -106,7 +109,7 @@ export function Vehicles() {
                 }
               />
             )}
-            <LoadMore query={vehicles} words="Show more vehicles" />
+            <LoadMore query={vehicles} words={t("Show more vehicles")} />
           </Panel>
         )}
       </Loaded>
@@ -118,8 +121,8 @@ export function Vehicles() {
       {open?.name === "add" && <AddVehicle onClose={close} onDone={finish} />}
       {open?.name === "remove" && (
         <ActionDialog
-          title={`Remove ${nameOf(open.vehicle)}?`}
-          confirm="Remove vehicle"
+          title={t("Remove {value}?", { value: nameOf(open.vehicle) })}
+          confirm={t("Remove vehicle")}
           onClose={close}
           onSave={async () => {
             await call(
@@ -127,10 +130,14 @@ export function Vehicles() {
                 params: { path: { vehicleId: open.vehicle.id } },
               }),
             );
-            await finish(`${nameOf(open.vehicle)} was removed.`);
+            await finish(t("{value} was removed.", { value: nameOf(open.vehicle) }));
           }}
         >
-          <p>It no longer counts as a vehicle of {open.vehicle.unit_code}.</p>
+          <p>
+            {t("It no longer counts as a vehicle of {unit_code}.", {
+              unit_code: open.vehicle.unit_code,
+            })}
+          </p>
         </ActionDialog>
       )}
     </>
@@ -152,12 +159,12 @@ function VehicleTable({
     <table className="table">
       <thead>
         <tr>
-          <th scope="col">Vehicle</th>
-          <th scope="col">Unit</th>
-          <th scope="col">Belongs to</th>
+          <th scope="col">{t("Vehicle")}</th>
+          <th scope="col">{t("Unit")}</th>
+          <th scope="col">{t("Belongs to")}</th>
           {onRemove && (
             <th scope="col">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t("Actions")}</span>
             </th>
           )}
         </tr>
@@ -172,8 +179,8 @@ function VehicleTable({
                 {vehicle.registration && vehicle.description && `, ${vehicle.description}`}
               </p>
             </td>
-            <td data-label="Unit">{vehicle.unit_code}</td>
-            <td data-label="Belongs to">
+            <td data-label={t("Unit")}>{vehicle.unit_code}</td>
+            <td data-label={t("Belongs to")}>
               {can("resident.profile.view") ? (
                 <Link href={`/residents/${vehicle.resident_id}`} className="link">
                   {vehicle.resident_name}
@@ -186,7 +193,8 @@ function VehicleTable({
               <td className="sm:text-right">
                 {vehicle.can_remove && (
                   <Button variant="quiet" onClick={() => onRemove(vehicle)}>
-                    Remove<span className="sr-only"> {nameOf(vehicle)}</span>
+                    {t("Remove")}
+                    <span className="sr-only"> {nameOf(vehicle)}</span>
                   </Button>
                 )}
               </td>
@@ -202,16 +210,16 @@ function VehicleTable({
 export function UnitVehicles({ unitId }: { unitId: string }) {
   const vehicles = useVehicles({ unit_id: unitId });
   return (
-    <Section title="Vehicles">
+    <Section title={t("Vehicles")}>
       <Loaded query={vehicles}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>No vehicles are registered.</Empty>
+              <Empty>{t("No vehicles are registered.")}</Empty>
             ) : (
               <VehicleTable rows={rows} />
             )}
-            <LoadMore query={vehicles} words="Show more vehicles" />
+            <LoadMore query={vehicles} words={t("Show more vehicles")} />
           </Panel>
         )}
       </Loaded>
@@ -245,7 +253,7 @@ function AddVehicle({
   if (!office && !mine.data) return null;
   return (
     <FormDialog
-      title="Add a vehicle"
+      title={t("Add a vehicle")}
       schema={newVehicle}
       defaults={{
         resident_id: office ? "" : mine.data!.id,
@@ -254,20 +262,20 @@ function AddVehicle({
         registration: "",
         description: "",
       }}
-      save="Add vehicle"
+      save={t("Add vehicle")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
           api.POST("/societies/{societyId}/vehicles", { params: { path: { societyId } }, body }),
         );
-        await onDone("The vehicle was added.");
+        await onDone(t("The vehicle was added."));
       }}
     >
       {(form) => (
         <>
           {office && (
             <PersonField
-              label="Whose vehicle"
+              label={t("Whose vehicle")}
               error={form.formState.errors.resident_id?.message}
               value={person}
               onChange={(next) => {
@@ -281,25 +289,33 @@ function AddVehicle({
           )}
           {person && theirs.data && units.length === 0 && (
             <Notice tone="warning">
-              {person.name} neither owns nor lives in a unit today, so no vehicle can be added.
+              {t("{name} neither owns nor lives in a unit today, so no vehicle can be added.", {
+                name: person.name,
+              })}
             </Notice>
           )}
           {units.length > 0 && (
-            <Select form={form} name="unit_id" label="Unit" empty="Choose a unit" options={units} />
+            <Select
+              form={form}
+              name="unit_id"
+              label={t("Unit")}
+              empty={t("Choose a unit")}
+              options={units}
+            />
           )}
-          <Select form={form} name="kind" label="Kind" options={choices(vehicleKinds)} />
+          <Select form={form} name="kind" label={t("Kind")} options={choices(vehicleKinds)} />
           <Input
             form={form}
             name="registration"
             autoCapitalize="characters"
-            label="Registration number"
-            hint="Leave it empty for a bicycle."
+            label={t("Registration number")}
+            hint={t("Leave it empty for a bicycle.")}
           />
           <Input
             form={form}
             name="description"
-            label="Description (optional)"
-            hint="Such as the make and colour."
+            label={t("Description (optional)")}
+            hint={t("Such as the make and colour.")}
           />
         </>
       )}

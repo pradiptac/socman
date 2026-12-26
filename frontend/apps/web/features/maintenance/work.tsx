@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Button, Empty, Loaded, PageHeader, Panel, Section } from "@/components/ui";
 import { api, call, type TicketListItem } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -27,10 +28,30 @@ export function useWork(enabled = true) {
 const shownAtMost = 200;
 
 const parts: { title: string; holds: (ticket: TicketListItem) => boolean }[] = [
-  { title: "Nobody has it yet", holds: (ticket) => ticket.status === "open" },
-  { title: "To start", holds: (ticket) => ticket.status === "assigned" },
-  { title: "In progress", holds: (ticket) => ticket.status === "started" },
-  { title: "Waiting to be confirmed", holds: (ticket) => ticket.status === "done" },
+  {
+    get title() {
+      return t("Nobody has it yet");
+    },
+    holds: (ticket) => ticket.status === "open",
+  },
+  {
+    get title() {
+      return t("To start");
+    },
+    holds: (ticket) => ticket.status === "assigned",
+  },
+  {
+    get title() {
+      return t("In progress");
+    },
+    holds: (ticket) => ticket.status === "started",
+  },
+  {
+    get title() {
+      return t("Waiting to be confirmed");
+    },
+    holds: (ticket) => ticket.status === "done",
+  },
 ];
 
 /** What is not finished, by what it waits for. Within each part the most pressing comes first. */
@@ -42,16 +63,16 @@ export function Work() {
     <>
       <MaintenanceTabs />
       <PageHeader
-        title="Work"
+        title={t("Work")}
         intro={
           can("maintenance.ticket.assign")
-            ? "What is not finished, the most pressing first."
-            : "What you were given and is not finished, the most pressing first."
+            ? t("What is not finished, the most pressing first.")
+            : t("What you were given and is not finished, the most pressing first.")
         }
         action={
           may("maintenance.ticket.create") && (
             <Button variant="primary" onClick={() => show({ name: "new" })}>
-              Ask for a repair
+              {t("Ask for a repair")}
             </Button>
           )
         }
@@ -60,7 +81,7 @@ export function Work() {
         {(rows) =>
           rows.length === 0 ? (
             <Panel>
-              <Empty>There is nothing to do at the moment.</Empty>
+              <Empty>{t("There is nothing to do at the moment.")}</Empty>
             </Panel>
           ) : (
             <div className="space-y-10">
@@ -77,7 +98,10 @@ export function Work() {
               })}
               {rows.length === shownAtMost && (
                 <p className="text-muted-foreground">
-                  These are the {shownAtMost} most pressing. All of them are under “Requests”.
+                  {t(
+                    "These are the {shownAtMost} most pressing. All of them are under “Requests”.",
+                    { shownAtMost },
+                  )}
                 </p>
               )}
             </div>

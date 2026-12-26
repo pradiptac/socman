@@ -5,6 +5,7 @@ import { useDeferredValue, useState } from "react";
 
 import { Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
+import { t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
@@ -22,20 +23,27 @@ export function Neighbours() {
   return (
     <>
       <PageHeader
-        title="Neighbours"
+        title={t("Neighbours")}
         intro={
           <>
-            Residents who chose to be listed, with what they share.{" "}
-            <Link href="/my-details" className="link">
-              Choose what they see of you
-            </Link>
+            {tx(
+              "Residents who chose to be listed, with what they share. <1>Choose what they see of you</1>",
+              {},
+              {
+                1: (inner) => (
+                  <Link href="/my-details" className="link">
+                    {inner}
+                  </Link>
+                ),
+              },
+            )}
           </>
         }
       />
       <input
         type="search"
-        aria-label="Search neighbours by name or unit"
-        placeholder="Search by name or unit"
+        aria-label={t("Search neighbours by name or unit")}
+        placeholder={t("Search by name or unit")}
         className="control mb-4 max-w-sm"
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
@@ -44,22 +52,24 @@ export function Neighbours() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>{search ? "Nobody matches this search." : "Nobody is listed yet."}</Empty>
+              <Empty>
+                {search ? t("Nobody matches this search.") : t("Nobody is listed yet.")}
+              </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Unit</th>
-                    <th scope="col">Contact</th>
+                    <th scope="col">{t("Name")}</th>
+                    <th scope="col">{t("Unit")}</th>
+                    <th scope="col">{t("Contact")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((neighbour) => (
                     <tr key={neighbour.id}>
                       <td className="font-semibold">{neighbour.display_name}</td>
-                      <td data-label="Unit">{neighbour.units}</td>
-                      <td data-label="Contact" className="break-all">
+                      <td data-label={t("Unit")}>{neighbour.units}</td>
+                      <td data-label={t("Contact")} className="break-all">
                         {neighbour.phone && (
                           <a
                             href={`tel:${neighbour.phone.replace(/\s/g, "")}`}
@@ -73,14 +83,14 @@ export function Neighbours() {
                             {neighbour.email}
                           </a>
                         )}
-                        {!neighbour.phone && !neighbour.email && "Not shared"}
+                        {!neighbour.phone && !neighbour.email && t("Not shared")}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
-            <LoadMore query={neighbours} words="Show more neighbours" />
+            <LoadMore query={neighbours} words={t("Show more neighbours")} />
           </Panel>
         )}
       </Loaded>

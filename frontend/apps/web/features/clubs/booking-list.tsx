@@ -3,15 +3,16 @@ import type { ReactNode } from "react";
 
 import { Badge, Empty, Panel } from "@/components/ui";
 import type { ClubBookingItem } from "@/lib/api/client";
+import { count, dates, t } from "@/lib/language";
 
-import { bookingStates, count } from "./words";
+import { bookingStates } from "./words";
 
-const dayFormat = new Intl.DateTimeFormat(undefined, {
+const dayFormat = dates({
   weekday: "short",
   day: "numeric",
   month: "short",
 });
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const timeFormat = dates({ hour: "numeric", minute: "2-digit" });
 
 export const formatTime = (iso: string) => timeFormat.format(new Date(iso));
 
@@ -21,7 +22,12 @@ export function formatSpan(starts: string, ends: string): string {
   const until = dayFormat.format(new Date(ends));
   // Midnight belongs to the day that ends.
   const sameDay = from === until || Date.parse(ends) - Date.parse(starts) < 86_400_000;
-  return `${from}, ${formatTime(starts)} to ${sameDay ? "" : `${until}, `}${formatTime(ends)}`;
+  return t("{from}, {starts} to {value}{ends}", {
+    from,
+    starts: formatTime(starts),
+    value: sameDay ? "" : `${until}, `,
+    ends: formatTime(ends),
+  });
 }
 
 /** Bookings, each with its time first. `names` adds who booked, and `action` what staff can do with one. */
@@ -53,7 +59,10 @@ export function BookingList({
               <span className="tabular-nums">
                 {days
                   ? formatSpan(booking.starts_at, booking.ends_at)
-                  : `${formatTime(booking.starts_at)} to ${formatTime(booking.ends_at)}`}
+                  : t("{starts_at} to {ends_at}", {
+                      starts_at: formatTime(booking.starts_at),
+                      ends_at: formatTime(booking.ends_at),
+                    })}
               </span>
               <span>
                 <Link href={`/bookings/${booking.id}`} className="link">
@@ -62,7 +71,9 @@ export function BookingList({
                 <span className="block text-sm text-muted-foreground">
                   {[
                     names && booking.what,
-                    names && booking.member_number && `member ${booking.member_number}`,
+                    names &&
+                      booking.member_number &&
+                      t("member {member_number}", { member_number: booking.member_number }),
                     count(booking.people, "person", "people"),
                   ]
                     .filter(Boolean)
@@ -73,7 +84,10 @@ export function BookingList({
                 {booking.status !== "booked" && (
                   <Badge attention={["waiting", "missed"].includes(booking.status)}>
                     {booking.status === "arrived" && booking.arrived < booking.people
-                      ? `${booking.arrived} of ${booking.people} arrived`
+                      ? t("{arrived} of {people} arrived", {
+                          arrived: booking.arrived,
+                          people: booking.people,
+                        })
                       : bookingStates[booking.status]}
                   </Badge>
                 )}

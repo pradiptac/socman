@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { MessageChoices } from "@/features/messages/choices";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "How messages reach you" };
+export const generateMetadata = titled("How messages reach you");
 
 export default function Page() {
   return <MessageChoices />;

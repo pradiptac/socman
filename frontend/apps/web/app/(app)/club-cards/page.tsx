@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
-
 import { ClubCards } from "@/features/clubs/check";
+import { titled } from "@/lib/reader";
 
-export const metadata: Metadata = { title: "Club cards" };
+export const generateMetadata = titled("Club cards");
 
 export default function Page() {
   return <ClubCards />;

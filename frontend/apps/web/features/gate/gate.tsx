@@ -35,6 +35,7 @@ import {
   type MyShift,
 } from "@/lib/api/client";
 import { chosen, headcount, optionalText, text } from "@/lib/forms";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -61,7 +62,7 @@ export function GateScreen() {
   const { may } = useCurrent();
   const mine = useMyShift();
   if (!may("visitor.entry.record")) {
-    return <Notice>Only guards can work at a gate.</Notice>;
+    return <Notice>{t("Only guards can work at a gate.")}</Notice>;
   }
   return (
     <Loaded query={mine}>
@@ -90,12 +91,12 @@ function StartShift({ gates }: Pick<MyShift, "gates">) {
   return (
     <>
       <PageHeader
-        title="Start your shift"
-        intro="Everything you record from now on carries your name and this gate."
+        title={t("Start your shift")}
+        intro={t("Everything you record from now on carries your name and this gate.")}
       />
       <div className="space-y-4">
         <FormError message={start.error ? errorMessage(start.error) : undefined} />
-        {gates.length === 0 && <Notice>There is no open gate at which you can work.</Notice>}
+        {gates.length === 0 && <Notice>{t("There is no open gate at which you can work.")}</Notice>}
         <ul className="grid gap-4 sm:grid-cols-2">
           {gates.map((gate) => (
             <li key={gate.id}>
@@ -153,14 +154,16 @@ function Desk({ shift }: { shift: Shift }) {
       <Board shift={shift} onEnd={() => show({ name: "end" })} />
       {desk.error && desk.data && (
         <Notice tone="error">
-          <p>The list below is not up to date: {errorMessage(desk.error)}</p>
+          <p>
+            {t("The list below is not up to date: {value}", { value: errorMessage(desk.error) })}
+          </p>
         </Notice>
       )}
       <Done message={done} />
       <Panel className="p-4 sm:p-6">
         <CodeField
-          label="Code of the visitor"
-          hint="Six digits, or the QR code. It works for coming in and for leaving."
+          label={t("Code of the visitor")}
+          hint={t("Six digits, or the QR code. It works for coming in and for leaving.")}
           busy={check.isPending}
           onCode={check.mutate}
         >
@@ -172,28 +175,28 @@ function Desk({ shift }: { shift: Shift }) {
         </CodeField>
         <div className="mt-6 grid gap-3 border-t border-border pt-6 sm:grid-cols-2">
           <Button className={big} onClick={() => show({ name: "walk-in" })}>
-            Visitor without a code
+            {t("Visitor without a code")}
           </Button>
           <Button className={big} onClick={() => show({ name: "for-society" })}>
-            Someone for the society
+            {t("Someone for the society")}
           </Button>
           <Button className={big} onClick={() => show({ name: "take-in" })}>
-            Take in a parcel
+            {t("Take in a parcel")}
           </Button>
           <Button className={big} onClick={() => show({ name: "ask-things" })}>
-            Things leave without a pass
+            {t("Things leave without a pass")}
           </Button>
           <Button className={big} onClick={() => show({ name: "child" })}>
-            A child leaves alone
+            {t("A child leaves alone")}
           </Button>
           <Button className={big} onClick={() => show({ name: "vehicle" })}>
-            Whose vehicle is this?
+            {t("Whose vehicle is this?")}
           </Button>
           <Button className={big} onClick={() => show({ name: "incident" })}>
-            Report an incident
+            {t("Report an incident")}
           </Button>
           <Button variant="danger" className={big} onClick={() => show({ name: "override" })}>
-            Emergency: let in now
+            {t("Emergency: let in now")}
           </Button>
         </div>
       </Panel>
@@ -203,14 +206,14 @@ function Desk({ shift }: { shift: Shift }) {
       <Loaded query={desk}>
         {() => (
           <>
-            <Section title="Waiting at the gate">
+            <Section title={t("Waiting at the gate")}>
               <p role="status" className="sr-only">
                 {here.map((v) => `${v.visitor_name}: ${answerOf(v, now)}`).join(". ")}
               </p>
               <FormError message={phone.error ? errorMessage(phone.error) : undefined} />
               <Panel>
                 {here.length === 0 ? (
-                  <Empty>Nobody is waiting.</Empty>
+                  <Empty>{t("Nobody is waiting.")}</Empty>
                 ) : (
                   <ul className="divide-y divide-border">
                     {here.map((visit) => (
@@ -227,10 +230,10 @@ function Desk({ shift }: { shift: Shift }) {
                 )}
               </Panel>
             </Section>
-            <Section title="Inside now">
+            <Section title={t("Inside now")}>
               <Panel>
                 {inside.length === 0 ? (
-                  <Empty>No visitors are inside.</Empty>
+                  <Empty>{t("No visitors are inside.")}</Empty>
                 ) : (
                   <ul className="divide-y divide-border">
                     {inside.map((visit) => (
@@ -241,10 +244,18 @@ function Desk({ shift }: { shift: Shift }) {
                         <Who visit={visit} />
                         <div className="flex flex-wrap gap-3">
                           <Button variant="quiet" onClick={() => show({ name: "park", visit })}>
-                            Parking<span className="sr-only"> for {visit.visitor_name}</span>
+                            {t("Parking")}
+                            <span className="sr-only">
+                              {" "}
+                              {t("for {visitor_name}", { visitor_name: visit.visitor_name })}
+                            </span>
                           </Button>
                           <Button onClick={() => show({ name: "exit", visit })}>
-                            Record exit<span className="sr-only"> of {visit.visitor_name}</span>
+                            {t("Record exit")}
+                            <span className="sr-only">
+                              {" "}
+                              {t("of {visitor_name}", { visitor_name: visit.visitor_name })}
+                            </span>
                           </Button>
                         </div>
                       </li>
@@ -275,10 +286,13 @@ function Desk({ shift }: { shift: Shift }) {
 }
 
 function answerOf(visit: DeskVisit, now: string): string {
-  if (visit.status === "approved") return "The household said yes.";
-  if (visit.status === "denied") return "The household said no.";
-  if (overdue(visit, now)) return "Nobody has answered. You decide.";
-  return `Asked at ${atTime(visit.asked_at)}. The household can answer until ${atTime(visit.answer_by!)}.`;
+  if (visit.status === "approved") return t("The household said yes.");
+  if (visit.status === "denied") return t("The household said no.");
+  if (overdue(visit, now)) return t("Nobody has answered. You decide.");
+  return t("Asked at {value}. The household can answer until {value2}.", {
+    value: atTime(visit.asked_at),
+    value2: atTime(visit.answer_by!),
+  });
 }
 
 const overdue = (visit: DeskVisit, now: string) =>
@@ -308,26 +322,33 @@ function Waiting({
       <div className="flex flex-wrap gap-3">
         {visit.status === "approved" && (
           <Button variant="primary" className={big} onClick={() => onShow("enter")}>
-            Let in{name}
+            {t("Let in")}
+            {name}
           </Button>
         )}
         {visit.status === "waiting" && visit.can_call && (
           <Button className={big} busy={calling} onClick={onCall}>
-            Phone the household<span className="sr-only"> about {visit.visitor_name}</span>
+            {t("Phone the household")}
+            <span className="sr-only">
+              {" "}
+              {t("about {visitor_name}", { visitor_name: visit.visitor_name })}
+            </span>
           </Button>
         )}
         {late && (
           <Button className={big} onClick={() => onShow("decide")}>
-            Let in with a reason{name}
+            {t("Let in with a reason")}
+            {name}
           </Button>
         )}
         <Button className={big} onClick={() => onShow("turn-away")}>
-          Did not come in{name}
+          {t("Did not come in")}
+          {name}
         </Button>
       </div>
       {visit.status === "waiting" && !visit.can_call && (
         <p className="text-sm text-muted-foreground">
-          Nobody there has agreed to be phoned by the gate.
+          {t("Nobody there has agreed to be phoned by the gate.")}
         </p>
       )}
     </li>
@@ -336,7 +357,7 @@ function Waiting({
 
 const arrival = z.object({ party_size: headcount, registration: optionalText(20) });
 const walkIn = z.object({
-  unit_id: chosen("Choose a unit."),
+  unit_id: chosen(say("Choose a unit.")),
   visitor_name: text(120),
   purpose: z.enum(codesOf(purposes)),
   party_size: headcount,
@@ -371,17 +392,20 @@ function DeskDialogs({
       if (found.inside_visit_id) {
         return (
           <ActionDialog
-            title={`${found.name} is inside`}
-            confirm="Record exit"
+            title={t("{name} is inside", { name: found.name })}
+            confirm={t("Record exit")}
             tone="primary"
             onClose={onClose}
             onSave={async () => {
               await call(api.POST("/gates/{gateId}/exits", { params: { path }, body: code }));
-              await onDone(`${found.name} left.`);
+              await onDone(t("{name} left.", { name: found.name }));
             }}
           >
             <p className="text-lg">
-              Came in at {atTime(found.inside_since!)}, {found.units}.
+              {t("Came in at {value}, {units}.", {
+                value: atTime(found.inside_since!),
+                units: found.units,
+              })}
             </p>
           </ActionDialog>
         );
@@ -394,7 +418,7 @@ function DeskDialogs({
             party_size: String(found.party_size),
             registration: found.registration ?? "",
           }}
-          save="Let in"
+          save={t("Let in")}
           onClose={onClose}
           onSave={async (values, key) => {
             await call(
@@ -403,7 +427,7 @@ function DeskDialogs({
                 body: { ...code, ...values },
               }),
             );
-            await onDone(`${found.name} came in.`);
+            await onDone(t("{name} came in.", { name: found.name }));
           }}
         >
           {(form) => (
@@ -411,7 +435,7 @@ function DeskDialogs({
               <p className="text-xl">
                 <span className="font-semibold">{found.units}</span>, {found.host_names}
               </p>
-              <p>{visitPurposes[found.purpose]}. The code is valid.</p>
+              <p>{t("{purpose}. The code is valid.", { purpose: visitPurposes[found.purpose] })}</p>
               {found.kind === "pass" && (
                 <Input
                   form={form}
@@ -419,15 +443,15 @@ function DeskDialogs({
                   type="number"
                   min={1}
                   max={found.party_size}
-                  label="How many people"
-                  hint={`Invited: ${people(found.party_size)}.`}
+                  label={t("How many people")}
+                  hint={t("Invited: {value}.", { value: people(found.party_size) })}
                 />
               )}
               <Input
                 form={form}
                 name="registration"
                 autoCapitalize="characters"
-                label="Vehicle (optional)"
+                label={t("Vehicle (optional)")}
               />
             </>
           )}
@@ -437,7 +461,7 @@ function DeskDialogs({
     case "walk-in":
       return (
         <FormDialog
-          title="Visitor without a code"
+          title={t("Visitor without a code")}
           schema={walkIn}
           defaults={{
             unit_id: "",
@@ -447,11 +471,13 @@ function DeskDialogs({
             phone: "",
             registration: "",
           }}
-          save="Ask the household"
+          save={t("Ask the household")}
           onClose={onClose}
           onSave={async (body, key) => {
             await call(api.POST("/gates/{gateId}/walk-ins", { params: once(key), body }));
-            await onDone(`The household of ${unit!.code} was asked. They have five minutes.`);
+            await onDone(
+              t("The household of {code} was asked. They have five minutes.", { code: unit!.code }),
+            );
           }}
         >
           {(form) => (
@@ -467,23 +493,33 @@ function DeskDialogs({
                   });
                 }}
               />
-              <Input form={form} name="visitor_name" label="Name or company" />
-              <Select form={form} name="purpose" label="Comes for" options={choices(purposes)} />
+              <Input form={form} name="visitor_name" label={t("Name or company")} />
+              <Select
+                form={form}
+                name="purpose"
+                label={t("Comes for")}
+                options={choices(purposes)}
+              />
               <Input
                 form={form}
                 name="party_size"
                 type="number"
                 min={1}
                 max={50}
-                label="How many people"
+                label={t("How many people")}
               />
               <Input
                 form={form}
                 name="registration"
                 autoCapitalize="characters"
-                label="Vehicle (optional)"
+                label={t("Vehicle (optional)")}
               />
-              <Input form={form} name="phone" type="tel" label="Phone of the visitor (optional)" />
+              <Input
+                form={form}
+                name="phone"
+                type="tel"
+                label={t("Phone of the visitor (optional)")}
+              />
             </>
           )}
         </FormDialog>
@@ -492,13 +528,13 @@ function DeskDialogs({
       const { visit } = open;
       return (
         <FormDialog
-          title={`Let in ${visit.visitor_name}`}
+          title={t("Let in {visitor_name}", { visitor_name: visit.visitor_name })}
           schema={arrival}
           defaults={{
             party_size: String(visit.party_size),
             registration: visit.registration ?? "",
           }}
-          save="Let in"
+          save={t("Let in")}
           onClose={onClose}
           onSave={async (values, key) => {
             await call(
@@ -507,7 +543,7 @@ function DeskDialogs({
                 body: { visit_id: visit.id, ...values },
               }),
             );
-            await onDone(`${visit.visitor_name} came in.`);
+            await onDone(t("{visitor_name} came in.", { visitor_name: visit.visitor_name }));
           }}
         >
           {(form) => (
@@ -521,13 +557,13 @@ function DeskDialogs({
                 type="number"
                 min={1}
                 max={visit.party_size}
-                label="How many people"
+                label={t("How many people")}
               />
               <Input
                 form={form}
                 name="registration"
                 autoCapitalize="characters"
-                label="Vehicle (optional)"
+                label={t("Vehicle (optional)")}
               />
             </>
           )}
@@ -537,8 +573,10 @@ function DeskDialogs({
     case "decide":
       return (
         <ReasonDialog
-          title={`Let in ${open.visit.visitor_name} without an answer?`}
-          confirm="Let in"
+          title={t("Let in {visitor_name} without an answer?", {
+            visitor_name: open.visit.visitor_name,
+          })}
+          confirm={t("Let in")}
           onClose={onClose}
           onSave={async (reason) => {
             await call(
@@ -548,20 +586,24 @@ function DeskDialogs({
               }),
             );
             await onDone(
-              `${open.visit.visitor_name} came in. The supervisor will see your reason.`,
+              t("{visitor_name} came in. The supervisor will see your reason.", {
+                visitor_name: open.visit.visitor_name,
+              }),
             );
           }}
         >
           <p>
-            The household and the supervisor are told. Your name and your reason stay on record.
+            {t(
+              "The household and the supervisor are told. Your name and your reason stay on record.",
+            )}
           </p>
         </ReasonDialog>
       );
     case "turn-away":
       return (
         <ActionDialog
-          title={`${open.visit.visitor_name} did not come in?`}
-          confirm="Take off the list"
+          title={t("{visitor_name} did not come in?", { visitor_name: open.visit.visitor_name })}
+          confirm={t("Take off the list")}
           tone="primary"
           onClose={onClose}
           onSave={async () => {
@@ -571,17 +613,19 @@ function DeskDialogs({
                 body: { visit_id: open.visit.id },
               }),
             );
-            await onDone(`${open.visit.visitor_name} did not come in.`);
+            await onDone(
+              t("{visitor_name} did not come in.", { visitor_name: open.visit.visitor_name }),
+            );
           }}
         >
-          <p>To come in later, they have to be registered again.</p>
+          <p>{t("To come in later, they have to be registered again.")}</p>
         </ActionDialog>
       );
     case "exit":
       return (
         <ActionDialog
-          title={`${open.visit.visitor_name} leaves?`}
-          confirm="Record exit"
+          title={t("{visitor_name} leaves?", { visitor_name: open.visit.visitor_name })}
+          confirm={t("Record exit")}
           tone="primary"
           onClose={onClose}
           onSave={async () => {
@@ -591,7 +635,7 @@ function DeskDialogs({
                 body: { visit_id: open.visit.id },
               }),
             );
-            await onDone(`${open.visit.visitor_name} left.`);
+            await onDone(t("{visitor_name} left.", { visitor_name: open.visit.visitor_name }));
           }}
         >
           <Who visit={open.visit} />
@@ -600,38 +644,48 @@ function DeskDialogs({
     case "override":
       return (
         <FormDialog
-          title="Emergency: let in now"
+          title={t("Emergency: let in now")}
           schema={override}
           defaults={{ visitor_name: "", party_size: "1", registration: "", reason: "" }}
-          save="Let in now"
+          save={t("Let in now")}
           tone="danger"
           onClose={onClose}
           onSave={async (body, key) => {
             await call(api.POST("/gates/{gateId}/overrides", { params: once(key), body }));
-            await onDone(`${body.visitor_name} came in. The supervisor has been told.`);
+            await onDone(
+              t("{visitor_name} came in. The supervisor has been told.", {
+                visitor_name: body.visitor_name,
+              }),
+            );
           }}
         >
           {(form) => (
             <>
               <p>
-                Nobody is asked and nothing is checked. The supervisor is told at once and reviews
-                it.
+                {t(
+                  "Nobody is asked and nothing is checked. The supervisor is told at once and reviews it.",
+                )}
               </p>
-              <Input form={form} name="visitor_name" label="Who" hint="Such as Ambulance." />
-              <TextArea form={form} name="reason" label="Reason" rows={2} />
+              <Input
+                form={form}
+                name="visitor_name"
+                label={t("Who")}
+                hint={t("Such as Ambulance.")}
+              />
+              <TextArea form={form} name="reason" label={t("Reason")} rows={2} />
               <Input
                 form={form}
                 name="party_size"
                 type="number"
                 min={1}
                 max={50}
-                label="How many people"
+                label={t("How many people")}
               />
               <Input
                 form={form}
                 name="registration"
                 autoCapitalize="characters"
-                label="Vehicle (optional)"
+                label={t("Vehicle (optional)")}
               />
             </>
           )}
@@ -643,7 +697,9 @@ function DeskDialogs({
           gateId={gateId}
           onClose={onClose}
           onDone={() =>
-            onDone("The incident was reported. You find it under “Incidents”, with what follows.")
+            onDone(
+              t("The incident was reported. You find it under “Incidents”, with what follows."),
+            )
           }
         />
       );

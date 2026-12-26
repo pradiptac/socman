@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Plate } from "@/components/plate";
+import { LanguageLinks } from "@/features/account/language";
 import { Facade } from "@/features/entry/facade";
 
 /** The plate hangs on the front of the house. Beside it, or below it on a phone, is the door. */
@@ -15,7 +16,10 @@ export default function EntryLayout({ children }: { children: ReactNode }) {
         />
       </div>
       <div className="grid flex-1 px-5 py-8 sm:place-items-center sm:py-12">
-        <div className="w-full max-w-md">{children}</div>
+        <div className="w-full max-w-md">
+          {children}
+          <LanguageLinks />
+        </div>
       </div>
     </main>
   );

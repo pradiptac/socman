@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Button, FormError } from "@/components/ui";
 import { api, call, errorMessage } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 /** The two answers of a household to someone at the gate. */
 export function Answer({
@@ -24,7 +25,11 @@ export function Answer({
           ? api.POST("/visits/{visitId}/approve", request)
           : api.POST("/visits/{visitId}/deny", request),
       );
-      onDone?.(yes ? `The gate lets ${name} in.` : `The gate does not let ${name} in.`);
+      onDone?.(
+        yes
+          ? t("The gate lets {name} in.", { name })
+          : t("The gate does not let {name} in.", { name }),
+      );
     },
     onSettled: () => client.invalidateQueries(),
   });
@@ -38,14 +43,16 @@ export function Answer({
           busy={answer.isPending}
           onClick={() => answer.mutate(true)}
         >
-          Let in<span className="sr-only"> {name}</span>
+          {t("Let in")}
+          <span className="sr-only"> {name}</span>
         </Button>
         <Button
           className="min-h-14 flex-1 text-lg sm:flex-none"
           busy={answer.isPending}
           onClick={() => answer.mutate(false)}
         >
-          Do not let in<span className="sr-only"> {name}</span>
+          {t("Do not let in")}
+          <span className="sr-only"> {name}</span>
         </Button>
       </div>
     </div>

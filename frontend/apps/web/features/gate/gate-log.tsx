@@ -7,6 +7,7 @@ import { Done, FormDialog, TextArea } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
 import { api, call, type GateEvent } from "@/lib/api/client";
 import { text } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -47,13 +48,13 @@ export function GateLog() {
   return (
     <>
       <PageHeader
-        title="Gate log"
-        intro="Everything that happened at the gates. Nobody can change or remove an entry."
+        title={t("Gate log")}
+        intro={t("Everything that happened at the gates. Nobody can change or remove an entry.")}
       />
       <Done message={done} />
       <div className="mb-4 flex flex-wrap gap-3">
-        {tab(true, "To review")}
-        {tab(false, "Everything")}
+        {tab(true, t("To review"))}
+        {tab(false, t("Everything"))}
       </div>
       <Loaded query={events}>
         {(rows) => (
@@ -61,8 +62,8 @@ export function GateLog() {
             {rows.length === 0 ? (
               <Empty>
                 {toReview
-                  ? "Nothing waits for a review. Exceptions that guards make appear here."
-                  : "Nothing has happened at the gates yet."}
+                  ? t("Nothing waits for a review. Exceptions that guards make appear here.")
+                  : t("Nothing has happened at the gates yet.")}
               </Empty>
             ) : (
               <ul className="divide-y divide-border">
@@ -90,8 +91,10 @@ export function GateLog() {
                         {event.reason && <p>“{reasonOf(event)}”</p>}
                         {event.device_name && (
                           <p className="text-sm text-muted-foreground">
-                            Recorded on {event.device_name} without a connection and sent{" "}
-                            {atTime(event.received_at)}.
+                            {t("Recorded on {device_name} without a connection and sent {value}.", {
+                              device_name: event.device_name,
+                              value: atTime(event.received_at),
+                            })}
                           </p>
                         )}
                         {event.flag && (
@@ -105,8 +108,11 @@ export function GateLog() {
                         may("security.override.review") &&
                         event.actor_name !== me.user.display_name && (
                           <Button onClick={() => show({ name: "review", event })}>
-                            Review
-                            <span className="sr-only"> {event.visitor_name ?? "this entry"}</span>
+                            {t("Review")}
+                            <span className="sr-only">
+                              {" "}
+                              {event.visitor_name ?? t("this entry")}
+                            </span>
                           </Button>
                         )}
                     </div>
@@ -114,7 +120,10 @@ export function GateLog() {
                       <p className="rounded-md bg-muted px-3 py-2">
                         {event.review.note}
                         <span className="block text-sm text-muted-foreground">
-                          Reviewed by {event.review.by}, {atTime(event.review.at)}
+                          {t("Reviewed by {by}, {value}", {
+                            by: event.review.by,
+                            value: atTime(event.review.at),
+                          })}
                         </span>
                       </p>
                     )}
@@ -128,10 +137,10 @@ export function GateLog() {
       </Loaded>
       {open && (
         <FormDialog
-          title="Review this exception"
+          title={t("Review this exception")}
           schema={review}
           defaults={{ note: "" }}
-          save="Record review"
+          save={t("Record review")}
           onClose={close}
           onSave={async (body) => {
             await call(
@@ -140,7 +149,7 @@ export function GateLog() {
                 body,
               }),
             );
-            await finish("The review was recorded.");
+            await finish(t("The review was recorded."));
           }}
         >
           {(form) => (
@@ -149,7 +158,7 @@ export function GateLog() {
                 {flags[open.event.flag!]}
                 {open.event.reason && `: “${open.event.reason}”`}
               </p>
-              <TextArea form={form} name="note" label="What you found" rows={3} />
+              <TextArea form={form} name="note" label={t("What you found")} rows={3} />
             </>
           )}
         </FormDialog>

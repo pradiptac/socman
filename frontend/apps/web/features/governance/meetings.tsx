@@ -22,6 +22,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type Meeting } from "@/lib/api/client";
 import { chosen, optionalText, text } from "@/lib/forms";
 import { formatDateTime, localDateTime } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -52,14 +53,16 @@ const lines = z
       .map((line) => line.trim())
       .filter(Boolean),
   )
-  .refine((items) => items.length <= 50, "List at most 50 items.")
+  .refine((items) => items.length <= 50, say("List at most 50 items."))
   .refine(
     (items) => items.every((item) => item.length <= 200),
-    "Keep each item to one short line.",
+    say("Keep each item to one short line."),
   );
 const details = {
   title: text(200),
-  starts_at: chosen("Choose a date and time.").transform((value) => new Date(value).toISOString()),
+  starts_at: chosen(say("Choose a date and time.")).transform((value) =>
+    new Date(value).toISOString(),
+  ),
   venue: optionalText(200),
   agenda: lines,
 };
@@ -67,7 +70,7 @@ const newMeeting = z
   .object({ kind: z.enum(codesOf(meetingKinds)), committee_id: z.string(), ...details })
   .refine((v) => v.kind !== "committee" || v.committee_id, {
     path: ["committee_id"],
-    message: "Choose a committee.",
+    error: () => t("Choose a committee."),
   });
 
 export function Meetings() {
@@ -79,13 +82,13 @@ export function Meetings() {
   return (
     <>
       <PageHeader
-        title="Meetings"
-        intro="General and committee meetings, with their agenda and minutes."
+        title={t("Meetings")}
+        intro={t("General and committee meetings, with their agenda and minutes.")}
         action={
           may("society.committee.manage") && (
             <Button variant="primary" onClick={() => setAdding(true)}>
               <Plus aria-hidden />
-              Plan a meeting
+              {t("Plan a meeting")}
             </Button>
           )
         }
@@ -94,14 +97,14 @@ export function Meetings() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>No meetings are recorded yet.</Empty>
+              <Empty>{t("No meetings are recorded yet.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Meeting</th>
-                    <th scope="col">Date and time</th>
-                    <th scope="col">Status</th>
+                    <th scope="col">{t("Meeting")}</th>
+                    <th scope="col">{t("Date and time")}</th>
+                    <th scope="col">{t("Status")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -116,22 +119,22 @@ export function Meetings() {
                         </p>
                       </td>
                       <td>{formatDateTime(meeting.starts_at)}</td>
-                      <td data-label="Status">
+                      <td data-label={t("Status")}>
                         {meetingStatus[meeting.status]}
-                        {meeting.has_minutes && ", with minutes"}
+                        {meeting.has_minutes && t(", with minutes")}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
-            <LoadMore query={meetings} words="Show earlier meetings" />
+            <LoadMore query={meetings} words={t("Show earlier meetings")} />
           </Panel>
         )}
       </Loaded>
       {adding && (
         <FormDialog
-          title="Plan a meeting"
+          title={t("Plan a meeting")}
           schema={newMeeting}
           defaults={{
             kind: "general",
@@ -141,7 +144,7 @@ export function Meetings() {
             venue: "",
             agenda: "",
           }}
-          save="Plan meeting"
+          save={t("Plan meeting")}
           onClose={() => setAdding(false)}
           onSave={async (values, key) => {
             const committee_id = values.kind === "committee" ? values.committee_id : null;
@@ -156,27 +159,32 @@ export function Meetings() {
         >
           {(form) => (
             <>
-              <Select form={form} name="kind" label="Kind" options={choices(meetingKinds)} />
+              <Select form={form} name="kind" label={t("Kind")} options={choices(meetingKinds)} />
               {form.watch("kind") === "committee" && (
                 <Select
                   form={form}
                   name="committee_id"
-                  label="Committee"
-                  hint="Only committee members and auditors see its meetings."
-                  empty="Choose a committee"
+                  label={t("Committee")}
+                  hint={t("Only committee members and auditors see its meetings.")}
+                  empty={t("Choose a committee")}
                   options={(committees.data ?? [])
                     .filter((committee) => committee.status === "active")
                     .map((committee) => [committee.id, committee.name])}
                 />
               )}
-              <Input form={form} name="title" label="Title" />
-              <Input form={form} name="starts_at" type="datetime-local" label="Date and time" />
-              <Input form={form} name="venue" label="Place (optional)" />
+              <Input form={form} name="title" label={t("Title")} />
+              <Input
+                form={form}
+                name="starts_at"
+                type="datetime-local"
+                label={t("Date and time")}
+              />
+              <Input form={form} name="venue" label={t("Place (optional)")} />
               <TextArea
                 form={form}
                 name="agenda"
-                label="Agenda (optional)"
-                hint="One item on each line."
+                label={t("Agenda (optional)")}
+                hint={t("One item on each line.")}
                 rows={5}
               />
             </>
@@ -216,9 +224,9 @@ export function MeetingDetails({ id }: { id: string }) {
                     {planned && (
                       <>
                         <Button onClick={() => show({ name: "cancel", meeting })}>
-                          Cancel meeting
+                          {t("Cancel meeting")}
                         </Button>
-                        <Button onClick={() => show({ name: "edit", meeting })}>Edit</Button>
+                        <Button onClick={() => show({ name: "edit", meeting })}>{t("Edit")}</Button>
                       </>
                     )}
                     {meeting.status !== "cancelled" && meeting.starts_at <= now && (
@@ -226,7 +234,7 @@ export function MeetingDetails({ id }: { id: string }) {
                         variant={latest ? "secondary" : "primary"}
                         onClick={() => show({ name: "minutes", meeting })}
                       >
-                        {latest ? "Correct the minutes" : "Record minutes"}
+                        {latest ? t("Correct the minutes") : t("Record minutes")}
                       </Button>
                     )}
                   </div>
@@ -237,19 +245,19 @@ export function MeetingDetails({ id }: { id: string }) {
             <div className="space-y-10">
               <Facts
                 items={[
-                  ["Date and time", formatDateTime(meeting.starts_at)],
-                  ["Place", meeting.venue ?? "Not set"],
+                  [t("Date and time"), formatDateTime(meeting.starts_at)],
+                  [t("Place"), meeting.venue ?? t("Not set")],
                   [
-                    "Status",
+                    t("Status"),
                     meeting.cancel_reason
-                      ? `Cancelled: ${meeting.cancel_reason}`
+                      ? t("Cancelled: {cancel_reason}", { cancel_reason: meeting.cancel_reason })
                       : meetingStatus[meeting.status],
                   ],
                 ]}
               />
-              <Section title="Agenda">
+              <Section title={t("Agenda")}>
                 {meeting.agenda.length === 0 ? (
-                  <p className="text-muted-foreground">No agenda was set.</p>
+                  <p className="text-muted-foreground">{t("No agenda was set.")}</p>
                 ) : (
                   <ol className="max-w-prose list-decimal space-y-1 pl-6">
                     {meeting.agenda.map((item, index) => (
@@ -259,29 +267,34 @@ export function MeetingDetails({ id }: { id: string }) {
                 )}
               </Section>
               {(latest || !planned) && (
-                <Section title="Minutes">
+                <Section title={t("Meeting minutes")}>
                   {latest ? (
                     <Panel className="space-y-3 p-6">
                       <p className="text-sm text-muted-foreground">
-                        Recorded by {latest.recorded_by} on {formatDateTime(latest.recorded_at)}
-                        {older.length > 0 && ". This is a corrected version."}
+                        {t("Recorded by {recorded_by} on {recorded_at}{count}", {
+                          recorded_by: latest.recorded_by,
+                          recorded_at: formatDateTime(latest.recorded_at),
+                          count: older.length > 0 && t(". This is a corrected version."),
+                        })}
                       </p>
                       <Prose>{latest.body}</Prose>
                     </Panel>
                   ) : (
-                    <p className="text-muted-foreground">No minutes were recorded.</p>
+                    <p className="text-muted-foreground">{t("No minutes were recorded.")}</p>
                   )}
                   {older.length > 0 && (
                     <details className="mt-3">
                       <summary className="cursor-pointer py-2 font-medium text-primary">
-                        Earlier versions ({older.length})
+                        {t("Earlier versions ({count})", { count: older.length })}
                       </summary>
                       <div className="space-y-3">
                         {older.map((minutes) => (
                           <Panel key={minutes.revision} className="space-y-3 p-6">
                             <p className="text-sm text-muted-foreground">
-                              Recorded by {minutes.recorded_by} on{" "}
-                              {formatDateTime(minutes.recorded_at)}
+                              {t("Recorded by {recorded_by} on {recorded_at}", {
+                                recorded_by: minutes.recorded_by,
+                                recorded_at: formatDateTime(minutes.recorded_at),
+                              })}
                             </p>
                             <Prose>{minutes.body}</Prose>
                           </Panel>
@@ -294,7 +307,7 @@ export function MeetingDetails({ id }: { id: string }) {
             </div>
             {open?.name === "edit" && (
               <FormDialog
-                title="Edit meeting"
+                title={t("Edit meeting")}
                 schema={z.object(details)}
                 defaults={{
                   title: open.meeting.title,
@@ -302,7 +315,7 @@ export function MeetingDetails({ id }: { id: string }) {
                   venue: open.meeting.venue ?? "",
                   agenda: open.meeting.agenda.join("\n"),
                 }}
-                save="Save changes"
+                save={t("Save changes")}
                 onClose={close}
                 onSave={async (values) => {
                   await call(
@@ -311,24 +324,24 @@ export function MeetingDetails({ id }: { id: string }) {
                       body: { ...values, version: open.meeting.version },
                     }),
                   );
-                  await finish("Changes saved.");
+                  await finish(t("Changes saved."));
                 }}
               >
                 {(form) => (
                   <>
-                    <Input form={form} name="title" label="Title" />
+                    <Input form={form} name="title" label={t("Title")} />
                     <Input
                       form={form}
                       name="starts_at"
                       type="datetime-local"
-                      label="Date and time"
+                      label={t("Date and time")}
                     />
-                    <Input form={form} name="venue" label="Place (optional)" />
+                    <Input form={form} name="venue" label={t("Place (optional)")} />
                     <TextArea
                       form={form}
                       name="agenda"
-                      label="Agenda (optional)"
-                      hint="One item on each line."
+                      label={t("Agenda (optional)")}
+                      hint={t("One item on each line.")}
                       rows={5}
                     />
                   </>
@@ -337,40 +350,40 @@ export function MeetingDetails({ id }: { id: string }) {
             )}
             {open?.name === "cancel" && (
               <ReasonDialog
-                title="Cancel this meeting?"
-                confirm="Cancel meeting"
+                title={t("Cancel this meeting?")}
+                confirm={t("Cancel meeting")}
                 onClose={close}
                 onSave={async (reason) => {
                   await call(
                     api.POST("/meetings/{meetingId}/cancel", { params, body: { reason } }),
                   );
-                  await finish("The meeting was cancelled.");
+                  await finish(t("The meeting was cancelled."));
                 }}
               >
-                <p>It stays in the list as cancelled, with your reason.</p>
+                <p>{t("It stays in the list as cancelled, with your reason.")}</p>
               </ReasonDialog>
             )}
             {open?.name === "minutes" && (
               <FormDialog
-                title={latest ? "Correct the minutes" : "Record minutes"}
+                title={latest ? t("Correct the minutes") : t("Record minutes")}
                 schema={minutesForm}
                 defaults={{ body: open.meeting.minutes[0]?.body ?? "" }}
-                save="Save minutes"
+                save={t("Save minutes")}
                 onClose={close}
                 onSave={async (body) => {
                   await call(api.POST("/meetings/{meetingId}/minutes", { params, body }));
-                  await finish("The minutes were saved.");
+                  await finish(t("The minutes were saved."));
                 }}
               >
                 {(form) => (
                   <TextArea
                     form={form}
                     name="body"
-                    label="Minutes"
+                    label={t("Meeting minutes")}
                     hint={
                       latest
-                        ? "The earlier version stays readable."
-                        : "The meeting then counts as held."
+                        ? t("The earlier version stays readable.")
+                        : t("The meeting then counts as held.")
                     }
                     rows={12}
                   />

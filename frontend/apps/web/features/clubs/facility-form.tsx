@@ -78,7 +78,7 @@ export function FacilityForm({
         book_ahead_days: String(facility?.book_ahead_days ?? 14),
         max_open: String(facility?.max_open ?? ""),
         status: facility?.status ?? "active",
-        hours: weekdays.map((_, day) => (facility ? dayHours(facility.hours, day) : "6-22")),
+        hours: weekdays().map((_, day) => (facility ? dayHours(facility.hours, day) : "6-22")),
         resources: facility?.resources.map(({ id, name, capacity, status }): Row => ({
           id: id ?? null,
           name,
@@ -214,7 +214,7 @@ export function FacilityForm({
                 {week.map((weekday) => (
                   <Field
                     key={weekday}
-                    label={weekdays[weekday]!}
+                    label={weekdays()[weekday]!}
                     error={form.getFieldState(`hours.${weekday}`, form.formState).error?.message}
                   >
                     {(props) => (

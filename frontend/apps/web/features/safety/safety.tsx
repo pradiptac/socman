@@ -21,6 +21,7 @@ import { atTime } from "@/features/gate/words";
 import { unitChoices, useMyRecord } from "@/features/residents/use-my-record";
 import { api, call, type EmergencyListItem, type SafetySettings } from "@/lib/api/client";
 import { optionalText } from "@/lib/forms";
+import { t, tx } from "@/lib/language";
 import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -81,29 +82,29 @@ export function Safety() {
   return (
     <>
       <PageHeader
-        title="Safety"
+        title={t("Safety")}
         action={
           may("security.settings.manage") &&
           settings.data && (
             <Button onClick={() => show({ name: "settings", now: settings.data })}>
-              Change numbers and rules
+              {t("Change numbers and rules")}
             </Button>
           )
         }
       />
       <Done message={done} />
       <div className="space-y-10">
-        <Section title="In an emergency">
+        <Section title={t("In an emergency")}>
           <div className="space-y-4">
             <p className="max-w-prose">
-              Is somebody in danger? First call for help yourself. An alarm here reaches the guards
-              on duty and the supervisor. It does not call the police, the fire brigade or an
-              ambulance.
+              {t(
+                "Is somebody in danger? First call for help yourself. An alarm here reaches the guards on duty and the supervisor. It does not call the police, the fire brigade or an ambulance.",
+              )}
             </p>
             <Loaded query={settings}>{({ numbers }) => <Numbers numbers={numbers} />}</Loaded>
             {raises && (
               <Panel className="space-y-3 p-4 sm:p-6">
-                <h3 className="text-lg font-semibold">Raise an alarm</h3>
+                <h3 className="text-lg font-semibold">{t("Raise an alarm")}</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {(Object.keys(alarmKinds) as Kind[]).map((kind) => (
                     <Button
@@ -118,12 +119,17 @@ export function Safety() {
                 </div>
                 {can("resident.self.view") && (
                   <p className="text-sm text-muted-foreground">
-                    The others in your home are not told by us. Your emergency contacts are, if you
-                    asked for it under{" "}
-                    <Link href="/my-details" className="link">
-                      your details
-                    </Link>
-                    .
+                    {tx(
+                      "The others in your home are not told by us. Your emergency contacts are, if you asked for it under <1>your details</1>.",
+                      {},
+                      {
+                        1: (inner) => (
+                          <Link href="/my-details" className="link">
+                            {inner}
+                          </Link>
+                        ),
+                      },
+                    )}
                   </p>
                 )}
               </Panel>
@@ -133,12 +139,12 @@ export function Safety() {
 
         {can("security.child_alert.manage") && <Children />}
 
-        <Section title={inCharge ? "Alarms" : "Your alarms"}>
+        <Section title={inCharge ? t("Alarms") : t("Your alarms")}>
           <Loaded query={alarms}>
             {(rows) => (
               <Panel>
                 {rows.length === 0 ? (
-                  <Empty>There has been no alarm.</Empty>
+                  <Empty>{t("There has been no alarm.")}</Empty>
                 ) : (
                   <ul className="divide-y divide-border">
                     {rows.map((alarm) => (
@@ -147,7 +153,7 @@ export function Safety() {
                           <Link href={`/emergencies/${alarm.id}`} className="link">
                             {alarmKinds[alarm.kind]}
                           </Link>
-                          {!alarm.closed_at && <Badge attention>Not ended yet</Badge>}
+                          {!alarm.closed_at && <Badge attention>{t("Not ended yet")}</Badge>}
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {placeOf(alarm)}, {alarm.raised_by}, {atTime(alarm.raised_at)}
@@ -164,8 +170,18 @@ export function Safety() {
         {inCharge && settings.data && (
           <p className="text-muted-foreground">
             {settings.data.long_stay_hours
-              ? `A visitor counts as staying too long after ${settings.data.long_stay_hours === 1 ? "1 hour" : `${settings.data.long_stay_hours} hours`}. Those who stay the night do not.`
-              : "Nobody is told of visitors who stay long."}
+              ? t(
+                  "A visitor counts as staying too long after {value}. Those who stay the night do not.",
+                  {
+                    value:
+                      settings.data.long_stay_hours === 1
+                        ? t("1 hour")
+                        : t("{long_stay_hours} hours", {
+                            long_stay_hours: settings.data.long_stay_hours,
+                          }),
+                  },
+                )
+              : t("Nobody is told of visitors who stay long.")}
           </p>
         )}
       </div>
@@ -181,7 +197,7 @@ const alarm = z
   .object({ unit_id: z.string(), place: optionalText(200) })
   .refine((v) => v.unit_id || v.place, {
     path: ["place"],
-    message: "Say where help has to go.",
+    error: () => t("Say where help has to go."),
   });
 
 function Raise({ kind, onClose }: { kind: Kind; onClose: () => void }) {
@@ -195,7 +211,7 @@ function Raise({ kind, onClose }: { kind: Kind; onClose: () => void }) {
       title={alarmKinds[kind]}
       schema={alarm}
       defaults={{ unit_id: units[0]?.[0] ?? "", place: "" }}
-      save="Raise the alarm"
+      save={t("Raise the alarm")}
       tone="danger"
       onClose={onClose}
       onSave={async ({ unit_id, place }) => {
@@ -214,18 +230,20 @@ function Raise({ kind, onClose }: { kind: Kind; onClose: () => void }) {
             <Select
               form={form}
               name="unit_id"
-              label="Where"
-              options={[...units, ["", "Somewhere else"]]}
+              label={t("Where")}
+              options={[...units, ["", t("Somewhere else")]]}
             />
           )}
           <Input
             form={form}
             name="place"
-            label={form.watch("unit_id") ? "More about the place (optional)" : "Where exactly"}
-            hint="Such as “Lift of block B” or “Behind the pool”."
+            label={
+              form.watch("unit_id") ? t("More about the place (optional)") : t("Where exactly")
+            }
+            hint={t("Such as “Lift of block B” or “Behind the pool”.")}
           />
           <Notice tone="warning">
-            This does not call the police, the fire brigade or an ambulance.
+            {t("This does not call the police, the fire brigade or an ambulance.")}
           </Notice>
         </>
       )}
