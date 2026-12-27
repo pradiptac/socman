@@ -74,11 +74,12 @@ seed: ## Add invented development data
 generate: openapi ## Regenerate database code and API types
 	cd backend && sqlc generate
 
-openapi: ## Regenerate the web client's types from backend/api/openapi.yaml
+openapi: ## Regenerate the web client's types and API.md from backend/api/openapi.yaml
 	cd $(WEB) && pnpm generate:api
+	cd backend && go run ./tools/apidoc
 
 check-generated: generate ## Fail if generated files are out of date
-	git diff --exit-code -- backend/internal/dbgen $(WEB)/lib/api/schema.d.ts
+	git diff --exit-code -- API.md backend/internal/dbgen $(WEB)/lib/api/schema.d.ts
 
 RELEASE ?= development
 images: ## Build the images of a release: make images RELEASE=0.11.0

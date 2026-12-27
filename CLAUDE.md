@@ -11,6 +11,12 @@ a screen or endpoint changed. `make services` starts what the tests need.
 Integration tests **skip** without `TEST_DATABASE_URL` and still print `ok`. The make target sets it, and
 `CI=1` turns a skip into a failure.
 
+## Two documents that are always up to date
+
+- `API.md` comes from `backend/api/openapi.yaml`: never edit it, run `make generate`. Its first part is `backend/tools/apidoc/intro.md`.
+- `FEATURES.md` changes **in the same commit** as what the product can do: a new screen, but also a new function, limit or change on an old one.
+  A test finds missing screens only; the rest is up to you.
+
 ## Backend (`backend`, Go)
 
 - Order for a new endpoint: migration, `queries/*.sql`, `make generate`, service, route,

@@ -1,0 +1,202 @@
+# What CommunityOS can do
+
+Every feature that works today, with its screens. **This file changes together with the product**: a test compares it with the screens and
+names what is missing. How other programs talk to the same functions is in [API.md](API.md).
+
+- **Screens** are addresses in the web app, which the phone apps show too. `…` stands for one record, such as one bill. A list opens its records, so only the list is named.
+- **For** names who usually uses it. What each role may do exactly: [roles and permissions](docs/architecture/rbac-matrix.md). A society can make roles of its own.
+- What has a limit or waits for somebody is said beside it, and [at the end](#what-waits-for-somebody).
+
+State of 27 December 2026. **Not open for real customers yet:** [what is missing](docs/operations/release-readiness.md).
+
+## Signing in and your account
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Sign in | Email and password. Leaked and obvious passwords are refused | Everybody | `/login`, `/forgot-password`, `/set-password` |
+| Two-step verification | A code from an app on the phone, with recovery codes. Required for roles with power | Everybody | `/verify` |
+| Your devices | See where you are signed in, and sign a device out | Everybody | `/security` |
+| Several societies in one login | Change between societies, clubs and companies. The name plate and its colour show where you are | Everybody | `/workspaces` |
+| Languages | English, Hindi, Kannada and Marathi for residents, guards and technicians. Office screens are in English. No native speaker has read the translations yet | Everybody | `/language` |
+| Home | What waits for you. For the office also dues, repairs, staff at work, decisions and the budget | Everybody | `/` |
+| Your details | Phone number, whom to call in an emergency, and what neighbours may see | Residents | `/my-details` |
+| Delete your account | In the app and on a public page, which says what the society keeps | Everybody | `/delete-my-account`, `/delete-account` |
+| Privacy and house rules | What is kept and why; how to write to each other. The privacy page is a draft | Everybody | `/privacy`, `/house-rules` |
+
+## Units and people
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Buildings and units | Buildings, floors, units, and who owned and who lived there on any day | Office | `/units`, `/units/buildings` |
+| Residents | People and organisations, their identity check, and an invitation to the app | Office | `/residents` |
+| Household requests | A resident asks to add someone, move out or correct something. The office decides | Residents, office | `/requests` |
+| Bring in lists | Units, owners, residents, vehicles and unpaid dues from Excel. All mistakes are shown, and nothing is saved until you say so | Office | `/bring-in` |
+| Vehicles | Register them, and find whose vehicle it is | Residents, office | `/vehicles` |
+| Parking | Places of units and of visitors. No fees | Office | `/parking` |
+| Neighbours | Only those who agreed to be listed | Residents | `/neighbours` |
+| Pets | With vaccinations and a reminder | Residents | `/pets` |
+
+## Gate and safety
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Visitors | Invite with a code or QR code, once or repeatedly, also overnight. Answer the gate from the phone | Residents | `/visitors`, `/visits/…` |
+| Pass of a visitor | The page that a visitor opens from the link, without signing in | Visitors | `/pass` |
+| The gate | Shifts, scanning, asking the home, several visitors at once, deliveries, visits to the society itself, and a second check at the desk of a building | Guards | `/gate` |
+| Gate without internet | Checks codes and keeps entries, and sends them when the connection is back | Guards | `/gate/offline` |
+| Gates and shifts | Add gates, see who works, prepare or withdraw a device | Supervisor, office | `/gates` |
+| Gate log | Who came in without an answer of the home, and why | Supervisor | `/gate-log` |
+| Not let in | People who must not come in, with a reason and an end | Supervisor | `/blocklist` |
+| Household help | Register helpers, see when they come and go, rate them, and find one who agreed to be found | Residents, guards | `/helpers`, `/find-help` |
+| Parcels | Taken in and handed over, with a code if somebody else fetches it | Residents, guards | `/parcels` |
+| Things that leave | A pass for furniture and machines | Residents, office, guards | `/material` |
+| Emergency | An alarm to the guards on duty, who say who goes. Emergency numbers; children who leave alone; visitors who stay too long. The app does not call the police or an ambulance | Residents, guards | `/safety`, `/emergencies/…` |
+| Incidents | What happened, with times and what was done | Guards, supervisor | `/incidents` |
+| Patrols | Rounds with QR codes at points, and a message when one is left out | Guards, supervisor | `/patrol`, `/patrols`, `/patrol-rounds/…` |
+| Devices | QR and card readers, barriers, plate cameras and attendance machines. Tried with a simulator only | Office | `/devices` |
+| Gate cards | Give out and block cards | Office | `/access-cards` |
+
+## Maintenance
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Requests | With photos, a deadline, reopening and a rating. Given by itself to whoever has the least work | Residents, office | `/maintenance` |
+| Work | A board with a column for each stage. Works without internet | Technicians, supervisors | `/work` |
+| Teams | Who works in which team | Maintenance manager | `/teams` |
+| Late requests | Reported to four levels, one after the other. Working time, holidays and kinds of requests | Maintenance manager | `/maintenance-settings` |
+| Equipment | Papers, history, costs and meter readings | Maintenance manager | `/equipment` |
+| Regular work | Requests that come by themselves each month or year, with a checklist | Maintenance manager | `/plans` |
+| Contracts | With a reminder before they end | Maintenance manager | `/contracts` |
+| Spare parts | Stock, use, and a warning when little is left. No prices | Maintenance manager | `/parts` |
+
+## Bills and accounts
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Your bills | Bills, receipts, what is owed, a UPI code to scan, and "I have paid this" | Owners | `/my-bills` |
+| Monthly bills | By unit, area or meter, with tax for each charge. Prepared by themselves on a day; a second person approves | Accountant, treasurer | `/billing`, `/bills` |
+| Dues | Who owes what, and since when | Accountant, treasurer | `/dues` |
+| Meters | Readings of water or gas, charged by use | Accountant | `/meters` |
+| Payments | In parts, with credit that is used by itself, and receipts. **No online payment** | Accountant | `/payments` |
+| Payments that owners reported | Compared with the bank before they count | Accountant | `/payment-reports` |
+| Deposits | Taken, paid back, or a part kept | Accountant, treasurer | `/deposits` |
+| Expenses | With receipt. Above a limit a second person approves | Accountant, treasurer | `/expenses` |
+| Budget | For a year, beside what was spent | Treasurer | `/budget` |
+| Bank and cash | Read a statement from Excel or CSV, with a suggestion for each line. Comparison with the books | Accountant | `/bank`, `/bank/…/statement`, `/comparisons/…` |
+| Entries | Double-entry books. What is posted is never changed | Accountant, auditor | `/entries` |
+| Corrections | Discounts, credit notes and reversals, with approval | Accountant, treasurer | `/corrections` |
+| Statements | Trial balance, income and expenses, balance sheet, closing a month, and a file for Tally, not yet tried in Tally | Treasurer, auditor | `/statements` |
+| Settings | Financial year, accounts, late fees, taxes, layout of bills, UPI address, price of moving. Taxes and late fees are off until rates are entered | Treasurer | `/book-settings` |
+
+## Purchasing
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Requests | What is needed and why, then prices from several vendors, sealed until the time is over | Purchasing | `/purchasing/requests` |
+| Orders | Approved by one person, two, or a resolution, by amount. Deliveries are recorded | Purchasing, treasurer | `/purchasing/orders` |
+| Bills of vendors | Compared with the order and the delivery. Tax that is kept back is typed in | Accountant | `/purchasing/bills` |
+| Vendors and contracts | New bank details need a proof and a second person | Purchasing | `/purchasing/vendors`, `/purchasing/contracts`, `/purchasing/settings` |
+| Login for vendors | They enter prices, see their orders and send bills | Vendors | `/vendor`, `/vendor/quotations/…`, `/vendor/orders/…` |
+
+## Staff
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| People | Contract, documents, supervisor, first and last day | Staff manager | `/staff/people`, `/staff/settings` |
+| Roster | Shifts | Staff manager, supervisors | `/staff/roster` |
+| Attendance | From the phone or a machine. Without face, finger or place | Staff, supervisors | `/staff/attendance` |
+| Leave | Asked for, decided, and what is left | Staff, supervisors | `/staff/leave` |
+| Pay | A monthly record that a second person approves, and a file. **No legal deductions** | Staff manager, treasurer | `/staff/payroll` |
+| My work | Check in and out, shifts, leave and pay of your own | Staff | `/my-work` |
+
+## Shared places and clubs
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Shared places | Hall, guest room, court: slots, repeated bookings, prices by time, extras, deposit, terms. On the next bill | Residents | `/places` |
+| Bookings | Confirm, cancel or lower the costs; close a place for some time | Office | `/place-bookings`, `/place-settings` |
+| Clubs | Any number, each with its own members, staff and **books of its own** | Residents, club | `/clubs`, `/clubs/…/settings` |
+| Memberships | Plans, terms, and a card with a QR code | Club | `/clubs/…/members`, `/club-memberships/…`, `/club-cards` |
+| Booking in a club | With guests, a waiting list and rules for cancelling | Members | `/clubs/…/book`, `/clubs/…/facilities/…`, `/bookings/…` |
+| Reception | Check a card, check in, take a payment | Club | `/clubs/…/desk` |
+| Events and classes | With places and a waiting list | Members, club | `/clubs/…/events`, `/club-events/…` |
+| Restaurant and stock | Orders, bills, goods | Club | `/clubs/…/orders`, `/orders/…`, `/clubs/…/stock` |
+| Bills and report of a club | | Club | `/clubs/…/bills`, `/club-bills/…`, `/clubs/…/report` |
+
+## Deciding and telling
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Committees | Who holds which office, and since when | Committee | `/committees` |
+| Meetings | Invitation, who came, minutes | Committee, owners | `/meetings` |
+| Resolutions | Approved and published, and not changed afterwards | Committee | `/resolutions` |
+| Approvals | What waits for you. Nobody approves what they asked for | Committee, office | `/approvals` |
+| Notices | For everybody, or for owners, tenants, buildings or units, and who read them | Office | `/notices` |
+| Polls and surveys | Also secret ones. They are no legal vote | Office, residents | `/polls` |
+| Groups | Of a building or an interest, with notices and polls of their own | Residents | `/groups` |
+| Documents | For everybody, owners, the committee, the office or one unit, with a virus check | Office, residents | `/documents`, `/retention` |
+
+## Neighbours
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Buy and sell | Adverts for 30 days, and writing to each other in the app. The app takes no money | Residents | `/adverts`, `/my-adverts`, `/advert-talks/…` |
+| Local services | Plumbers and others whom neighbours recommend | Residents | `/services` |
+| Homes | To let or for sale, by their owner | Owners | `/homes-on-offer` |
+| Keeping order | Word list, blocking a person, reporting. The office decides. The word list is short and mostly English | Residents, office | `/reported-adverts`, `/reported-posts` |
+
+## Messages and reports
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Messages | In the app, on the phone and by email. Each person chooses | Everybody | `/messages`, `/emails` |
+| SMS and WhatsApp | Only what is urgent, and only for those who agreed. Waits for a company that sends them | Office | `/messages/channels` |
+| Wording and delivery | Own words for messages, and what did not arrive. Security messages have a fixed wording | Office | `/messages/wording`, `/messages/delivery` |
+| Reports | Dues, collection, expenses, budget, vendor payments, taxes, visitors, maintenance, shared places, attendance and clubs. As a file, and each month by itself | Office, committee | `/reports` |
+
+## Running a society
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Society | Name, time zone, language. An account can have several societies | Administrators | `/societies` |
+| People and roles | Invite, give roles, and make roles of your own | Administrators | `/people`, `/roles` |
+| Audit trail | Who did what, and when. Copied daily to storage where it cannot be changed | Administrators, auditor | `/audit` |
+| Management companies | A company works in societies of others, as long as they allow it | Companies | `/companies`, `/managed-societies` |
+| Plan and invoices | What the account can use, what it uses and pays. A trial of 30 days | Administrators, resellers | `/plan`, `/plan/customers/…`, `/plan/invoices/…` |
+| Support access | Our staff look only after you agree, for 24 hours at most, and change nothing | Administrators | `/support-access` |
+
+## Our own business
+
+| Feature | What it does | For | Screens |
+|---|---|---|---|
+| Customers | Accounts, trials, suspending. A suspended account can read, and its gate goes on | Our staff | `/accounts` |
+| Plans, prices, invoices | Prices for each unit and month; payments are entered by hand. No GST yet | Our staff | `/pricing`, `/invoices` |
+| Support | Ask to look into a society | Our staff | `/support` |
+| Account recovery | Two of us let somebody back in | Our staff | `/recovery` |
+| Installations | Customers with a server of their own | Our staff | `/installations` |
+
+## Apps for phones
+
+| Feature | What it does | State |
+|---|---|---|
+| App for residents and everybody else | The same screens, with messages, camera, printing and links | Android built and tried on a simulated phone. iPhone never built. Not in the stores |
+| App for guards | Begins at the gate. A phone of the gate can be locked to it | The same |
+| Without a store | The web app can be installed from the browser, with messages | Works |
+
+More: [apps](docs/operations/apps.md).
+
+## What waits for somebody
+
+| What | Waits for |
+|---|---|
+| Online payment | The owner: not yet |
+| Real money in the books | An accountant who confirms [how they work](docs/decisions/ADR-0003-accounting-boundary.md) |
+| GST, tax kept back from vendors, deductions from pay | Specialists who confirm the rules |
+| Deleting old records | A lawyer who confirms how long they are kept |
+| Privacy page; messages about children | A lawyer |
+| SMS and WhatsApp | A company that sends them |
+| Hindi, Kannada and Marathi | Native speakers who read them |
+| Real barriers, readers and phones | Somebody who tries them at a gate |
+| Elections | The bylaws and a lawyer |
+
+What others have and we do not: [comparison with MyGate](docs/product/mygate-gap-analysis.md).
