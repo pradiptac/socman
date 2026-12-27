@@ -29,6 +29,10 @@ Roles, "Make your own role". Choose what it may do. You can give only what you m
 
 ## Every day
 
+**Home** begins with how the society stands: what homes owe, repairs, staff at work, decisions, and what is spent of
+the budget. You see the parts that your role may open; press one to get there. **Maintenance, Work** shows the repairs
+as a board, with a column for each stage.
+
 | | Where |
 |---|---|
 | Somebody moves in or out | Residents, or Household requests if they asked. **End the old stay with its date**, do not write over it |

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, LayoutGrid, LogOut, X } from "lucide-react";
+import { Bell, ChevronsUpDown, LayoutGrid, LogOut, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -23,6 +23,7 @@ import { t, tx } from "@/lib/language";
 import { useMe } from "@/lib/session";
 
 import { FindScreen } from "./find-screen";
+import { initials } from "./overview";
 import { groupNames, groups, look, shortcuts } from "./places";
 
 /** Lets in only people with a complete session, and shows where they are on every screen. */
@@ -111,11 +112,11 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
                 href={item.href}
                 onClick={close}
                 aria-current={current(item)}
-                className="relative flex rounded-lg font-medium hover:bg-accent aria-[current]:bg-primary-soft aria-[current]:text-primary max-lg:h-full max-lg:min-h-22 max-lg:flex-col max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:rounded-xl max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-2 max-lg:text-center max-lg:text-sm max-lg:leading-tight max-lg:aria-[current]:border-primary lg:min-h-10 lg:items-center lg:gap-3 lg:px-2.5"
+                className="relative flex rounded-lg font-medium hover:bg-accent aria-[current]:bg-linear-to-r aria-[current]:from-primary/18 aria-[current]:to-primary/8 aria-[current]:text-primary-deep max-lg:h-full max-lg:min-h-22 max-lg:flex-col max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:rounded-xl max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-2 max-lg:text-center max-lg:text-sm max-lg:leading-tight max-lg:aria-[current]:border-primary lg:min-h-10 lg:items-center lg:gap-3 lg:px-2.5"
               >
                 <Icon
                   aria-hidden
-                  className="size-6 shrink-0 text-primary lg:size-4.5 lg:opacity-80"
+                  className="size-6 shrink-0 text-primary lg:size-4.5 lg:text-muted-foreground lg:in-aria-[current]:text-primary-deep"
                 />
                 <span>{item.label}</span>
                 <Count
@@ -148,20 +149,14 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
             onClick={() => setSwitching(true)}
             className="group flex min-w-0 flex-1 items-center gap-1.5 rounded-lg text-left lg:block lg:w-full"
           >
-            <Plate
-              {...place}
-              className="min-w-0 group-hover:brightness-125 max-lg:py-1.5 max-lg:text-base lg:text-xl"
-            />
-            <span className="mt-1.5 flex items-center gap-1 text-sm font-medium text-primary lg:px-1">
+            <Plate {...place} className="min-w-0 group-hover:to-primary max-lg:py-1.5 text-base" />
+            <span className="mt-1.5 flex items-center gap-1 text-sm font-medium text-muted-foreground group-hover:text-foreground lg:px-1">
               <span className="max-lg:sr-only">{t("Change workspace")}</span>
               <ChevronsUpDown aria-hidden className="size-4 shrink-0" />
             </span>
           </button>
           <div className="lg:hidden">
             <FindScreen me={me} compact />
-          </div>
-          <div className="max-lg:hidden">
-            <FindScreen me={me} />
           </div>
         </div>
 
@@ -178,38 +173,62 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
             <Account me={me} onLeave={leave} />
           </div>
         </div>
-        <div className="border-t border-border p-3 max-lg:hidden">
-          <Account me={me} onLeave={leave} />
-        </div>
       </header>
 
-      <main
-        id="content"
-        tabIndex={-1}
-        inert={menuOpen}
-        className="min-w-0 px-4 pt-6 pb-28 outline-none sm:px-8 lg:px-12 lg:py-8 print:p-0"
-      >
-        <div className="mx-auto max-w-5xl space-y-6">
-          {kind === "society" && <Alarms />}
-          <AppMessages offer={path === "/" || path === "/gate"} />
-          <AccountState me={me} />
-          {me.mfa.needed && !me.mfa.enrolled && path !== "/security" && (
-            <Notice tone="warning">
-              <p>
-                {tx(
-                  "<1>Your role needs two-step verification.</1> What it allows appears here once you have set it up.",
-                  {},
-                  { 1: (inner) => <strong className="font-semibold">{inner}</strong> },
-                )}
-              </p>
-              <Link href="/security" className="link">
-                {t("Set it up")}
-              </Link>
-            </Notice>
+      <div className="min-w-0">
+        <div className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b border-border bg-card px-8 max-lg:hidden print:hidden">
+          <div className="w-full max-w-md">
+            <FindScreen me={me} />
+          </div>
+          {kind === "society" && (
+            <Link
+              href="/messages"
+              className="relative ml-auto grid size-11 shrink-0 place-items-center rounded-full hover:bg-accent"
+            >
+              <Bell aria-hidden className="size-5" />
+              <span className="sr-only">{t("What is new")}</span>
+              {unread > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute top-2.5 right-2.5 size-2.5 rounded-full bg-destructive ring-2 ring-card"
+                />
+              )}
+            </Link>
           )}
-          <div>{elsewhere ? <Elsewhere societyId={elsewhere} /> : children}</div>
+          <div
+            className={`max-w-72 border-l border-border pl-4 ${kind === "society" ? "" : "ml-auto"}`}
+          >
+            <Account me={me} onLeave={leave} />
+          </div>
         </div>
-      </main>
+        <main
+          id="content"
+          tabIndex={-1}
+          inert={menuOpen}
+          className="min-w-0 px-4 pt-6 pb-28 outline-none sm:px-8 lg:py-8 print:p-0"
+        >
+          <div className="mx-auto max-w-6xl space-y-6">
+            {kind === "society" && <Alarms />}
+            <AppMessages offer={path === "/" || path === "/gate"} />
+            <AccountState me={me} />
+            {me.mfa.needed && !me.mfa.enrolled && path !== "/security" && (
+              <Notice tone="warning">
+                <p>
+                  {tx(
+                    "<1>Your role needs two-step verification.</1> What it allows appears here once you have set it up.",
+                    {},
+                    { 1: (inner) => <strong className="font-semibold">{inner}</strong> },
+                  )}
+                </p>
+                <Link href="/security" className="link">
+                  {t("Set it up")}
+                </Link>
+              </Notice>
+            )}
+            <div>{elsewhere ? <Elsewhere societyId={elsewhere} /> : children}</div>
+          </div>
+        </main>
+      </div>
 
       <nav
         aria-label={t("Shortcuts")}
@@ -290,14 +309,13 @@ function Count({ of, className }: { of: number; className: string }) {
 
 function Account({ me, onLeave }: { me: Me; onLeave: () => void }) {
   const { display_name, email } = me.user;
-  const letters = display_name.split(/\s+/).map((word) => word[0]);
   return (
     <div className="flex items-center gap-3">
       <span
         aria-hidden
         className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft font-semibold text-primary"
       >
-        {[letters[0], letters.length > 1 && letters.at(-1)].filter(Boolean).join("").toUpperCase()}
+        {initials(display_name)}
       </span>
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate font-medium">{display_name}</p>

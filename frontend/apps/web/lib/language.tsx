@@ -117,6 +117,10 @@ export function dates(options: Intl.DateTimeFormatOptions) {
   };
 }
 
+/** "today", "tomorrow" or "in 8 days". */
+export const inDays = (days: number) =>
+  new Intl.RelativeTimeFormat(places[current], { numeric: "auto" }).format(days, "day");
+
 export function numbers(options: Intl.NumberFormatOptions) {
   let format: Intl.NumberFormat | undefined;
   return {

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { Button, Empty, Loaded, PageHeader, Panel, Section } from "@/components/ui";
+import { Button, Empty, Loaded, PageHeader, Panel } from "@/components/ui";
 import { api, call, type TicketListItem } from "@/lib/api/client";
 import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
@@ -10,7 +10,7 @@ import { useDialogs } from "@/lib/use-dialogs";
 
 import { NewTicket } from "./new-ticket";
 import { MaintenanceTabs } from "./tabs";
-import { TicketList } from "./tickets";
+import { TicketCards } from "./tickets";
 
 export function useWork(enabled = true) {
   const { societyId } = useCurrent();
@@ -27,29 +27,33 @@ export function useWork(enabled = true) {
 /** The API sends no more. */
 const shownAtMost = 200;
 
-const parts: { title: string; holds: (ticket: TicketListItem) => boolean }[] = [
+const parts: { title: string; look: string; holds: (ticket: TicketListItem) => boolean }[] = [
   {
     get title() {
       return t("Nobody has it yet");
     },
+    look: "bg-sun-soft/50 [--dot:var(--color-chart-3)]",
     holds: (ticket) => ticket.status === "open",
   },
   {
     get title() {
       return t("To start");
     },
+    look: "bg-iris-soft/50 [--dot:var(--color-chart-4)]",
     holds: (ticket) => ticket.status === "assigned",
   },
   {
     get title() {
       return t("In progress");
     },
+    look: "bg-sky-soft/50 [--dot:var(--color-chart-2)]",
     holds: (ticket) => ticket.status === "started",
   },
   {
     get title() {
       return t("Waiting to be confirmed");
     },
+    look: "bg-mint-soft/50 [--dot:var(--color-chart-1)]",
     holds: (ticket) => ticket.status === "done",
   },
 ];
@@ -84,18 +88,25 @@ export function Work() {
               <Empty>{t("There is nothing to do at the moment.")}</Empty>
             </Panel>
           ) : (
-            <div className="space-y-10">
-              {parts.map(({ title, holds }) => {
-                const some = rows.filter(holds);
-                if (some.length === 0) return null;
-                return (
-                  <Section key={title} title={`${title} (${some.length})`}>
-                    <Panel>
-                      <TicketList rows={some} />
-                    </Panel>
-                  </Section>
-                );
-              })}
+            <div className="space-y-6">
+              <div className="grid items-start gap-4 lg:auto-cols-fr lg:grid-flow-col">
+                {parts.map(({ title, look, holds }) => {
+                  const some = rows.filter(holds);
+                  if (some.length === 0) return null;
+                  return (
+                    <section key={title} className={`min-w-0 rounded-xl p-3 ${look}`}>
+                      <h2 className="mb-3 flex items-center gap-2 px-1 text-base sm:text-base">
+                        <span aria-hidden className="size-2.5 rounded-full bg-(--dot)" />
+                        {title}
+                        <span className="ml-auto rounded-full bg-card px-2 text-sm leading-6 font-medium">
+                          {some.length}
+                        </span>
+                      </h2>
+                      <TicketCards rows={some} />
+                    </section>
+                  );
+                })}
+              </div>
               {rows.length === shownAtMost && (
                 <p className="text-muted-foreground">
                   {t(

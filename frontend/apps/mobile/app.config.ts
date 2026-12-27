@@ -40,7 +40,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: "./assets/icon-front.png",
       monochromeImage: "./assets/icon-front.png",
-      backgroundColor: guard ? "#17242a" : "#14418b",
+      backgroundColor: guard ? "#101a33" : "#047a55",
     },
     permissions: ["android.permission.CAMERA", "android.permission.POST_NOTIFICATIONS"],
     blockedPermissions: [
@@ -105,14 +105,14 @@ const config: ExpoConfig = {
       "expo-notifications",
       {
         icon: "./assets/icon-message.png",
-        color: "#14418b",
+        color: "#047a55",
         defaultChannel: "usual",
         mode: "production",
       },
     ],
     [
       "expo-splash-screen",
-      { image: "./assets/icon-front.png", backgroundColor: "#14418b", imageWidth: 220 },
+      { image: "./assets/icon-front.png", backgroundColor: "#047a55", imageWidth: 220 },
     ],
     "expo-localization",
   ],

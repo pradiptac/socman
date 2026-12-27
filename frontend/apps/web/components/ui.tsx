@@ -21,12 +21,12 @@ const button = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary px-4 text-primary-foreground shadow-xs hover:brightness-125",
+        primary: "bg-primary px-4 text-primary-foreground shadow-xs hover:bg-primary-deep",
         secondary:
           "border border-input bg-card px-4 text-foreground shadow-xs hover:border-foreground hover:bg-accent",
         danger: "bg-destructive px-4 text-white shadow-xs hover:brightness-110",
         quiet:
-          "px-1 text-primary underline decoration-primary/35 decoration-1 underline-offset-4 hover:decoration-current hover:decoration-2",
+          "px-1 text-link underline decoration-link/35 decoration-1 underline-offset-4 hover:decoration-current hover:decoration-2",
       },
     },
     defaultVariants: { variant: "secondary" },
@@ -308,7 +308,7 @@ export function Panel({ children, className = "" }: { children: ReactNode; class
   return (
     <section
       className={cn(
-        "rounded-xl border border-border bg-card text-card-foreground shadow-xs [&>.table]:overflow-hidden [&>.table]:rounded-xl",
+        "rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm [&>.table]:overflow-hidden [&>.table]:rounded-xl",
         className,
       )}
     >
@@ -320,7 +320,10 @@ export function Panel({ children, className = "" }: { children: ReactNode; class
 export function Empty({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-10 text-center text-muted-foreground">
-      <span aria-hidden className="grid size-11 place-items-center rounded-lg bg-muted">
+      <span
+        aria-hidden
+        className="grid size-12 place-items-center rounded-full bg-mint-soft text-mint"
+      >
         <Inbox className="size-5" />
       </span>
       <p className="max-w-prose text-balance">{children}</p>

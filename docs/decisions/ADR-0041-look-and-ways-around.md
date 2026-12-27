@@ -1,6 +1,6 @@
 # ADR-0041: The look, and the ways around
 
-**Status:** accepted. The owner asked for a design after [ReUI](https://reui.io/components),
+**Status:** accepted; colours, letters and the plate changed by [ADR-0063](ADR-0063-the-green-look.md). The owner asked for a design after [ReUI](https://reui.io/components),
 [shadcn](https://www.shadcn.io/ui) and [React Bits](https://reactbits.dev).
 
 - **The colours and sizes have the names of shadcn/ui** (`primary`, `muted`, `card`, `border`, …) in `app/globals.css`.

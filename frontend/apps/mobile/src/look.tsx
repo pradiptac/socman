@@ -11,13 +11,13 @@ import {
 
 /** The colours of frontend/apps/web/app/globals.css. */
 export const colours = {
-  wall: "#f3f6f7",
+  wall: "#f2f8f6",
   card: "#ffffff",
-  ink: "#17242a",
-  soft: "#51626a",
-  line: "#7d8c93",
-  blue: "#14418b",
-  red: "#a8271c",
+  ink: "#101a33",
+  soft: "#55627a",
+  line: "#7d8b9c",
+  brand: "#047a55",
+  red: "#c22a2f",
 };
 
 export function Page({
@@ -64,7 +64,7 @@ export function Press({
       style={({ pressed }) => [styles.button, quiet && styles.quiet, pressed && styles.pressed]}
     >
       {busy ? (
-        <ActivityIndicator color={quiet ? colours.blue : colours.card} />
+        <ActivityIndicator color={quiet ? colours.brand : colours.card} />
       ) : (
         <Text style={[styles.words, quiet && styles.quietWords]}>{words}</Text>
       )}
@@ -125,8 +125,8 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colours.blue,
-    backgroundColor: colours.blue,
+    borderColor: colours.brand,
+    backgroundColor: colours.brand,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 20,
@@ -135,6 +135,6 @@ const styles = StyleSheet.create({
   quiet: { backgroundColor: colours.card },
   pressed: { opacity: 0.75 },
   words: { color: colours.card, fontSize: 18, fontWeight: "600", textAlign: "center" },
-  quietWords: { color: colours.blue },
+  quietWords: { color: colours.brand },
   problem: { color: colours.red, fontSize: 17, lineHeight: 25 },
 });

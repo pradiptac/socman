@@ -14,6 +14,9 @@ test("a notice is written, published, confirmed and withdrawn", async ({ browser
   const dialog = secretary.getByRole("dialog");
   const open = (name: string) =>
     secretary.getByRole("navigation").getByRole("link", { name }).click();
+  await expect(secretary.getByRole("link", { name: /^Staff at work now/ })).toBeVisible();
+  // They may see only their own bills, so there is no sum of all homes.
+  await expect(secretary.getByRole("link", { name: /^Homes still owe/ })).toHaveCount(0);
   await inspect(secretary, "secretary-home");
   await open("Notices");
   await expect(secretary.getByRole("link", { name: "Water off on Tuesday" })).toBeVisible();

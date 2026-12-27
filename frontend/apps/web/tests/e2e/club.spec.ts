@@ -154,7 +154,8 @@ test("a manager runs a club without the society's accounts", async ({ browser })
   await signIn(kavya, "club.manager@example.com");
   await turnOnTwoStep(kavya);
   await kavya.getByRole("link", { name: "Home" }).click();
-  await kavya.getByRole("link", { name: clubName }).click();
+  const works = kavya.getByRole("region", { name: "Where you work" });
+  await works.getByRole("link", { name: clubName }).click();
   await expect(heading(kavya, "Reception")).toBeVisible();
 
   await go(kavya, "Members");

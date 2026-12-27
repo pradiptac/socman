@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#14418b" };
+export const viewport: Viewport = { themeColor: "#047a55" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   await connection(); // The security policy needs a new nonce on every request.

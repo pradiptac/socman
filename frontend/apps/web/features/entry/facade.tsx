@@ -13,7 +13,7 @@ const chance = (column: number, row: number) => {
 };
 
 /**
- * The front of a housing block in the evening. Windows light up near the pointer, and now and then by
+ * The front of a housing block in the morning. Windows light up near the pointer, and now and then by
  * themselves. After “Dot Grid” of React Bits. For those who prefer less motion it stands still.
  */
 export function Facade({ className }: { className?: string }) {
@@ -39,17 +39,17 @@ export function Facade({ className }: { className?: string }) {
         const next = still ? goal : w.light + (goal - w.light) * (goal > w.light ? 0.16 : 0.035);
         moving ||= Math.abs(next - goal) > 0.01;
         w.light = Math.abs(next - goal) > 0.01 ? next : goal;
-        brush.fillStyle = "rgb(255 255 255 / 0.09)";
+        brush.fillStyle = "rgb(4 122 85 / 0.1)";
         brush.fillRect(w.x, w.y, pane.width, pane.height);
         if (w.light > 0.02) {
-          brush.fillStyle = `rgb(242 176 30 / ${w.light * 0.9})`;
+          brush.fillStyle = `rgb(245 166 35 / ${w.light * 0.75})`;
           brush.fillRect(w.x, w.y, pane.width, pane.height);
         }
         // The bars of the window, and the sill below it.
-        brush.fillStyle = "rgb(12 38 84 / 0.55)";
+        brush.fillStyle = "rgb(236 250 244 / 0.9)";
         brush.fillRect(w.x + pane.width / 2 - 1, w.y, 2, pane.height);
         brush.fillRect(w.x, w.y + pane.height * 0.36, pane.width, 2);
-        brush.fillStyle = "rgb(255 255 255 / 0.2)";
+        brush.fillStyle = "rgb(4 122 85 / 0.16)";
         brush.fillRect(w.x - 3, w.y + pane.height + 2, pane.width + 6, 2);
       }
       frame = moving ? requestAnimationFrame(draw) : 0;

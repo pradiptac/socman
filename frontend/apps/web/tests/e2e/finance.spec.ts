@@ -162,6 +162,15 @@ test("bills of a month are prepared, approved by someone else and sent", async (
   treasurer = await as(browser, "treasurer@example.com");
   await turnOnTwoStep(treasurer);
   await treasurer.getByRole("link", { name: "Home" }).click();
+  // The figures of the overview are those of the screens that they lead to.
+  const owed = treasurer.getByRole("link", { name: /^Homes still owe/ });
+  const [amount] = (await owed.innerText()).match(/₹[\d,]+/)!;
+  await expect(treasurer.getByRole("heading", { name: "Spent of the budget" })).toBeVisible();
+  await inspect(treasurer, "overview");
+  await owed.click();
+  await heading(treasurer, "Dues");
+  await expect(treasurer.getByText(amount, { exact: false }).first()).toBeVisible();
+  await treasurer.getByRole("link", { name: "Home" }).click();
   await treasurer.getByRole("link", { name: /decisions wait for you$/ }).click();
   await heading(treasurer, "Approvals");
   await inspect(treasurer, "approvals-accounts");

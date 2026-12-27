@@ -1,4 +1,4 @@
-import { dates, t } from "@/lib/language";
+import { dates, inDays, t } from "@/lib/language";
 
 const dateTime = dates({ dateStyle: "medium", timeStyle: "short" });
 const date = dates({ dateStyle: "medium" });
@@ -19,6 +19,10 @@ export function localDateTime(iso: string): string {
 
 /** Today where the reader is, as a date field wants it. */
 export const today = () => localDateTime(new Date().toISOString()).slice(0, 10);
+
+/** How far away the day of a moment is, by the calendar of the reader. */
+export const untilThen = (iso: string) =>
+  inDays(Math.round((Date.parse(localDateTime(iso).slice(0, 10)) - Date.parse(today())) / 864e5));
 
 /** A period whose end is the first day that no longer counts, or null when it is open. */
 export type Period = { valid_from: string; valid_until: string | null };

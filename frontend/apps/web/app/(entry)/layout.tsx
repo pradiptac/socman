@@ -9,11 +9,11 @@ import { Facade } from "@/features/entry/facade";
 export default function EntryLayout({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-dvh flex-col bg-card lg:grid lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative grid h-52 place-items-center overflow-hidden bg-primary-deep lg:sticky lg:top-0 lg:h-dvh">
+      <div className="relative grid h-52 place-items-center overflow-hidden bg-linear-to-br from-[#effbf6] to-[#c5f1de] lg:sticky lg:top-0 lg:h-dvh">
         <Facade className="absolute inset-0 size-full" />
         <Plate
           name="CommunityOS"
-          className="w-fit px-12 py-5 text-4xl outline-8 outline-primary-deep lg:text-5xl"
+          className="relative w-fit rounded-2xl px-8 py-6 text-3xl shadow-lg lg:text-4xl"
         />
       </div>
       <div className="grid flex-1 px-5 py-8 sm:place-items-center sm:py-12">

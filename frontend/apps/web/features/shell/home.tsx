@@ -4,6 +4,7 @@ import {
   Armchair,
   BadgeCheck,
   Bell,
+  CalendarDays,
   CalendarPlus,
   ClipboardCheck,
   Clock,
@@ -14,6 +15,7 @@ import {
   UserRoundPlus,
   Wrench,
   type LucideIcon,
+  Volleyball,
   Vote,
   Store,
   MessagesSquare,
@@ -23,6 +25,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Done } from "@/components/forms";
+import { Round, type Tone } from "@/components/round";
 import { Empty, Loaded, PageHeader, Panel, Section } from "@/components/ui";
 import { useClubs } from "@/features/clubs/data";
 import { clubDesk } from "@/features/clubs/frame";
@@ -45,7 +48,7 @@ import { useMaterial } from "@/features/safety/material";
 import { Answer } from "@/features/visitors/answer";
 import { useVisits } from "@/features/visitors/visitors";
 import { api, call } from "@/lib/api/client";
-import { formatDateTime, formatDay, formatMoney } from "@/lib/format";
+import { formatDateTime, formatDay, formatMoney, today, untilThen } from "@/lib/format";
 import { t, tx } from "@/lib/language";
 import {
   decides,
@@ -58,6 +61,8 @@ import {
 import { gateGoesOn, useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 import { useQuery } from "@tanstack/react-query";
+
+import { Card, Lately, Overview, Standing } from "./overview";
 
 /** In a society: what is new and what waits. Elsewhere: the first screen of the person's role. */
 export function Home() {
@@ -85,10 +90,17 @@ export function Home() {
                 { place },
               )
         }
+        action={
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <CalendarDays aria-hidden className="size-4.5" />
+            {formatDay(today())}
+          </p>
+        }
       />
       <div className="space-y-8">
         {can("security.child_alert.manage") && gateGoesOn(me) && <InDanger />}
         {can("visitor.pass.create") && <AtTheGate />}
+        <Overview />
         {/* The parts say by themselves whether there is something. Without any, the heading goes too. */}
         <section aria-labelledby="for-you" className="not-has-[li]:hidden">
           <h2 id="for-you" className="mb-3">
@@ -113,10 +125,13 @@ export function Home() {
           </Panel>
         </section>
         <QuickActions />
-        <div className="grid items-start gap-8 lg:grid-cols-2">
+        {/* Two columns that fill up by themselves, since nobody has all of these cards. */}
+        <div className="gap-6 lg:columns-2 [&>*]:mb-6 [&>*]:break-inside-avoid">
+          <Standing />
           {can("property.unit.view") && onlyResident(me) && <MyUnits />}
           {can("society.notice.view") && <LatestNotices />}
           {can("society.committee.view") && <NextMeetings />}
+          <Lately />
           {can("club.club.view") && <WhereYouWork />}
           {can("property.move_request.create") && <OpenRequests />}
         </div>
@@ -150,12 +165,7 @@ function Item({
 }) {
   return (
     <li className="flex items-center gap-3 px-4 py-3">
-      <span
-        aria-hidden
-        className={`grid size-10 shrink-0 place-items-center rounded-lg ${attention ? "bg-warning-soft text-foreground ring-1 ring-warning" : "bg-primary-soft text-primary"}`}
-      >
-        <Icon className="size-5" />
-      </span>
+      <Round Icon={Icon} tone={attention ? "sun" : "mint"} />
       <p className="min-w-0 flex-1">{children}</p>
     </li>
   );
@@ -166,17 +176,17 @@ function QuickActions() {
   const { me, can } = useCurrent();
   const clubs = useClubs();
   if (!onlyResident(me)) return null;
-  const actions: [string, string, LucideIcon, boolean][] = [
-    ["/visitors?invite=1", t("Invite somebody"), UserRoundPlus, can("visitor.pass.create")],
-    ["/maintenance?new=1", t("Ask for a repair"), Wrench, can("maintenance.ticket.create")],
-    ["/clubs", t("Book in a club"), CalendarPlus, !!clubs.data?.length],
-    ["/documents", t("Read the rules"), FileText, can("documents.document.view")],
+  const actions: [string, string, LucideIcon, boolean, Tone][] = [
+    ["/visitors?invite=1", t("Invite somebody"), UserRoundPlus, can("visitor.pass.create"), "mint"],
+    ["/maintenance?new=1", t("Ask for a repair"), Wrench, can("maintenance.ticket.create"), "sun"],
+    ["/clubs", t("Book in a club"), CalendarPlus, !!clubs.data?.length, "sky"],
+    ["/documents", t("Read the rules"), FileText, can("documents.document.view"), "iris"],
   ];
   const shown = actions.filter(([, , , may]) => may);
   if (shown.length === 0) return null;
   return (
     <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {shown.map(([href, words, Icon]) => (
+      {shown.map(([href, words, Icon, , tone]) => (
         <li key={href}>
           <Link
             href={href}
@@ -185,9 +195,9 @@ function QuickActions() {
               event.currentTarget.style.setProperty("--x", `${event.clientX - box.left}px`);
               event.currentTarget.style.setProperty("--y", `${event.clientY - box.top}px`);
             }}
-            className="spotlight flex h-full min-h-24 flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 font-medium shadow-xs hover:border-primary"
+            className="spotlight flex h-full min-h-24 flex-col justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 font-medium shadow-sm hover:border-primary"
           >
-            <Icon aria-hidden className="size-6 text-primary" />
+            <Round Icon={Icon} tone={tone} />
             {words}
           </Link>
         </li>
@@ -417,19 +427,18 @@ function WhereYouWork() {
   );
   if (!works?.length) return null;
   return (
-    <Section title={t("Where you work")}>
-      <Panel>
-        <ul className="divide-y divide-border">
-          {works.map((club) => (
-            <li key={club.id} className="px-4 py-3">
-              <Link href={clubDesk(club)} className="link">
-                {club.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-    </Section>
+    <Card title={t("Where you work")}>
+      <ul className="space-y-3">
+        {works.map((club) => (
+          <li key={club.id} className="flex items-center gap-3">
+            <Round Icon={Volleyball} className="size-9" />
+            <Link href={clubDesk(club)} className="link">
+              {club.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -531,29 +540,22 @@ function Waiting() {
 function LatestNotices() {
   const notices = useNotices();
   return (
-    <Section
-      title={t("Notices")}
-      action={
-        <Link href="/notices" className="link">
-          {t("All notices")}
-        </Link>
-      }
-    >
+    <Card title={t("Notices")} href="/notices" all={t("All notices")}>
       <Loaded query={notices}>
         {(rows) => {
           const latest = rows.filter((notice) => notice.status === "published").slice(0, 5);
           return (
-            <Panel>
+            <div className="-mx-4 -my-3">
               {latest.length === 0 ? (
                 <Empty>{t("There are no notices at the moment.")}</Empty>
               ) : (
                 <NoticeList rows={latest} />
               )}
-            </Panel>
+            </div>
           );
         }}
       </Loaded>
-    </Section>
+    </Card>
   );
 }
 
@@ -567,20 +569,29 @@ function NextMeetings() {
     .reverse();
   if (!next?.length) return null;
   return (
-    <Section title={t("Next meetings")}>
-      <Panel>
-        <ul className="divide-y divide-border">
-          {next.map((meeting) => (
-            <li key={meeting.id} className="px-4 py-3">
-              <Link href={`/meetings/${meeting.id}`} className="link">
+    <Card title={t("Next meetings")} href="/meetings" all={t("All meetings")}>
+      <ul>
+        {next.map((meeting) => (
+          // A line joins the dots of what follows one another.
+          <li
+            key={meeting.id}
+            className="relative flex flex-wrap items-start justify-between gap-x-4 gap-y-2 pb-5 pl-6 before:absolute before:top-2 before:left-0 before:size-2.5 before:rounded-full before:bg-chart-1 after:absolute after:top-6 after:bottom-0 after:left-[0.28rem] after:w-0.5 after:bg-border last:pb-0 last:after:hidden"
+          >
+            <p className="min-w-0">
+              <Link href={`/meetings/${meeting.id}`} className="link break-words">
                 {meeting.title}
               </Link>
-              <p className="text-sm text-muted-foreground">{formatDateTime(meeting.starts_at)}</p>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-    </Section>
+              <span className="block text-sm text-muted-foreground">
+                {formatDateTime(meeting.starts_at)}
+              </span>
+            </p>
+            <span className="rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium">
+              {untilThen(meeting.starts_at)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

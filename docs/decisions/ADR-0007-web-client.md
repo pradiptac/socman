@@ -13,4 +13,4 @@
   one page, which says that there is no connection. It stores no screens and never touches answers of the API, because
   a phone may be shared or lost. The one exception is a registered device at a gate, with rules of its own (ADR-0015).
 - **Name plates.** The workspace is shown as an enamel name plate, blue for a society, green for a management
-  company and purple for platform staff. Staff of several societies must never wonder where they are.
+  company and purple for platform staff (colours changed in ADR-0063). Staff of several societies must never wonder where they are.

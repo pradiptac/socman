@@ -37,7 +37,7 @@ export function FindScreen({ me, compact = false }: { me: Me; compact?: boolean 
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex min-h-10 w-full items-center gap-2.5 rounded-lg border border-border bg-background px-3 text-left text-muted-foreground hover:border-input"
+          className="flex min-h-10 w-full items-center gap-2.5 rounded-lg border border-transparent bg-muted px-3 text-left text-muted-foreground hover:border-input"
         >
           <Search aria-hidden className="size-4.5" />
           <span className="flex-1">{t("Find a screen")}</span>

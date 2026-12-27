@@ -1,44 +1,63 @@
 @import "tailwindcss";
-@import "@fontsource-variable/anek-latin/wdth.css";
+@import "@fontsource-variable/figtree/wght.css";
 @import "@fontsource-variable/anek-devanagari/wght.css";
 @import "@fontsource-variable/anek-kannada/wght.css";
 
 /*
  * The names of the colours are those of shadcn/ui, so that its parts and those of ReUI fit in as they are.
- * The palette comes from the walls and name plates of a housing society. The plate in the sidebar says where
- * you are; its colour, which the buttons share, says what kind of place that is.
+ * The palette is the one that the owner chose: greens on white cards, over a wall with a breath of mint
+ * (ADR-0063). The plate in the sidebar says where you are; its colour, which the buttons share, says what kind
+ * of place that is.
  */
 @theme {
   --font-sans:
-    "Anek Latin Variable", "Anek Devanagari Variable", "Anek Kannada Variable", system-ui,
-    sans-serif;
+    "Figtree Variable", "Anek Devanagari Variable", "Anek Kannada Variable", system-ui, sans-serif;
 
   --color-*: initial;
   --color-white: #fff;
-  --color-background: #f3f6f7; /* limewashed wall */
-  --color-foreground: #17242a;
+  --color-background: #f2f8f6;
+  --color-foreground: #101a33;
   --color-card: #fff;
-  --color-card-foreground: #17242a;
+  --color-card-foreground: #101a33;
   --color-popover: #fff;
-  --color-popover-foreground: #17242a;
-  --color-muted: #edf1f2;
-  --color-muted-foreground: #51626a;
-  --color-border: #dbe2e4;
-  --color-input: #7f8f96; /* control borders: 3:1 on white */
-  --color-warning: #f2b01e; /* marigold */
-  --color-warning-soft: #fff4d6;
-  --color-destructive: #a8271c;
-  --color-destructive-soft: #fbe9e7;
+  --color-popover-foreground: #101a33;
+  --color-muted: #eef3f4;
+  --color-muted-foreground: #55627a;
+  --color-border: #e1e9ea;
+  --color-input: #7d8b9c; /* control borders: 3:1 on white */
+  --color-warning: #f5a623;
+  --color-warning-soft: #fff1d9;
+  --color-destructive: #c22a2f;
+  --color-destructive-soft: #fdeaea;
+
+  /* Always blue, so that a link is no button, whatever the colour of the place. */
+  --color-link: #1b5bd0;
+
+  /* Round icons: what they stand on, and themselves. They tell parts apart and never carry a meaning alone. */
+  --color-mint-soft: #d2f4e5;
+  --color-mint: #04724f;
+  --color-sky-soft: #dbeafe;
+  --color-sky: #1b5bd0;
+  --color-sun-soft: #ffebc8;
+  --color-sun: #8f5200;
+  --color-iris-soft: #e8e3fc;
+  --color-iris: #5b3cc4;
+
+  /* The parts of a chart. Checked for people who see colours differently. */
+  --color-chart-1: #0f9d6b;
+  --color-chart-2: #2b7fd9;
+  --color-chart-3: #d98300;
+  --color-chart-4: #7a5bd6;
 
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.625rem;
-  --radius-xl: 0.875rem;
+  --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
 
-  --shadow-xs: 0 1px 2px rgb(23 36 42 / 0.06);
-  --shadow-sm: 0 1px 2px rgb(23 36 42 / 0.05), 0 4px 12px -6px rgb(23 36 42 / 0.1);
-  --shadow-lg: 0 4px 8px -4px rgb(23 36 42 / 0.12), 0 20px 40px -16px rgb(23 36 42 / 0.28);
+  --shadow-xs: 0 1px 2px rgb(16 42 51 / 0.06);
+  --shadow-sm: 0 1px 2px rgb(16 42 51 / 0.05), 0 4px 12px -6px rgb(16 42 51 / 0.1);
+  --shadow-lg: 0 4px 8px -4px rgb(16 42 51 / 0.12), 0 20px 40px -16px rgb(16 42 51 / 0.28);
 }
 /* Inline, so that they follow --primary wherever `data-kind` changes it. */
 @theme inline {
@@ -54,22 +73,22 @@
 
 @layer base {
   :root {
-    --primary: #14418b; /* society: blue enamel */
+    --primary: #047a55; /* society: green */
     color-scheme: light;
   }
   [data-kind="tenant"] {
-    --primary: #17543f; /* management company: bottle green */
+    --primary: #1b5bd0; /* management company: blue */
   }
   [data-kind="platform"] {
-    --primary: #4b2a63; /* platform staff: aubergine */
+    --primary: #5b3cc4; /* platform staff: violet */
   }
 
   * {
     @apply border-border;
   }
   html {
-    /* What has the focus must not end up under the bars of a phone. */
-    @apply max-lg:scroll-pt-20 max-lg:scroll-pb-24;
+    /* What has the focus must not end up under the bars. */
+    @apply scroll-pt-20 max-lg:scroll-pb-24;
   }
   body {
     @apply bg-background font-sans text-base text-foreground antialiased;
@@ -145,23 +164,7 @@
 
 @layer components {
   .plate {
-    @apply relative block rounded-lg bg-primary px-7 py-3 text-left text-white;
-    font-stretch: 82%;
-    box-shadow:
-      inset 0 0 0 3px var(--primary),
-      inset 0 0 0 4.5px #fff;
-  }
-  /* The two screws. */
-  .plate::before,
-  .plate::after {
-    @apply absolute top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-white;
-    content: "";
-  }
-  .plate::before {
-    left: 0.7rem;
-  }
-  .plate::after {
-    right: 0.7rem;
+    @apply flex items-center gap-[0.5em] rounded-xl bg-linear-to-br from-primary to-primary-deep px-2.5 py-2.5 text-left text-white;
   }
 
   .control {
@@ -169,7 +172,7 @@
   }
   select.control {
     @apply appearance-none bg-no-repeat pr-10;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2351626a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2355627a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 0.75rem center;
     background-size: 1.1rem;
   }
@@ -192,7 +195,7 @@
   }
 
   .link {
-    @apply font-medium text-primary underline decoration-primary/35 decoration-1 underline-offset-4 hover:decoration-current hover:decoration-2;
+    @apply font-medium text-link underline decoration-link/35 decoration-1 underline-offset-4 hover:decoration-current hover:decoration-2;
   }
 
   /* A waiting line of text, of about the width that will come. */

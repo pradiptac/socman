@@ -85,6 +85,36 @@ export function TicketList({
   );
 }
 
+/** The same for a narrow column of the board. */
+export function TicketCards({ rows }: { rows: TicketListItem[] }) {
+  return (
+    <ul className="space-y-3">
+      {rows.map((ticket) => (
+        <li key={ticket.id} className="space-y-2 rounded-lg bg-card p-3 shadow-sm">
+          <p>
+            <Link href={`/maintenance/${ticket.id}`} className="link break-words">
+              {ticket.title}
+            </Link>
+          </p>
+          <TicketState ticket={ticket} />
+          <p className="text-sm text-muted-foreground">
+            {[
+              numbered(ticket),
+              whereOf(ticket),
+              ticket.assignee_name &&
+                t("with {assignee_name}", { assignee_name: ticket.assignee_name }),
+              formatDateTime(ticket.created_at),
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          </p>
+          <p className="text-sm">{timing(ticket)}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Tickets() {
   const { me, may, can } = useCurrent();
   const [state, setState] = useState<"open" | "ended">("open");
