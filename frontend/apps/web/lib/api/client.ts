@@ -46,6 +46,7 @@ export type MoveRequest = Schemas["MoveRequest"];
 export type MoveRequestListItem = Schemas["MoveRequestListItem"];
 export type NewMoveRequest = Schemas["NewMoveRequest"];
 export type NotificationPreferences = Schemas["NotificationPreferences"];
+export type PushDevice = components["schemas"]["PushDevice"];
 export type Gate = Schemas["Gate"];
 export type MyShift = Schemas["MyShift"];
 export type DeskVisit = Schemas["DeskVisit"];

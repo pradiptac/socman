@@ -1,5 +1,6 @@
 SHELL := /bin/bash
 WEB := frontend/apps/web
+MOBILE := frontend/apps/mobile
 TOOLS := $(CURDIR)/bin
 SQLC_VERSION := v1.32.0
 export PATH := $(TOOLS):$(PATH)
@@ -11,7 +12,7 @@ TEST_REDIS_URL ?= redis://localhost:6379/9
 LOAD_ENV := set -a; source .env; set +a;
 
 .DEFAULT_GOAL := help
-.PHONY: help setup services services-scanner dev test test-integration test-e2e smoke lint format migrate-up migrate-down seed generate openapi check-generated images test-dedicated test-monitoring test-recovery test-load test-rollback build
+.PHONY: help setup services services-scanner dev test test-integration test-e2e smoke lint format migrate-up migrate-down seed generate openapi check-generated images app test-dedicated test-monitoring test-recovery test-load test-rollback build
 
 help: ## Show this list
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 20
@@ -21,6 +22,7 @@ setup: ## Create .env, install tools and dependencies
 	GOBIN=$(TOOLS) go install github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION)
 	cd backend && go mod download
 	cd $(WEB) && pnpm install --frozen-lockfile
+	cd $(MOBILE) && pnpm install --frozen-lockfile
 
 services: ## Start PostgreSQL, Redis, file storage and the test mailbox
 	docker compose up -d --wait postgres redis storage mail
@@ -39,6 +41,7 @@ dev: services migrate-up ## Run api, worker and web with your local code
 test: ## Run unit tests
 	cd backend && go test $$(go list ./... | grep -v /tests)
 	cd $(WEB) && pnpm test
+	cd $(MOBILE) && pnpm test
 
 test-integration: ## Run tests against PostgreSQL, Redis and file storage
 	cd backend && CI=1 TEST_DATABASE_URL='$(TEST_DATABASE_URL)' TEST_REDIS_URL='$(TEST_REDIS_URL)' go test -race -count=1 ./tests/
@@ -52,10 +55,12 @@ smoke: ## Check the containers of `docker compose --profile app`
 lint: ## Check style and types
 	cd backend && golangci-lint run ./...
 	cd $(WEB) && pnpm lint && pnpm typecheck
+	cd $(MOBILE) && pnpm lint && pnpm typecheck
 
 format: ## Rewrite files in the standard style
 	cd backend && golangci-lint fmt
 	cd $(WEB) && pnpm format
+	cd $(MOBILE) && pnpm format
 
 migrate-up: ## Apply pending migrations
 	@$(LOAD_ENV) cd backend && go run ./cmd/migrate up
@@ -79,6 +84,9 @@ RELEASE ?= development
 images: ## Build the images of a release: make images RELEASE=0.11.0
 	docker build -q --build-arg RELEASE=$(RELEASE) -t communityos-backend:$(RELEASE) -f infrastructure/docker/backend.Dockerfile backend
 	docker build -q -t communityos-web:$(RELEASE) -f infrastructure/docker/web.Dockerfile $(WEB)
+
+app: ## Build a signed Android app: make app APP=resident (settings: docs/operations/apps.md)
+	bash $(MOBILE)/build.sh $(APP)
 
 test-dedicated: ## Set up, upgrade, back up and restore a separate installation on this machine
 	bash infrastructure/dedicated/test.sh

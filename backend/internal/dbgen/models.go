@@ -628,6 +628,7 @@ type CommunicationsPushDevice struct {
 	P256dh    string
 	Auth      string
 	CreatedAt time.Time
+	Service   string
 }
 
 type CommunicationsTemplate struct {

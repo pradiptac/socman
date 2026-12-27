@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 
 	"github.com/pradiptac/socman/backend/internal/amenity"
@@ -59,7 +60,18 @@ func NewJobs(cfg config.Config, db *database.DB, hasher *secure.Hasher, sender m
 	if cfg.ClamAVAddr != "" {
 		scanner = document.ClamAV{Addr: cfg.ClamAVAddr}
 	}
-	out := notification.Channels{Mail: sender, Box: box, PublicURL: cfg.PublicURL, Push: push.Web{Keys: keys, About: cfg.PublicURL.String()}}
+	devices := push.Services{push.WebService: push.Web{Keys: keys, About: cfg.PublicURL.String()}}
+	if cfg.FCMKey != nil {
+		if devices[push.FCMService], err = push.NewFCM(cfg.FCMKey); err != nil {
+			return Jobs{}, fmt.Errorf("FCM_KEY: %w", err)
+		}
+	}
+	if cfg.APNs.Key != nil {
+		if devices[push.APNsService], err = push.NewAPNs(push.APNsConfig(cfg.APNs)); err != nil {
+			return Jobs{}, fmt.Errorf("APNS_KEY: %w", err)
+		}
+	}
+	out := notification.Channels{Mail: sender, Box: box, PublicURL: cfg.PublicURL, Push: devices}
 	if cfg.PushProvider == config.Simulator {
 		out.Push = push.Simulator{Mail: sender}
 	}

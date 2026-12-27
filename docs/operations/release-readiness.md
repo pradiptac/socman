@@ -1,6 +1,6 @@
 # Is it ready?
 
-State of 2026-12-26.
+State of 2026-12-27.
 
 **Ready for a pilot rehearsal with invented data. Not yet for real people and real money.** The software does what it should and was tested hard. What is missing cannot be written in code: a hosting
 company, an independent security test, an accountant, a lawyer, and two people who get the alerts.
@@ -20,6 +20,8 @@ company, an independent security test, an accountant, a lawyer, and two people w
 | 9. Try it on real phones and, if there are any, with the real barriers and readers | We, with one gate | Only simulated so far |
 | 10. One month with one or two societies: [pilot](../runbooks/pilot.md) | All | Then everyone else |
 
+Before the apps go into the stores: [what the stores ask for](apps.md#what-the-stores-ask-for).
+
 Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductions.
 
 ## The checklist
@@ -36,6 +38,7 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 | A pass cannot be used twice | Yes | `TestOnePassAtTwoGates` |
 | Gate without internet | Yes, in a browser | `TestOfflineGate`, browser test. Not on a real tablet |
 | An alarm reaches the guard | Yes, in a browser. Not on a real phone in a pocket | `tests/safety_test.go`, `safety.spec.ts` |
+| Apps for Android | Yes, on a simulated phone. **Messages through Google and Apple not tried, iPhone app not compiled** | `app.spec.ts`, `push` unit tests, `TestMessagesInTheApps` |
 | Failed messages are seen | Yes | Delivery screen, alert `WorkGaveUp` |
 | Reports agree with the records | Yes | `TestReportsAgree`, `migrate check` |
 
@@ -88,6 +91,7 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 ## Known limits
 
 - No real SMS or WhatsApp company, no online payment, no real device, and messages on phones not tried on real ones.
+- An app belongs to one installation. A customer with its own server needs an app of its own, or uses the browser.
 - Nothing is deleted at the end of its period until the lawyer has confirmed the periods.
 - Pay has no deductions and is not posted to the accounts. Tax that is kept back from vendors is typed in, not worked out. No GST on our own invoices.
 - A visit counts as entered even if the barrier did not open. Cheap gate cards can be copied.

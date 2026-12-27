@@ -50,6 +50,21 @@ jobs:
       - run: pnpm lint && pnpm typecheck && pnpm test && pnpm audit --prod
         working-directory: frontend/apps/web
 
+  # The apps are built on a machine of ours, not here: that takes long.
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: frontend/apps/mobile/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm, cache-dependency-path: frontend/apps/mobile/pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+        working-directory: frontend/apps/mobile
+      # Expo counts its build tools as part of the app, so that lesser faults of those show here too.
+      - run: pnpm lint && pnpm typecheck && pnpm test && pnpm audit --prod --audit-level high
+        working-directory: frontend/apps/mobile
+
   generated:
     runs-on: ubuntu-latest
     steps:
@@ -59,7 +74,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with: { package_json_file: frontend/apps/web/package.json }
       - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: pnpm, cache-dependency-path: frontend/apps/web/pnpm-lock.yaml }
+        with: { node-version: 24, cache: pnpm, cache-dependency-path: frontend/apps/*/pnpm-lock.yaml }
       - run: make setup check-generated
 
   e2e:
@@ -71,7 +86,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with: { package_json_file: frontend/apps/web/package.json }
       - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: pnpm, cache-dependency-path: frontend/apps/web/pnpm-lock.yaml }
+        with: { node-version: 24, cache: pnpm, cache-dependency-path: frontend/apps/*/pnpm-lock.yaml }
       - run: make setup services build
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: frontend/apps/web

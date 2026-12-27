@@ -207,17 +207,18 @@ WHERE society_id = @society_id AND user_id = @user_id AND number_sealed IS NOT N
 SELECT communications.release_push_device(@endpoint::text);
 
 -- name: AddPushDevice :exec
-INSERT INTO communications.push_devices (user_id, session_id, endpoint, p256dh, auth) VALUES (@user_id, @session_id, @endpoint, @p256dh, @auth);
+INSERT INTO communications.push_devices (user_id, session_id, service, endpoint, p256dh, auth) VALUES (@user_id, @session_id, @service, @endpoint, @p256dh, @auth);
 
 -- name: RemovePushDevices :exec
 -- Those of one sign-in.
 DELETE FROM communications.push_devices WHERE user_id = @user_id AND session_id = @session_id;
 
--- name: HasPushDevice :one
-SELECT EXISTS (SELECT 1 FROM communications.push_devices WHERE user_id = @user_id AND session_id = @session_id);
+-- name: GetPushDevice :one
+-- That of one sign-in, or an empty text.
+SELECT COALESCE((SELECT endpoint FROM communications.push_devices WHERE user_id = @user_id AND session_id = @session_id LIMIT 1), '')::text;
 
 -- name: ListLivePushDevices :many
-SELECT d.id, d.endpoint, d.p256dh, d.auth FROM communications.push_devices d JOIN identity.sessions s ON s.id = d.session_id
+SELECT d.id, d.service, d.endpoint, d.p256dh, d.auth FROM communications.push_devices d JOIN identity.sessions s ON s.id = d.session_id
 WHERE d.user_id = @user_id AND s.revoked_at IS NULL AND s.expires_at > now();
 
 -- name: DropPushDevice :exec

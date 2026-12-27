@@ -220,8 +220,7 @@ test("without a connection the app says so and keeps nothing personal", async ({
   expect(kept).toEqual(["/offline.html"]);
 
   await context.setOffline(false);
-  await page.getByRole("link", { name: "Try again" }).click();
-  await expect(page.getByRole("heading", { name: "Your units" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your units" })).toBeVisible({ timeout: 20_000 });
 
   const manifest = await (await page.request.get("/manifest.webmanifest")).json();
   expect(manifest).toMatchObject({ display: "standalone", start_url: "/" });

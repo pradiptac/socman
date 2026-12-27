@@ -159,7 +159,7 @@ func show(ctx context.Context, q *dbgen.Queries, sender push.Sender, d dbgen.Get
 	var failed error
 	shown := false
 	for _, x := range devices {
-		err := sender.Send(ctx, push.Device{Endpoint: x.Endpoint, P256dh: x.P256dh, Auth: x.Auth}, push.Message{
+		err := sender.Send(ctx, push.Device{Service: x.Service, Endpoint: x.Endpoint, P256dh: x.P256dh, Auth: x.Auth}, push.Message{
 			Tag: d.NotificationID.String(), Title: d.SocietyName, Text: language.Say(d.Language, d.Title), Path: inSociety(d, d.Path), Urgent: d.Urgent,
 		})
 		switch {

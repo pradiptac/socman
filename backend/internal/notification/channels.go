@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math/big"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -273,13 +274,18 @@ func sendCode(ctx context.Context, q *dbgen.Queries, c Channels, e dbgen.Integra
 // PushDevice says whether the browser of this sign-in shows messages.
 type PushDevice struct {
 	PublicKey string `json:"public_key"`
-	On        bool   `json:"on"`
+	// Apps lists the services for the apps from the stores that the installation can use.
+	Apps []string `json:"apps"`
+	On   bool     `json:"on"`
+	// Until is when the sign-in ends, and the messages with it.
+	Until time.Time `json:"until"`
 }
 
 func (s *Service) PushDevice(ctx context.Context, p *authorization.Principal) (out PushDevice, err error) {
-	out.PublicKey = s.pushKey
+	out.PublicKey, out.Apps, out.Until = s.pushKey, s.apps, p.SessionEnds
 	err = s.inSociety(ctx, p, func(q *dbgen.Queries) error {
-		out.On, err = q.HasPushDevice(ctx, dbgen.HasPushDeviceParams{UserID: p.UserID, SessionID: p.SessionID})
+		now, err := q.GetPushDevice(ctx, dbgen.GetPushDeviceParams{UserID: p.UserID, SessionID: p.SessionID})
+		out.On = now != ""
 		return err
 	})
 	return out, err
@@ -293,17 +299,43 @@ type NewPushDevice struct {
 
 // AddPushDevice lasts as long as the sign-in. It is for all societies of the person.
 func (s *Service) AddPushDevice(ctx context.Context, p *authorization.Principal, in NewPushDevice) error {
+	d := push.Device{Service: push.WebService, Endpoint: in.Endpoint, P256dh: in.P256dh, Auth: in.Auth}
+	if err := d.Check(); err != nil {
+		return apperr.Invalid(apperr.Detail{Field: "endpoint", Message: "This browser uses a service that we do not know."})
+	}
+	return s.addDevice(ctx, p, d)
+}
+
+// NewPushApp is an app from a store, at the service of its phone.
+type NewPushApp struct {
+	Service string `json:"service"`
+	Token   string `json:"token"`
+}
+
+// AddPushApp is AddPushDevice for the apps. They call it at each start, because the token can change.
+func (s *Service) AddPushApp(ctx context.Context, p *authorization.Principal, in NewPushApp) error {
+	d := push.Device{Service: in.Service, Endpoint: in.Token}
+	if !slices.Contains(s.apps, in.Service) {
+		return apperr.Conflict("NOT_CONNECTED", "Messages in the app are not set up yet.")
+	}
+	if err := d.Check(); err != nil {
+		return apperr.Invalid(apperr.Detail{Field: "token", Message: "This is not a token of a phone."})
+	}
+	return s.addDevice(ctx, p, d)
+}
+
+func (s *Service) addDevice(ctx context.Context, p *authorization.Principal, d push.Device) error {
 	return s.inSociety(ctx, p, func(q *dbgen.Queries) error {
-		if err := push.Device(in).Check(); err != nil {
-			return apperr.Invalid(apperr.Detail{Field: "endpoint", Message: "This browser uses a service that we do not know."})
+		if now, err := q.GetPushDevice(ctx, dbgen.GetPushDeviceParams{UserID: p.UserID, SessionID: p.SessionID}); err != nil || now == d.Endpoint {
+			return err
 		}
 		if err := q.RemovePushDevices(ctx, dbgen.RemovePushDevicesParams{UserID: p.UserID, SessionID: p.SessionID}); err != nil {
 			return err
 		}
-		if err := q.ReleasePushDevice(ctx, in.Endpoint); err != nil {
+		if err := q.ReleasePushDevice(ctx, d.Endpoint); err != nil {
 			return err
 		}
-		if err := q.AddPushDevice(ctx, dbgen.AddPushDeviceParams{UserID: p.UserID, SessionID: p.SessionID, Endpoint: in.Endpoint, P256dh: in.P256dh, Auth: in.Auth}); err != nil {
+		if err := q.AddPushDevice(ctx, dbgen.AddPushDeviceParams{UserID: p.UserID, SessionID: p.SessionID, Service: d.Service, Endpoint: d.Endpoint, P256dh: d.P256dh, Auth: d.Auth}); err != nil {
 			return err
 		}
 		return record(ctx, q, p, p.SocietyID, "notification.device.add", "user", p.UserID, nil)

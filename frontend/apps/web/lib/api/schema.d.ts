@@ -10824,6 +10824,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/push-device/app": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Show messages on this phone, in an app from a store
+     * @description For all societies of the caller, until they sign out. It replaces what this sign-in had before, and changes nothing if the token is the same.
+     */
+    put: operations["addPushApp"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/message-phone": {
     parameters: {
       query?: never;
@@ -20562,7 +20582,23 @@ export interface components {
     PushDevice: {
       /** @description What the browser needs to subscribe */
       public_key: string;
+      /** @description The services for the apps from the stores that this installation can use */
+      apps: ("fcm" | "apns")[];
       on: boolean;
+      /**
+       * Format: date-time
+       * @description When this sign-in ends
+       */
+      until: string;
+    };
+    NewPushApp: {
+      /**
+       * @description Google for Android
+       * @enum {string}
+       */
+      service: "fcm" | "apns";
+      /** @description What the service calls this phone */
+      token: string;
     };
     NewPushDevice: {
       endpoint: string;
@@ -41176,6 +41212,33 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       409: components["responses"]["Conflict"];
+    };
+  };
+  addPushApp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPushApp"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
     };
   };
   getMessagePhone: {

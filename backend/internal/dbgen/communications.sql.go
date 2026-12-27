@@ -13,12 +13,13 @@ import (
 )
 
 const addPushDevice = `-- name: AddPushDevice :exec
-INSERT INTO communications.push_devices (user_id, session_id, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO communications.push_devices (user_id, session_id, service, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type AddPushDeviceParams struct {
 	UserID    uuid.UUID
 	SessionID uuid.UUID
+	Service   string
 	Endpoint  string
 	P256dh    string
 	Auth      string
@@ -28,6 +29,7 @@ func (q *Queries) AddPushDevice(ctx context.Context, arg AddPushDeviceParams) er
 	_, err := q.db.Exec(ctx, addPushDevice,
 		arg.UserID,
 		arg.SessionID,
+		arg.Service,
 		arg.Endpoint,
 		arg.P256dh,
 		arg.Auth,
@@ -398,6 +400,23 @@ func (q *Queries) GetMessagePreferences(ctx context.Context, arg GetMessagePrefe
 	return i, err
 }
 
+const getPushDevice = `-- name: GetPushDevice :one
+SELECT COALESCE((SELECT endpoint FROM communications.push_devices WHERE user_id = $1 AND session_id = $2 LIMIT 1), '')::text
+`
+
+type GetPushDeviceParams struct {
+	UserID    uuid.UUID
+	SessionID uuid.UUID
+}
+
+// That of one sign-in, or an empty text.
+func (q *Queries) GetPushDevice(ctx context.Context, arg GetPushDeviceParams) (string, error) {
+	row := q.db.QueryRow(ctx, getPushDevice, arg.UserID, arg.SessionID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const getTemplate = `-- name: GetTemplate :one
 SELECT title, body FROM communications.templates WHERE society_id = $1 AND kind = $2
 `
@@ -417,22 +436,6 @@ func (q *Queries) GetTemplate(ctx context.Context, arg GetTemplateParams) (GetTe
 	var i GetTemplateRow
 	err := row.Scan(&i.Title, &i.Body)
 	return i, err
-}
-
-const hasPushDevice = `-- name: HasPushDevice :one
-SELECT EXISTS (SELECT 1 FROM communications.push_devices WHERE user_id = $1 AND session_id = $2)
-`
-
-type HasPushDeviceParams struct {
-	UserID    uuid.UUID
-	SessionID uuid.UUID
-}
-
-func (q *Queries) HasPushDevice(ctx context.Context, arg HasPushDeviceParams) (bool, error) {
-	row := q.db.QueryRow(ctx, hasPushDevice, arg.UserID, arg.SessionID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
 }
 
 const listAudience = `-- name: ListAudience :many
@@ -565,12 +568,13 @@ func (q *Queries) ListFailedDeliveries(ctx context.Context, arg ListFailedDelive
 }
 
 const listLivePushDevices = `-- name: ListLivePushDevices :many
-SELECT d.id, d.endpoint, d.p256dh, d.auth FROM communications.push_devices d JOIN identity.sessions s ON s.id = d.session_id
+SELECT d.id, d.service, d.endpoint, d.p256dh, d.auth FROM communications.push_devices d JOIN identity.sessions s ON s.id = d.session_id
 WHERE d.user_id = $1 AND s.revoked_at IS NULL AND s.expires_at > now()
 `
 
 type ListLivePushDevicesRow struct {
 	ID       uuid.UUID
+	Service  string
 	Endpoint string
 	P256dh   string
 	Auth     string
@@ -587,6 +591,7 @@ func (q *Queries) ListLivePushDevices(ctx context.Context, userID uuid.UUID) ([]
 		var i ListLivePushDevicesRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.Service,
 			&i.Endpoint,
 			&i.P256dh,
 			&i.Auth,

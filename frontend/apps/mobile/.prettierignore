@@ -1,0 +1,6 @@
+.expo
+android
+ios
+pnpm-lock.yaml
+modules/phone/android/build
+dist/

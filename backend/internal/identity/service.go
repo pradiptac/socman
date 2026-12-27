@@ -193,7 +193,7 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (*author
 			return err
 		}
 		p = &authorization.Principal{
-			SessionID: row.ID, UserID: row.UserID, DisplayName: row.DisplayName,
+			SessionID: row.ID, SessionEnds: row.ExpiresAt, UserID: row.UserID, DisplayName: row.DisplayName,
 			Language: row.Language, SocietyLanguage: row.SocietyLanguage,
 			MFAEnrolled: row.MfaEnrolled, MFAVerifiedAt: row.MfaVerifiedAt, Context: authorization.ContextNone,
 		}

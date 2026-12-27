@@ -47,5 +47,12 @@
       <!-- An empty address loads the page again that could not be reached. -->
       <p><a href="">Try again</a></p>
     </main>
+    <script>
+      // A phone at a gate has nobody who presses the button. The page loads again only once the server answers.
+      setInterval(async () => {
+        const answer = await fetch("/offline.html", { cache: "no-store" }).catch(() => undefined);
+        if (answer?.ok) location.reload();
+      }, 10_000);
+    </script>
   </body>
 </html>

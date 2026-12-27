@@ -17,6 +17,7 @@ import {
   Prose,
   Section,
 } from "@/components/ui";
+import { FileLink } from "@/components/file-link";
 import { Back, StateBadge } from "@/features/purchasing/frame";
 import {
   api,
@@ -218,12 +219,12 @@ export function PayrollDetails({ id }: { id: string }) {
                       </>
                     )}
                     {can("payroll.view") && run.status === "approved" && (
-                      <a
+                      <FileLink
                         href={`/api/v1/payroll-runs/${run.id}/export`}
                         className={buttonLook("secondary")}
                       >
                         File for the accountant
-                      </a>
+                      </FileLink>
                     )}
                   </div>
                 }

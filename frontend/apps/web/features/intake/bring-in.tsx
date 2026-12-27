@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 
 import { Button, Field, FormError, Notice, PageHeader, Panel, Section } from "@/components/ui";
 import { api, call, errorMessage, type UploadReport } from "@/lib/api/client";
+import { app } from "@/lib/app";
 import { useIdempotencyKey } from "@/lib/forms";
 import { formatMoney, today } from "@/lib/format";
 import { seesDues } from "@/lib/navigation";
@@ -151,11 +152,14 @@ function Upload({ kind }: { kind: Kind }) {
     <div className="space-y-8">
       <Section
         title="1. Fill in the table"
+        // The app from a store keeps no files.
         action={
-          <Button onClick={() => save(kind)}>
-            <Download aria-hidden />
-            Get the empty table
-          </Button>
+          !app() && (
+            <Button onClick={() => save(kind)}>
+              <Download aria-hidden />
+              Get the empty table
+            </Button>
+          )
         }
       >
         <p className="mb-3 max-w-prose text-muted-foreground">

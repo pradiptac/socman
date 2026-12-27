@@ -38,6 +38,11 @@ x-settings: &settings
   MAIL_FROM: ${MAIL_FROM:?}
   CLAMAV_ADDR: scanner:3310
   PUSH_PROVIDER: webpush
+  FCM_KEY: ${FCM_KEY:-}
+  APNS_KEY: ${APNS_KEY:-}
+  APNS_KEY_ID: ${APNS_KEY_ID:-}
+  APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+  APNS_APP_ID: ${APNS_APP_ID:-}
   LEAKED_PASSWORDS_URL: ${LEAKED_PASSWORDS_URL:-}
 
 services:
@@ -99,7 +104,10 @@ services:
   web:
     <<: *common
     image: ${WEB_IMAGE:?}:${RELEASE:?}
-    environment: {S3_PUBLIC_ENDPOINT: "https://files.${DOMAIN:?}${HTTPS_SUFFIX:-}"}
+    environment:
+      S3_PUBLIC_ENDPOINT: "https://files.${DOMAIN:?}${HTTPS_SUFFIX:-}"
+      ANDROID_APPS: ${ANDROID_APPS:-}
+      IOS_APPS: ${IOS_APPS:-}
     networks: [inside]
 
   edge:

@@ -10,6 +10,7 @@ import { Button, Dialog, FormError, Loaded, Notice, PageHeader } from "@/compone
 import { useOwnLanguage } from "@/features/account/language";
 import { WorkspaceList } from "@/features/auth/workspace-list";
 import { useLeave } from "@/features/auth/use-leave";
+import { AppMessages } from "@/features/messages/app";
 import { useUnread } from "@/features/messages/messages";
 import { useSubscription } from "@/features/subscription/plan";
 import { standing } from "@/features/subscription/words";
@@ -187,6 +188,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
       >
         <div className="mx-auto max-w-5xl space-y-6">
           {kind === "society" && <Alarms />}
+          <AppMessages offer={path === "/" || path === "/gate"} />
           <AccountState me={me} />
           {me.mfa.needed && !me.mfa.enrolled && path !== "/security" && (
             <Notice tone="warning">

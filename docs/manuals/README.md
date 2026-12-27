@@ -16,6 +16,6 @@ One page for each kind of person. The words are those on the screens. What someo
 - **Several societies:** the plate at the top shows where you are. Click it to change.
 - **Find a screen:** the search in the menu, or Ctrl and K. On a phone, the most used screens are at the bottom and all others under Menu.
 - **Language:** below the sign-in, or Language in the menu. English, हिन्दी, ಕನ್ನಡ or मराठी. Messages and emails follow. Screens for the office and the accounts are in English for now.
-- **On the phone:** open the address in the browser and choose "Add to home screen". It is then an app.
+- **On the phone:** if your society has the app, install it and sign in once. It asks for a new sign-in after 30 days, and reminds you. Without the app: open the address in the browser and choose "Add to home screen". It is then an app.
 - **Messages** come in the app always, and by email or on the phone as you choose under Messages.
 - **Forgot the password?** The sign-in page. **Lost phone and codes?** Call the office; two people of our staff let you in again.

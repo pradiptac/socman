@@ -123,12 +123,14 @@ type Service struct {
 	box *secure.Box
 	// pushKey is what browsers need before they take messages from us.
 	pushKey string
+	// apps are the services for the apps from the stores.
+	apps []string
 	// connected lists the channels for which there is a provider.
 	connected map[string]bool
 }
 
-func NewService(db *database.DB, box *secure.Box, pushKey string, sms, whatsApp bool) *Service {
-	return &Service{db, box, pushKey, map[string]bool{SMS: sms, WhatsApp: whatsApp}}
+func NewService(db *database.DB, box *secure.Box, pushKey string, apps []string, sms, whatsApp bool) *Service {
+	return &Service{db, box, pushKey, apps, map[string]bool{SMS: sms, WhatsApp: whatsApp}}
 }
 
 func (s *Service) Routes() []httpx.Route {
@@ -150,6 +152,7 @@ func (s *Service) Routes() []httpx.Route {
 
 		route("GET", "/push-device", endpoint.Mine(s.PushDevice)),
 		route("PUT", "/push-device", endpoint.MineAct(s.AddPushDevice)),
+		route("PUT", "/push-device/app", endpoint.MineAct(s.AddPushApp)),
 		route("DELETE", "/push-device", endpoint.MineDo(s.RemovePushDevice)),
 		route("GET", "/message-phone", endpoint.Mine(s.Phone)),
 		route("PUT", "/message-phone", endpoint.MineAct(s.SetPhone)),

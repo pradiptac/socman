@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -23,8 +24,16 @@ import (
 // ErrGone means that the person turned messages off in the browser, or that the browser is gone.
 var ErrGone = errors.New("this device takes no more messages")
 
-// Device is what a browser gives to those who may send messages to it.
-type Device struct{ Endpoint, P256dh, Auth string }
+// The services that bring messages: those of the browsers, Google for the Android apps, and Apple.
+const (
+	WebService  = "web"
+	FCMService  = "fcm"
+	APNsService = "apns"
+)
+
+// Device is what a browser or an app gives to those who may send messages to it. For an app the endpoint is a
+// token, and there are no keys.
+type Device struct{ Service, Endpoint, P256dh, Auth string }
 
 // Message is shown by the service worker of the web client. See public/sw.js there.
 type Message struct {
@@ -46,8 +55,35 @@ type Sender interface {
 // people make this server call where they like.
 var services = []string{"fcm.googleapis.com", "jmt17.google.com", ".push.services.mozilla.com", ".notify.windows.com", ".push.apple.com"}
 
+// Services sends each device what is for it through its own service.
+type Services map[string]Sender
+
+func (s Services) Send(ctx context.Context, d Device, m Message) error {
+	if sender, ok := s[d.Service]; ok {
+		return sender.Send(ctx, d, m)
+	}
+	return fmt.Errorf("the service %q is not connected", d.Service)
+}
+
+// Google does not say how its tokens look, so these are only the characters that may stand in one. Apple says that a
+// token is bytes, of a length that may change. One of them becomes part of an address, so nothing else may be in it.
+var (
+	fcmToken  = regexp.MustCompile(`^[A-Za-z0-9:_-]{20,1000}$`)
+	apnsToken = regexp.MustCompile(`^[0-9a-f]{64,200}$`)
+)
+
 // Check refuses a device that is not at a known push service or whose keys are not keys.
 func (d Device) Check() error {
+	switch d.Service {
+	case WebService:
+	case FCMService, APNsService:
+		if d.Service == FCMService && !fcmToken.MatchString(d.Endpoint) || d.Service == APNsService && !apnsToken.MatchString(d.Endpoint) {
+			return errors.New("not a token of an app")
+		}
+		return nil
+	default:
+		return errors.New("unknown service")
+	}
 	u, err := url.Parse(d.Endpoint)
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" || len(d.Endpoint) > 2000 {
 		return errors.New("not an address of a push service")

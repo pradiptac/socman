@@ -35,6 +35,9 @@ type Config struct {
 	SMSProvider, WhatsAppProvider string
 	// PushProvider is "webpush" or "simulator".
 	PushProvider string
+	// FCMKey is the service account of Google that sends to the Android apps. Nil means not connected.
+	FCMKey []byte
+	APNs   APNs
 	// LeakedPasswordsURL is the list of stolen passwords. Empty turns the check off.
 	LeakedPasswordsURL string
 }
@@ -46,6 +49,24 @@ type Storage struct {
 	Endpoint, PublicEndpoint *url.URL
 	Region, Bucket           string
 	AccessKey, SecretKey     string
+}
+
+// APNs is what Apple needs before it brings messages to the iPhone app. Without a key it is not connected.
+type APNs struct {
+	Key                  []byte
+	KeyID, TeamID, AppID string
+}
+
+// PushApps lists the services for the apps from the stores that can be used.
+func (c Config) PushApps() []string {
+	out := []string{}
+	if c.FCMKey != nil || c.PushProvider == Simulator {
+		out = append(out, "fcm")
+	}
+	if c.APNs.Key != nil || c.PushProvider == Simulator {
+		out = append(out, "apns")
+	}
+	return out
 }
 
 // AuditStorage is the bucket with object lock for copies of the audit trail. It should belong to another account
@@ -106,6 +127,21 @@ func Load() (Config, error) {
 	}
 	c.SMSProvider, c.WhatsAppProvider = provider("SMS_PROVIDER", "", Simulator), provider("WHATSAPP_PROVIDER", "", Simulator)
 	c.PushProvider = provider("PUSH_PROVIDER", "webpush", "webpush", Simulator)
+	secretFile := func(name string) []byte {
+		v := get(name, "")
+		if v == "" {
+			return nil
+		}
+		raw, err := base64.StdEncoding.DecodeString(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s must be the file in base64; create it with: base64 -w0 FILE", name))
+		}
+		return raw
+	}
+	c.FCMKey = secretFile("FCM_KEY")
+	if c.APNs.Key = secretFile("APNS_KEY"); c.APNs.Key != nil {
+		c.APNs.KeyID, c.APNs.TeamID, c.APNs.AppID = need("APNS_KEY_ID"), need("APNS_TEAM_ID"), need("APNS_APP_ID")
+	}
 	if c.LeakedPasswordsURL = get("LEAKED_PASSWORDS_URL", "https://api.pwnedpasswords.com"); c.LeakedPasswordsURL == "off" {
 		c.LeakedPasswordsURL = ""
 	} else if u, err := url.Parse(c.LeakedPasswordsURL); err != nil || u.Host == "" || u.Scheme != "https" && c.Production() {

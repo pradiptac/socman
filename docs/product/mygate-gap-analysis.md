@@ -152,5 +152,5 @@ another company starts early because contracts take time.
 | 17 Amenities and helpdesk, **built** | Amenities without a club, repeated bookings, prices by time, extras, approval; automatic assignment, levels, reports | |
 | 18 Deciding together, **built** without elections | Polls, surveys, groups; elections later | Bylaws and a lawyer for elections |
 | 19 Community, **built** | Pets, helpers with ratings and search, local services, buy and sell, property adverts | |
-| 20 Apps in the stores | Resident and guard apps, locked guard phone, calls without numbers, automatic calls | Store accounts, telephone company |
+| 20 Apps in the stores, **built** but not in the stores | Resident and guard apps, locked guard phone. Later: calls without numbers, automatic calls | Store accounts, telephone company |
 | Later, if customers ask | Shops with orders, prepaid meters by brand, cabs, laboratories, home services | One contract each |

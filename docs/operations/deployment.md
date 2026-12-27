@@ -29,7 +29,7 @@ installation starts these same images.
   update server each day. While it is down, new files stay closed and are checked later.
 - **The simulators for SMS, WhatsApp and push are refused in production.** Leave `SMS_PROVIDER` and `WHATSAPP_PROVIDER` empty until a company is chosen.
 - The worker calls the push services of the browsers over https. If outgoing traffic is limited, allow the hosts listed in
-  `backend/internal/platform/push/push.go`.
+  `backend/internal/platform/push/push.go`, and for the [apps](apps.md) those in `apps.go`.
 - **Devices reach us through the edge like browsers do**, at `/api/v1/device-gateway`, over https. Requests there may stay open for 15 seconds, so an
   idle limit in front of the edge must be longer. They show as slow requests in the metrics; leave them out of an alert on duration.
 - **The bucket is private.** Turn on encryption at rest and block all public access. The API's key may read and write

@@ -58,8 +58,13 @@ Menu, **Language**. Prepare for work without internet after you changed it, so t
 
 Open by hand and go on. The supervisor sees which device is silent.
 
+## A phone that is locked to the app
+
+It opens nothing else but calls and the camera. If something on the phone has to be changed, the supervisor does it: **Open the phone** at the top, and the code. After five wrong codes it waits five minutes. Open the app again, and it is locked.
+
 ## The supervisor
 
+- **Lock a phone of the gate:** our staff prepare it once with a cable. You choose the code when the app opens. **Keep the code somewhere safe**: without it the phone has to be emptied. A guard's own phone is never locked.
 - **Household help** who works for several homes gets a new card only from you or the office.
 - **Gates**: gates and shifts. **Devices**: prepare a device for a gate, remove a lost one at once.
 - **Gate log**: look each day at those who were let in without an answer.

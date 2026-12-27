@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Days } from "@/components/days";
 import { Badge, Empty, Loaded, Notice, PageHeader, Panel } from "@/components/ui";
+import { FileLink } from "@/components/file-link";
 import { api, call, type AccountGroup, type Book } from "@/lib/api/client";
 import { formatDay, formatMoney, today } from "@/lib/format";
 
@@ -60,22 +61,14 @@ function StatementScreen({ book }: { book: Book }) {
           action={
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               {can("finance.report.export") && (
-                <a
-                  href={`/api/v1/books/${book.id}/export?from=${from}&until=${until}`}
-                  download
-                  className="link"
-                >
+                <FileLink href={`/api/v1/books/${book.id}/export?from=${from}&until=${until}`}>
                   Download all entries for a spreadsheet
-                </a>
+                </FileLink>
               )}
               {can("finance.report.export") && (
-                <a
-                  href={`/api/v1/books/${book.id}/tally?from=${from}&until=${until}`}
-                  download
-                  className="link"
-                >
+                <FileLink href={`/api/v1/books/${book.id}/tally?from=${from}&until=${until}`}>
                   Download them for Tally
-                </a>
+                </FileLink>
               )}
               <PrintButton />
             </div>

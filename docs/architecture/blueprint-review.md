@@ -377,5 +377,18 @@ decides; only homes where a helper works or has worked rate, others see an avera
 | A directory of companies | Services by neighbours, and some that the office recommends | Selling places to companies needs a contract and a decision by the owner (ADR-0057) |
 | The office reads what is written about an advert | It does not | A conversation is private |
 
+## 22. What Phase 20 built differently
+
+The owner approved on 2026-12-27: the app for residents first, then the one for guards; Android first, then iPhone; one app around the screens that exist, with messages and the camera; phones of the gate locked to
+the app; the owner's company holds the store accounts; and "CommunityOS" as the name until the owner has checked that it is free. Calls without numbers and automatic calls wait for a telephone company.
+
+| Expected | Built | Why |
+|---|---|---|
+| Apps in the stores | Apps that can be put there | The accounts belong to the owner, and the stores ask for things that we do not have yet: [apps](../operations/apps.md) |
+| Messages through a service of Expo | Straight to Google and Apple | One company fewer that knows who gets a message (ADR-0059) |
+| Screens of their own in the app | The web screens | One set to build, translate and test (ADR-0059) |
+| An iPhone app for guards | Android only | Only there can an app own and lock a phone (ADR-0060) |
+| The iPhone app for residents tried out | Set up, but never compiled | That needs a Mac and Apple's account |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

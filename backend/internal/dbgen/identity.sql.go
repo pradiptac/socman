@@ -216,7 +216,7 @@ func (q *Queries) DeleteRecoveryCodes(ctx context.Context, userID uuid.UUID) err
 }
 
 const getLiveSession = `-- name: GetLiveSession :one
-SELECT s.id, s.user_id, s.mfa_verified_at, s.active_context, s.active_tenant_id, s.active_society_id,
+SELECT s.id, s.user_id, s.expires_at, s.mfa_verified_at, s.active_context, s.active_tenant_id, s.active_society_id,
     u.display_name, u.primary_email, u.language, COALESCE(c.language, 'en') AS society_language,
     COALESCE(t.name, '') AS tenant_name, COALESCE(t.status, '') AS tenant_status,
     COALESCE(c.name, '') AS society_name, COALESCE(c.status, '') AS society_status,
@@ -242,6 +242,7 @@ ORDER BY v.expires_at DESC NULLS LAST LIMIT 1
 type GetLiveSessionRow struct {
 	ID                 uuid.UUID
 	UserID             uuid.UUID
+	ExpiresAt          time.Time
 	MfaVerifiedAt      *time.Time
 	ActiveContext      string
 	ActiveTenantID     *uuid.UUID
@@ -268,6 +269,7 @@ func (q *Queries) GetLiveSession(ctx context.Context, accessTokenHash []byte) (G
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
+		&i.ExpiresAt,
 		&i.MfaVerifiedAt,
 		&i.ActiveContext,
 		&i.ActiveTenantID,

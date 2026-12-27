@@ -96,7 +96,7 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 		db: db, log: log, cfg: cfg, identity: people, registry: newRegistry(db),
 		routes: slices.Concat(people.Routes(), members.Routes(), tenants.Routes(), approval.NewService(db).Routes(),
 			resident.NewService(db, members).Routes(), property.NewService(db, files).Routes(), organization.NewService(db).Routes(),
-			notification.NewService(db, box, pushKeys.Public, cfg.SMSProvider != "", cfg.WhatsAppProvider != "").Routes(),
+			notification.NewService(db, box, pushKeys.Public, cfg.PushApps(), cfg.SMSProvider != "", cfg.WhatsAppProvider != "").Routes(),
 			document.NewService(db, files).Routes(), reporting.NewService(db, files).Routes(),
 			gates.Routes(), integration.NewService(db, box, signer, gates, adapter.Known(), log).Routes(), maintenance.NewService(db, files).Routes(),
 			accounting.NewService(db).Routes(), finance.NewService(db, files).Routes(), intake.NewService(db, finance.NewService(db, files)).Routes(), club.NewService(db, box).Routes(), amenity.NewService(db).Routes(), poll.NewService(db, box).Routes(), community.NewService(db, files, box).Routes(),

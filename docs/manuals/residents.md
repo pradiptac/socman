@@ -23,6 +23,7 @@
 | Change something about my household | Household requests: someone moves in or out, a tenant, a correction. The office checks it |
 | Register a vehicle | Vehicles. The gate then knows it. Your parking places are there too |
 | Read a notice or document | Notices, Documents. Papers for your unit only are there too |
+| Get messages on my phone | "Turn on" on Home, or "How messages reach you" in the menu |
 | Read the app in my language | Language, in the menu |
 | Be found by neighbours, or not | Neighbours shows only people who agreed. Change your own choice in your profile |
 | Book the hall, a guest room or a court | Shared places. Choose a day and a time. You see the price, the deposit and until when you can cancel for free. Some places need the office to confirm. The price comes with the next bill |

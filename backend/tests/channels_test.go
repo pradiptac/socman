@@ -279,6 +279,47 @@ func TestSocietiesWordTheirMessages(t *testing.T) {
 	}
 }
 
+func TestMessagesInTheApps(t *testing.T) {
+	t.Parallel()
+	h := newHome(t)
+	rita, _ := h.participant("rita")
+	app := func(service, token string) object { return object{"service": service, "token": token} }
+	token := "abc:" + strings.Repeat("x", 140)
+	rita.do("PUT", "/push-device/app", app("fcm", "https://localhost/")).want(422)
+	rita.do("PUT", "/push-device/app", app("apns", "../x")).want(422)
+	rita.do("PUT", "/push-device/app", app("web", token)).wantCode(409, "NOT_CONNECTED")
+	// The app does it at each start. Only a new token is news.
+	for range 3 {
+		rita.do("PUT", "/push-device/app", app("fcm", token)).want(204)
+	}
+	if n := scalar[int](h.env, `SELECT count(*) FROM audit.audit_events WHERE action = 'notification.device.add'`); n != 1 {
+		t.Errorf("the audit trail has it %d times", n)
+	}
+	type view struct {
+		Apps  []string
+		On    bool
+		Until time.Time
+	}
+	if got := data[view](rita.do("GET", "/push-device", nil).want(200)); !got.On || len(got.Apps) != 2 || time.Until(got.Until) < 29*24*time.Hour {
+		t.Errorf("she sees %+v", got)
+	}
+	h.announce("Yoga", false)
+	if texts := h.mail.to("device@push.example.com"); len(texts) != 1 {
+		t.Errorf("the phone shows %v", texts)
+	}
+	// Another person signs in on the same phone.
+	sam := h.signIn(h.societyPerson("sam", h.tenant, h.society, "secretary"))
+	sam.do("PUT", "/push-device/app", app("fcm", token)).want(204)
+	if got := data[view](rita.do("GET", "/push-device", nil).want(200)); got.On {
+		t.Error("the phone still belongs to her")
+	}
+	rita.do("PUT", "/push-device/app", app("apns", strings.Repeat("0f", 32))).want(204)
+	rita.do("DELETE", "/push-device", nil).want(204)
+	if n := scalar[int](h.env, `SELECT count(*) FROM communications.push_devices`); n != 1 {
+		t.Errorf("%d phones are left", n)
+	}
+}
+
 func TestMessagesOnDevices(t *testing.T) {
 	t.Parallel()
 	h := newHome(t)

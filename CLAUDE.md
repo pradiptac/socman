@@ -41,3 +41,9 @@ Integration tests **skip** without `TEST_DATABASE_URL` and still print `ok`. The
   ADR-0042) and add the text to each `words/*.json`. A test names what is missing. Messages and errors of the server have
   their own in `backend/internal/platform/language/words`.
 - Each new screen gets an `inspect()` in a browser test: accessibility, sideways scrolling, console errors.
+
+## Apps (`frontend/apps/mobile`, Expo)
+
+- They show the web screens (ADR-0059). A new screen belongs into the web, not here. What a screen may ask the app is in `src/bridge.ts` and
+  `lib/app.ts` of the web: change both, and keep apps working that are older than the screens.
+- `android/` and `ios/` are generated from `app.config.ts`. Settings, building, and locking a phone: `docs/operations/apps.md`.

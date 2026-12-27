@@ -39,7 +39,7 @@ RETURNING id;
 
 -- name: GetLiveSession :one
 -- context_valid turns false as soon as the membership behind the active context ends.
-SELECT s.id, s.user_id, s.mfa_verified_at, s.active_context, s.active_tenant_id, s.active_society_id,
+SELECT s.id, s.user_id, s.expires_at, s.mfa_verified_at, s.active_context, s.active_tenant_id, s.active_society_id,
     u.display_name, u.primary_email, u.language, COALESCE(c.language, 'en') AS society_language,
     COALESCE(t.name, '') AS tenant_name, COALESCE(t.status, '') AS tenant_status,
     COALESCE(c.name, '') AS society_name, COALESCE(c.status, '') AS society_status,

@@ -10,6 +10,7 @@ import { ActionDialog, Done, FormDialog, Input, Select } from "@/components/form
 import { Badge, Button, Empty, Loaded, Notice, PageHeader, Panel, Section } from "@/components/ui";
 import { toTime } from "@/features/visitors/schedule";
 import { api, call, type PatrolPoint, type PatrolRouteItem } from "@/lib/api/client";
+import { canPrint, print } from "@/lib/app";
 import { text } from "@/lib/forms";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -72,9 +73,11 @@ export function PatrolRouteDetails({ id }: { id: string }) {
               <Section
                 title="Codes to print"
                 action={
-                  <Button variant="primary" className="print:hidden" onClick={() => window.print()}>
-                    Print the codes
-                  </Button>
+                  canPrint() && (
+                    <Button variant="primary" className="print:hidden" onClick={print}>
+                      Print the codes
+                    </Button>
+                  )
                 }
               >
                 <div className="space-y-4">

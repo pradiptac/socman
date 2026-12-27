@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { Badge, Button, Panel } from "@/components/ui";
 import { api, call, type BillLook } from "@/lib/api/client";
+import { canPrint, print } from "@/lib/app";
 import { t } from "@/lib/language";
 
 /** The logo that a society puts on its bills. The bill is right without it, so a failure stays silent. */
@@ -123,5 +124,5 @@ export function Amounts({ rows }: { rows: { label: ReactNode; amount: string; st
 }
 
 export function PrintButton() {
-  return <Button onClick={() => window.print()}>{t("Print or save as PDF")}</Button>;
+  return canPrint() && <Button onClick={print}>{t("Print or save as PDF")}</Button>;
 }

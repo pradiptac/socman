@@ -1,0 +1,14 @@
+.expo/
+# Made by `expo prebuild` from app.config.ts. Never change them by hand.
+/android/
+/ios/
+modules/phone/android/build/
+expo-env.d.ts
+google-services*.json
+*.jks
+*.keystore
+*.p8
+*.p12
+*.apk
+*.aab
+/dist/

@@ -292,6 +292,7 @@ type Grant struct {
 // Principal is the signed-in user in their active context.
 type Principal struct {
 	SessionID   uuid.UUID
+	SessionEnds time.Time
 	UserID      uuid.UUID
 	DisplayName string
 	Email       string

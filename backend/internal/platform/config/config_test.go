@@ -25,6 +25,8 @@ func TestProductionNeedsAScannerAndNoSimulators(t *testing.T) {
 		{"AUDIT_S3_ENDPOINT", "https://audit.test", "AUDIT_S3_BUCKET is not set"},
 		{"AUDIT_S3_ENDPOINT", "http://audit.test", "AUDIT_S3_ENDPOINT must use https"},
 		{"LEAKED_PASSWORDS_URL", "http://list.test", "LEAKED_PASSWORDS_URL must be an https address"},
+		{"FCM_KEY", "{}", "FCM_KEY must be the file in base64"},
+		{"APNS_KEY", "e30=", "APNS_TEAM_ID is not set"},
 		{"SMS_PROVIDER", "carrier-pigeon", "SMS_PROVIDER must be one of"},
 	} {
 		t.Run(tc.name+"="+tc.value, func(t *testing.T) {

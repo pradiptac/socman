@@ -57,6 +57,7 @@ contract has to say so. For our own customers' contacts and invoices we are resp
 |---|---|
 | Hosting company, in India | Everything. Contract for processing data needed |
 | Email company | Address, title, link |
-| Push services of Google, Mozilla, Apple and Microsoft | An encrypted title |
+| Push services of Google, Mozilla, Apple and Microsoft, to browsers | An encrypted title |
+| Google and Apple, to the apps from the stores | The title, the name of the society and which screen it opens. **They can read it.** The notice to residents has to say so |
 | SMS and WhatsApp company | None chosen yet |
 | `api.pwnedpasswords.com` | The start of a hash, see above |

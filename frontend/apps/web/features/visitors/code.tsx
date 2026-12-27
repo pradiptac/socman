@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Button, Dialog, Notice } from "@/components/ui";
 import type { GateCode } from "@/lib/api/client";
+import { appCan, askApp } from "@/lib/app";
 import { t, tx } from "@/lib/language";
 
 const spaced = (digits: string) => digits.replace(/^(\d{3})(\d{3})$/, "$1 $2");
@@ -33,6 +34,7 @@ export function CodeDialog({
   });
   const share = useMutation({
     mutationFn: async () => {
+      if (appCan("share")) return askApp("share", { text: message });
       if (navigator.share) return navigator.share({ text: message });
       await navigator.clipboard.writeText(message);
       setCopied(true);

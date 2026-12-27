@@ -5,8 +5,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Toggle } from "@/components/toggle";
 import { Button, FormError, Loaded, Panel } from "@/components/ui";
 import { api, call, errorMessage } from "@/lib/api/client";
+import { app, appCan, askApp } from "@/lib/app";
 import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
+
+import { appBrings, chooseHere, forgetReminder, turnOnApp } from "./app";
 
 /** Null when this browser cannot show messages. On an iPhone it can only after it was installed. */
 async function worker(): Promise<ServiceWorkerRegistration | null> {
@@ -16,6 +19,20 @@ async function worker(): Promise<ServiceWorkerRegistration | null> {
 }
 
 class Refused extends Error {}
+
+async function changeApp(user: string, on: boolean, until: string) {
+  chooseHere(user, on);
+  if (!on) {
+    await call(api.DELETE("/push-device"));
+    await forgetReminder();
+  } else if (!(await turnOnApp(until))) {
+    throw new Refused(
+      t(
+        "Your phone does not allow messages from CommunityOS. Allow them in its settings, and try again.",
+      ),
+    );
+  }
+}
 
 const problem = (error: unknown) =>
   error instanceof Refused
@@ -38,10 +55,20 @@ export function DeviceMessages({
     queryKey: ["push-device"],
     queryFn: async () => {
       const { data } = await call(api.GET("/push-device"));
+      if (app()) {
+        const possible = appBrings(data);
+        return {
+          possible,
+          key: data.public_key,
+          until: data.until,
+          on: data.on && possible && (await askApp("messages.permission")) === "granted",
+        };
+      }
       const registration = await worker();
       return {
         possible: !!registration,
         key: data.public_key,
+        until: data.until,
         // The person may have taken the permission back in the browser.
         on:
           data.on &&
@@ -51,7 +78,8 @@ export function DeviceMessages({
     },
   });
   const change = useMutation({
-    mutationFn: async ({ on, key }: { on: boolean; key: string }) => {
+    mutationFn: async ({ on, key, until }: { on: boolean; key: string; until: string }) => {
+      if (app()) return changeApp(me.user.id, on, until);
       const registration = await worker();
       const before = await registration?.pushManager.getSubscription();
       if (!on) {
@@ -83,15 +111,22 @@ export function DeviceMessages({
   });
   return (
     <Loaded query={query}>
-      {({ possible, on, key }) => (
+      {({ possible, on, key, until }) => (
         <div className="space-y-3">
           <FormError message={change.error ? problem(change.error) : undefined} />
+          {change.error instanceof Refused && appCan("settings") && (
+            <Button onClick={() => void askApp("settings")}>
+              {t("Open the settings of the phone")}
+            </Button>
+          )}
           <Panel className="divide-y divide-border">
             {!possible ? (
               <p className="px-4 py-3 text-muted-foreground">
-                {t(
-                  "This browser cannot show messages. On an iPhone or iPad, first add CommunityOS to the home screen and open it from there.",
-                )}
+                {app()
+                  ? t("Messages in the app are not set up yet. You get them by email.")
+                  : t(
+                      "This browser cannot show messages. On an iPhone or iPad, first add CommunityOS to the home screen and open it from there.",
+                    )}
               </p>
             ) : (
               <>
@@ -111,7 +146,7 @@ export function DeviceMessages({
                   <Button
                     busy={change.isPending}
                     disabled={me.context.read_only}
-                    onClick={() => change.mutate({ on: !on, key })}
+                    onClick={() => change.mutate({ on: !on, key, until })}
                   >
                     {on ? t("Turn off") : t("Turn on")}
                   </Button>

@@ -16237,6 +16237,27 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
+  /push-device/app:
+    put:
+      operationId: addPushApp
+      tags: [Notifications]
+      summary: Show messages on this phone, in an app from a store
+      description: >-
+        For all societies of the caller, until they sign out. It replaces what this sign-in had before, and changes
+        nothing if the token is the same.
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPushApp'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
   /message-phone:
     get:
       operationId: getMessagePhone
@@ -25501,10 +25522,22 @@ components:
     PushDevice:
       type: object
       additionalProperties: false
-      required: [public_key, on]
+      required: [public_key, apps, on, until]
       properties:
         public_key: {type: string, description: What the browser needs to subscribe}
+        apps:
+          type: array
+          items: {type: string, enum: [fcm, apns]}
+          description: The services for the apps from the stores that this installation can use
         on: {type: boolean}
+        until: {type: string, format: date-time, description: When this sign-in ends, and its messages with it}
+    NewPushApp:
+      type: object
+      additionalProperties: false
+      required: [service, token]
+      properties:
+        service: {type: string, enum: [fcm, apns], description: Google for Android, Apple for iPhone}
+        token: {type: string, description: What the service calls this phone}
     NewPushDevice:
       type: object
       additionalProperties: false

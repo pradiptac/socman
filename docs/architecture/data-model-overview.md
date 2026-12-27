@@ -392,7 +392,7 @@ erDiagram
 ```
 
 - `documents.files.scan` says whether a file was checked. A trigger queues the check for every new row.
-- `communications.push_devices` has no tenant: a device belongs to a person and a sign-in. Its policy shows each account only its own people.
+- `communications.push_devices` has no tenant: a device belongs to a person and a sign-in. `service` says whether it is a browser or an app, and `endpoint` is the address or the token. Its policy shows each account only its own people.
 - `reporting.exports` keeps its row after the file was deleted.
 
 ## Phase 19 tables

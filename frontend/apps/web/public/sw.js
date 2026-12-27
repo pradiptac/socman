@@ -7,7 +7,7 @@
  * On a registered gate device the app itself also keeps the page for work without a connection, with its
  * scripts, in the second cache. That page is as empty as the first: see ADR-0015 for what it reads.
  */
-const cacheName = "offline-1"; // Change it together with offline.html.
+const cacheName = "offline-2"; // Change it together with offline.html.
 const page = "/offline.html";
 const gateCache = "gate-1"; // The name is also in features/gate/offline/store.ts.
 const gatePage = "/gate/offline";

@@ -86,6 +86,9 @@ Scope: Phases 1 to 19. Extend it in each phase. "Tested" names where the control
 | Someone reads in a report what the screens hide | One check for the list, the table, the file and the monthly message, repeated by the worker and at the download | `tests/reports_test.go` |
 | Messages go to a phone of someone else | Nothing but a code goes there until it was entered; few codes, few attempts, and only their hash is stored | `tests/channels_test.go` |
 | Messages show on a device after its person left it | The device ends with the sign-in, and goes to whoever signs in next | `tests/channels_test.go` |
+| Google or Apple read messages to the apps | They get the title, the name of the society and which screen to open, nothing else. For browsers it is encrypted (ADR-0059) | `push` unit tests |
+| A page of somebody else asks the app for the token of the phone, or opens inside it | Only our own address opens inside, and only its pages are heard; `file:`, `intent:` and `javascript:` go nowhere | `address.test.ts`, `bridge.test.ts` |
+| Somebody locks a phone that is not the society's, or a guard gets out of the lock | It works only on a phone that was given to the app while empty; the code is stored as a slow hash, with five tries in five minutes (ADR-0060) | Tried on a simulated phone: home button, back button, restart, wrong code |
 | A browser names an inner address as its push service | Only the known services are called | `push` unit tests |
 | A failing provider repeats a bill or a message | Each delivery is an event of its own, apart from the change that caused it | `tests/channels_test.go` |
 | Someone pretends to be a device | A key for each device, made by the device; each message is signed and names its time; all refusals look the same | `tests/devices_test.go` |
@@ -178,6 +181,7 @@ Scope: Phases 1 to 19. Extend it in each phase. "Tested" names where the control
 - **Cheap cards can be copied.** The number is all they send. Encrypted cards and readers for them are advised (ADR-0029).
 - Someone with a screwdriver can take the key out of a cheap device. It can then do what that device could, at that gate, until it is removed.
 - A new virus that the scanner does not know yet gets through. Files are checked once, when they arrive, and always download as an attachment.
+- Whoever has a gate phone and a cable can empty it. The lock keeps guards in the app; it does not protect against theft. The data on it: ADR-0015.
 - The title of a message shows on a locked screen, and an SMS on whichever phone has the number. Both hold the title and no more.
 - Someone who gives up a phone number without stopping the messages leaves them to whoever gets it next.
 - A file of a report leaves our control once it is downloaded. Who downloaded it is on record.
