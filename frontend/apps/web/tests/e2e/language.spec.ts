@@ -130,7 +130,7 @@ for (const [email, paths] of Object.entries(walks)) {
     expect(wrong).toEqual({});
     const who = email.split("@")[0];
     // "/" sends these two on to their own screen, which must not happen while it is looked at.
-    const home = { "guard.back": "/gate", gardener: "/my-work" }[who] ?? "/";
+    const home = { "guard.back": "/gate", gardener: "/my-work" }[who!] ?? "/";
     await page.goto(home);
     await inspect(page, `hindi-${who}`);
     await page.setViewportSize({ width: 360, height: 740 });
