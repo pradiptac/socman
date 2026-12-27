@@ -153,6 +153,10 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/helpers/{helperId}/code", authorization.HelperManage, endpoint.Get(helper, s.RenewHelperCode)),
 		route("POST", "/helpers/{helperId}/block", authorization.BlocklistManage, endpoint.Act(helper, s.BlockHelper)),
 		route("POST", "/helpers/{helperId}/unblock", authorization.BlocklistManage, endpoint.Do(helper, s.UnblockHelper)),
+		route("GET", "/societies/{societyId}/helper-search", authorization.HelperSearch, s.findHelpers(society)),
+		route("PUT", "/helpers/{helperId}/rating", authorization.HelperRate, endpoint.Act(helper, s.RateHelper)),
+		route("PUT", "/helpers/{helperId}/listing", authorization.HelperList, endpoint.Act(helper, s.ListHelper)),
+		route("DELETE", "/helpers/{helperId}/listing", authorization.HelperList, endpoint.Do(helper, s.UnlistHelper)),
 		route("POST", "/helper-engagements/{engagementId}/end", authorization.HelperManage, endpoint.Do(engagement, s.EndEngagement)),
 
 		route("GET", "/societies/{societyId}/blocklist", authorization.BlocklistManage, endpoint.Get(society, s.Blocklist)),

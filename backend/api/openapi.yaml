@@ -47,6 +47,7 @@ tags:
   - {name: Bills, description: 'Charges, bills, payments, expenses and corrections'}
   - {name: Shared places, description: 'The hall, the guest room and other places that residents can book'}
   - {name: Polls, description: 'Polls and surveys. They show opinions and are no legal vote'}
+  - {name: Neighbours, description: 'Adverts between neighbours, conversations about them, and pets'}
   - {name: Groups, description: Groups of residents with notices and polls of their own}
   - {name: Clubs, description: 'Clubs with their members, bookings, events, restaurant and bills'}
   - {name: Purchasing, description: 'Vendors, contracts, requests, quotations, orders and bills of vendors'}
@@ -4769,6 +4770,95 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/helper-search:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: findHelpers
+      tags: [Visitors]
+      summary: Find household help
+      description: 'Those who agreed to be found, and those who work or worked for a home of the reader. The gate and the office get all. At most 200.'
+      x-access: permitted
+      x-permission: security.helper.search
+      parameters:
+        - {name: kind, in: query, schema: {$ref: '#/components/schemas/HelperKind'}}
+        - {name: search, in: query, schema: {type: string}, description: Part of the name or of when they have time}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/FoundHelpers'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /helpers/{helperId}/rating:
+    parameters:
+      - {name: helperId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: rateHelper
+      tags: [Visitors]
+      summary: Rate a helper
+      description: 'One rating for each home that the helper works or has worked for. A later one takes its place.'
+      x-access: permitted
+      x-permission: security.helper.rate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewHelperRating'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /helpers/{helperId}/listing:
+    parameters:
+      - {name: helperId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: listHelper
+      tags: [Visitors]
+      summary: Record that a helper agrees to be found
+      description: 'Counts for one year.'
+      x-access: permitted
+      x-permission: security.helper.list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HelperListing'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    delete:
+      operationId: unlistHelper
+      tags: [Visitors]
+      summary: No longer show a helper to others
+      x-access: permitted
+      x-permission: security.helper.list
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /helpers/{helperId}/code:
     parameters:
       - {name: helperId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -6083,6 +6173,557 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/pets:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPets
+      tags: [Neighbours]
+      summary: List pets
+      description: 'Residents get those of their homes and those that neighbours share. The office gets all.'
+      x-access: permitted
+      x-permission: community.pet.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/PetList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /units/{unitId}/pets:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addPet
+      tags: [Neighbours]
+      summary: Enter a pet
+      x-access: permitted
+      x-permission: community.pet.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PetDetails'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /pets/{petId}:
+    parameters:
+      - {name: petId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updatePet
+      tags: [Neighbours]
+      summary: Change a pet
+      x-access: permitted
+      x-permission: community.pet.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PetChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    delete:
+      operationId: removePet
+      tags: [Neighbours]
+      summary: Remove a pet
+      x-access: permitted
+      x-permission: community.pet.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /pets/{petId}/photo:
+    parameters:
+      - {name: petId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: addPetPhoto
+      tags: [Neighbours]
+      summary: Add a photo of a pet
+      description: 'A new photo takes the place of the one before.'
+      x-access: permitted
+      x-permission: community.pet.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+    get:
+      operationId: openPetPhoto
+      tags: [Neighbours]
+      summary: Get a link to the photo
+      description: 'The link works for one minute.'
+      x-access: permitted
+      x-permission: community.pet.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/community-settings:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getCommunitySettings
+      tags: [Neighbours]
+      summary: Show the rules for adverts
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ShownCommunitySettings'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: setCommunitySettings
+      tags: [Neighbours]
+      summary: Set the rules for adverts
+      x-access: permitted
+      x-permission: community.advert.moderate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommunitySettings'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/adverts:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listAdverts
+      tags: [Neighbours]
+      summary: List adverts
+      description: 'Those that neighbours can see, the reader''s own, or for the office those that were reported or removed.'
+      x-access: permitted
+      x-permission: community.advert.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - {name: list, in: query, schema: {type: string, enum: [mine, reported, removed]}, description: 'Left out, it is those that neighbours can see'}
+        - {name: kind, in: query, schema: {type: array, items: {$ref: '#/components/schemas/AdvertKind'}}}
+        - {name: search, in: query, schema: {type: string}, description: Part of the title or the text}
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/AdvertListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addAdvert
+      tags: [Neighbours]
+      summary: Write an advert
+      description: 'It stays for 30 days, and what the office recommends for a year. Residents need `community.advert.create`, and the office `community.advert.moderate`.'
+      x-access: permitted
+      x-permission: community.advert.view
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewAdvert'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /adverts/{advertId}:
+    parameters:
+      - {name: advertId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getAdvert
+      tags: [Neighbours]
+      summary: Show an advert
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Advert'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateAdvert
+      tags: [Neighbours]
+      summary: Change an advert
+      description: 'Only for its author, or for the office if it recommends the service.'
+      x-access: permitted
+      x-permission: community.advert.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdvertChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /adverts/{advertId}/end:
+    parameters:
+      - {name: advertId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endAdvert
+      tags: [Neighbours]
+      summary: End an advert
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /adverts/{advertId}/renew:
+    parameters:
+      - {name: advertId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: renewAdvert
+      tags: [Neighbours]
+      summary: Renew an advert
+      description: 'Possible in the last week and after the end.'
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /adverts/{advertId}/photos:
+    parameters:
+      - {name: advertId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addAdvertPhoto
+      tags: [Neighbours]
+      summary: Add a photo to an advert
+      description: 'At most 5.'
+      x-access: permitted
+      x-permission: community.advert.view
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /advert-photos/{advertPhotoId}:
+    parameters:
+      - {name: advertPhotoId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: openAdvertPhoto
+      tags: [Neighbours]
+      summary: Get a link to a photo
+      description: 'The link works for one minute.'
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      operationId: removeAdvertPhoto
+      tags: [Neighbours]
+      summary: Remove a photo
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /adverts/{advertId}/report:
+    parameters:
+      - {name: advertId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: reportAdvert
+      tags: [Neighbours]
+      summary: Report an advert
+      description: 'The third home that reports it hides it until the office has decided.'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewAdvertReport'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /adverts/{advertId}/remove:
+    parameters:
+      - {name: advertId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: removeAdvert
+      tags: [Neighbours]
+      summary: Remove an advert
+      description: 'The author reads the reason.'
+      x-access: permitted
+      x-permission: community.advert.moderate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdvertRemoval'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /adverts/{advertId}/keep:
+    parameters:
+      - {name: advertId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: keepAdvert
+      tags: [Neighbours]
+      summary: Say that nothing is wrong with an advert
+      description: 'A hidden or removed one can be seen again.'
+      x-access: permitted
+      x-permission: community.advert.moderate
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /adverts/{advertId}/messages:
+    parameters:
+      - {name: advertId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: answerAdvert
+      tags: [Neighbours]
+      summary: Write to the author of an advert
+      description: 'Starts a conversation that only the two can read, or goes on with it.'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewAdvertMessage'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /advert-talks/{advertTalkId}:
+    parameters:
+      - {name: advertTalkId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getAdvertTalk
+      tags: [Neighbours]
+      summary: Show a conversation
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/AdvertTalk'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /advert-talks/{advertTalkId}/messages:
+    parameters:
+      - {name: advertTalkId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: writeAdvertMessage
+      tags: [Neighbours]
+      summary: Write in a conversation
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewAdvertMessage'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /advert-talks/{advertTalkId}/stop:
+    parameters:
+      - {name: advertTalkId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: stopAdvertTalk
+      tags: [Neighbours]
+      summary: Stop a conversation
+      description: 'Then neither of the two can write in it.'
+      x-access: permitted
+      x-permission: community.advert.create
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /societies/{societyId}/polls:
     parameters:
       - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -18299,7 +18940,7 @@ components:
       required: [id, topic, title, path, created_at, read_at]
       properties:
         id: {type: string, format: uuid}
-        topic: {type: string, enum: [notices, meetings, approvals, requests, gate, maintenance, bills, clubs, purchasing, staff, reports]}
+        topic: {type: string, enum: [notices, meetings, approvals, requests, gate, maintenance, bills, clubs, purchasing, staff, reports, neighbours]}
         title: {type: string}
         path: {type: string, description: Where the web app shows more}
         created_at: {type: string, format: date-time}
@@ -18544,6 +19185,249 @@ components:
     PollVoters: {type: string, enum: [owners, residents, members], description: 'Members are the people of a group'}
     PollCounts: {type: string, enum: [home, person], description: One answer for each home or for each person}
     PollQuestionKind: {type: string, enum: [one, several, rating, text]}
+    HelperKind: {type: string, enum: [cleaner, cook, driver, childcare, nurse, gardener, other]}
+    AdvertKind: {type: string, enum: [sell, give, wanted, service, rent_out, sell_home]}
+    AdvertPer: {type: string, enum: [once, hour, visit, day, month]}
+    PetKind: {type: string, enum: [dog, cat, bird, fish, other]}
+    Pet:
+      type: object
+      additionalProperties: false
+      required: [id, unit_id, unit_code, has_photo, mine, name, kind, vaccinated_on, vaccination_due, shared, version]
+      properties:
+        id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        has_photo: {type: boolean}
+        mine: {type: boolean, description: 'It belongs to a home of the reader'}
+        name: {type: string}
+        kind: {$ref: '#/components/schemas/PetKind'}
+        vaccinated_on: {type: [string, 'null'], format: date, description: 'Null for neighbours, as is the next one'}
+        vaccination_due: {type: [string, 'null'], format: date}
+        shared: {type: boolean, description: 'Neighbours see its name, photo and home'}
+        version: {type: integer}
+    PetList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Pet'}}
+    PetDetails:
+      type: object
+      additionalProperties: false
+      required: [name, kind, shared]
+      properties:
+        name: {type: string}
+        kind: {$ref: '#/components/schemas/PetKind'}
+        shared: {type: boolean, description: 'Neighbours see its name, photo and home'}
+        vaccinated_on: {type: [string, 'null'], format: date}
+        vaccination_due: {type: [string, 'null'], format: date, description: 'The home is reminded two weeks before'}
+    PetChange:
+      type: object
+      additionalProperties: false
+      required: [name, kind, shared, version]
+      properties:
+        name: {type: string}
+        kind: {$ref: '#/components/schemas/PetKind'}
+        shared: {type: boolean, description: 'Neighbours see its name, photo and home'}
+        vaccinated_on: {type: [string, 'null'], format: date}
+        vaccination_due: {type: [string, 'null'], format: date}
+        version: {type: integer}
+    CommunitySettings:
+      type: object
+      additionalProperties: false
+      required: [adverts_on, rules]
+      properties:
+        adverts_on: {type: boolean}
+        rules: {type: [string, 'null'], description: 'What the society does not want to see'}
+    ShownCommunitySettings:
+      type: object
+      additionalProperties: false
+      required: [adverts_on, rules, currency]
+      properties:
+        adverts_on: {type: boolean}
+        rules: {type: [string, 'null']}
+        currency: {type: string}
+    AdvertListItem:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, price_minor, price_per, currency, unit_code, author, by_office, mine, status, ends_on, created_at, photo_id, reports]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {$ref: '#/components/schemas/AdvertKind'}
+        title: {type: string}
+        price_minor: {type: [integer, 'null'], format: int64, description: 'Null where people agree about it, and for a gift'}
+        price_per: {$ref: '#/components/schemas/AdvertPer'}
+        currency: {type: string}
+        unit_code: {type: string, description: 'Empty unless it is about a home'}
+        author: {type: string}
+        by_office: {type: boolean, description: 'A service that the office recommends'}
+        mine: {type: boolean}
+        status: {type: string, enum: [open, unseen, over, hidden, removed, ended], description: 'Neighbours see only open ones. Unseen: adverts are off, or the author is no longer the one who can offer this'}
+        ends_on: {type: string, format: date, description: 'The first day on which nobody sees it'}
+        created_at: {type: string, format: date-time}
+        photo_id: {type: [string, 'null'], format: uuid}
+        reports: {type: [integer, 'null'], format: int64, description: 'How many homes reported it since the office last looked. Null for everyone but the office'}
+    AdvertTalkItem:
+      type: object
+      additionalProperties: false
+      required: [id, with_name, stopped, last_at]
+      properties:
+        id: {type: string, format: uuid}
+        with_name: {type: string}
+        stopped: {type: boolean}
+        last_at: {type: string, format: date-time}
+    AdvertReport:
+      type: object
+      additionalProperties: false
+      required: [reason, words, name, unit_code, created_at, decided]
+      properties:
+        reason: {$ref: '#/components/schemas/AdvertReportReason'}
+        words: {type: [string, 'null']}
+        name: {type: string}
+        unit_code: {type: string}
+        created_at: {type: string, format: date-time}
+        decided: {type: boolean}
+    AdvertReportReason: {type: string, enum: [forbidden, cheating, rude, wrong, other]}
+    Advert:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, price_minor, price_per, currency, unit_code, author, by_office, mine, status, ends_on, created_at, photo_id, reports, body, phone, removed_reason, photos, version, talks, report_list, reported, can]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {$ref: '#/components/schemas/AdvertKind'}
+        title: {type: string}
+        price_minor: {type: [integer, 'null'], format: int64, description: 'Null where people agree about it, and for a gift'}
+        price_per: {$ref: '#/components/schemas/AdvertPer'}
+        currency: {type: string}
+        unit_code: {type: string, description: 'Empty unless it is about a home'}
+        author: {type: string}
+        by_office: {type: boolean, description: 'A service that the office recommends'}
+        mine: {type: boolean}
+        status: {type: string, enum: [open, unseen, over, hidden, removed, ended], description: 'Neighbours see only open ones. Unseen: adverts are off, or the author is no longer the one who can offer this'}
+        ends_on: {type: string, format: date, description: 'The first day on which nobody sees it'}
+        created_at: {type: string, format: date-time}
+        photo_id: {type: [string, 'null'], format: uuid}
+        reports: {type: [integer, 'null'], format: int64, description: 'How many homes reported it since the office last looked. Null for everyone but the office'}
+        body: {type: string}
+        phone: {type: [string, 'null'], description: 'Null unless the author wants it shown'}
+        removed_reason: {type: [string, 'null']}
+        photos: {type: array, items: {type: string, format: uuid}}
+        version: {type: integer}
+        talks: {type: array, items: {$ref: '#/components/schemas/AdvertTalkItem'}}
+        report_list: {type: array, items: {$ref: '#/components/schemas/AdvertReport'}}
+        reported: {type: boolean, description: 'The reader has reported it'}
+        can: {type: array, items: {type: string, enum: [edit, end, renew, answer, report, remove, keep]}}
+    NewAdvert:
+      type: object
+      additionalProperties: false
+      required: [kind, title, body, price_per, by_office]
+      properties:
+        kind: {$ref: '#/components/schemas/AdvertKind'}
+        title: {type: string}
+        body: {type: string}
+        price_minor: {type: [integer, 'null'], format: int64}
+        price_per: {$ref: '#/components/schemas/AdvertPer'}
+        phone: {type: [string, 'null'], description: 'Shown to all who see the advert'}
+        unit_id: {type: [string, 'null'], format: uuid, description: 'The home that is let or sold'}
+        by_office: {type: boolean}
+    AdvertChange:
+      type: object
+      additionalProperties: false
+      required: [title, body, price_per, version]
+      properties:
+        title: {type: string}
+        body: {type: string}
+        price_minor: {type: [integer, 'null'], format: int64}
+        price_per: {$ref: '#/components/schemas/AdvertPer'}
+        phone: {type: [string, 'null'], description: 'Shown to all who see the advert'}
+        version: {type: integer}
+    NewAdvertReport:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {$ref: '#/components/schemas/AdvertReportReason'}
+        words: {type: [string, 'null']}
+    AdvertRemoval:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string}
+    NewAdvertMessage:
+      type: object
+      additionalProperties: false
+      required: [words]
+      properties:
+        words: {type: string}
+    AdvertMessage:
+      type: object
+      additionalProperties: false
+      required: [id, mine, words, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        mine: {type: boolean}
+        words: {type: string}
+        created_at: {type: string, format: date-time}
+    AdvertTalk:
+      type: object
+      additionalProperties: false
+      required: [id, advert_id, title, with_name, messages, stopped, can_write, advert_shown]
+      properties:
+        id: {type: string, format: uuid}
+        advert_id: {type: string, format: uuid}
+        title: {type: string}
+        with_name: {type: string}
+        messages: {type: array, items: {$ref: '#/components/schemas/AdvertMessage'}}
+        stopped: {type: boolean}
+        can_write: {type: boolean}
+        advert_shown: {type: boolean, description: 'The reader can still open the advert'}
+    RateableHome:
+      type: object
+      additionalProperties: false
+      required: [unit_id, unit_code, stars]
+      properties:
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        stars: {type: [integer, 'null'], description: 'Null until this home has rated the helper'}
+    FoundHelper:
+      type: object
+      additionalProperties: false
+      required: [id, name, kind, free_times, phone, listed, homes, stars, ratings, yours, has_phone]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        kind: {$ref: '#/components/schemas/HelperKind'}
+        free_times: {type: [string, 'null']}
+        phone: {type: [string, 'null'], description: 'Null unless the helper agreed that it is shown'}
+        listed: {type: boolean, description: 'The helper agreed to be found within the last year'}
+        homes: {type: [integer, 'null'], format: int64, description: 'How many homes they work for. Null for someone who is not listed'}
+        stars: {type: [number, 'null'], format: double, description: 'The average in half stars, and null with fewer than three ratings'}
+        ratings: {type: [integer, 'null'], format: int64, description: 'At least so many homes rated: 3, 5, 10, 20, 50 or 100'}
+        yours: {type: array, items: {$ref: '#/components/schemas/RateableHome'}}
+        has_phone: {type: boolean, description: 'For whoever records the agreement'}
+    FoundHelpers:
+      type: object
+      additionalProperties: false
+      required: [items, more, can_list]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/FoundHelper'}}
+        more: {type: boolean}
+        can_list: {type: boolean}
+    NewHelperRating:
+      type: object
+      additionalProperties: false
+      required: [unit_id, stars]
+      properties:
+        unit_id: {type: string, format: uuid}
+        stars: {type: integer}
+    HelperListing:
+      type: object
+      additionalProperties: false
+      required: [shows_phone]
+      properties:
+        free_times: {type: [string, 'null']}
+        shows_phone: {type: boolean}
     PollListItem:
       type: object
       additionalProperties: false
@@ -24720,7 +25604,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         channel: {$ref: '#/components/schemas/MessageChannel'}
-        topic: {type: string, enum: [notices, meetings, approvals, requests, gate, maintenance, bills, clubs, purchasing, staff, reports]}
+        topic: {type: string, enum: [notices, meetings, approvals, requests, gate, maintenance, bills, clubs, purchasing, staff, reports, neighbours]}
         person: {type: string}
         failed_at: {type: string, format: date-time}
         reason: {type: string, enum: [refused, not_connected, unavailable]}

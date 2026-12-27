@@ -640,6 +640,115 @@ type CommunicationsTemplate struct {
 	UpdatedAt time.Time
 }
 
+type CommunityAdvert struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	AuthorID      uuid.UUID
+	ByOffice      bool
+	Kind          string
+	Title         string
+	Body          string
+	PriceMinor    *int64
+	PricePer      string
+	UnitID        *uuid.UUID
+	PhoneSealed   []byte
+	Status        string
+	RemovedReason *string
+	EndsOn        pgtype.Date
+	Version       int32
+	CreatedAt     time.Time
+}
+
+type CommunityAdvertMessage struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	TalkID    uuid.UUID
+	UserID    uuid.UUID
+	Words     string
+	CreatedAt time.Time
+}
+
+type CommunityAdvertPhoto struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	AdvertID  uuid.UUID
+	FileID    uuid.UUID
+	CreatedAt time.Time
+}
+
+type CommunityAdvertReport struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	AdvertID  uuid.UUID
+	UserID    uuid.UUID
+	UnitID    uuid.UUID
+	Reason    string
+	Words     *string
+	CreatedAt time.Time
+	DecidedAt *time.Time
+}
+
+type CommunityAdvertTalk struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	AdvertID  uuid.UUID
+	UserID    uuid.UUID
+	CreatedAt time.Time
+	StoppedBy *uuid.UUID
+}
+
+type CommunityCurrentPet struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	Name           string
+	Kind           string
+	VaccinatedOn   pgtype.Date
+	VaccinationDue pgtype.Date
+	Shared         bool
+	PhotoID        *uuid.UUID
+	Version        int32
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	RemovedAt      *time.Time
+}
+
+type CommunityPet struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	Name           string
+	Kind           string
+	VaccinatedOn   pgtype.Date
+	VaccinationDue pgtype.Date
+	Shared         bool
+	PhotoID        *uuid.UUID
+	Version        int32
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	RemovedAt      *time.Time
+}
+
+type CommunitySetting struct {
+	SocietyID uuid.UUID
+	TenantID  uuid.UUID
+	AdvertsOn bool
+	Rules     *string
+}
+
+type CommunityShownAdvert struct {
+	ID uuid.UUID
+}
+
 type DocumentsDocument struct {
 	ID              uuid.UUID
 	TenantID        uuid.UUID
@@ -3405,6 +3514,10 @@ type SecurityHelper struct {
 	CreatedAt     time.Time
 	BlockedAt     *time.Time
 	BlockedReason *string
+	ListedAt      *time.Time
+	ListedBy      *uuid.UUID
+	ShowsPhone    bool
+	FreeTimes     *string
 }
 
 type SecurityHelperEngagement struct {
@@ -3417,6 +3530,17 @@ type SecurityHelperEngagement struct {
 	CreatedBy      uuid.UUID
 	CreatedAt      time.Time
 	EndedAt        *time.Time
+}
+
+type SecurityHelperRating struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	HelperID       uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	UserID         uuid.UUID
+	Stars          int16
 }
 
 type SecurityIncident struct {

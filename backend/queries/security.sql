@@ -319,8 +319,8 @@ ORDER BY h.created_at DESC, h.id DESC
 LIMIT @row_limit;
 
 -- name: Engage :one
-INSERT INTO security.helper_engagements (tenant_id, society_id, helper_id, unit_id, household_since, created_by)
-VALUES (@tenant_id, @society_id, @helper_id, @unit_id, @household_since, @created_by)
+INSERT INTO security.helper_engagements (tenant_id, society_id, helper_id, unit_id, household_since, created_by, created_at)
+VALUES (@tenant_id, @society_id, @helper_id, @unit_id, @household_since, @created_by, COALESCE(sqlc.narg('engaged_at')::timestamptz, now()))
 ON CONFLICT (helper_id, unit_id, household_since) WHERE ended_at IS NULL DO NOTHING
 RETURNING id;
 
@@ -538,3 +538,43 @@ RETURNING id;
 SELECT x.id, d.name AS camera_name, x.seen_at, x.note, u.display_name AS added_by
 FROM security.incident_cameras x JOIN integrations.devices d ON d.id = x.camera_id JOIN identity.users u ON u.id = x.created_by
 WHERE x.incident_id = @incident_id ORDER BY x.seen_at, x.id;
+
+-- name: FindHelpers :many
+-- Those who agreed to be found, and those who work or worked for a home of the reader. The gate and the office see all.
+SELECT h.id, h.name, h.kind, h.free_times, h.shows_phone, h.phone_sealed, h.society_id, (h.phone_sealed IS NOT NULL)::boolean AS has_phone,
+    COALESCE(h.listed_at > now() - interval '1 year' AND h.blocked_at IS NULL, false)::boolean AS listed,
+    (SELECT count(DISTINCT e.unit_id) FROM security.current_engagements e WHERE e.helper_id = h.id) AS homes,
+    g.ratings, g.stars
+FROM security.helpers h
+-- Somebody with several homes has one voice.
+CROSS JOIN LATERAL (SELECT count(*) AS ratings, COALESCE(avg(o.stars), 0)::float8 AS stars
+    FROM (SELECT avg(r.stars) AS stars FROM security.helper_ratings r WHERE r.helper_id = h.id GROUP BY r.user_id) o) g
+WHERE h.society_id = @society_id AND (@kind::text = '' OR h.kind = @kind::text)
+    AND (@search::text = '' OR position(lower(@search::text) IN lower(h.name || ' ' || COALESCE(h.free_times, ''))) > 0)
+    AND (@everyone::boolean AND h.blocked_at IS NULL OR h.listed_at > now() - interval '1 year' AND h.blocked_at IS NULL
+        OR EXISTS (SELECT 1 FROM security.helper_engagements e JOIN property.homes_of(@user_id::uuid) m ON m.unit_id = e.unit_id AND m.since = e.household_since
+            WHERE e.helper_id = h.id))
+ORDER BY lower(h.name), h.id LIMIT @row_limit;
+
+-- name: ListRateableHomes :many
+-- The homes of a person with the stars that they gave. The gate does not know for which home a helper comes. So it takes
+-- three days on which they came while they were registered there.
+SELECT DISTINCT e.helper_id, e.unit_id, e.household_since, u.code AS unit_code, r.stars
+FROM security.helper_engagements e
+JOIN property.homes_of(@user_id::uuid) m ON m.unit_id = e.unit_id AND m.since = e.household_since
+JOIN property.units u ON u.id = e.unit_id
+LEFT JOIN security.helper_ratings r ON r.helper_id = e.helper_id AND r.unit_id = e.unit_id AND r.household_since = e.household_since
+WHERE e.helper_id = ANY(@helper_ids::uuid[]) AND 3 <= (SELECT count(DISTINCT (v.entered_at AT TIME ZONE s.timezone)::date) FROM security.visits v JOIN platform.societies s ON s.id = v.society_id
+    WHERE v.helper_id = e.helper_id AND v.entered_at >= e.created_at AND v.entered_at < COALESCE(e.ended_at, 'infinity'))
+ORDER BY u.code;
+
+-- name: RateHelper :exec
+INSERT INTO security.helper_ratings (tenant_id, society_id, helper_id, unit_id, household_since, user_id, stars)
+VALUES (@tenant_id, @society_id, @helper_id, @unit_id, @household_since, @user_id, @stars)
+ON CONFLICT (helper_id, unit_id, household_since) DO UPDATE SET stars = EXCLUDED.stars, user_id = EXCLUDED.user_id;
+
+-- name: ListHelper :exec
+UPDATE security.helpers SET listed_at = now(), listed_by = @listed_by::uuid, shows_phone = @shows_phone, free_times = @free_times WHERE id = @id;
+
+-- name: UnlistHelper :exec
+UPDATE security.helpers SET listed_at = NULL, listed_by = NULL, shows_phone = false, free_times = NULL WHERE id = @id;

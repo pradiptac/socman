@@ -21,6 +21,10 @@ contract has to say so. For our own customers' contacts and invoices we are resp
 | **Children who leave alone: name, unit, times** | The parents want to know | The household, 7 days; guards the name only, for one unit | No period yet. We advise 30 days |
 | Things that leave, patrols, parking | Safety, order | The household, the office, guards | No period yet |
 | Answers in polls, people of groups | Knowing what people want | A secret poll: nobody. Otherwise the office and whoever looks after the group, after the end. The people of a group see each other | No period yet |
+| Adverts: words, photos, phone if entered | Buying, selling and helping each other | People of the society; the office sees who reported one | The phone until the advert ends; the rest has no period yet |
+| Messages about an advert | Agreeing on it | The two people. The office not | No period yet |
+| Pets, their vaccinations | Finding them again, a reminder | The home and the office; neighbours name, photo and unit if the home shares them | No period yet |
+| Helpers who agreed: name, work, free times, average rating | Finding household help | People of the society; the phone only with a separate yes | One year, then they are asked again |
 | Requests, photos | Repairs | The household, the team | 3 years |
 | Bills, payments | Accounts | The owner, the accounts office | 8 years |
 | Staff: contract, attendance, leave, pay | Employment | The person, the staff manager; the treasurer sees sums only | No period yet |

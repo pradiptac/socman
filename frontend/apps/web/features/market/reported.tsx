@@ -1,0 +1,148 @@
+"use client";
+
+import { useState } from "react";
+import { z } from "zod";
+
+import { Done, FormDialog, TextArea, Tick } from "@/components/forms";
+import {
+  Button,
+  Empty,
+  Loaded,
+  LoadMore,
+  PageHeader,
+  Panel,
+  Prose,
+  Section,
+} from "@/components/ui";
+import { api, call } from "@/lib/api/client";
+import { optionalText } from "@/lib/forms";
+import { useCurrent } from "@/lib/session";
+import { useDialogs } from "@/lib/use-dialogs";
+
+import { AdvertList } from "./advert-list";
+import { useAdverts, useMarketRules } from "./data";
+import { MarketTabs } from "./tabs";
+
+const settings = z.object({ adverts_on: z.boolean(), rules: optionalText(5000) });
+
+/** What the office has to look at, and what it wants to see in adverts. */
+export function ReportedAdverts() {
+  const { may, societyId } = useCurrent();
+  const rules = useMarketRules();
+  const reported = useAdverts({ list: "reported" });
+  const [seesRemoved, setSeesRemoved] = useState(false);
+  const { open, done, show, close, finish } = useDialogs<{ name: "rules" }>();
+  return (
+    <>
+      <MarketTabs />
+      <PageHeader
+        title="Reported adverts"
+        intro="Three homes hide an advert until you have looked at it. Nobody decides about their own."
+      />
+      <Done message={done} />
+      <div className="space-y-10">
+        <Loaded query={reported}>
+          {(rows) => (
+            <Panel>
+              {rows.length === 0 ? (
+                <Empty>Nobody has reported an advert.</Empty>
+              ) : (
+                <AdvertList rows={rows} />
+              )}
+              <LoadMore query={reported} />
+            </Panel>
+          )}
+        </Loaded>
+        <Section
+          title="Rules for adverts"
+          action={
+            may("community.advert.moderate") && (
+              <Button onClick={() => show({ name: "rules" })}>Change the rules</Button>
+            )
+          }
+        >
+          <Loaded query={rules}>
+            {(now) => (
+              <Panel className="space-y-2 p-4 sm:p-6">
+                <p className="font-medium">
+                  {now.adverts_on ? "Residents can write adverts." : "Adverts are turned off."}
+                </p>
+                {now.rules ? (
+                  <Prose>{now.rules}</Prose>
+                ) : (
+                  <p className="text-muted-foreground">
+                    There are no rules yet. Write what your society does not want to see.
+                  </p>
+                )}
+                {open && (
+                  <FormDialog
+                    title="Rules for adverts"
+                    schema={settings}
+                    defaults={{ adverts_on: now.adverts_on, rules: now.rules ?? "" }}
+                    save="Save changes"
+                    onClose={close}
+                    onSave={async (body) => {
+                      await call(
+                        api.PUT("/societies/{societyId}/community-settings", {
+                          params: { path: { societyId } },
+                          body,
+                        }),
+                      );
+                      await finish("The rules were saved.");
+                    }}
+                  >
+                    {(form) => (
+                      <>
+                        <Tick
+                          form={form}
+                          name="adverts_on"
+                          label="Residents can write adverts"
+                          hint="When this is off, nobody sees any adverts."
+                        />
+                        <TextArea
+                          form={form}
+                          name="rules"
+                          label="Rules (optional)"
+                          hint="Everyone reads them while writing an advert."
+                          rows={5}
+                        />
+                      </>
+                    )}
+                  </FormDialog>
+                )}
+              </Panel>
+            )}
+          </Loaded>
+        </Section>
+        <Section
+          title="Removed adverts"
+          action={
+            !seesRemoved && (
+              <Button onClick={() => setSeesRemoved(true)}>Show removed adverts</Button>
+            )
+          }
+        >
+          {seesRemoved ? (
+            <Removed />
+          ) : (
+            <p className="text-muted-foreground">You can show them again if you were wrong.</p>
+          )}
+        </Section>
+      </div>
+    </>
+  );
+}
+
+function Removed() {
+  const removed = useAdverts({ list: "removed" });
+  return (
+    <Loaded query={removed}>
+      {(rows) => (
+        <Panel>
+          {rows.length === 0 ? <Empty>No advert was removed.</Empty> : <AdvertList rows={rows} />}
+          <LoadMore query={removed} />
+        </Panel>
+      )}
+    </Loaded>
+  );
+}

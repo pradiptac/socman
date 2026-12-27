@@ -3,7 +3,7 @@
 Compared on 26 December 2026: the public list at mygate.com/offerings against our code (database, endpoints and screens),
 not against our plans. MyGate's list is their own advertising. We did not try their product.
 
-**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, Phase 15 bills and money, Phase 17 shared places and the helpdesk, and Phase 18 polls and groups. The tables show the state after it.
+**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, Phase 15 bills and money, Phase 17 shared places and the helpdesk, Phase 18 polls and groups, and Phase 19 pets, adverts and ratings. The tables show the state after it.
 
 **Yes** works today. **Partly** works in a simpler way. **No** is missing. **Left out** was decided on purpose.
 
@@ -16,11 +16,11 @@ not against our plans. MyGate's list is their own advertising. We did not try th
 | Amenities | Slots, capacity, guests, waiting list with a message, refunds by time, closures, late payers blocked, restaurant | Amenities without a club, repeated bookings, prime-time prices, gaps between slots, extras, approval |
 | Helpdesk | Photos, teams, deadlines with alerts, reopening, ratings, checklists, planned work | Sub-categories, automatic assignment, more levels of escalation, blocking late payers, reports by building |
 | Assets and stock | Equipment, manuals, contracts with reminders, meter readings, spare parts with minimum | Prices and value of stock, dues of shops and other non-members |
-| Gate, for residents | Passes with code and QR, repeated visits, answer from the phone, helpers with attendance, parcels with a code, emergency button, message when a child leaves or a visitor stays too long, passes for things | Automatic phone call, helper ratings, search and payments |
+| Gate, for residents | Passes with code and QR, repeated visits, answer from the phone, helpers with attendance, search and ratings, parcels with a code, emergency button, message when a child leaves or a visitor stays too long, passes for things | Automatic phone call, payments of helpers |
 | Gate, for guards | Works offline, several visitors at once, blocklist, incidents, shifts, barriers, cards and plate cameras (own standard), alarms, patrols, passes for things, tankers and other visits to the society, desks at buildings, Hindi, Kannada and Marathi | Visitor photos |
 | Vehicles and parking | Register of vehicles, plate lookup by office and guard, parking places of units and visitors | Fees and rules for places |
 | Administration | Many societies in one login, 23 fixed roles and own ones, lists brought in from Excel, audit trail, staff attendance, leave and pay | Own start page, approving in an app |
-| Community | Directory of neighbours who agreed | Pets, buy and sell, property adverts, shops, calls between residents |
+| Community | Directory of neighbours who agreed, pets, adverts, local services, homes to let or for sale | Shops with orders, calls between residents |
 | Partners | None connected | Payment company, prepaid meters, Tally, cabs, laboratories, home services |
 | Apps | One web app for phones that can be installed, with push | Apps in the Play Store and App Store, a locked guard phone |
 
@@ -103,7 +103,7 @@ installations for one customer, and support that sees a society only after it ag
 | Visitor stays too long | Yes | |
 | Child leaves | Yes | The lawyer has to look at it first |
 | Emergency button, with alert to family and guards | Yes | SMS to emergency contacts waits for a company |
-| Helpers: code, message at entry, attendance | Yes | No ratings, search by time, or payments |
+| Helpers: code, message at entry, attendance | Yes | Search by words about free times only. No payments. Stars without words |
 | Directory of local plumbers and so on | No | |
 | Parcels at the gate | Yes | No photo |
 | Material passes | Yes | |
@@ -129,8 +129,8 @@ installations for one customer, and support that sees a society only after it ag
 | Tenancy agreements | No | |
 | Own roles; own start page | Partly | No own start page |
 | Several units or societies in one login | Yes | |
-| Pets with vaccinations and reminders | No | |
-| Buy and sell, chat, property adverts, small shops with orders | No | |
+| Pets with vaccinations and reminders | Yes | |
+| Buy and sell, chat, property adverts, small shops with orders | Yes | Inside one society. No shops with orders |
 | Cabs, laboratories, home services | No | Each needs a contract with that company |
 | Encryption, audit trail, second step at sign-in | Yes | |
 | Backups | Partly | Daily for a separate installation. For the shared system once the hosting is chosen |
@@ -151,6 +151,6 @@ another company starts early because contracts take time.
 | 16 Online payment | One payment company, automatic receipts and matching | Contract with that company |
 | 17 Amenities and helpdesk, **built** | Amenities without a club, repeated bookings, prices by time, extras, approval; automatic assignment, levels, reports | |
 | 18 Deciding together, **built** without elections | Polls, surveys, groups; elections later | Bylaws and a lawyer for elections |
-| 19 Community | Pets, helpers with ratings and search, local services, buy and sell, property adverts | Who removes bad adverts |
+| 19 Community, **built** | Pets, helpers with ratings and search, local services, buy and sell, property adverts | |
 | 20 Apps in the stores | Resident and guard apps, locked guard phone, calls without numbers, automatic calls | Store accounts, telephone company |
 | Later, if customers ask | Shops with orders, prepaid meters by brand, cabs, laboratories, home services | One contract each |

@@ -100,6 +100,15 @@ export const emailedLink = async (to: string, about = "") =>
 export async function inspect(page: Page, name: string) {
   // When moving between screens, the title follows a moment after the content.
   await expect(page, `${name} has a title`).toHaveTitle(/\S/);
+  // A colour that is still changing has no contrast to measure yet.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (one) =>
+          one.playState !== "running" || one.effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

@@ -17,6 +17,7 @@ import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
 
 import { CodeDialog } from "./code";
+import { HelpTabs } from "./find-help";
 
 const newHelper = z.object({
   unit_id: chosen(say("Choose a unit.")),
@@ -42,6 +43,7 @@ export function Helpers() {
   const lives = can("resident.self.view");
   return (
     <>
+      <HelpTabs />
       <PageHeader
         title={t("Household help")}
         intro={

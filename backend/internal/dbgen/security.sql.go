@@ -581,8 +581,8 @@ func (q *Queries) EndShift(ctx context.Context, arg EndShiftParams) (int64, erro
 }
 
 const engage = `-- name: Engage :one
-INSERT INTO security.helper_engagements (tenant_id, society_id, helper_id, unit_id, household_since, created_by)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO security.helper_engagements (tenant_id, society_id, helper_id, unit_id, household_since, created_by, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::timestamptz, now()))
 ON CONFLICT (helper_id, unit_id, household_since) WHERE ended_at IS NULL DO NOTHING
 RETURNING id
 `
@@ -594,6 +594,7 @@ type EngageParams struct {
 	UnitID         uuid.UUID
 	HouseholdSince pgtype.Date
 	CreatedBy      uuid.UUID
+	EngagedAt      *time.Time
 }
 
 func (q *Queries) Engage(ctx context.Context, arg EngageParams) (uuid.UUID, error) {
@@ -604,6 +605,7 @@ func (q *Queries) Engage(ctx context.Context, arg EngageParams) (uuid.UUID, erro
 		arg.UnitID,
 		arg.HouseholdSince,
 		arg.CreatedBy,
+		arg.EngagedAt,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -744,7 +746,7 @@ func (q *Queries) FindGateUnits(ctx context.Context, arg FindGateUnitsParams) ([
 }
 
 const findHelperByPhone = `-- name: FindHelperByPhone :one
-SELECT id, tenant_id, society_id, name, kind, phone_sealed, phone_hash, created_by, created_at, blocked_at, blocked_reason FROM security.helpers WHERE society_id = $1 AND phone_hash = $2::bytea
+SELECT id, tenant_id, society_id, name, kind, phone_sealed, phone_hash, created_by, created_at, blocked_at, blocked_reason, listed_at, listed_by, shows_phone, free_times FROM security.helpers WHERE society_id = $1 AND phone_hash = $2::bytea
 ORDER BY created_at LIMIT 1
 `
 
@@ -768,8 +770,94 @@ func (q *Queries) FindHelperByPhone(ctx context.Context, arg FindHelperByPhonePa
 		&i.CreatedAt,
 		&i.BlockedAt,
 		&i.BlockedReason,
+		&i.ListedAt,
+		&i.ListedBy,
+		&i.ShowsPhone,
+		&i.FreeTimes,
 	)
 	return i, err
+}
+
+const findHelpers = `-- name: FindHelpers :many
+SELECT h.id, h.name, h.kind, h.free_times, h.shows_phone, h.phone_sealed, h.society_id, (h.phone_sealed IS NOT NULL)::boolean AS has_phone,
+    COALESCE(h.listed_at > now() - interval '1 year' AND h.blocked_at IS NULL, false)::boolean AS listed,
+    (SELECT count(DISTINCT e.unit_id) FROM security.current_engagements e WHERE e.helper_id = h.id) AS homes,
+    g.ratings, g.stars
+FROM security.helpers h
+CROSS JOIN LATERAL (SELECT count(*) AS ratings, COALESCE(avg(o.stars), 0)::float8 AS stars
+    FROM (SELECT avg(r.stars) AS stars FROM security.helper_ratings r WHERE r.helper_id = h.id GROUP BY r.user_id) o) g
+WHERE h.society_id = $1 AND ($2::text = '' OR h.kind = $2::text)
+    AND ($3::text = '' OR position(lower($3::text) IN lower(h.name || ' ' || COALESCE(h.free_times, ''))) > 0)
+    AND ($4::boolean AND h.blocked_at IS NULL OR h.listed_at > now() - interval '1 year' AND h.blocked_at IS NULL
+        OR EXISTS (SELECT 1 FROM security.helper_engagements e JOIN property.homes_of($5::uuid) m ON m.unit_id = e.unit_id AND m.since = e.household_since
+            WHERE e.helper_id = h.id))
+ORDER BY lower(h.name), h.id LIMIT $6
+`
+
+type FindHelpersParams struct {
+	SocietyID uuid.UUID
+	Kind      string
+	Search    string
+	Everyone  bool
+	UserID    uuid.UUID
+	RowLimit  int32
+}
+
+type FindHelpersRow struct {
+	ID          uuid.UUID
+	Name        string
+	Kind        string
+	FreeTimes   *string
+	ShowsPhone  bool
+	PhoneSealed []byte
+	SocietyID   uuid.UUID
+	HasPhone    bool
+	Listed      bool
+	Homes       int64
+	Ratings     int64
+	Stars       float64
+}
+
+// Those who agreed to be found, and those who work or worked for a home of the reader. The gate and the office see all.
+// Somebody with several homes has one voice.
+func (q *Queries) FindHelpers(ctx context.Context, arg FindHelpersParams) ([]FindHelpersRow, error) {
+	rows, err := q.db.Query(ctx, findHelpers,
+		arg.SocietyID,
+		arg.Kind,
+		arg.Search,
+		arg.Everyone,
+		arg.UserID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FindHelpersRow{}
+	for rows.Next() {
+		var i FindHelpersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Kind,
+			&i.FreeTimes,
+			&i.ShowsPhone,
+			&i.PhoneSealed,
+			&i.SocietyID,
+			&i.HasPhone,
+			&i.Listed,
+			&i.Homes,
+			&i.Ratings,
+			&i.Stars,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const findOpenVisit = `-- name: FindOpenVisit :one
@@ -1098,7 +1186,7 @@ func (q *Queries) GetGateEvent(ctx context.Context, id uuid.UUID) (SecurityGateE
 }
 
 const getHelper = `-- name: GetHelper :one
-SELECT id, tenant_id, society_id, name, kind, phone_sealed, phone_hash, created_by, created_at, blocked_at, blocked_reason FROM security.helpers WHERE id = $1
+SELECT id, tenant_id, society_id, name, kind, phone_sealed, phone_hash, created_by, created_at, blocked_at, blocked_reason, listed_at, listed_by, shows_phone, free_times FROM security.helpers WHERE id = $1
 `
 
 func (q *Queries) GetHelper(ctx context.Context, id uuid.UUID) (SecurityHelper, error) {
@@ -1116,6 +1204,10 @@ func (q *Queries) GetHelper(ctx context.Context, id uuid.UUID) (SecurityHelper, 
 		&i.CreatedAt,
 		&i.BlockedAt,
 		&i.BlockedReason,
+		&i.ListedAt,
+		&i.ListedBy,
+		&i.ShowsPhone,
+		&i.FreeTimes,
 	)
 	return i, err
 }
@@ -2171,6 +2263,27 @@ func (q *Queries) ListGates(ctx context.Context, societyID uuid.UUID) ([]ListGat
 	return items, nil
 }
 
+const listHelper = `-- name: ListHelper :exec
+UPDATE security.helpers SET listed_at = now(), listed_by = $1::uuid, shows_phone = $2, free_times = $3 WHERE id = $4
+`
+
+type ListHelperParams struct {
+	ListedBy   uuid.UUID
+	ShowsPhone bool
+	FreeTimes  *string
+	ID         uuid.UUID
+}
+
+func (q *Queries) ListHelper(ctx context.Context, arg ListHelperParams) error {
+	_, err := q.db.Exec(ctx, listHelper,
+		arg.ListedBy,
+		arg.ShowsPhone,
+		arg.FreeTimes,
+		arg.ID,
+	)
+	return err
+}
+
 const listHelperVisits = `-- name: ListHelperVisits :many
 SELECT v.id, v.entered_at::timestamptz AS entered_at, v.left_at FROM security.visits v
 WHERE v.helper_id = $1::uuid AND v.entered_at >= $2::timestamptz
@@ -2747,6 +2860,58 @@ func (q *Queries) ListPassesByPlate(ctx context.Context, arg ListPassesByPlatePa
 	return items, nil
 }
 
+const listRateableHomes = `-- name: ListRateableHomes :many
+SELECT DISTINCT e.helper_id, e.unit_id, e.household_since, u.code AS unit_code, r.stars
+FROM security.helper_engagements e
+JOIN property.homes_of($1::uuid) m ON m.unit_id = e.unit_id AND m.since = e.household_since
+JOIN property.units u ON u.id = e.unit_id
+LEFT JOIN security.helper_ratings r ON r.helper_id = e.helper_id AND r.unit_id = e.unit_id AND r.household_since = e.household_since
+WHERE e.helper_id = ANY($2::uuid[]) AND 3 <= (SELECT count(DISTINCT (v.entered_at AT TIME ZONE s.timezone)::date) FROM security.visits v JOIN platform.societies s ON s.id = v.society_id
+    WHERE v.helper_id = e.helper_id AND v.entered_at >= e.created_at AND v.entered_at < COALESCE(e.ended_at, 'infinity'))
+ORDER BY u.code
+`
+
+type ListRateableHomesParams struct {
+	UserID    uuid.UUID
+	HelperIds []uuid.UUID
+}
+
+type ListRateableHomesRow struct {
+	HelperID       uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	UnitCode       string
+	Stars          *int16
+}
+
+// The homes of a person with the stars that they gave. The gate does not know for which home a helper comes. So it takes
+// three days on which they came while they were registered there.
+func (q *Queries) ListRateableHomes(ctx context.Context, arg ListRateableHomesParams) ([]ListRateableHomesRow, error) {
+	rows, err := q.db.Query(ctx, listRateableHomes, arg.UserID, arg.HelperIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRateableHomesRow{}
+	for rows.Next() {
+		var i ListRateableHomesRow
+		if err := rows.Scan(
+			&i.HelperID,
+			&i.UnitID,
+			&i.HouseholdSince,
+			&i.UnitCode,
+			&i.Stars,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listShifts = `-- name: ListShifts :many
 SELECT sh.id, sh.tenant_id, sh.society_id, sh.gate_id, sh.user_id, sh.started_at, sh.ended_at, sh.ended_by, sh.handover_note, g.name AS gate_name, u.display_name FROM security.shifts sh
 JOIN security.gates g ON g.id = sh.gate_id
@@ -3003,7 +3168,7 @@ func (q *Queries) LockGate(ctx context.Context, id uuid.UUID) (SecurityGate, err
 }
 
 const lockHelper = `-- name: LockHelper :one
-SELECT id, tenant_id, society_id, name, kind, phone_sealed, phone_hash, created_by, created_at, blocked_at, blocked_reason FROM security.helpers WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, name, kind, phone_sealed, phone_hash, created_by, created_at, blocked_at, blocked_reason, listed_at, listed_by, shows_phone, free_times FROM security.helpers WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockHelper(ctx context.Context, id uuid.UUID) (SecurityHelper, error) {
@@ -3021,6 +3186,10 @@ func (q *Queries) LockHelper(ctx context.Context, id uuid.UUID) (SecurityHelper,
 		&i.CreatedAt,
 		&i.BlockedAt,
 		&i.BlockedReason,
+		&i.ListedAt,
+		&i.ListedBy,
+		&i.ShowsPhone,
+		&i.FreeTimes,
 	)
 	return i, err
 }
@@ -3103,6 +3272,35 @@ func (q *Queries) LockVisit(ctx context.Context, id uuid.UUID) (SecurityVisit, e
 		&i.ParkingPlaceID,
 	)
 	return i, err
+}
+
+const rateHelper = `-- name: RateHelper :exec
+INSERT INTO security.helper_ratings (tenant_id, society_id, helper_id, unit_id, household_since, user_id, stars)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (helper_id, unit_id, household_since) DO UPDATE SET stars = EXCLUDED.stars, user_id = EXCLUDED.user_id
+`
+
+type RateHelperParams struct {
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	HelperID       uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	UserID         uuid.UUID
+	Stars          int16
+}
+
+func (q *Queries) RateHelper(ctx context.Context, arg RateHelperParams) error {
+	_, err := q.db.Exec(ctx, rateHelper,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.HelperID,
+		arg.UnitID,
+		arg.HouseholdSince,
+		arg.UserID,
+		arg.Stars,
+	)
+	return err
 }
 
 const registerDevice = `-- name: RegisterDevice :one
@@ -3298,6 +3496,15 @@ UPDATE security.visits SET status = 'turned_away' WHERE id = $1
 
 func (q *Queries) TurnAwayVisit(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, turnAwayVisit, id)
+	return err
+}
+
+const unlistHelper = `-- name: UnlistHelper :exec
+UPDATE security.helpers SET listed_at = NULL, listed_by = NULL, shows_phone = false, free_times = NULL WHERE id = $1
+`
+
+func (q *Queries) UnlistHelper(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, unlistHelper, id)
 	return err
 }
 

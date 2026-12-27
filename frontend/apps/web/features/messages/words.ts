@@ -60,6 +60,9 @@ export const topics: Record<FailedDelivery["topic"], string> = {
   get reports() {
     return t("Reports");
   },
+  get neighbours() {
+    return t("Neighbours");
+  },
 };
 
 /** When a message is sent, in the words of those who change its wording. */

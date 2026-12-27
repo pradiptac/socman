@@ -27,6 +27,7 @@ The short version. The [blueprint](../master-development-blueprint.md) has the f
 | Maintenance | Each request has someone who works on it and a time by which it is done |
 | Accounts | Both sides of every entry agree; nothing posted can be changed; no payment counts twice; what an owner or a file says counts only after a person confirmed it |
 | Polls and groups | An answer counts once for each home or person; in a secret poll nobody learns who chose what; the screen says that it is no legal vote |
+| Adverts, pets, helpers | Only the same society sees them; the third report hides an advert; a helper is found only after agreeing; the app takes no money |
 | Shared places | A time is never given twice; the price is what the person saw; only the office sees who booked |
 | Clubs | A place is never given twice; money of a club stays apart from that of the society |
 | Purchasing and staff | Nobody approves what they asked for, or anything about themselves |

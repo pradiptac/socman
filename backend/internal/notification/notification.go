@@ -50,6 +50,8 @@ const (
 	Staff = "staff"
 	// Reports are the monthly ones that the person asked for.
 	Reports = "reports"
+	// Neighbours are about adverts, messages of neighbours and pets.
+	Neighbours = "neighbours"
 	// Requests are answers to what the person asked for.
 	Requests = "requests"
 )

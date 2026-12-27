@@ -354,3 +354,18 @@ purchasing manager, staff manager.
 | `society.poll.manage` | Write, open, extend and stop polls, and see the names in one that is not secret | Society admin, secretary, president, treasurer, committee member; resident (only for a group that they look after) |
 
 - Nobody sees who chose what in a secret poll.
+
+## Added in Phase 19
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `community.pet.view` | See pets: the own ones with their vaccinations and those that others share; the office sees all | Resident, society admin, secretary |
+| `community.pet.manage` | Enter, change and remove pets of the own home | Resident |
+| `community.advert.view` | See adverts and services | Resident, society admin, secretary, president |
+| `community.advert.create` | Write, answer and report adverts | Resident |
+| `community.advert.moderate` | Remove adverts or show them again, recommend services, write the rules | Society admin, secretary, president |
+| `security.helper.search` | Find helpers who agreed | Resident, society admin, security supervisor, guard |
+| `security.helper.rate` | Rate a helper who works or worked in the own home | Resident |
+| `security.helper.list` | Record that a helper agrees to be found, or no longer does | Society admin, security supervisor, guard |
+
+- Nobody decides about their own advert. Nobody but the two people reads a conversation.

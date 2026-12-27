@@ -1,9 +1,9 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Star } from "lucide-react";
 import { useId, useState } from "react";
 
+import { Stars } from "@/components/stars";
 import { Button, FormError } from "@/components/ui";
 import {
   api,
@@ -162,31 +162,7 @@ function QuestionField({
           );
         })}
       {kind === "rating" && (
-        <div className="flex gap-1">
-          {[1, 2, 3, 4, 5].map((stars) => (
-            <label
-              key={stars}
-              className="grid size-12 cursor-pointer place-items-center rounded-lg has-focus-visible:outline-2 has-focus-visible:outline-primary"
-            >
-              <input
-                type="radio"
-                name={id}
-                className="sr-only"
-                aria-label={t("{stars} of 5 stars", { stars })}
-                checked={given.rating === stars}
-                onChange={() => onChange({ rating: stars })}
-              />
-              <Star
-                aria-hidden
-                className={
-                  stars <= (given.rating ?? 0)
-                    ? "size-8 fill-primary text-primary"
-                    : "size-8 text-muted-foreground"
-                }
-              />
-            </label>
-          ))}
-        </div>
+        <Stars value={given.rating} onChange={(rating) => onChange({ rating })} />
       )}
       {!question.required && kind !== "text" && !several && !isEmpty(given) && (
         <Button variant="quiet" onClick={() => onChange(nothing(question.id))}>

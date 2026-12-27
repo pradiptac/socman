@@ -394,3 +394,22 @@ erDiagram
 - `documents.files.scan` says whether a file was checked. A trigger queues the check for every new row.
 - `communications.push_devices` has no tenant: a device belongs to a person and a sign-in. Its policy shows each account only its own people.
 - `reporting.exports` keeps its row after the file was deleted.
+
+## Phase 19 tables
+
+```mermaid
+erDiagram
+  SOCIETIES ||--o| COMMUNITY_SETTINGS : "has rules in"
+  UNITS ||--o{ PETS : houses
+  USERS ||--o{ ADVERTS : writes
+  UNITS ||--o{ ADVERTS : "is offered in"
+  ADVERTS ||--o{ ADVERT_PHOTOS : shows
+  ADVERTS ||--o{ ADVERT_REPORTS : "is reported in"
+  ADVERTS ||--o{ ADVERT_TALKS : "is answered in"
+  ADVERT_TALKS ||--o{ ADVERT_MESSAGES : holds
+  HELPERS ||--o{ HELPER_RATINGS : "is rated in"
+```
+
+- All are in the schema `community`, except `security.helper_ratings`.
+- `community.shown_adverts` and `community.current_pets` say what is shown today: nothing changes at midnight.
+- The phone number of an advert is sealed, and deleted when it ends. Messages are append-only.

@@ -522,6 +522,7 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	maps.Copy(ids, e.customerRecords(tenant, society, by))
 	maps.Copy(ids, e.placeRecords(tenant, society, unit, by))
 	maps.Copy(ids, e.pollRecords(tenant, society, by))
+	maps.Copy(ids, e.communityRecords(tenant, society, unit, file, helper, by))
 	return ids
 }
 
@@ -538,6 +539,22 @@ func (e *env) pollRecords(tenant, society uuid.UUID, by person) map[string]uuid.
 	ballot := scalar[uuid.UUID](e, `INSERT INTO poll.ballots (tenant_id, society_id, poll_id, participation_id) VALUES ($1, $2, $3, $4) RETURNING id`, tenant, society, poll, part)
 	e.exec(`INSERT INTO poll.answers (tenant_id, society_id, poll_id, ballot_id, question_id, option_id) VALUES ($1, $2, $3, $4, $5, $6)`, tenant, society, poll, ballot, question, option)
 	return map[string]uuid.UUID{"{groupId}": group, "{groupMemberId}": member, "{pollId}": poll}
+}
+
+// communityRecords puts one row into every table about pets, adverts and ratings of helpers.
+func (e *env) communityRecords(tenant, society, unit, file, helper uuid.UUID, by person) map[string]uuid.UUID {
+	e.t.Helper()
+	e.exec(`INSERT INTO community.settings (tenant_id, society_id) VALUES ($1, $2)`, tenant, society)
+	pet := scalar[uuid.UUID](e, `INSERT INTO community.pets (tenant_id, society_id, unit_id, household_since, name, kind, created_by) VALUES ($1, $2, $3, '2020-01-01', 'Bruno', 'dog', $4) RETURNING id`,
+		tenant, society, unit, by.ID)
+	advert := scalar[uuid.UUID](e, `INSERT INTO community.adverts (tenant_id, society_id, author_id, by_office, kind, title, body, ends_on)
+		VALUES ($1, $2, $3, false, 'sell', 'Bicycle', 'Blue', '2040-01-01') RETURNING id`, tenant, society, by.ID)
+	photo := scalar[uuid.UUID](e, `INSERT INTO community.advert_photos (tenant_id, society_id, advert_id, file_id) VALUES ($1, $2, $3, $4) RETURNING id`, tenant, society, advert, file)
+	e.exec(`INSERT INTO community.advert_reports (tenant_id, society_id, advert_id, user_id, unit_id, reason) VALUES ($1, $2, $3, $4, $5, 'rude')`, tenant, society, advert, by.ID, unit)
+	talk := scalar[uuid.UUID](e, `INSERT INTO community.advert_talks (tenant_id, society_id, advert_id, user_id) VALUES ($1, $2, $3, $4) RETURNING id`, tenant, society, advert, by.ID)
+	e.exec(`INSERT INTO community.advert_messages (tenant_id, society_id, talk_id, user_id, words) VALUES ($1, $2, $3, $4, 'Hello')`, tenant, society, talk, by.ID)
+	e.exec(`INSERT INTO security.helper_ratings (tenant_id, society_id, helper_id, unit_id, household_since, user_id, stars) VALUES ($1, $2, $3, $4, '2020-01-01', $5, 5)`, tenant, society, helper, unit, by.ID)
+	return map[string]uuid.UUID{"{petId}": pet, "{advertId}": advert, "{advertPhotoId}": photo, "{advertTalkId}": talk}
 }
 
 // placeRecords puts one row into every table about shared places.

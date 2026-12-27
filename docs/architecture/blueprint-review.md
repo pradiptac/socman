@@ -365,5 +365,17 @@ for matters of the society and residents for daily ones; secret or not, chosen b
 | Every result is shown | Not a secret one with fewer than five answers | One could guess who said what |
 | Residents make groups | The office does | A group speaks for others (ADR-0056) |
 
+## 21. What Phase 19 built differently
+
+The owner approved on 2026-12-26: pets, helpers with ratings, local services, buying and selling, and homes; only for people of the same society; the office removes bad adverts, and three reports hide one until it
+decides; only homes where a helper works or has worked rate, others see an average from three ratings on; helpers are found only if they agreed; phone numbers only by choice; no payments; 30 days; and pets seen by the home and the office unless it shares them.
+
+| Expected | Built | Why |
+|---|---|---|
+| Reviews with words | Stars only | A helper has no login and could not answer (ADR-0058) |
+| Any home that registered a helper rates | Only after the gate saw them on three days | It makes rating a stranger harder. The gate does not know for which home they come |
+| A directory of companies | Services by neighbours, and some that the office recommends | Selling places to companies needs a contract and a decision by the owner (ADR-0057) |
+| The office reads what is written about an advert | It does not | A conversation is private |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

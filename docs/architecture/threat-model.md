@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Phases 1 to 18. Extend it in each phase. "Tested" names where the control is proved.
+Scope: Phases 1 to 19. Extend it in each phase. "Tested" names where the control is proved.
 
 | Threat | Control | Tested |
 |---|---|---|
@@ -130,6 +130,11 @@ Scope: Phases 1 to 18. Extend it in each phase. "Tested" names where the control
 | Someone answers twice, for another home, or after the end | One row for each home or person; checked again in the transaction and in the database | `tests/polls_test.go` |
 | The questions change after people have answered | The database refuses it | `tests/polls_test.go` |
 | A resident who looks after a group reaches the whole society | The permission holds for their own group only | `tests/polls_test.go` |
+| A society's adverts or phone numbers reach outsiders | Only signed-in people of the society; the number is encrypted, a choice for each advert, and deleted at its end | `tests/community_test.go` |
+| Someone offers a home that is not theirs | Only the verified owner of the unit can | `tests/community_test.go` |
+| Neighbours silence somebody with reports | One report counts for each home; the office decides, and can show it again; it sees who reported, but not an author who works there | `tests/community_test.go` |
+| The office reads what neighbours write to each other | No screen and no endpoint for it. A person with direct access to the database could | `tests/community_test.go` |
+| A helper is shown without wanting it, or rated by strangers | Recorded agreement for one year, taken back at any time; only homes that registered them, after three days on which the gate saw them; an average from three people, rounded. Somebody patient can still do it (ADR-0058) | `tests/community_test.go` |
 | A statement file fools the books | Lines only suggest. A person confirms each, and money going out has to be an entry that is there | `tests/money_test.go` |
 | Personal data in the audit trail | Changes to a resident record which fields changed, not their content | `tests/property_test.go` |
 | Secrets in logs or queues | Log redaction; queue carries event IDs only; tokens are created at send time | unit and `tests/worker_test.go` |

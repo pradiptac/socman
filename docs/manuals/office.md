@@ -48,6 +48,13 @@ Roles, "Make your own role". Choose what it may do. You can give only what you m
 5. Someone cancelled late for a good reason? Open the booking, "Lower the costs", before it is on a bill.
 6. When a household moves out, look for its bookings and cancel them.
 
+## Adverts of neighbours
+
+1. **Buy, sell and services**, "Reported", "Change the rules": write what you do not want to see. You can also turn adverts off.
+2. Three homes hide an advert. Look at it and choose **Remove the advert** with a reason, which the author reads, or **Show it again**. Somebody else decides about your own.
+3. "Local services", **Recommend a service**: a plumber or electrician whom you know. It stays for a year. Look now and then whether the number is still right.
+4. You cannot read what two neighbours write to each other. If one complains, tell them to stop the conversation.
+
 ## Polls and groups
 
 1. **Polls**, "Write a poll". Choose who answers (owners for matters of the society, the people living here for daily ones), how answers count, and whether it is secret. It stays a draft until you open it.

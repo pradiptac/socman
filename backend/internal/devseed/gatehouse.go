@@ -30,7 +30,7 @@ func gatehouse(ctx context.Context, q *dbgen.Queries, tenant, society, gate uuid
 	if err != nil {
 		return err
 	}
-	if _, err := q.Engage(ctx, dbgen.EngageParams{TenantID: tenant, SocietyID: society, HelperID: cook, UnitID: home, HouseholdSince: since, CreatedBy: resident.ID}); err != nil {
+	if _, err := q.Engage(ctx, dbgen.EngageParams{TenantID: tenant, SocietyID: society, HelperID: cook, UnitID: home, HouseholdSince: since, CreatedBy: resident.ID, EngagedAt: ptr(time.Now().AddDate(0, 0, -30))}); err != nil {
 		return err
 	}
 	for day := range 5 {

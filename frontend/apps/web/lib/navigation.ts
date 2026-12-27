@@ -85,6 +85,7 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
       { href: "/messages", label: t("Messages") },
       { href: "/incidents", label: t("Incidents") },
       can("club.membership.check") && { href: "/club-cards", label: t("Club cards") },
+      can("security.helper.list") && { href: "/find-help", label: t("Household help") },
     ];
   }
   return [
@@ -99,7 +100,11 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     sells,
     can("visitor.entry.record") && { href: "/gate", label: t("Gate") },
     can("visitor.pass.view") && { href: "/visitors", label: t("Visitors") },
-    can("resident.helper.view") && { href: "/helpers", label: t("Household help") },
+    can("resident.helper.view") && {
+      href: "/helpers",
+      label: t("Household help"),
+      also: ["/find-help"],
+    },
     can("security.parcel.view") && { href: "/parcels", label: t("Parcels") },
     can("security.material.view") && { href: "/material", label: t("Things that leave") },
     maintenance(me),
@@ -147,6 +152,12 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
       label: t("Shared places"),
       also: ["/place-bookings", "/place-settings"],
     },
+    can("community.advert.view") && {
+      href: "/adverts",
+      label: t("Buy, sell and services"),
+      also: ["/services", "/homes-on-offer", "/my-adverts", "/reported-adverts", "/advert-talks"],
+    },
+    can("community.pet.view") && { href: "/pets", label: t("Pets") },
     decides(can) && { href: "/approvals", label: t("Approvals") },
     can("society.notice.view") && { href: "/notices", label: t("Notices") },
     can("society.poll.view") && { href: "/polls", label: t("Polls") },
@@ -186,6 +197,30 @@ export function maintenanceScreens(me: Me): NavItem[] {
     can("maintenance.part.view") && !onlyInClubs(me) && { href: "/parts", label: t("Spare parts") },
     can("society.department.view") && { href: "/teams", label: t("Teams") },
     can("maintenance.settings.manage") && { href: "/maintenance-settings", label: t("Settings") },
+  ];
+  return screens.filter((screen) => screen !== false);
+}
+
+export function marketScreens(me: Me): NavItem[] {
+  const can = (permission: string) => me.permissions.includes(permission);
+  const screens: (NavItem | false)[] = [
+    { href: "/adverts", label: t("Buy and sell") },
+    { href: "/services", label: t("Local services") },
+    { href: "/homes-on-offer", label: t("Homes") },
+    can("community.advert.create") && { href: "/my-adverts", label: t("Your adverts") },
+    can("community.advert.moderate") && { href: "/reported-adverts", label: t("Reported") },
+  ];
+  return screens.filter((screen) => screen !== false);
+}
+
+export function helpScreens(me: Me): NavItem[] {
+  const can = (permission: string) => me.permissions.includes(permission);
+  const screens: (NavItem | false)[] = [
+    can("resident.helper.view") && {
+      href: "/helpers",
+      label: onlyResident(me) ? t("Works for you") : t("Registered"),
+    },
+    can("security.helper.search") && { href: "/find-help", label: t("Find someone") },
   ];
   return screens.filter((screen) => screen !== false);
 }

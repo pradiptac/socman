@@ -19,6 +19,8 @@ import (
 // attendance is how far back the days of a helper are shown.
 const attendance = 31 * 24 * time.Hour
 
+var helperKinds = []string{"cleaner", "cook", "driver", "childcare", "nurse", "gardener", "other"}
+
 type Engagement struct {
 	ID       uuid.UUID `json:"id"`
 	UnitID   uuid.UUID `json:"unit_id"`
@@ -224,7 +226,7 @@ func (s *Service) AddHelper(ctx context.Context, p *authorization.Principal, uni
 		contact := particulars{Phone: in.Phone}
 		var v validate.Validator
 		v.Text("name", in.Name, 120)
-		v.OneOf("kind", in.Kind, "cleaner", "cook", "driver", "childcare", "nurse", "gardener", "other")
+		v.OneOf("kind", in.Kind, helperKinds...)
 		contact.check(&v)
 		if err := v.Err(); err != nil {
 			return err

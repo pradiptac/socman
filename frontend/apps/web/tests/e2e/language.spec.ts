@@ -75,6 +75,12 @@ const walks: Record<string, string[]> = {
     "/vehicles",
     "/neighbours",
     "/incidents",
+    "/adverts",
+    "/services",
+    "/homes-on-offer",
+    "/my-adverts",
+    "/pets",
+    "/find-help",
     "/language",
   ],
   "guard.back@example.com": [

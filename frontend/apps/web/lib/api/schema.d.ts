@@ -3199,6 +3199,73 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/societies/{societyId}/helper-search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Find household help
+     * @description Those who agreed to be found, and those who work or worked for a home of the reader. The gate and the office get all. At most 200.
+     */
+    get: operations["findHelpers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helpers/{helperId}/rating": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Rate a helper
+     * @description One rating for each home that the helper works or has worked for. A later one takes its place.
+     */
+    put: operations["rateHelper"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helpers/{helperId}/listing": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Record that a helper agrees to be found
+     * @description Counts for one year.
+     */
+    put: operations["listHelper"];
+    post?: never;
+    /** No longer show a helper to others */
+    delete: operations["unlistHelper"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/helpers/{helperId}/code": {
     parameters: {
       query?: never;
@@ -4053,6 +4120,396 @@ export interface paths {
      * @description `TIME_TAKEN`, `LIMIT_REACHED`, `TOO_FAR_AHEAD`, `PRICE_CHANGED`, `BOOKING_PAUSED`, or `SOME_TAKEN` when some weeks of a series are not free. Returns the first of a series.
      */
     post: operations["bookPlace"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/pets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List pets
+     * @description Residents get those of their homes and those that neighbours share. The office gets all.
+     */
+    get: operations["listPets"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/units/{unitId}/pets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Enter a pet */
+    post: operations["addPet"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/pets/{petId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        petId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a pet */
+    delete: operations["removePet"];
+    options?: never;
+    head?: never;
+    /** Change a pet */
+    patch: operations["updatePet"];
+    trace?: never;
+  };
+  "/pets/{petId}/photo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        petId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to the photo
+     * @description The link works for one minute.
+     */
+    get: operations["openPetPhoto"];
+    /**
+     * Add a photo of a pet
+     * @description A new photo takes the place of the one before.
+     */
+    put: operations["addPetPhoto"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/community-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** Show the rules for adverts */
+    get: operations["getCommunitySettings"];
+    /** Set the rules for adverts */
+    put: operations["setCommunitySettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/adverts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List adverts
+     * @description Those that neighbours can see, the reader's own, or for the office those that were reported or removed.
+     */
+    get: operations["listAdverts"];
+    put?: never;
+    /**
+     * Write an advert
+     * @description It stays for 30 days, and what the office recommends for a year. Residents need `community.advert.create`, and the office `community.advert.moderate`.
+     */
+    post: operations["addAdvert"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/adverts/{advertId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    /** Show an advert */
+    get: operations["getAdvert"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change an advert
+     * @description Only for its author, or for the office if it recommends the service.
+     */
+    patch: operations["updateAdvert"];
+    trace?: never;
+  };
+  "/adverts/{advertId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End an advert */
+    post: operations["endAdvert"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/adverts/{advertId}/renew": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Renew an advert
+     * @description Possible in the last week and after the end.
+     */
+    post: operations["renewAdvert"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/adverts/{advertId}/photos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a photo to an advert
+     * @description At most 5.
+     */
+    post: operations["addAdvertPhoto"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/advert-photos/{advertPhotoId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertPhotoId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to a photo
+     * @description The link works for one minute.
+     */
+    get: operations["openAdvertPhoto"];
+    put?: never;
+    post?: never;
+    /** Remove a photo */
+    delete: operations["removeAdvertPhoto"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/adverts/{advertId}/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report an advert
+     * @description The third home that reports it hides it until the office has decided.
+     */
+    post: operations["reportAdvert"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/adverts/{advertId}/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Remove an advert
+     * @description The author reads the reason.
+     */
+    post: operations["removeAdvert"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/adverts/{advertId}/keep": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Say that nothing is wrong with an advert
+     * @description A hidden or removed one can be seen again.
+     */
+    post: operations["keepAdvert"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/adverts/{advertId}/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Write to the author of an advert
+     * @description Starts a conversation that only the two can read, or goes on with it.
+     */
+    post: operations["answerAdvert"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/advert-talks/{advertTalkId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertTalkId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a conversation */
+    get: operations["getAdvertTalk"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/advert-talks/{advertTalkId}/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertTalkId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Write in a conversation */
+    post: operations["writeAdvertMessage"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/advert-talks/{advertTalkId}/stop": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertTalkId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stop a conversation
+     * @description Then neither of the two can write in it.
+     */
+    post: operations["stopAdvertTalk"];
     delete?: never;
     options?: never;
     head?: never;
@@ -12384,7 +12841,8 @@ export interface components {
         | "clubs"
         | "purchasing"
         | "staff"
-        | "reports";
+        | "reports"
+        | "neighbours";
       title: string;
       /** @description Where the web app shows more */
       path: string;
@@ -12657,6 +13115,286 @@ export interface components {
     PollCounts: "home" | "person";
     /** @enum {string} */
     PollQuestionKind: "one" | "several" | "rating" | "text";
+    /** @enum {string} */
+    HelperKind: "cleaner" | "cook" | "driver" | "childcare" | "nurse" | "gardener" | "other";
+    /** @enum {string} */
+    AdvertKind: "sell" | "give" | "wanted" | "service" | "rent_out" | "sell_home";
+    /** @enum {string} */
+    AdvertPer: "once" | "hour" | "visit" | "day" | "month";
+    /** @enum {string} */
+    PetKind: "dog" | "cat" | "bird" | "fish" | "other";
+    Pet: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      has_photo: boolean;
+      /** @description It belongs to a home of the reader */
+      mine: boolean;
+      name: string;
+      kind: components["schemas"]["PetKind"];
+      /**
+       * Format: date
+       * @description Null for neighbours, as is the next one
+       */
+      vaccinated_on: string | null;
+      /** Format: date */
+      vaccination_due: string | null;
+      /** @description Neighbours see its name, photo and home */
+      shared: boolean;
+      version: number;
+    };
+    PetList: {
+      items: components["schemas"]["Pet"][];
+    };
+    PetDetails: {
+      name: string;
+      kind: components["schemas"]["PetKind"];
+      /** @description Neighbours see its name, photo and home */
+      shared: boolean;
+      /** Format: date */
+      vaccinated_on?: string | null;
+      /**
+       * Format: date
+       * @description The home is reminded two weeks before
+       */
+      vaccination_due?: string | null;
+    };
+    PetChange: {
+      name: string;
+      kind: components["schemas"]["PetKind"];
+      /** @description Neighbours see its name, photo and home */
+      shared: boolean;
+      /** Format: date */
+      vaccinated_on?: string | null;
+      /** Format: date */
+      vaccination_due?: string | null;
+      version: number;
+    };
+    CommunitySettings: {
+      adverts_on: boolean;
+      /** @description What the society does not want to see */
+      rules: string | null;
+    };
+    ShownCommunitySettings: {
+      adverts_on: boolean;
+      rules: string | null;
+      currency: string;
+    };
+    AdvertListItem: {
+      /** Format: uuid */
+      id: string;
+      kind: components["schemas"]["AdvertKind"];
+      title: string;
+      /**
+       * Format: int64
+       * @description Null where people agree about it, and for a gift
+       */
+      price_minor: number | null;
+      price_per: components["schemas"]["AdvertPer"];
+      currency: string;
+      /** @description Empty unless it is about a home */
+      unit_code: string;
+      author: string;
+      /** @description A service that the office recommends */
+      by_office: boolean;
+      mine: boolean;
+      /**
+       * @description Neighbours see only open ones. Unseen: adverts are off, or the author is no longer the one who can offer this
+       * @enum {string}
+       */
+      status: "open" | "unseen" | "over" | "hidden" | "removed" | "ended";
+      /**
+       * Format: date
+       * @description The first day on which nobody sees it
+       */
+      ends_on: string;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: uuid */
+      photo_id: string | null;
+      /**
+       * Format: int64
+       * @description How many homes reported it since the office last looked. Null for everyone but the office
+       */
+      reports: number | null;
+    };
+    AdvertTalkItem: {
+      /** Format: uuid */
+      id: string;
+      with_name: string;
+      stopped: boolean;
+      /** Format: date-time */
+      last_at: string;
+    };
+    AdvertReport: {
+      reason: components["schemas"]["AdvertReportReason"];
+      words: string | null;
+      name: string;
+      unit_code: string;
+      /** Format: date-time */
+      created_at: string;
+      decided: boolean;
+    };
+    /** @enum {string} */
+    AdvertReportReason: "forbidden" | "cheating" | "rude" | "wrong" | "other";
+    Advert: {
+      /** Format: uuid */
+      id: string;
+      kind: components["schemas"]["AdvertKind"];
+      title: string;
+      /**
+       * Format: int64
+       * @description Null where people agree about it, and for a gift
+       */
+      price_minor: number | null;
+      price_per: components["schemas"]["AdvertPer"];
+      currency: string;
+      /** @description Empty unless it is about a home */
+      unit_code: string;
+      author: string;
+      /** @description A service that the office recommends */
+      by_office: boolean;
+      mine: boolean;
+      /**
+       * @description Neighbours see only open ones. Unseen: adverts are off, or the author is no longer the one who can offer this
+       * @enum {string}
+       */
+      status: "open" | "unseen" | "over" | "hidden" | "removed" | "ended";
+      /**
+       * Format: date
+       * @description The first day on which nobody sees it
+       */
+      ends_on: string;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: uuid */
+      photo_id: string | null;
+      /**
+       * Format: int64
+       * @description How many homes reported it since the office last looked. Null for everyone but the office
+       */
+      reports: number | null;
+      body: string;
+      /** @description Null unless the author wants it shown */
+      phone: string | null;
+      removed_reason: string | null;
+      photos: string[];
+      version: number;
+      talks: components["schemas"]["AdvertTalkItem"][];
+      report_list: components["schemas"]["AdvertReport"][];
+      /** @description The reader has reported it */
+      reported: boolean;
+      can: ("edit" | "end" | "renew" | "answer" | "report" | "remove" | "keep")[];
+    };
+    NewAdvert: {
+      kind: components["schemas"]["AdvertKind"];
+      title: string;
+      body: string;
+      /** Format: int64 */
+      price_minor?: number | null;
+      price_per: components["schemas"]["AdvertPer"];
+      /** @description Shown to all who see the advert */
+      phone?: string | null;
+      /**
+       * Format: uuid
+       * @description The home that is let or sold
+       */
+      unit_id?: string | null;
+      by_office: boolean;
+    };
+    AdvertChange: {
+      title: string;
+      body: string;
+      /** Format: int64 */
+      price_minor?: number | null;
+      price_per: components["schemas"]["AdvertPer"];
+      /** @description Shown to all who see the advert */
+      phone?: string | null;
+      version: number;
+    };
+    NewAdvertReport: {
+      reason: components["schemas"]["AdvertReportReason"];
+      words?: string | null;
+    };
+    AdvertRemoval: {
+      reason: string;
+    };
+    NewAdvertMessage: {
+      words: string;
+    };
+    AdvertMessage: {
+      /** Format: uuid */
+      id: string;
+      mine: boolean;
+      words: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    AdvertTalk: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      advert_id: string;
+      title: string;
+      with_name: string;
+      messages: components["schemas"]["AdvertMessage"][];
+      stopped: boolean;
+      can_write: boolean;
+      /** @description The reader can still open the advert */
+      advert_shown: boolean;
+    };
+    RateableHome: {
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /** @description Null until this home has rated the helper */
+      stars: number | null;
+    };
+    FoundHelper: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      kind: components["schemas"]["HelperKind"];
+      free_times: string | null;
+      /** @description Null unless the helper agreed that it is shown */
+      phone: string | null;
+      /** @description The helper agreed to be found within the last year */
+      listed: boolean;
+      /**
+       * Format: int64
+       * @description How many homes they work for. Null for someone who is not listed
+       */
+      homes: number | null;
+      /**
+       * Format: double
+       * @description The average in half stars, and null with fewer than three ratings
+       */
+      stars: number | null;
+      /**
+       * Format: int64
+       * @description At least so many homes rated: 3, 5, 10, 20, 50 or 100
+       */
+      ratings: number | null;
+      yours: components["schemas"]["RateableHome"][];
+      /** @description For whoever records the agreement */
+      has_phone: boolean;
+    };
+    FoundHelpers: {
+      items: components["schemas"]["FoundHelper"][];
+      more: boolean;
+      can_list: boolean;
+    };
+    NewHelperRating: {
+      /** Format: uuid */
+      unit_id: string;
+      stars: number;
+    };
+    HelperListing: {
+      free_times?: string | null;
+      shows_phone: boolean;
+    };
     PollListItem: {
       /** Format: uuid */
       id: string;
@@ -19919,7 +20657,8 @@ export interface components {
         | "clubs"
         | "purchasing"
         | "staff"
-        | "reports";
+        | "reports"
+        | "neighbours";
       person: string;
       /** Format: date-time */
       failed_at: string;
@@ -26332,6 +27071,125 @@ export interface operations {
       404: components["responses"]["NotFound"];
     };
   };
+  findHelpers: {
+    parameters: {
+      query?: {
+        kind?: components["schemas"]["HelperKind"];
+        /** @description Part of the name or of when they have time */
+        search?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FoundHelpers"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  rateHelper: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewHelperRating"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listHelper: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HelperListing"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  unlistHelper: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
   renewHelperCode: {
     parameters: {
       query?: never;
@@ -27901,6 +28759,723 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  listPets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PetList"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addPet: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PetDetails"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removePet: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        petId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  updatePet: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        petId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PetChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openPetPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        petId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addPetPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        petId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  getCommunitySettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ShownCommunitySettings"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setCommunitySettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CommunitySettings"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listAdverts: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        /** @description Left out, it is those that neighbours can see */
+        list?: "mine" | "reported" | "removed";
+        kind?: components["schemas"]["AdvertKind"][];
+        /** @description Part of the title or the text */
+        search?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AdvertListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addAdvert: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewAdvert"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getAdvert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Advert"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateAdvert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdvertChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  endAdvert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  renewAdvert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  addAdvertPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  openAdvertPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertPhotoId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  removeAdvertPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertPhotoId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  reportAdvert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewAdvertReport"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeAdvert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdvertRemoval"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  keepAdvert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  answerAdvert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewAdvertMessage"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getAdvertTalk: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertTalkId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AdvertTalk"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  writeAdvertMessage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertTalkId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewAdvertMessage"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  stopAdvertTalk: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertTalkId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   listPolls: {

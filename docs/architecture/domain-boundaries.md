@@ -20,6 +20,7 @@ Each module owns its tables. Another module reads them through the owner's Go se
 | Club | `club` | `club` | Club | 7 |
 | Shared places | `amenity` | `amenity` | Community | 17 |
 | Polls | `poll` | `poll` | Society | 18 |
+| Adverts, pets | `community` | `community` | Community | 19 |
 | Procurement, HR | `procurement`, `hr` | same names | Business operations | 8 |
 | Reporting | `reporting` | `reporting` | Platform | 9 |
 | Device integrations | `integration` | `integrations` | Platform | 10 |
@@ -66,4 +67,5 @@ Each module owns its tables. Another module reads them through the owner's Go se
     `finance.billed_bookings`, `finance.booking_deposits` and `finance.late_units`. `club` and `amenity` do not know each other.
 19. `maintenance` learns who is away from the view `hr.on_leave`, which names no reason.
 20. `poll` reads who belongs to a group from the view `organization.group_people`, and who owns or lives in a unit from the views of `property`. Groups belong to `organization`.
-21. `auditcopy` and `datacheck` read across customers and change no business data. `datacheck` runs only from the command line.
+21. `community` reads homes and people from the views of `property`, and nothing depends on it. Ratings of helpers belong to `security`, which knows their visits.
+22. `auditcopy` and `datacheck` read across customers and change no business data. `datacheck` runs only from the command line.

@@ -8,7 +8,7 @@ import { ApiError, errorMessage, type Download } from "@/lib/api/client";
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** A new file is checked for viruses first, which takes a moment. Then the button simply takes longer. */
-async function onceChecked<T>(read: () => Promise<T>, tries = 8): Promise<T> {
+export async function onceChecked<T>(read: () => Promise<T>, tries = 8): Promise<T> {
   try {
     return await read();
   } catch (error) {

@@ -220,6 +220,9 @@ func Run(ctx context.Context, db *database.DB, members *authorization.Service, h
 	if err := places(ctx, db); err != nil {
 		return err
 	}
+	if err := neighbours(ctx, db); err != nil {
+		return err
+	}
 	if err := polls(ctx, db); err != nil {
 		return err
 	}

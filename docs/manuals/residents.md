@@ -6,6 +6,11 @@
 |---|---|
 | Expect a visitor | Visitors, new pass. Say who, when, and whether it is for once. Send the code or the picture. You can cancel it at any time |
 | Answer the gate | The message on your phone, or Home: let in or turn down. If nobody answers within five minutes, the guard decides and writes why |
+| Sell, give away or look for something | Buy, sell and services. Your advert stays for 30 days. Neighbours write to you in the app, or call if you enter a number. The society does not check adverts and takes no money |
+| Let or sell my home | The same place, Homes. Only for a unit that you own |
+| Report a bad advert | Open it, "Report it to the office". The author does not learn who it was |
+| Enter a pet | Pets. The office sees it, and neighbours only if you choose so. We remind you of the vaccination |
+| Find a cook or cleaner | Household help, "Find someone". You can rate those who work for you; others see only an average |
 | Register household help | Household help. You see when they come and go. End it when they stop working for you |
 | Fetch a parcel | Parcels shows what is at the gate. Somebody else fetches it? Make a code and give it to them |
 | Take furniture or a machine out | Things that leave, make a pass. If you forgot, the guard asks you on your phone |

@@ -17,6 +17,8 @@
 | A name on the list "Not let in" | Do not let them in, and call the supervisor |
 | Police, fire, ambulance | **Let them in at once.** Enter it afterwards |
 
+**Household help**, "Agrees to be found": read the sentence on the screen to the helper, and press only if they said yes. Their number needs a yes of its own. If they change their mind, press "No longer show".
+
 Record when somebody leaves. Parcels: enter which unit, and hand them over against the name. If the household made a code, only against the code.
 
 ## An alarm
