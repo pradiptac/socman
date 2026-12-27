@@ -187,3 +187,58 @@ UPDATE identity.users SET language = sqlc.narg('language'), updated_at = now() W
 
 -- name: GetUserLanguage :one
 SELECT identity.language_of(@id::uuid)::text;
+
+-- name: LockAccountsOf :many
+-- The accounts that somebody runs, locked so that two administrators cannot leave at the same moment.
+SELECT t.id, t.name FROM platform.tenants t WHERE t.status <> 'closed'
+    AND EXISTS (SELECT 1 FROM iam.role_assignments a WHERE a.user_id = @user_id AND a.tenant_id = t.id AND a.scope_type = 'tenant' AND a.status = 'active')
+ORDER BY t.id FOR UPDATE;
+
+-- name: WorksForPlatform :one
+SELECT EXISTS (SELECT 1 FROM iam.role_assignments WHERE user_id = @user_id AND scope_type = 'platform' AND status <> 'revoked');
+
+-- name: IsOnDuty :one
+SELECT EXISTS (SELECT 1 FROM security.shifts WHERE user_id = @user_id AND ended_at IS NULL);
+
+-- name: PlacesOfUser :many
+-- Where somebody is known today. Without a society it is the whole account.
+SELECT x.tenant_id, x.society_id, COALESCE(max(x.resident_id::text), '00000000-0000-0000-0000-000000000000')::uuid AS resident_id FROM (
+    SELECT m.tenant_id, m.society_id, NULL::uuid AS resident_id FROM iam.memberships m WHERE m.user_id = @user_id AND m.status <> 'ended'
+    UNION ALL SELECT r.tenant_id, r.society_id, r.id FROM resident.residents r WHERE r.user_id = @user_id
+    UNION ALL SELECT e.tenant_id, e.society_id, NULL FROM hr.employees e WHERE e.user_id = @user_id
+    UNION ALL SELECT c.tenant_id, c.society_id, NULL FROM procurement.vendor_contacts c WHERE c.user_id = @user_id AND c.removed_at IS NULL
+) x GROUP BY x.tenant_id, x.society_id ORDER BY 1, 2;
+
+-- name: GroupsLeftAlone :many
+-- Groups that nobody else looks after.
+SELECT g.id, g.tenant_id, g.society_id, g.name FROM organization.groups g JOIN organization.group_leads l ON l.group_id = g.id AND l.user_id = @user_id
+WHERE g.status = 'active' AND NOT EXISTS (SELECT 1 FROM organization.group_leads o WHERE o.group_id = g.id AND o.user_id <> @user_id);
+
+-- name: EraseSignIn :exec
+-- Everything by which a person gets in or is reached. Their name stays on what they did.
+WITH gone AS (
+    UPDATE identity.users u SET status = 'deleted', deleted_at = now(), primary_email = NULL, primary_phone = NULL, email_verified_at = NULL, phone_verified_at = NULL, updated_at = now()
+    WHERE u.id = @user_id RETURNING u.id
+), keys AS (DELETE FROM identity.credentials c USING gone WHERE c.user_id = gone.id
+), codes AS (DELETE FROM identity.recovery_codes c USING gone WHERE c.user_id = gone.id
+), factors AS (DELETE FROM identity.mfa_factors f USING gone WHERE f.user_id = gone.id
+), links AS (UPDATE identity.password_links l SET used_at = now() FROM gone WHERE l.user_id = gone.id AND l.used_at IS NULL
+), sessions AS (UPDATE identity.sessions s SET revoked_at = now(), revoke_reason = 'account_deleted' FROM gone WHERE s.user_id = gone.id AND s.revoked_at IS NULL
+), devices AS (DELETE FROM communications.push_devices d USING gone WHERE d.user_id = gone.id
+), wishes AS (DELETE FROM communications.message_preferences m USING gone WHERE m.user_id = gone.id
+), mails AS (DELETE FROM reporting.subscriptions r USING gone WHERE r.user_id = gone.id)
+UPDATE communications.phones p SET number_sealed = NULL, ending = NULL, agreed_at = NULL, code_hash = NULL, code_expires_at = NULL, updated_at = now() FROM gone WHERE p.user_id = gone.id;
+
+-- name: EraseFromPlaces :exec
+-- Takes a person out of every society: roles, memberships, the login on their records, what neighbours see, groups, adverts, blocks.
+WITH roles AS (
+    UPDATE iam.role_assignments a SET status = 'revoked', revoked_at = now(), revoked_by = @user_id WHERE a.user_id = @user_id AND a.status <> 'revoked'
+), members AS (UPDATE iam.memberships m SET status = 'ended', valid_until = GREATEST(now(), m.valid_from + interval '1 microsecond') WHERE m.user_id = @user_id AND m.status <> 'ended'
+), hidden AS (UPDATE resident.consents c SET withdrawn_at = now() FROM resident.residents r WHERE r.id = c.resident_id AND r.user_id = @user_id AND c.withdrawn_at IS NULL
+), residents AS (UPDATE resident.residents r SET user_id = NULL, version = r.version + 1, updated_at = now() WHERE r.user_id = @user_id
+), staff AS (UPDATE hr.employees e SET user_id = NULL, version = e.version + 1 WHERE e.user_id = @user_id
+), contacts AS (UPDATE procurement.vendor_contacts c SET user_id = NULL WHERE c.user_id = @user_id
+), groups AS (DELETE FROM organization.group_members g WHERE g.user_id = @user_id
+), talks AS (UPDATE community.advert_talks t SET stopped_by = @user_id FROM community.adverts a WHERE a.id = t.advert_id AND t.stopped_by IS NULL AND (t.user_id = @user_id OR a.author_id = @user_id AND NOT a.by_office)
+), blocks AS (DELETE FROM community.blocks b WHERE b.user_id = @user_id OR b.blocked_id = @user_id)
+UPDATE community.adverts a SET status = 'ended', phone_sealed = NULL, version = a.version + 1 WHERE a.author_id = @user_id AND NOT a.by_office AND a.status IN ('open', 'hidden');

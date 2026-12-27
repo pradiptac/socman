@@ -10,6 +10,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/community"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/manners"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
 	"github.com/pradiptac/socman/backend/internal/security"
@@ -17,11 +18,11 @@ import (
 
 // neighbours adds adverts, a pet and a helper whom others can find.
 func neighbours(ctx context.Context, db *database.DB) error {
-	var sara, hema, arjun *authorization.Principal
+	var sara, hema, rohan, arjun *authorization.Principal
 	var home, lakshmi uuid.UUID
 	if err := db.SystemTx(ctx, func(q *dbgen.Queries) (err error) {
 		for email, p := range map[string]**authorization.Principal{
-			"secretary@example.com": &sara, "host@example.com": &hema, "lakeview.admin@example.com": &arjun,
+			"secretary@example.com": &sara, "host@example.com": &hema, "resident@example.com": &rohan, "lakeview.admin@example.com": &arjun,
 		} {
 			if *p, err = office(ctx, q, email); err != nil {
 				return err
@@ -43,6 +44,9 @@ func neighbours(ctx context.Context, db *database.DB) error {
 	// None of these shows a number, so no key is ever used.
 	s, service := &seeder{ctx: ctx}, community.NewService(db, nil, &secure.Box{})
 	did(s, home, service.SetSettings(ctx, sara, sara.SocietyID, community.Settings{AdvertsOn: true, Rules: ptr("No medicine, no alcohol and no weapons.")}))
+	for _, p := range []*authorization.Principal{hema, rohan} {
+		did(s, home, service.AcceptRules(ctx, p, p.SocietyID, community.Agreement{Version: manners.Rules}))
+	}
 	write := func(p *authorization.Principal, in community.NewAdvert) {
 		id, err := service.AddAdvert(ctx, p, p.SocietyID, in, "")
 		did(s, id, err)

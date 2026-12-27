@@ -31,6 +31,21 @@ export function useAdverts({
   );
 }
 
+/** Conversations and group notices that somebody showed to the office. */
+export function useReportedPosts(list: "open" | "decided") {
+  const { societyId } = useCurrent();
+  return usePages(["reported-posts", societyId, list], (cursor) =>
+    call(
+      api.GET("/societies/{societyId}/reported-posts", {
+        params: {
+          path: { societyId },
+          query: { cursor, limit, list: list === "decided" ? list : undefined },
+        },
+      }),
+    ),
+  );
+}
+
 export function useMarketRules() {
   const { societyId } = useCurrent();
   return useQuery({

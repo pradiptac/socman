@@ -86,6 +86,10 @@ Scope: Phases 1 to 19. Extend it in each phase. "Tested" names where the control
 | Someone reads in a report what the screens hide | One check for the list, the table, the file and the monthly message, repeated by the worker and at the download | `tests/reports_test.go` |
 | Messages go to a phone of someone else | Nothing but a code goes there until it was entered; few codes, few attempts, and only their hash is stored | `tests/channels_test.go` |
 | Messages show on a device after its person left it | The device ends with the sign-in, and goes to whoever signs in next | `tests/channels_test.go` |
+| Somebody at an open phone deletes the account of its owner | It asks for the password, with few attempts, and sends a last email (ADR-0061) | `tests/store_test.go` |
+| After deleting an account, somebody still gets in or gets messages | Sessions, codes, roles and devices go in the same step | `tests/store_test.go` |
+| Somebody learns who blocked or reported them | A stopped conversation looks the same whoever stopped it, and the office decides without naming anyone (ADR-0062). They may guess | `tests/store_test.go` |
+| The office reads private conversations | Only one that a participant reported, up to that moment, and each reading is recorded | `tests/store_test.go` |
 | Google or Apple read messages to the apps | They get the title, the name of the society and which screen to open, nothing else. For browsers it is encrypted (ADR-0059) | `push` unit tests |
 | A page of somebody else asks the app for the token of the phone, or opens inside it | Only our own address opens inside, and only its pages are heard; `file:`, `intent:` and `javascript:` go nowhere | `address.test.ts`, `bridge.test.ts` |
 | Somebody locks a phone that is not the society's, or a guard gets out of the lock | It works only on a phone that was given to the app while empty; the code is stored as a slow hash, with five tries in five minutes (ADR-0060) | Tried on a simulated phone: home button, back button, restart, wrong code |

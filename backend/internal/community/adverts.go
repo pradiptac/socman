@@ -15,13 +15,13 @@ import (
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/endpoint"
+	"github.com/pradiptac/socman/backend/internal/manners"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/idempotency"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
-	"github.com/pradiptac/socman/backend/internal/tenancy"
 )
 
 // The states of an advert and the kinds that need a rule of their own.
@@ -101,7 +101,7 @@ func (s *Service) getAdverts(rec endpoint.Record) httpx.HandlerFunc {
 			wanted = append(wanted, kind)
 		}
 		err = s.inSociety(ctx, p, societyID, authorization.AdvertView, func(q *dbgen.Queries, society dbgen.PlatformSociety) error {
-			moderates := p.HoldsToRead(authorization.AdvertModerate, tenancy.At(society))
+			moderates := moderates(p, society)
 			if !moderates && (list == "reported" || list == "removed") {
 				return apperr.Forbidden(authorization.AdvertModerate)
 			}
@@ -181,7 +181,7 @@ type Advert struct {
 	ReportList []Report `json:"report_list"`
 	// Reported is true if the reader has reported it and the office has not looked yet.
 	Reported bool `json:"reported"`
-	// Can lists what the reader may do now: edit, end, renew, answer, report, remove, keep.
+	// Can lists what the reader may do now: edit, end, renew, answer, block, report, remove, keep.
 	Can []string `json:"can"`
 }
 
@@ -197,7 +197,7 @@ func (a advert) at() authorization.Resource {
 
 // load hides an advert from everyone but its author and the office unless neighbours can see it.
 func load(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID) (a advert, err error) {
-	a.GetAdvertRow, err = q.GetAdvert(ctx, id)
+	a.GetAdvertRow, err = q.GetAdvert(ctx, dbgen.GetAdvertParams{ReaderID: p.UserID, ID: id})
 	x := a.CommunityAdvert
 	if database.IsNoRows(err) || err == nil && elsewhere(p, x.SocietyID) {
 		return a, apperr.NotFound("advert")
@@ -209,7 +209,7 @@ func load(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id 
 		return a, err
 	}
 	a.mine, a.oversees = x.AuthorID == p.UserID, p.HoldsToRead(authorization.AdvertModerate, a.at())
-	if !a.Shown && !a.mine && !a.oversees {
+	if (!a.Shown || a.Apart) && !a.mine && !a.oversees {
 		return a, apperr.NotFound("advert")
 	}
 	return a, nil
@@ -305,8 +305,8 @@ func (a advert) can(p *authorization.Principal, waiting int64, reported bool) []
 		}
 	}
 	if a.Shown && !a.mine && p.Holds(authorization.AdvertCreate, a.at()) {
-		if !x.ByOffice {
-			out = append(out, "answer")
+		if !x.ByOffice && !a.Apart {
+			out = append(out, "answer", "block")
 		}
 		if !reported {
 			out = append(out, "report")
@@ -373,6 +373,14 @@ func (in *AdvertDetails) check(v *validate.Validator, kind string, byOffice bool
 	v.Check(!byOffice || in.Phone != nil, "phone", "Enter the number under which people reach this service.")
 }
 
+// polite checks the words. For the office, which recommends a service, the author is uuid.Nil.
+func (in AdvertDetails) polite(ctx context.Context, q *dbgen.Queries, societyID, author uuid.UUID, byOffice bool) error {
+	if byOffice {
+		author = uuid.Nil
+	}
+	return manners.Check(ctx, q, societyID, author, manners.Text{Field: "title", Words: in.Title}, manners.Text{Field: "body", Words: in.Body})
+}
+
 type NewAdvert struct {
 	AdvertDetails
 	Kind string `json:"kind"`
@@ -424,6 +432,9 @@ func (s *Service) addAdvert(ctx context.Context, q *dbgen.Queries, p *authorizat
 		return uuid.Nil, err
 	} else if !set.AdvertsOn {
 		return uuid.Nil, errOff
+	}
+	if err := in.polite(ctx, q, society.ID, p.UserID, in.ByOffice); err != nil {
+		return uuid.Nil, err
 	}
 	days := staysOffice
 	if !in.ByOffice {
@@ -523,6 +534,9 @@ func (s *Service) UpdateAdvert(ctx context.Context, p *authorization.Principal, 
 		var v validate.Validator
 		in.check(&v, a.Kind, a.ByOffice)
 		if err := v.Err(); err != nil {
+			return err
+		}
+		if err := in.polite(ctx, q, a.SocietyID, p.UserID, a.ByOffice); err != nil {
 			return err
 		}
 		n, err := q.UpdateAdvert(ctx, dbgen.UpdateAdvertParams{

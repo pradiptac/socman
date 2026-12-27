@@ -7,7 +7,7 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { FileDialog } from "@/components/file-dialog";
-import { ActionDialog, Done, FormDialog, ReasonDialog, Select, TextArea } from "@/components/forms";
+import { ActionDialog, Done, FormDialog, ReasonDialog, TextArea } from "@/components/forms";
 import { Picture } from "@/components/picture";
 import {
   Badge,
@@ -22,11 +22,12 @@ import {
   Prose,
   Section,
 } from "@/components/ui";
-import { choices, codesOf } from "@/features/property/words";
+import { BlockDialog, ReportDialog } from "@/features/house-rules/block";
+import { RulesFirst } from "@/features/house-rules/rules";
 import { api, call, type Advert } from "@/lib/api/client";
-import { optionalText, text } from "@/lib/forms";
+import { text } from "@/lib/forms";
 import { formatDate, formatDateTime, formatDay } from "@/lib/format";
-import { say, t } from "@/lib/language";
+import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { AdvertForm } from "./advert-form";
@@ -36,15 +37,10 @@ import { advertKinds, advertStates, price, reportReasons } from "./words";
 
 const maxPhotos = 5;
 
-const reportForm = z
-  .object({ reason: z.enum(codesOf(reportReasons)), words: optionalText(1000) })
-  .refine((value) => value.reason !== "other" || value.words, {
-    path: ["words"],
-    ...say("Write what is wrong."),
-  });
+const list = (advert: Advert) => (advert.kind === "service" ? "/services" : "/adverts");
 
 type Open =
-  | { name: "edit" | "end" | "renew" | "answer" | "report" | "remove" | "keep" | "photo" }
+  | { name: "edit" | "end" | "renew" | "answer" | "report" | "block" | "remove" | "keep" | "photo" }
   | { name: "drop"; photo: string };
 
 export function AdvertDetails({ id }: { id: string }) {
@@ -146,6 +142,11 @@ export function AdvertDetails({ id }: { id: string }) {
                           {t("Report it to the office")}
                         </Button>
                       )}
+                      {can("block") && (
+                        <Button variant="quiet" onClick={() => show({ name: "block" })}>
+                          {t("Block {name}", { name: advert.author })}
+                        </Button>
+                      )}
                     </div>
                   )}
                   {advert.reported && (
@@ -227,12 +228,14 @@ export function AdvertDetails({ id }: { id: string }) {
               </div>
 
               {open?.name === "edit" && (
-                <AdvertForm
-                  advert={advert}
-                  byOffice={advert.by_office}
-                  onClose={close}
-                  onDone={() => finish(t("The advert was changed."))}
-                />
+                <RulesFirst office={advert.by_office} onClose={close}>
+                  <AdvertForm
+                    advert={advert}
+                    byOffice={advert.by_office}
+                    onClose={close}
+                    onDone={() => finish(t("The advert was changed."))}
+                  />
+                </RulesFirst>
               )}
               {open?.name === "photo" && (
                 <FileDialog
@@ -314,61 +317,51 @@ export function AdvertDetails({ id }: { id: string }) {
                 </ActionDialog>
               )}
               {open?.name === "answer" && (
-                <FormDialog
-                  title={t("Write to {name}", { name: advert.author })}
-                  schema={messageForm}
-                  defaults={{ words: "" }}
-                  save={t("Send")}
-                  onClose={close}
-                  onSave={async (body) => {
-                    const { data } = await call(
-                      api.POST("/adverts/{advertId}/messages", { ...path, body }),
-                    );
-                    router.push(`/advert-talks/${data.id}`);
-                  }}
-                >
-                  {(form) => (
-                    <TextArea
-                      form={form}
-                      name="words"
-                      label={t("Your message")}
-                      hint={t("Only the two of you can read it.")}
-                      rows={4}
-                    />
-                  )}
-                </FormDialog>
+                <RulesFirst onClose={close}>
+                  <FormDialog
+                    title={t("Write to {name}", { name: advert.author })}
+                    schema={messageForm}
+                    defaults={{ words: "" }}
+                    save={t("Send")}
+                    onClose={close}
+                    onSave={async (body) => {
+                      const { data } = await call(
+                        api.POST("/adverts/{advertId}/messages", { ...path, body }),
+                      );
+                      router.push(`/advert-talks/${data.id}`);
+                    }}
+                  >
+                    {(form) => (
+                      <TextArea
+                        form={form}
+                        name="words"
+                        label={t("Your message")}
+                        hint={t("Only the two of you can read it.")}
+                        rows={4}
+                      />
+                    )}
+                  </FormDialog>
+                </RulesFirst>
               )}
               {open?.name === "report" && (
-                <FormDialog
-                  title={t("What is wrong with it?")}
-                  schema={reportForm}
-                  defaults={{ reason: "forbidden", words: "" }}
-                  save={t("Report it")}
+                <ReportDialog
                   onClose={close}
                   onSave={async (body) => {
                     await call(api.POST("/adverts/{advertId}/report", { ...path, body }));
                     // The third home hides it, and then this page has nothing left to show.
-                    router.replace(advert.kind === "service" ? "/services" : "/adverts");
+                    router.replace(list(advert));
                   }}
                 >
-                  {(form) => (
-                    <>
-                      <p>{t("The office sees that it was you. The author does not.")}</p>
-                      <Select
-                        form={form}
-                        name="reason"
-                        label={t("Reason")}
-                        options={choices(reportReasons)}
-                      />
-                      <TextArea
-                        form={form}
-                        name="words"
-                        label={t("In your words (optional)")}
-                        rows={3}
-                      />
-                    </>
-                  )}
-                </FormDialog>
+                  <p>{t("The office sees that it was you. The author does not.")}</p>
+                </ReportDialog>
+              )}
+              {open?.name === "block" && (
+                <BlockDialog
+                  name={advert.author}
+                  of={{ advert_id: advert.id }}
+                  onClose={close}
+                  onDone={() => router.replace(list(advert))}
+                />
               )}
               {open?.name === "remove" && (
                 <ReasonDialog

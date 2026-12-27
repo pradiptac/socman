@@ -48,9 +48,21 @@ Roles, "Make your own role". Choose what it may do. You can give only what you m
 5. Someone cancelled late for a good reason? Open the booking, "Lower the costs", before it is on a bill.
 6. When a household moves out, look for its bookings and cancel them.
 
+## Messages that somebody reported
+
+1. **Buy, sell and services**, "Reported messages" shows conversations and group notices that a resident reported. The start page tells you when one waits. Look within a day: the app stores expect it.
+2. Read it, and choose **Stop the conversation** or **Remove the notice** with a reason, which the person concerned reads, or **Nothing is wrong**. They do not learn who reported it. You cannot open a report about yourself.
+3. You see a conversation only because one of the two showed it to you. That you read it is recorded.
+4. "Reported adverts", "Change the rules" also has a list of words that nobody may write. Common swear words are refused already.
+5. If somebody goes on, remove their login on the page of the resident.
+
+## Somebody deleted their account
+
+You get a message. Their bills, their home and the record you keep stay. If they still live there, you can invite them again with the same address.
+
 ## Adverts of neighbours
 
-1. **Buy, sell and services**, "Reported", "Change the rules": write what you do not want to see. You can also turn adverts off.
+1. **Buy, sell and services**, "Reported adverts", "Change the rules": write what you do not want to see. You can also turn adverts off.
 2. Three homes hide an advert. Look at it and choose **Remove the advert** with a reason, which the author reads, or **Show it again**. Somebody else decides about your own.
 3. "Local services", **Recommend a service**: a plumber or electrician whom you know. It stays for a year. Look now and then whether the number is still right.
 4. You cannot read what two neighbours write to each other. If one complains, tell them to stop the conversation.

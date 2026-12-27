@@ -32,6 +32,8 @@ func (s *Service) Routes() []httpx.Route {
 		{Method: "DELETE", Path: "/auth/sessions/{sessionId}", Access: httpx.SignedIn, Handler: s.deleteSession},
 		{Method: "GET", Path: "/me", Access: httpx.HalfSignedIn, Handler: s.getMe},
 		{Method: "PUT", Path: "/me/language", Access: httpx.HalfSignedIn, Handler: s.putLanguage},
+		{Method: "GET", Path: "/me/deletion", Access: httpx.SignedIn, Handler: s.getDeletion},
+		{Method: "POST", Path: "/me/deletion", Access: httpx.SignedIn, Handler: s.postDeletion},
 		{Method: "GET", Path: "/me/contexts", Access: httpx.SignedIn, Handler: s.getContexts},
 		{Method: "POST", Path: "/me/contexts/switch", Access: httpx.SignedIn, Handler: s.postSwitch},
 	}

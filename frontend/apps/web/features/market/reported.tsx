@@ -23,7 +23,16 @@ import { AdvertList } from "./advert-list";
 import { useAdverts, useMarketRules } from "./data";
 import { MarketTabs } from "./tabs";
 
-const settings = z.object({ adverts_on: z.boolean(), rules: optionalText(5000) });
+const settings = z.object({
+  adverts_on: z.boolean(),
+  rules: optionalText(5000),
+  own_words: z.string().transform((text) =>
+    text
+      .split(/[\s,;]+/)
+      .filter(Boolean)
+      .slice(0, 201),
+  ),
+});
 
 /** What the office has to look at, and what it wants to see in adverts. */
 export function ReportedAdverts() {
@@ -74,11 +83,20 @@ export function ReportedAdverts() {
                     There are no rules yet. Write what your society does not want to see.
                   </p>
                 )}
+                {now.own_words.length > 0 && (
+                  <p className="text-muted-foreground">
+                    Not allowed besides common swear words: {now.own_words.join(", ")}
+                  </p>
+                )}
                 {open && (
                   <FormDialog
                     title="Rules for adverts"
                     schema={settings}
-                    defaults={{ adverts_on: now.adverts_on, rules: now.rules ?? "" }}
+                    defaults={{
+                      adverts_on: now.adverts_on,
+                      rules: now.rules ?? "",
+                      own_words: now.own_words.join("\n"),
+                    }}
                     save="Save changes"
                     onClose={close}
                     onSave={async (body) => {
@@ -105,6 +123,13 @@ export function ReportedAdverts() {
                           label="Rules (optional)"
                           hint="Everyone reads them while writing an advert."
                           rows={5}
+                        />
+                        <TextArea
+                          form={form}
+                          name="own_words"
+                          label="Words that nobody may write (optional)"
+                          hint="One on each line, up to 200. Common swear words are refused already. This also counts for messages, group notices and group polls."
+                          rows={4}
                         />
                       </>
                     )}

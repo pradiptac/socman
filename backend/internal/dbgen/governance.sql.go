@@ -570,10 +570,11 @@ func (q *Queries) GetMeeting(ctx context.Context, id uuid.UUID) (GetMeetingRow, 
 }
 
 const getNotice = `-- name: GetNotice :one
-SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, n.audience, n.group_id, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS published_by_name,
+SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, n.audience, n.group_id, n.by_lead, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS published_by_name,
     organization.notice_is_for_all(n.id) AS for_all,
     (EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = $1)
         OR EXISTS (SELECT 1 FROM organization.group_leads m WHERE m.group_id = n.group_id AND m.user_id = $1))::boolean AS for_reader,
+    (n.by_lead AND EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = n.society_id AND b.user_id = $1 AND b.blocked_id = n.created_by))::boolean AS blocked,
     COALESCE((SELECT g.name FROM organization.groups g WHERE g.id = n.group_id), '')::text AS group_name,
     (SELECT count(*) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS read_count,
     (SELECT count(x.acknowledged_at) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS acknowledged_count
@@ -608,11 +609,13 @@ type GetNoticeRow struct {
 	Urgent               bool
 	Audience             string
 	GroupID              *uuid.UUID
+	ByLead               bool
 	ReadAt               *time.Time
 	AcknowledgedAt       *time.Time
 	PublishedByName      string
 	ForAll               bool
 	ForReader            bool
+	Blocked              bool
 	GroupName            string
 	ReadCount            int64
 	AcknowledgedCount    int64
@@ -641,11 +644,13 @@ func (q *Queries) GetNotice(ctx context.Context, arg GetNoticeParams) (GetNotice
 		&i.Urgent,
 		&i.Audience,
 		&i.GroupID,
+		&i.ByLead,
 		&i.ReadAt,
 		&i.AcknowledgedAt,
 		&i.PublishedByName,
 		&i.ForAll,
 		&i.ForReader,
+		&i.Blocked,
 		&i.GroupName,
 		&i.ReadCount,
 		&i.AcknowledgedCount,
@@ -702,7 +707,9 @@ func (q *Queries) GetResolution(ctx context.Context, id uuid.UUID) (GetResolutio
 
 const keepNoticePeople = `-- name: KeepNoticePeople :many
 SELECT person::uuid AS user_id FROM unnest($1::uuid[]) AS person
-WHERE organization.notice_is_for_all($2) OR person IN (SELECT a.user_id FROM organization.notice_people a WHERE a.notice_id = $2)
+WHERE (organization.notice_is_for_all($2) OR person IN (SELECT a.user_id FROM organization.notice_people a WHERE a.notice_id = $2))
+    AND NOT EXISTS (SELECT 1 FROM organization.notices n JOIN community.blocks b ON b.society_id = n.society_id AND b.blocked_id = n.created_by
+        WHERE n.id = $2 AND n.by_lead AND b.user_id = person)
 `
 
 type KeepNoticePeopleParams struct {
@@ -1103,7 +1110,7 @@ func (q *Queries) ListNoticePlaces(ctx context.Context, noticeID uuid.UUID) ([]L
 }
 
 const listNotices = `-- name: ListNotices :many
-SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, n.audience, n.group_id, d.read_at, d.acknowledged_at,
+SELECT n.id, n.tenant_id, n.society_id, n.category, n.title, n.body, n.needs_acknowledgement, n.status, n.expires_on, n.version, n.created_by, n.created_at, n.updated_at, n.published_by, n.published_at, n.withdrawn_reason, n.urgent, n.audience, n.group_id, n.by_lead, d.read_at, d.acknowledged_at,
     ARRAY(SELECT COALESCE(b.name, y.name || ' ' || u.code)::text FROM organization.notice_places w
         LEFT JOIN property.buildings b ON b.id = w.building_id
         LEFT JOIN property.units u ON u.id = w.unit_id LEFT JOIN property.buildings y ON y.id = u.building_id
@@ -1114,7 +1121,8 @@ LEFT JOIN organization.notice_reads d ON d.notice_id = n.id AND d.user_id = $1
 WHERE n.society_id = $2
     AND ($3::boolean OR n.status = 'published' AND (n.expires_on IS NULL OR n.expires_on >= $4::date)
         AND (organization.notice_is_for_all(n.id)
-            OR EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = $1)))
+            OR EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = $1))
+        AND NOT (n.by_lead AND EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = n.society_id AND b.user_id = $1 AND b.blocked_id = n.created_by)))
     AND (COALESCE(n.published_at, n.created_at), n.id) < ($5::timestamptz, $6::uuid)
 ORDER BY COALESCE(n.published_at, n.created_at) DESC, n.id DESC
 LIMIT $7
@@ -1150,6 +1158,7 @@ type ListNoticesRow struct {
 	Urgent               bool
 	Audience             string
 	GroupID              *uuid.UUID
+	ByLead               bool
 	ReadAt               *time.Time
 	AcknowledgedAt       *time.Time
 	PlaceNames           []string
@@ -1194,6 +1203,7 @@ func (q *Queries) ListNotices(ctx context.Context, arg ListNoticesParams) ([]Lis
 			&i.Urgent,
 			&i.Audience,
 			&i.GroupID,
+			&i.ByLead,
 			&i.ReadAt,
 			&i.AcknowledgedAt,
 			&i.PlaceNames,

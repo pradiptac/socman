@@ -9,10 +9,12 @@ import type { z } from "zod";
 import { ActionDialog, Done, TextArea, type Form } from "@/components/forms";
 import { Button, FormError, Loaded, PageHeader, Panel } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { BlockDialog, ReportPost } from "@/features/house-rules/block";
+import { RulesBefore } from "@/features/house-rules/rules";
 import { api, call, type AdvertTalk } from "@/lib/api/client";
 import { showErrors } from "@/lib/forms";
 import { formatDateTime } from "@/lib/format";
-import { t } from "@/lib/language";
+import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { messageForm } from "./advert";
@@ -27,7 +29,7 @@ export function Talk({ id }: { id: string }) {
     // Somebody may be answering just now.
     refetchInterval: 15_000,
   });
-  const { open, done, show, close, finish } = useDialogs<{ name: "stop" }>();
+  const { open, done, show, close, finish } = useDialogs<{ name: "stop" | "block" | "report" }>();
   return (
     <>
       <MarketTabs />
@@ -46,26 +48,81 @@ export function Talk({ id }: { id: string }) {
                 )
               }
               action={
-                !talk.stopped && (
-                  <Button onClick={() => show({ name: "stop" })}>
-                    {t("Stop the conversation")}
-                  </Button>
-                )
+                <div className="flex flex-wrap gap-3">
+                  {!talk.reported && (
+                    <Button variant="quiet" onClick={() => show({ name: "report" })}>
+                      {t("Report it to the office")}
+                    </Button>
+                  )}
+                  {!talk.blocked && (
+                    <Button variant="quiet" onClick={() => show({ name: "block" })}>
+                      {t("Block {name}", { name: talk.with_name })}
+                    </Button>
+                  )}
+                  {!talk.stopped && (
+                    <Button onClick={() => show({ name: "stop" })}>
+                      {t("Stop the conversation")}
+                    </Button>
+                  )}
+                </div>
               }
             />
             <Done message={done} />
             <Panel className="max-w-3xl space-y-6 p-4 sm:p-6">
               <Messages talk={talk} />
-              {talk.stopped ? (
+              {talk.reported && (
+                <p className="text-muted-foreground">
+                  {t("You showed this conversation to the office. It decides about it.")}
+                </p>
+              )}
+              {talk.blocked ? (
+                <p className="text-muted-foreground">
+                  {tx(
+                    "You blocked {name}. You can undo it with the <1>house rules</1>.",
+                    { name: talk.with_name },
+                    {
+                      1: (inner) => (
+                        <Link href="/house-rules" className="link">
+                          {inner}
+                        </Link>
+                      ),
+                    },
+                  )}
+                </p>
+              ) : talk.stopped ? (
                 <p className="text-muted-foreground">
                   {t("This conversation was stopped. Nobody can write in it any more.")}
                 </p>
               ) : talk.can_write ? (
-                <Write id={id} />
+                <RulesBefore>
+                  <Write id={id} />
+                </RulesBefore>
               ) : (
                 <p className="text-muted-foreground">{t("Nobody can write here now.")}</p>
               )}
             </Panel>
+            {open?.name === "block" && (
+              <BlockDialog
+                name={talk.with_name}
+                of={{ talk_id: id }}
+                onClose={close}
+                onDone={() => finish(t("{name} is blocked.", { name: talk.with_name }))}
+              />
+            )}
+            {open?.name === "report" && (
+              <ReportPost
+                of={{ talk_id: id }}
+                onClose={close}
+                onDone={() => finish(t("The conversation was reported."))}
+              >
+                <p>
+                  {t(
+                    "The office can then read what the two of you wrote until now. {name} is not told that it was you.",
+                    { name: talk.with_name },
+                  )}
+                </p>
+              </ReportPost>
+            )}
             {open?.name === "stop" && (
               <ActionDialog
                 title={t("Stop the conversation?")}

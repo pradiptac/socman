@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { ActionDialog, Done, FormDialog, Input, ReasonDialog } from "@/components/forms";
 import { Badge, Button, Loaded, Notice, PageHeader, Panel, Prose, Section } from "@/components/ui";
+import { RulesFirst } from "@/features/house-rules/rules";
 import { api, call, type Poll, type PollYours } from "@/lib/api/client";
 import { day } from "@/lib/forms";
 import { formatDay } from "@/lib/format";
@@ -22,7 +23,7 @@ import { answersWords, askedWords, kindWords, statusWords } from "./words";
 const extension = z.object({ last_day: day });
 
 export function PollDetails({ id }: { id: string }) {
-  const { me } = useCurrent();
+  const { me, can: holds } = useCurrent();
   const { open, done, show, close, finish } = useDialogs<{
     name: "edit" | "open" | "extend" | "withdraw";
     poll: Poll;
@@ -117,11 +118,13 @@ export function PollDetails({ id }: { id: string }) {
                 ))}
             </div>
             {open?.name === "edit" && (
-              <PollForm
-                poll={open.poll}
-                onClose={close}
-                onDone={() => finish(t("Changes saved."))}
-              />
+              <RulesFirst office={!poll.group_id || holds("society.poll.manage")} onClose={close}>
+                <PollForm
+                  poll={open.poll}
+                  onClose={close}
+                  onDone={() => finish(t("Changes saved."))}
+                />
+              </RulesFirst>
             )}
             {open?.name === "open" && (
               <ActionDialog

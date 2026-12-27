@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Controller } from "react-hook-form";
 import { z } from "zod";
@@ -28,6 +29,7 @@ import {
   Panel,
   Prose,
 } from "@/components/ui";
+import { BlockDialog, ReportPost } from "@/features/house-rules/block";
 import { PlacesField, type Places } from "@/features/property/places-field";
 import { Deliveries } from "@/features/messages/deliveries";
 import { choices, codesOf } from "@/features/property/words";
@@ -240,8 +242,9 @@ export function Notices() {
 export function NoticeDetails({ id }: { id: string }) {
   const { me, may } = useCurrent();
   const client = useQueryClient();
+  const router = useRouter();
   const { open, done, show, close, finish } = useDialogs<{
-    name: "edit" | "publish" | "withdraw" | "retry";
+    name: "edit" | "publish" | "withdraw" | "retry" | "block" | "report";
     notice: Notice;
   }>();
   const params = { path: { noticeId: id } };
@@ -335,6 +338,22 @@ export function NoticeDetails({ id }: { id: string }) {
                   </p>
                 )}
               </Panel>
+              {notice.by_neighbour && !me.context.read_only && may("community.advert.create") && (
+                <div className="flex flex-wrap gap-3">
+                  {notice.reported ? (
+                    <p className="w-full text-sm text-muted-foreground">
+                      {t("You reported this notice. The office decides about it.")}
+                    </p>
+                  ) : (
+                    <Button variant="quiet" onClick={() => show({ name: "report", notice })}>
+                      {t("Report it to the office")}
+                    </Button>
+                  )}
+                  <Button variant="quiet" onClick={() => show({ name: "block", notice })}>
+                    {t("Block {name}", { name: notice.published_by })}
+                  </Button>
+                </div>
+              )}
               {notice.status === "published" &&
                 notice.needs_acknowledgement &&
                 (notice.acknowledged_at ? (
@@ -385,6 +404,24 @@ export function NoticeDetails({ id }: { id: string }) {
                 </Message>
               )}
             </div>
+            {open?.name === "report" && (
+              <ReportPost
+                of={{ notice_id: id }}
+                onClose={close}
+                onDone={() => finish(t("The notice was reported."))}
+              >
+                <p>{t("The office sees that it was you. The author does not.")}</p>
+              </ReportPost>
+            )}
+            {open?.name === "block" && (
+              <BlockDialog
+                name={open.notice.published_by}
+                of={{ notice_id: id }}
+                onClose={close}
+                // The notice is no longer there for the reader.
+                onDone={() => router.replace("/house-rules")}
+              />
+            )}
             {open?.name === "edit" && (
               <FormDialog
                 title={t("Edit notice")}

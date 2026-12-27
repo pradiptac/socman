@@ -155,7 +155,14 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     can("community.advert.view") && {
       href: "/adverts",
       label: t("Buy, sell and services"),
-      also: ["/services", "/homes-on-offer", "/my-adverts", "/reported-adverts", "/advert-talks"],
+      also: [
+        "/services",
+        "/homes-on-offer",
+        "/my-adverts",
+        "/reported-adverts",
+        "/reported-posts",
+        "/advert-talks",
+      ],
     },
     can("community.pet.view") && { href: "/pets", label: t("Pets") },
     decides(can) && { href: "/approvals", label: t("Approvals") },
@@ -208,7 +215,8 @@ export function marketScreens(me: Me): NavItem[] {
     { href: "/services", label: t("Local services") },
     { href: "/homes-on-offer", label: t("Homes") },
     can("community.advert.create") && { href: "/my-adverts", label: t("Your adverts") },
-    can("community.advert.moderate") && { href: "/reported-adverts", label: t("Reported") },
+    can("community.advert.moderate") && { href: "/reported-adverts", label: t("Reported adverts") },
+    can("community.advert.moderate") && { href: "/reported-posts", label: t("Reported messages") },
   ];
   return screens.filter((screen) => screen !== false);
 }

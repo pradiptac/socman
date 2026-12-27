@@ -74,6 +74,7 @@ test("neighbours sell a bicycle to each other", async ({ browser }) => {
   await rohan.reload();
   await rohan.getByRole("link", { name: /^Hema/ }).click();
   await heading(rohan, /^Hema/);
+  const talk = rohan.url();
   await rohan.getByLabel("Your message").fill("Yes, at six, at the gate of block A.");
   await rohan.getByRole("button", { name: "Send" }).click();
   await expect(rohan.getByRole("listitem").getByText("Yes, at six")).toBeVisible();
@@ -93,8 +94,52 @@ test("neighbours sell a bicycle to each other", async ({ browser }) => {
   await inspect(hema, "phone-advert-report");
   await hema.getByRole("dialog").getByRole("button", { name: "Report it" }).click();
   await heading(hema, "Buy and sell");
+  // And they show the conversation to it.
+  await hema.goto(talk);
+  await hema.getByRole("button", { name: "Report it to the office" }).click();
+  await hema.getByLabel("Reason").selectOption("Someone may be cheating");
+  await inspect(hema, "phone-talk-report");
+  await hema.getByRole("dialog").getByRole("button", { name: "Report it" }).click();
+  await expect(hema.getByText("You showed this conversation to the office.")).toBeVisible();
+
+  // Rohan blocks Hema, and nothing of theirs shows any more.
+  await rohan.goto("/adverts");
+  await rohan.getByRole("link", { name: "Baby clothes, up to one year" }).click();
+  await rohan.getByRole("button", { name: "Block Hema Host" }).click();
+  await inspect(rohan, "phone-block");
+  await rohan.getByRole("dialog").getByRole("button", { name: "Block" }).click();
+  await heading(rohan, "Buy and sell");
+  await expect(rohan.getByRole("link", { name: "Blue bicycle" })).toBeVisible();
+  await expect(rohan.getByRole("link", { name: "Baby clothes, up to one year" })).toHaveCount(0);
+  await rohan.goto(talk);
+  await expect(rohan.getByText("You blocked Hema Host.")).toBeVisible();
+  await rohan.getByRole("link", { name: "house rules" }).click();
+  await heading(rohan, "House rules");
+  await expect(rohan.getByText("Stay polite.")).toBeVisible();
+  await inspect(rohan, "phone-house-rules");
+  await rohan.getByRole("button", { name: "Unblock Hema Host" }).click();
+  await rohan.getByRole("dialog").getByRole("button", { name: "Unblock" }).click();
+  await expect(rohan.getByText("Hema Host is no longer blocked.")).toBeVisible();
   await rohan.context().close();
   await hema.context().close();
+});
+
+test("the office reads a conversation that somebody showed to it", async ({ page }) => {
+  await signIn(page, "secretary@example.com");
+  await page.getByRole("link", { name: "1 message was reported" }).click();
+  await heading(page, "Reported messages");
+  await inspect(page, "posts-reported");
+  await page.getByRole("link", { name: "Conversation about: Blue bicycle" }).click();
+  await heading(page, "Blue bicycle");
+  await expect(page.getByText("Yes, at six, at the gate of block A.")).toBeVisible();
+  await inspect(page, "post-reported");
+  await page.getByRole("button", { name: "Nothing is wrong" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Nothing is wrong" }).click();
+  await expect(page.getByText("It stays, and the report is settled.")).toBeVisible();
+  await page.goto("/reported-posts");
+  await expect(page.getByText("Nothing waits for you.")).toBeVisible();
+  await page.getByRole("button", { name: "Show what was decided" }).click();
+  await expect(page.getByText("Nothing was wrong")).toBeVisible();
 });
 
 test("the office removes an advert and recommends a plumber", async ({ page }) => {
@@ -141,11 +186,15 @@ test("the office removes an advert and recommends a plumber", async ({ page }) =
   await expect(page.getByText("Recommended by the office", { exact: false })).toBeVisible();
   await inspect(page, "services");
 
-  await tabs.getByRole("link", { name: "Reported" }).click();
+  await tabs.getByRole("link", { name: "Reported adverts" }).click();
   await page.getByRole("button", { name: "Change the rules" }).click();
+  await page.getByLabel("Words that nobody may write (optional)").fill("Firecrackers");
   await inspect(page, "adverts-rules");
   await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("The rules were saved.")).toBeVisible();
+  await expect(
+    page.getByText("Not allowed besides common swear words: Firecrackers"),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Show removed adverts" }).click();
   await expect(page.getByRole("link", { name: "Blue bicycle" })).toBeVisible();
 });

@@ -703,6 +703,15 @@ type CommunityAdvertTalk struct {
 	StoppedBy *uuid.UUID
 }
 
+type CommunityBlock struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+	BlockedID uuid.UUID
+	CreatedAt time.Time
+}
+
 type CommunityCurrentPet struct {
 	ID             uuid.UUID
 	TenantID       uuid.UUID
@@ -739,11 +748,35 @@ type CommunityPet struct {
 	RemovedAt      *time.Time
 }
 
+type CommunityReport struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	TalkID    *uuid.UUID
+	NoticeID  *uuid.UUID
+	UserID    uuid.UUID
+	Reason    string
+	Words     *string
+	CreatedAt time.Time
+	DecidedAt *time.Time
+	DecidedBy *uuid.UUID
+	Removed   *bool
+}
+
+type CommunityRuleAcceptance struct {
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	UserID     uuid.UUID
+	Version    int16
+	AcceptedAt time.Time
+}
+
 type CommunitySetting struct {
 	SocietyID uuid.UUID
 	TenantID  uuid.UUID
 	AdvertsOn bool
 	Rules     *string
+	OwnWords  []string
 }
 
 type CommunityShownAdvert struct {
@@ -1529,6 +1562,11 @@ type IamCurrentMembership struct {
 	SocietyID *uuid.UUID
 }
 
+type IamFormerPerson struct {
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+}
+
 type IamMembership struct {
 	ID               uuid.UUID
 	UserID           uuid.UUID
@@ -1681,6 +1719,7 @@ type IdentityUser struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	Language        *string
+	DeletedAt       *time.Time
 }
 
 type IntegrationsDevice struct {
@@ -2234,6 +2273,7 @@ type OrganizationNotice struct {
 	Urgent               bool
 	Audience             string
 	GroupID              *uuid.UUID
+	ByLead               bool
 }
 
 type OrganizationNoticePerson struct {

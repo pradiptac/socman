@@ -5,6 +5,7 @@ import { useDeferredValue, useState } from "react";
 
 import { Button, Empty, Field, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
 import { t } from "@/lib/language";
+import { RulesFirst } from "@/features/house-rules/rules";
 import { useCurrent } from "@/lib/session";
 import { useOpenNew } from "@/lib/use-open-new";
 
@@ -133,12 +134,14 @@ export function Adverts({ list }: { list: keyof typeof about }) {
         )}
       </Loaded>
       {writing && (
-        <AdvertForm
-          kinds={list === "mine" ? undefined : lists[list]}
-          byOffice={writing === "office"}
-          onClose={() => setWriting(undefined)}
-          onDone={(id) => openNew(`/adverts/${id}`)}
-        />
+        <RulesFirst office={writing === "office"} onClose={() => setWriting(undefined)}>
+          <AdvertForm
+            kinds={list === "mine" ? undefined : lists[list]}
+            byOffice={writing === "office"}
+            onClose={() => setWriting(undefined)}
+            onDone={(id) => openNew(`/adverts/${id}`)}
+          />
+        </RulesFirst>
       )}
     </>
   );

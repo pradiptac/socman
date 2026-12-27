@@ -101,5 +101,6 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 - Bookings of shared places carry no tax. They stay when a household moves out, until the office cancels them.
 - Polls are no legal votes. There are no elections until a lawyer has read the bylaws. Whoever reads the database directly while a secret poll is open, or a backup from that time, could find out who chose what.
 - Nobody checks adverts before they appear; reports find what is wrong. The app takes no money for them. The sentence that guards read to helpers was not seen by a lawyer.
+- The word list is short and mostly English; native speakers have to add to it. The privacy page is a draft that no lawyer has confirmed. Deleting an account leaves the records of the society.
 - GST and TDS are off until a tax adviser confirms the rules. The file for Tally was not tried in Tally. Files of real banks were not tried either, only ones that we wrote.
 - What MyGate has and we do not: [comparison](../product/mygate-gap-analysis.md).

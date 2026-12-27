@@ -56,6 +56,12 @@ export function useSignOut() {
   };
 }
 
+/** After the account itself is gone. A full load, so that nothing read before stays in memory. */
+export function leaveFor(path: string) {
+  announce();
+  window.location.replace(path);
+}
+
 // The workspace belongs to the session, which all tabs share. A tab still showing another society would
 // act on the wrong one, so the others reload whenever one of them changes it.
 const channelName = "communityos-session";

@@ -79,8 +79,8 @@ func (q *Queries) AddGroup(ctx context.Context, arg AddGroupParams) (uuid.UUID, 
 }
 
 const addGroupNotice = `-- name: AddGroupNotice :one
-INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, group_id, created_by)
-VALUES ($1, $2, 'general', $3, $4, false, $5, $6) RETURNING id
+INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, group_id, by_lead, created_by)
+VALUES ($1, $2, 'general', $3, $4, false, $5, $6, $7) RETURNING id
 `
 
 type AddGroupNoticeParams struct {
@@ -89,6 +89,7 @@ type AddGroupNoticeParams struct {
 	Title     string
 	Body      string
 	GroupID   *uuid.UUID
+	ByLead    bool
 	CreatedBy uuid.UUID
 }
 
@@ -99,6 +100,7 @@ func (q *Queries) AddGroupNotice(ctx context.Context, arg AddGroupNoticeParams) 
 		arg.Title,
 		arg.Body,
 		arg.GroupID,
+		arg.ByLead,
 		arg.CreatedBy,
 	)
 	var id uuid.UUID
@@ -291,8 +293,15 @@ func (q *Queries) ListGroupMembers(ctx context.Context, arg ListGroupMembersPara
 }
 
 const listGroupNotices = `-- name: ListGroupNotices :many
-SELECT id, title, published_at FROM organization.notices WHERE group_id = $1 AND status = 'published' ORDER BY published_at DESC, id LIMIT 20
+SELECT id, title, published_at FROM organization.notices n WHERE group_id = $1 AND status = 'published'
+    AND NOT (n.by_lead AND EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = n.society_id AND b.user_id = $2 AND b.blocked_id = n.created_by))
+ORDER BY published_at DESC, id LIMIT 20
 `
+
+type ListGroupNoticesParams struct {
+	GroupID  *uuid.UUID
+	ReaderID uuid.UUID
+}
 
 type ListGroupNoticesRow struct {
 	ID          uuid.UUID
@@ -300,8 +309,8 @@ type ListGroupNoticesRow struct {
 	PublishedAt *time.Time
 }
 
-func (q *Queries) ListGroupNotices(ctx context.Context, groupID *uuid.UUID) ([]ListGroupNoticesRow, error) {
-	rows, err := q.db.Query(ctx, listGroupNotices, groupID)
+func (q *Queries) ListGroupNotices(ctx context.Context, arg ListGroupNoticesParams) ([]ListGroupNoticesRow, error) {
+	rows, err := q.db.Query(ctx, listGroupNotices, arg.GroupID, arg.ReaderID)
 	if err != nil {
 		return nil, err
 	}

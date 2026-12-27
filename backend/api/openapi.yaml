@@ -280,6 +280,45 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /me/deletion:
+    get:
+      operationId: getAccountDeletion
+      tags: [Me]
+      summary: Show whether you can delete your account
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/AccountDeletion'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: deleteAccount
+      tags: [Me]
+      summary: Delete your account
+      description: 'It ends every session at once and cannot be undone. What societies keep about a person stays with them.'
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PasswordAgain'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /me/contexts:
     get:
       operationId: listContexts
@@ -6656,6 +6695,207 @@ paths:
                 properties:
                   data: {$ref: '#/components/schemas/Created'}
                   meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/house-rules:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getHouseRules
+      tags: [Neighbours]
+      summary: Show whether you agreed to the house rules
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/HouseRules'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/house-rules/accept:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: acceptHouseRules
+      tags: [Neighbours]
+      summary: Agree to the house rules
+      description: 'Residents have to do this once before they write to others.'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HouseRulesAgreement'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/blocked-people:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listBlockedPeople
+      tags: [Neighbours]
+      summary: List whom you blocked
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/BlockedPeople'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: blockPerson
+      tags: [Neighbours]
+      summary: Block a neighbour
+      description: 'Names them by something that they wrote. Neither sees adverts of the other or can write to them, and what the blocked one writes to a group does not arrive. They are not told. Notices from the office always arrive.'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PersonToBlock'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /blocked-people/{blockedPersonId}:
+    parameters:
+      - {name: blockedPersonId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: unblockPerson
+      tags: [Neighbours]
+      summary: Unblock a neighbour
+      x-access: permitted
+      x-permission: community.advert.create
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/reported-posts:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listReportedPosts
+      tags: [Neighbours]
+      summary: List reported conversations and group notices
+      x-access: permitted
+      x-permission: community.advert.moderate
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - {name: list, in: query, schema: {type: string, enum: [decided]}, description: 'Left out, it is those that wait'}
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ReportedPostItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: reportPost
+      tags: [Neighbours]
+      summary: Report a conversation or a notice of a group
+      description: 'Whoever reports a conversation shows it to the office, up to this moment.'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPostReport'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /reported-posts/{reportedPostId}:
+    parameters:
+      - {name: reportedPostId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getReportedPost
+      tags: [Neighbours]
+      summary: Show what somebody reported
+      x-access: permitted
+      x-permission: community.advert.moderate
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ReportedPost'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /reported-posts/{reportedPostId}/decide:
+    parameters:
+      - {name: reportedPostId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: decideReportedPost
+      tags: [Neighbours]
+      summary: Decide about what was reported
+      description: 'Removes the notice or stops the conversation, or says that nothing is wrong. It counts for everyone who reported the same.'
+      x-access: permitted
+      x-permission: community.advert.moderate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PostDecision'}
+      responses:
+        '204': {description: Done}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -19253,6 +19493,122 @@ components:
         vaccinated_on: {type: [string, 'null'], format: date}
         vaccination_due: {type: [string, 'null'], format: date}
         version: {type: integer}
+    AccountHurdle:
+      type: object
+      additionalProperties: false
+      required: [kind, where]
+      properties:
+        kind: {type: string, enum: [works_here, on_duty, only_administrator]}
+        where: {type: string, description: 'The account that would have no administrator'}
+    AccountDeletion:
+      type: object
+      additionalProperties: false
+      required: [hurdles]
+      properties:
+        hurdles: {type: array, items: {$ref: '#/components/schemas/AccountHurdle'}, description: 'What has to be settled first'}
+    PasswordAgain:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password: {type: string}
+    HouseRules:
+      type: object
+      additionalProperties: false
+      required: [version, accepted, own]
+      properties:
+        version: {type: integer}
+        accepted: {type: boolean}
+        own: {type: [string, 'null'], description: 'What the society added'}
+    HouseRulesAgreement:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: {type: integer}
+    BlockedPerson:
+      type: object
+      additionalProperties: false
+      required: [id, name, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        created_at: {type: string, format: date-time}
+    BlockedPeople:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/BlockedPerson'}}
+    PersonToBlock:
+      type: object
+      additionalProperties: false
+      description: Exactly one of them
+      properties:
+        advert_id: {type: [string, 'null'], format: uuid}
+        talk_id: {type: [string, 'null'], format: uuid}
+        notice_id: {type: [string, 'null'], format: uuid}
+    NewPostReport:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        talk_id: {type: [string, 'null'], format: uuid}
+        notice_id: {type: [string, 'null'], format: uuid}
+        reason: {$ref: '#/components/schemas/AdvertReportReason'}
+        words: {type: [string, 'null']}
+    ReportedPostItem:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, group_name, about, reporter, reason, words, created_at, removed, decided_by, decided_at]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [conversation, notice]}
+        title: {type: string, description: 'Of the notice, or of the advert that the conversation is about'}
+        group_name: {type: string}
+        about: {type: string, description: 'Who wrote it'}
+        reporter: {type: string}
+        reason: {$ref: '#/components/schemas/AdvertReportReason'}
+        words: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        removed: {type: [boolean, 'null'], description: 'Null until the office has decided'}
+        decided_by: {type: string}
+        decided_at: {type: [string, 'null'], format: date-time}
+    ReportedMessage:
+      type: object
+      additionalProperties: false
+      required: [id, name, words, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        words: {type: string}
+        created_at: {type: string, format: date-time}
+    ReportedPost:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, group_name, about, reporter, reason, words, created_at, removed, decided_by, decided_at, body, messages]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [conversation, notice]}
+        title: {type: string, description: 'Of the notice, or of the advert that the conversation is about'}
+        group_name: {type: string}
+        about: {type: string, description: 'Who wrote it'}
+        reporter: {type: string}
+        reason: {$ref: '#/components/schemas/AdvertReportReason'}
+        words: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        removed: {type: [boolean, 'null'], description: 'Null until the office has decided'}
+        decided_by: {type: string}
+        decided_at: {type: [string, 'null'], format: date-time}
+        body: {type: string, description: 'The text of the notice'}
+        messages: {type: array, items: {$ref: '#/components/schemas/ReportedMessage'}, description: 'The conversation up to the report'}
+    PostDecision:
+      type: object
+      additionalProperties: false
+      required: [remove, reason]
+      properties:
+        remove: {type: boolean}
+        reason: {type: string, description: 'For whoever wrote it. Needed to remove something'}
     CommunitySettings:
       type: object
       additionalProperties: false
@@ -19260,13 +19616,15 @@ components:
       properties:
         adverts_on: {type: boolean}
         rules: {type: [string, 'null'], description: 'What the society does not want to see'}
+        own_words: {type: [array, 'null'], items: {type: string}, description: 'Words that are not allowed besides ours. Left out, they stay'}
     ShownCommunitySettings:
       type: object
       additionalProperties: false
-      required: [adverts_on, rules, currency]
+      required: [adverts_on, rules, own_words, currency]
       properties:
         adverts_on: {type: boolean}
         rules: {type: [string, 'null']}
+        own_words: {type: array, items: {type: string}, description: 'Empty for everyone but the office'}
         currency: {type: string}
     AdvertListItem:
       type: object
@@ -19337,7 +19695,7 @@ components:
         talks: {type: array, items: {$ref: '#/components/schemas/AdvertTalkItem'}}
         report_list: {type: array, items: {$ref: '#/components/schemas/AdvertReport'}}
         reported: {type: boolean, description: 'The reader has reported it'}
-        can: {type: array, items: {type: string, enum: [edit, end, renew, answer, report, remove, keep]}}
+        can: {type: array, items: {type: string, enum: [edit, end, renew, answer, block, report, remove, keep]}}
     NewAdvert:
       type: object
       additionalProperties: false
@@ -19393,7 +19751,7 @@ components:
     AdvertTalk:
       type: object
       additionalProperties: false
-      required: [id, advert_id, title, with_name, messages, stopped, can_write, advert_shown]
+      required: [id, advert_id, title, with_name, messages, stopped, can_write, advert_shown, blocked, reported]
       properties:
         id: {type: string, format: uuid}
         advert_id: {type: string, format: uuid}
@@ -19403,6 +19761,8 @@ components:
         stopped: {type: boolean}
         can_write: {type: boolean}
         advert_shown: {type: boolean, description: 'The reader can still open the advert'}
+        blocked: {type: boolean, description: 'The reader blocked the other one'}
+        reported: {type: boolean, description: 'The office has not looked at the report of the reader yet'}
     RateableHome:
       type: object
       additionalProperties: false
@@ -19761,7 +20121,7 @@ components:
     Notice:
       type: object
       additionalProperties: false
-      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at, body, version, published_by, withdrawn_reason, reads, deliveries, audience, place_names, group_name, places, reaches]
+      required: [id, category, title, needs_acknowledgement, urgent, status, expires_on, created_at, published_at, read_at, acknowledged_at, body, version, published_by, withdrawn_reason, reads, deliveries, audience, place_names, group_name, places, reaches, by_neighbour, reported]
       properties:
         id: {type: string, format: uuid}
         category: {type: string, enum: [general, maintenance, meeting, safety, event]}
@@ -19785,6 +20145,8 @@ components:
         group_name: {type: string, description: The group that it is for. Empty for all others}
         places: {type: [array, 'null'], items: {$ref: '#/components/schemas/NoticePlace'}, description: Null for those who only read notices}
         reaches: {type: [integer, 'null'], description: How many people with a login it is for today. Null for everyone.}
+        by_neighbour: {type: boolean, description: 'Another resident, who looks after the group, wrote it'}
+        reported: {type: boolean, description: 'The office has not looked at the report of the reader yet'}
     NoticeReads:
       type: object
       additionalProperties: false

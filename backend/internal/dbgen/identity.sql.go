@@ -215,6 +215,47 @@ func (q *Queries) DeleteRecoveryCodes(ctx context.Context, userID uuid.UUID) err
 	return err
 }
 
+const eraseFromPlaces = `-- name: EraseFromPlaces :exec
+WITH roles AS (
+    UPDATE iam.role_assignments a SET status = 'revoked', revoked_at = now(), revoked_by = $1 WHERE a.user_id = $1 AND a.status <> 'revoked'
+), members AS (UPDATE iam.memberships m SET status = 'ended', valid_until = GREATEST(now(), m.valid_from + interval '1 microsecond') WHERE m.user_id = $1 AND m.status <> 'ended'
+), hidden AS (UPDATE resident.consents c SET withdrawn_at = now() FROM resident.residents r WHERE r.id = c.resident_id AND r.user_id = $1 AND c.withdrawn_at IS NULL
+), residents AS (UPDATE resident.residents r SET user_id = NULL, version = r.version + 1, updated_at = now() WHERE r.user_id = $1
+), staff AS (UPDATE hr.employees e SET user_id = NULL, version = e.version + 1 WHERE e.user_id = $1
+), contacts AS (UPDATE procurement.vendor_contacts c SET user_id = NULL WHERE c.user_id = $1
+), groups AS (DELETE FROM organization.group_members g WHERE g.user_id = $1
+), talks AS (UPDATE community.advert_talks t SET stopped_by = $1 FROM community.adverts a WHERE a.id = t.advert_id AND t.stopped_by IS NULL AND (t.user_id = $1 OR a.author_id = $1 AND NOT a.by_office)
+), blocks AS (DELETE FROM community.blocks b WHERE b.user_id = $1 OR b.blocked_id = $1)
+UPDATE community.adverts a SET status = 'ended', phone_sealed = NULL, version = a.version + 1 WHERE a.author_id = $1 AND NOT a.by_office AND a.status IN ('open', 'hidden')
+`
+
+// Takes a person out of every society: roles, memberships, the login on their records, what neighbours see, groups, adverts, blocks.
+func (q *Queries) EraseFromPlaces(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, eraseFromPlaces, userID)
+	return err
+}
+
+const eraseSignIn = `-- name: EraseSignIn :exec
+WITH gone AS (
+    UPDATE identity.users u SET status = 'deleted', deleted_at = now(), primary_email = NULL, primary_phone = NULL, email_verified_at = NULL, phone_verified_at = NULL, updated_at = now()
+    WHERE u.id = $1 RETURNING u.id
+), keys AS (DELETE FROM identity.credentials c USING gone WHERE c.user_id = gone.id
+), codes AS (DELETE FROM identity.recovery_codes c USING gone WHERE c.user_id = gone.id
+), factors AS (DELETE FROM identity.mfa_factors f USING gone WHERE f.user_id = gone.id
+), links AS (UPDATE identity.password_links l SET used_at = now() FROM gone WHERE l.user_id = gone.id AND l.used_at IS NULL
+), sessions AS (UPDATE identity.sessions s SET revoked_at = now(), revoke_reason = 'account_deleted' FROM gone WHERE s.user_id = gone.id AND s.revoked_at IS NULL
+), devices AS (DELETE FROM communications.push_devices d USING gone WHERE d.user_id = gone.id
+), wishes AS (DELETE FROM communications.message_preferences m USING gone WHERE m.user_id = gone.id
+), mails AS (DELETE FROM reporting.subscriptions r USING gone WHERE r.user_id = gone.id)
+UPDATE communications.phones p SET number_sealed = NULL, ending = NULL, agreed_at = NULL, code_hash = NULL, code_expires_at = NULL, updated_at = now() FROM gone WHERE p.user_id = gone.id
+`
+
+// Everything by which a person gets in or is reached. Their name stays on what they did.
+func (q *Queries) EraseSignIn(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, eraseSignIn, userID)
+	return err
+}
+
 const getLiveSession = `-- name: GetLiveSession :one
 SELECT s.id, s.user_id, s.expires_at, s.mfa_verified_at, s.active_context, s.active_tenant_id, s.active_society_id,
     u.display_name, u.primary_email, u.language, COALESCE(c.language, 'en') AS society_language,
@@ -324,7 +365,7 @@ func (q *Queries) GetPasswordHash(ctx context.Context, userID uuid.UUID) (string
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at, language FROM identity.users WHERE id = $1
+SELECT id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at, language, deleted_at FROM identity.users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (IdentityUser, error) {
@@ -341,12 +382,13 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (IdentityUser, erro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Language,
+		&i.DeletedAt,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at, language FROM identity.users WHERE lower(primary_email) = lower($1::text)
+SELECT id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at, language, deleted_at FROM identity.users WHERE lower(primary_email) = lower($1::text)
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (IdentityUser, error) {
@@ -363,6 +405,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (IdentityUse
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Language,
+		&i.DeletedAt,
 	)
 	return i, err
 }
@@ -378,11 +421,49 @@ func (q *Queries) GetUserLanguage(ctx context.Context, id uuid.UUID) (string, er
 	return column_1, err
 }
 
+const groupsLeftAlone = `-- name: GroupsLeftAlone :many
+SELECT g.id, g.tenant_id, g.society_id, g.name FROM organization.groups g JOIN organization.group_leads l ON l.group_id = g.id AND l.user_id = $1
+WHERE g.status = 'active' AND NOT EXISTS (SELECT 1 FROM organization.group_leads o WHERE o.group_id = g.id AND o.user_id <> $1)
+`
+
+type GroupsLeftAloneRow struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Name      string
+}
+
+// Groups that nobody else looks after.
+func (q *Queries) GroupsLeftAlone(ctx context.Context, userID uuid.UUID) ([]GroupsLeftAloneRow, error) {
+	rows, err := q.db.Query(ctx, groupsLeftAlone, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GroupsLeftAloneRow{}
+	for rows.Next() {
+		var i GroupsLeftAloneRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.Name,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertUserIfNew = `-- name: InsertUserIfNew :one
 INSERT INTO identity.users (display_name, primary_email)
 VALUES ($1, $2::text)
 ON CONFLICT ((lower(primary_email))) WHERE primary_email IS NOT NULL DO NOTHING
-RETURNING id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at, language
+RETURNING id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at, language, deleted_at
 `
 
 type InsertUserIfNewParams struct {
@@ -405,8 +486,20 @@ func (q *Queries) InsertUserIfNew(ctx context.Context, arg InsertUserIfNewParams
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Language,
+		&i.DeletedAt,
 	)
 	return i, err
+}
+
+const isOnDuty = `-- name: IsOnDuty :one
+SELECT EXISTS (SELECT 1 FROM security.shifts WHERE user_id = $1 AND ended_at IS NULL)
+`
+
+func (q *Queries) IsOnDuty(ctx context.Context, userID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, isOnDuty, userID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const isPasswordLinkGood = `-- name: IsPasswordLinkGood :one
@@ -483,6 +576,38 @@ func (q *Queries) ListLiveSessions(ctx context.Context, userID uuid.UUID) ([]Lis
 	return items, nil
 }
 
+const lockAccountsOf = `-- name: LockAccountsOf :many
+SELECT t.id, t.name FROM platform.tenants t WHERE t.status <> 'closed'
+    AND EXISTS (SELECT 1 FROM iam.role_assignments a WHERE a.user_id = $1 AND a.tenant_id = t.id AND a.scope_type = 'tenant' AND a.status = 'active')
+ORDER BY t.id FOR UPDATE
+`
+
+type LockAccountsOfRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// The accounts that somebody runs, locked so that two administrators cannot leave at the same moment.
+func (q *Queries) LockAccountsOf(ctx context.Context, userID uuid.UUID) ([]LockAccountsOfRow, error) {
+	rows, err := q.db.Query(ctx, lockAccountsOf, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LockAccountsOfRow{}
+	for rows.Next() {
+		var i LockAccountsOfRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockRefreshToken = `-- name: LockRefreshToken :one
 SELECT s.id AS session_id, s.user_id,
     (r.expires_at > now() AND s.expires_at > now() AND s.revoked_at IS NULL AND u.status = 'active')::boolean AS live
@@ -514,6 +639,42 @@ UPDATE identity.sessions SET mfa_verified_at = now() WHERE id = $1
 func (q *Queries) MarkSessionMFAVerified(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, markSessionMFAVerified, id)
 	return err
+}
+
+const placesOfUser = `-- name: PlacesOfUser :many
+SELECT x.tenant_id, x.society_id, COALESCE(max(x.resident_id::text), '00000000-0000-0000-0000-000000000000')::uuid AS resident_id FROM (
+    SELECT m.tenant_id, m.society_id, NULL::uuid AS resident_id FROM iam.memberships m WHERE m.user_id = $1 AND m.status <> 'ended'
+    UNION ALL SELECT r.tenant_id, r.society_id, r.id FROM resident.residents r WHERE r.user_id = $1
+    UNION ALL SELECT e.tenant_id, e.society_id, NULL FROM hr.employees e WHERE e.user_id = $1
+    UNION ALL SELECT c.tenant_id, c.society_id, NULL FROM procurement.vendor_contacts c WHERE c.user_id = $1 AND c.removed_at IS NULL
+) x GROUP BY x.tenant_id, x.society_id ORDER BY 1, 2
+`
+
+type PlacesOfUserRow struct {
+	TenantID   uuid.UUID
+	SocietyID  *uuid.UUID
+	ResidentID uuid.UUID
+}
+
+// Where somebody is known today. Without a society it is the whole account.
+func (q *Queries) PlacesOfUser(ctx context.Context, userID uuid.UUID) ([]PlacesOfUserRow, error) {
+	rows, err := q.db.Query(ctx, placesOfUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PlacesOfUserRow{}
+	for rows.Next() {
+		var i PlacesOfUserRow
+		if err := rows.Scan(&i.TenantID, &i.SocietyID, &i.ResidentID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const purgeExpiredThrottles = `-- name: PurgeExpiredThrottles :execrows
@@ -713,4 +874,15 @@ UPDATE identity.password_links SET used_at = now() WHERE user_id = $1 AND used_a
 func (q *Queries) VoidPasswordLinks(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, voidPasswordLinks, userID)
 	return err
+}
+
+const worksForPlatform = `-- name: WorksForPlatform :one
+SELECT EXISTS (SELECT 1 FROM iam.role_assignments WHERE user_id = $1 AND scope_type = 'platform' AND status <> 'revoked')
+`
+
+func (q *Queries) WorksForPlatform(ctx context.Context, userID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, worksForPlatform, userID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }

@@ -82,6 +82,10 @@ type Notice struct {
 	// is for today, and is null for a notice to everyone.
 	Places  []NoticePlace `json:"places"`
 	Reaches *int64        `json:"reaches"`
+	// ByNeighbour is true if a resident who looks after a group wrote it, and not the reader. Then the reader can
+	// report it, and block whoever wrote it. Reported is true while the office has not looked at their report.
+	ByNeighbour bool `json:"by_neighbour"`
+	Reported    bool `json:"reported"`
 }
 
 // NoticePlace is a building or a unit.
@@ -105,6 +109,12 @@ func (s *Service) Notice(ctx context.Context, p *authorization.Principal, id uui
 		out = Notice{
 			NoticeListItem: NoticeListItem{n.ID, n.Category, n.Title, n.NeedsAcknowledgement, n.Urgent, n.Status, n.ExpiresOn, n.CreatedAt, n.PublishedAt, n.ReadAt, n.AcknowledgedAt, n.Audience, []string{}, n.GroupName},
 			Body:           n.Body, Version: n.Version, PublishedBy: n.PublishedByName, WithdrawnReason: n.WithdrawnReason,
+			ByNeighbour: n.ByLead && n.CreatedBy != p.UserID,
+		}
+		if out.ByNeighbour {
+			if out.Reported, err = q.HasReported(ctx, dbgen.HasReportedParams{UserID: p.UserID, NoticeID: &id}); err != nil {
+				return err
+			}
 		}
 		if inside {
 			if err := out.addressed(ctx, q, n.ForAll); err != nil {
@@ -346,7 +356,7 @@ func loadNotice(ctx context.Context, q *dbgen.Queries, p *authorization.Principa
 		return n, false, err
 	}
 	inside := handlesNotices(p, authorization.Resource{ID: n.ID, TenantID: n.TenantID, SocietyID: n.SocietyID})
-	if !inside && (n.Status != "published" || !n.ForAll && !n.ForReader) {
+	if !inside && (n.Blocked || n.Status != "published" || !n.ForAll && !n.ForReader) {
 		return n, false, apperr.NotFound("notice")
 	}
 	return n, inside, nil

@@ -12,6 +12,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/manners"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
@@ -90,6 +91,25 @@ func (in *NewPoll) check(today pgtype.Date) error {
 	return v.Err()
 }
 
+// polite checks what is written to a group. The committee asks in the name of the society.
+func (in *NewPoll) polite(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, society authorization.Resource) error {
+	if in.GroupID == nil {
+		return nil
+	}
+	writer := p.UserID
+	if p.Holds(authorization.PollManage, authorization.Resource{TenantID: society.TenantID, SocietyID: society.SocietyID}) {
+		writer = uuid.Nil
+	}
+	texts := []manners.Text{{Field: "title", Words: in.Title}}
+	if in.Description != nil {
+		texts = append(texts, manners.Text{Field: "description", Words: *in.Description})
+	}
+	for _, x := range in.Questions {
+		texts = append(texts, manners.Text{Field: "questions", Words: x.Wording + " " + strings.Join(x.Options, " ")})
+	}
+	return manners.Check(ctx, q, society.SocietyID, writer, texts...)
+}
+
 func checkLastDay(v *validate.Validator, day, today pgtype.Date) {
 	v.Check(day.Valid && !day.Time.Before(today.Time) && !day.Time.After(today.Time.AddDate(0, 0, longest)), "last_day", "Choose a day from today to three months ahead.")
 }
@@ -148,6 +168,9 @@ func (s *Service) Create(ctx context.Context, p *authorization.Principal, societ
 				return uuid.Nil, err
 			}
 			if err := in.check(today); err != nil {
+				return uuid.Nil, err
+			}
+			if err := in.polite(ctx, q, p, r); err != nil {
 				return uuid.Nil, err
 			}
 			made, err := q.AddPoll(ctx, dbgen.AddPollParams{
@@ -221,6 +244,9 @@ func (s *Service) Update(ctx context.Context, p *authorization.Principal, id uui
 			return err
 		}
 		if err := in.check(today); err != nil {
+			return err
+		}
+		if err := in.polite(ctx, q, p, at(x, nil)); err != nil {
 			return err
 		}
 		n, err := q.UpdatePoll(ctx, dbgen.UpdatePollParams{

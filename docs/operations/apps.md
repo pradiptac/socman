@@ -27,14 +27,15 @@ Fees and rules as read on 2026-12-27.
 
 | They ask | We have |
 |---|---|
-| **An account can be deleted in the app**, and Google also wants a web page for it | **Missing.** Only the office ends a login. It needs the lawyer's periods first ([personal data](../security/privacy.md)) |
-| Where people write to each other: rules, reporting, **blocking a person**, and a filter | Reporting adverts. **Blocking, a filter and rules are missing** |
-| **Privacy policy**, on a web page and in the app | **Missing.** The lawyer has to write or confirm it |
+| **An account can be deleted in the app**, and Google also wants a web page for it | "Your sign-in", "Delete your account". The web page is `/delete-account`; enter it in the Play Console. It says what stays (ADR-0061) |
+| Where people write to each other: rules, reporting, **blocking a person**, and a filter | House rules before the first text, a word list, reporting and blocking (ADR-0062). The office decides about reports; the stores expect that within a day |
+| **Privacy policy**, on a web page and in the app | A draft at `/privacy`, also in the app. **A lawyer has to confirm it.** Then enter the day in `features/legal/privacy.tsx`, which takes the warning away |
 | A login for those who check the app | An invented society on a test installation. Never a real one |
 | What data the app collects | Take it from [personal data](../security/privacy.md). No advertising, no measuring, no place |
 | More than a website in a frame (Apple) | Messages, camera, printing, links. Apple decides |
+| An address for questions (Apple) | **Missing.** Choose one and set `CONTACT_EMAIL` on web |
 
-**Do not upload before the missing ones are there.** A test with invited people ("internal testing" at Google) and installing the file directly are possible before.
+**Do not upload before the lawyer has confirmed the privacy policy and there is an address.** A test with invited people ("internal testing" at Google) and installing the file directly are possible before.
 
 ## Build for Android
 
@@ -75,6 +76,7 @@ everything: nobody has compiled it. There is no app for the gate on iPhone, and 
 |---|---|
 | `ANDROID_APPS` | `app.communityos.resident=<SHA-256>`. From "App signing" in the Play Console, **not** from your own key; for files installed directly, the one that `make app` shows |
 | `IOS_APPS` | `<team>.app.communityos.resident` |
+| `CONTACT_EMAIL` | Whom people write to about their data. Stands on `/privacy` and `/delete-account` |
 
 Then turn messages on in the app, ask for a visitor at the gate, and look whether the phone rings while it is locked.
 

@@ -34,6 +34,14 @@ type NewReport struct {
 	Words  *string `json:"words"`
 }
 
+func (in *NewReport) check() error {
+	var v validate.Validator
+	v.OneOf("reason", in.Reason, "forbidden", "cheating", "rude", "wrong", "other")
+	v.Optional("words", in.Words, 1000)
+	v.Check(in.Reason != "other" || in.Words != nil, "words", "Write what is wrong.")
+	return v.Err()
+}
+
 // ReportAdvert tells the office that something is wrong. The third home hides the advert until the office has looked.
 func (s *Service) ReportAdvert(ctx context.Context, p *authorization.Principal, id uuid.UUID, in NewReport) error {
 	in.Words = validate.Clean(in.Words)
@@ -48,11 +56,7 @@ func (s *Service) ReportAdvert(ctx context.Context, p *authorization.Principal, 
 		if !a.Shown {
 			return errNotNow
 		}
-		var v validate.Validator
-		v.OneOf("reason", in.Reason, "forbidden", "cheating", "rude", "wrong", "other")
-		v.Optional("words", in.Words, 1000)
-		v.Check(in.Reason != "other" || in.Words != nil, "words", "Write what is wrong.")
-		if err := v.Err(); err != nil {
+		if err := in.check(); err != nil {
 			return err
 		}
 		unit, err := q.FirstUnitOf(ctx, dbgen.FirstUnitOfParams{SocietyID: x.SocietyID, UserID: p.UserID})

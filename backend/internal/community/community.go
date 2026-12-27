@@ -41,6 +41,8 @@ func (s *Service) Routes() []httpx.Route {
 	advert := endpoint.Record{Param: "advertId", What: "advert"}
 	photo := endpoint.Record{Param: "advertPhotoId", What: "photo"}
 	talk := endpoint.Record{Param: "advertTalkId", What: "conversation"}
+	blocked := endpoint.Record{Param: "blockedPersonId", What: "blocked person"}
+	report := endpoint.Record{Param: "reportedPostId", What: "report"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
 	}
@@ -73,6 +75,16 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/advert-talks/{advertTalkId}", view, endpoint.Get(talk, s.Talk)),
 		route("POST", "/advert-talks/{advertTalkId}/messages", create, endpoint.Act(talk, s.Write)),
 		route("POST", "/advert-talks/{advertTalkId}/stop", create, endpoint.Do(talk, s.StopTalk)),
+
+		route("GET", "/societies/{societyId}/house-rules", view, endpoint.Get(society, s.HouseRules)),
+		route("POST", "/societies/{societyId}/house-rules/accept", create, endpoint.Act(society, s.AcceptRules)),
+		route("GET", "/societies/{societyId}/blocked-people", view, endpoint.Get(society, s.BlockedPeople)),
+		route("POST", "/societies/{societyId}/blocked-people", create, endpoint.Act(society, s.Block)),
+		route("DELETE", "/blocked-people/{blockedPersonId}", create, endpoint.Do(blocked, s.Unblock)),
+		route("POST", "/societies/{societyId}/reported-posts", create, endpoint.Act(society, s.Report)),
+		route("GET", "/societies/{societyId}/reported-posts", moderate, s.getReports(society)),
+		route("GET", "/reported-posts/{reportedPostId}", moderate, endpoint.Get(report, s.PostReport)),
+		route("POST", "/reported-posts/{reportedPostId}/decide", moderate, endpoint.Act(report, s.DecideReport)),
 	}
 }
 
@@ -140,6 +152,8 @@ func plus(day pgtype.Date, days int) pgtype.Date {
 type Settings struct {
 	AdvertsOn bool    `json:"adverts_on"`
 	Rules     *string `json:"rules"`
+	// OwnWords are those that the society does not allow besides ours. Only the office sees them.
+	OwnWords []string `json:"own_words"`
 }
 
 type ShownSettings struct {
@@ -151,14 +165,17 @@ type ShownSettings struct {
 func settings(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID) (Settings, error) {
 	x, err := q.GetCommunitySettings(ctx, societyID)
 	if database.IsNoRows(err) {
-		return Settings{AdvertsOn: true}, nil
+		return Settings{AdvertsOn: true, OwnWords: []string{}}, nil
 	}
-	return Settings{x.AdvertsOn, x.Rules}, err
+	return Settings{x.AdvertsOn, x.Rules, x.OwnWords}, err
 }
 
 func (s *Service) Settings(ctx context.Context, p *authorization.Principal, societyID uuid.UUID) (out ShownSettings, err error) {
 	err = s.inSociety(ctx, p, societyID, authorization.AdvertView, func(q *dbgen.Queries, x dbgen.PlatformSociety) error {
 		set, err := settings(ctx, q, societyID)
+		if !moderates(p, x) {
+			set.OwnWords = []string{}
+		}
 		out = ShownSettings{set, x.Currency}
 		return err
 	})
@@ -167,15 +184,27 @@ func (s *Service) Settings(ctx context.Context, p *authorization.Principal, soci
 
 func (s *Service) SetSettings(ctx context.Context, p *authorization.Principal, societyID uuid.UUID, in Settings) error {
 	in.Rules = validate.Clean(in.Rules)
+	own, err := ownWords(in.OwnWords)
+	if err != nil {
+		return err
+	}
 	return s.inSociety(ctx, p, societyID, authorization.AdvertModerate, func(q *dbgen.Queries, x dbgen.PlatformSociety) error {
 		var v validate.Validator
 		v.Optional("rules", in.Rules, 5000)
 		if err := v.Err(); err != nil {
 			return err
 		}
-		if err := q.SaveCommunitySettings(ctx, dbgen.SaveCommunitySettingsParams{SocietyID: societyID, TenantID: x.TenantID, AdvertsOn: in.AdvertsOn, Rules: in.Rules}); err != nil {
+		// Screens from before this existed leave it out.
+		if in.OwnWords == nil {
+			before, err := settings(ctx, q, societyID)
+			if err != nil {
+				return err
+			}
+			own = before.OwnWords
+		}
+		if err := q.SaveCommunitySettings(ctx, dbgen.SaveCommunitySettingsParams{SocietyID: societyID, TenantID: x.TenantID, AdvertsOn: in.AdvertsOn, Rules: in.Rules, OwnWords: own}); err != nil {
 			return err
 		}
-		return record(ctx, q, &p.UserID, x.TenantID, societyID, "settings.update", "society", societyID, x.Name, map[string]any{"adverts_on": in.AdvertsOn})
+		return record(ctx, q, &p.UserID, x.TenantID, societyID, "settings.update", "society", societyID, x.Name, map[string]any{"adverts_on": in.AdvertsOn, "own_words": len(own)})
 	})
 }

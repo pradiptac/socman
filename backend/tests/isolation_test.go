@@ -218,8 +218,8 @@ func TestRowSecurity(t *testing.T) {
 	inScope("tenant", a.String(), func(tx pgx.Tx) {
 		var n int
 		must(t, tx.QueryRow(ctx, `SELECT count(*) FROM identity.users`).Scan(&n))
-		if n != 1 {
-			t.Errorf("sees %d people, want only its own member", n)
+		if n != 2 {
+			t.Errorf("sees %d people, want only its own member and the one who left", n)
 		}
 	})
 }

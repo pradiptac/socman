@@ -108,6 +108,7 @@ services:
       S3_PUBLIC_ENDPOINT: "https://files.${DOMAIN:?}${HTTPS_SUFFIX:-}"
       ANDROID_APPS: ${ANDROID_APPS:-}
       IOS_APPS: ${IOS_APPS:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
     networks: [inside]
 
   edge:

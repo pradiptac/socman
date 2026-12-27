@@ -64,7 +64,7 @@ func TestAdverts(t *testing.T) {
 	if a := h.advert(una, id); a.Phone != nil || a.EndsOn != indiaDay(30) || !slices.Equal(a.Can, []string{"edit", "end"}) {
 		t.Errorf("the author sees %+v", a)
 	}
-	if a := h.advert(vik, id); a.Author != "una" || a.Reports != nil || !slices.Equal(a.Can, []string{"answer", "report"}) {
+	if a := h.advert(vik, id); a.Author != "una" || a.Reports != nil || !slices.Equal(a.Can, []string{"answer", "block", "report"}) {
 		t.Errorf("a neighbour sees %+v", a)
 	}
 	if got := h.adverts(vik, "?kind=sell&kind=give&search=BICY"); len(got) != 1 {

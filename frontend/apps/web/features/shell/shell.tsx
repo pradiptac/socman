@@ -77,6 +77,9 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
       ? [{ href: "/my-details", label: t("Your details") }]
       : []),
     ...(kind === "society" ? [{ href: "/emails", label: t("How messages reach you") }] : []),
+    ...(me.permissions.includes("community.advert.create")
+      ? [{ href: "/house-rules", label: t("House rules") }]
+      : []),
     { href: "/security", label: t("Your sign-in") },
     { href: "/language", label: t("Language") },
   ];

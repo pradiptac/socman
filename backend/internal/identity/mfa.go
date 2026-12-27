@@ -37,23 +37,9 @@ type Enrolment struct {
 // EnrolMFA prepares a new secret. Nothing changes until VerifyMFA proves that the app has it. The
 // password is asked again because a borrowed session must not be enough to take over the account.
 func (s *Service) EnrolMFA(ctx context.Context, p *authorization.Principal, password string) (Enrolment, error) {
-	forget, err := s.throttle(ctx, loginLimits(ctx, p.Email))
+	forget, err := s.confirm(ctx, p, password)
 	if err != nil {
 		return Enrolment{}, err
-	}
-	var hash string
-	if err := s.db.SystemTx(ctx, func(q *dbgen.Queries) (err error) {
-		hash, err = q.GetPasswordHash(ctx, p.UserID)
-		return err
-	}); err != nil && !database.IsNoRows(err) {
-		return Enrolment{}, err
-	}
-	ok, err := s.hasher.Verify(ctx, password, hash)
-	if err != nil {
-		return Enrolment{}, err
-	}
-	if !ok {
-		return Enrolment{}, apperr.Invalid(apperr.Detail{Field: "password", Message: "This password is not correct."})
 	}
 	key, err := totp.Generate(totp.GenerateOpts{Issuer: "CommunityOS", AccountName: p.Email, Period: totpPeriod})
 	if err != nil {
@@ -66,6 +52,29 @@ func (s *Service) EnrolMFA(ctx context.Context, p *authorization.Principal, pass
 		}))
 	})
 	return Enrolment{Secret: key.Secret(), URI: key.URL()}, err
+}
+
+// confirm asks for the password again. The function that it returns forgets the attempts after a success.
+func (s *Service) confirm(ctx context.Context, p *authorization.Principal, password string) (func(context.Context, *dbgen.Queries) error, error) {
+	forget, err := s.throttle(ctx, loginLimits(ctx, p.Email))
+	if err != nil {
+		return nil, err
+	}
+	var hash string
+	if err := s.db.SystemTx(ctx, func(q *dbgen.Queries) (err error) {
+		hash, err = q.GetPasswordHash(ctx, p.UserID)
+		return err
+	}); err != nil && !database.IsNoRows(err) {
+		return nil, err
+	}
+	ok, err := s.hasher.Verify(ctx, password, hash)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, apperr.Invalid(apperr.Detail{Field: "password", Message: "This password is not correct."})
+	}
+	return forget, nil
 }
 
 // Verified is the result of a correct code. RecoveryCodes is set only when a factor was just added.

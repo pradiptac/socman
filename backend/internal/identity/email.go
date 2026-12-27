@@ -21,7 +21,10 @@ func (s *Service) Handlers(sender mail.Sender) map[string]outbox.Handler {
 	tell := outbox.Handler{System: true, Run: func(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEvent) error {
 		return s.tellOwner(ctx, q, sender, e)
 	}}
-	return map[string]outbox.Handler{EventInvited: h, EventResetRequested: h, EventPasswordChanged: tell, EventSecondStepAdded: tell}
+	bye := outbox.Handler{System: true, Run: func(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEvent) error {
+		return s.sayGoodbye(ctx, q, sender, e)
+	}}
+	return map[string]outbox.Handler{EventAccountDeleted: bye, EventInvited: h, EventResetRequested: h, EventPasswordChanged: tell, EventSecondStepAdded: tell}
 }
 
 // tellOwner makes sure that nobody takes over a login without its owner hearing about it.

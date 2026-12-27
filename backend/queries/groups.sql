@@ -77,8 +77,10 @@ GROUP BY w.id ORDER BY lower(w.display_name), w.id LIMIT 20;
 SELECT EXISTS (SELECT 1 FROM property.buildings WHERE id = @id AND society_id = @society_id);
 
 -- name: AddGroupNotice :one
-INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, group_id, created_by)
-VALUES (@tenant_id, @society_id, 'general', @title, @body, false, @group_id, @created_by) RETURNING id;
+INSERT INTO organization.notices (tenant_id, society_id, category, title, body, needs_acknowledgement, group_id, by_lead, created_by)
+VALUES (@tenant_id, @society_id, 'general', @title, @body, false, @group_id, @by_lead, @created_by) RETURNING id;
 
 -- name: ListGroupNotices :many
-SELECT id, title, published_at FROM organization.notices WHERE group_id = @group_id AND status = 'published' ORDER BY published_at DESC, id LIMIT 20;
+SELECT id, title, published_at FROM organization.notices n WHERE group_id = @group_id AND status = 'published'
+    AND NOT (n.by_lead AND EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = n.society_id AND b.user_id = @reader_id AND b.blocked_id = n.created_by))
+ORDER BY published_at DESC, id LIMIT 20;

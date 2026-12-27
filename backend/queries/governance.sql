@@ -196,7 +196,8 @@ LEFT JOIN organization.notice_reads d ON d.notice_id = n.id AND d.user_id = @use
 WHERE n.society_id = @society_id
     AND (@drafts_too::boolean OR n.status = 'published' AND (n.expires_on IS NULL OR n.expires_on >= @today::date)
         AND (organization.notice_is_for_all(n.id)
-            OR EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = @user_id)))
+            OR EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = @user_id))
+        AND NOT (n.by_lead AND EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = n.society_id AND b.user_id = @user_id AND b.blocked_id = n.created_by)))
     AND (COALESCE(n.published_at, n.created_at), n.id) < (@before_at::timestamptz, @before_id::uuid)
 ORDER BY COALESCE(n.published_at, n.created_at) DESC, n.id DESC
 LIMIT @row_limit;
@@ -206,6 +207,7 @@ SELECT n.*, d.read_at, d.acknowledged_at, COALESCE(p.display_name, '')::text AS 
     organization.notice_is_for_all(n.id) AS for_all,
     (EXISTS (SELECT 1 FROM organization.notice_people a WHERE a.notice_id = n.id AND a.user_id = @user_id)
         OR EXISTS (SELECT 1 FROM organization.group_leads m WHERE m.group_id = n.group_id AND m.user_id = @user_id))::boolean AS for_reader,
+    (n.by_lead AND EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = n.society_id AND b.user_id = @user_id AND b.blocked_id = n.created_by))::boolean AS blocked,
     COALESCE((SELECT g.name FROM organization.groups g WHERE g.id = n.group_id), '')::text AS group_name,
     (SELECT count(*) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS read_count,
     (SELECT count(x.acknowledged_at) FROM organization.notice_reads x WHERE x.notice_id = n.id) AS acknowledged_count
@@ -250,7 +252,9 @@ SELECT count(DISTINCT a.user_id) FROM organization.notice_people a WHERE a.notic
 -- name: KeepNoticePeople :many
 -- Of some people, those whom the notice is for.
 SELECT person::uuid AS user_id FROM unnest(@people::uuid[]) AS person
-WHERE organization.notice_is_for_all(@notice_id) OR person IN (SELECT a.user_id FROM organization.notice_people a WHERE a.notice_id = @notice_id);
+WHERE (organization.notice_is_for_all(@notice_id) OR person IN (SELECT a.user_id FROM organization.notice_people a WHERE a.notice_id = @notice_id))
+    AND NOT EXISTS (SELECT 1 FROM organization.notices n JOIN community.blocks b ON b.society_id = n.society_id AND b.blocked_id = n.created_by
+        WHERE n.id = @notice_id AND n.by_lead AND b.user_id = person);
 
 -- name: PublishNotice :execrows
 UPDATE organization.notices SET status = 'published', published_by = @published_by::uuid, published_at = now(),

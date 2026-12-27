@@ -74,7 +74,7 @@ func advertEnding(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOut
 	if err := json.Unmarshal(e.Payload, &in); err != nil {
 		return err
 	}
-	x, err := q.GetAdvert(ctx, e.AggregateID)
+	x, err := q.GetAdvert(ctx, dbgen.GetAdvertParams{ID: e.AggregateID})
 	if database.IsNoRows(err) {
 		return nil
 	}

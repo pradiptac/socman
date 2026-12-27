@@ -553,8 +553,13 @@ func (e *env) communityRecords(tenant, society, unit, file, helper uuid.UUID, by
 	e.exec(`INSERT INTO community.advert_reports (tenant_id, society_id, advert_id, user_id, unit_id, reason) VALUES ($1, $2, $3, $4, $5, 'rude')`, tenant, society, advert, by.ID, unit)
 	talk := scalar[uuid.UUID](e, `INSERT INTO community.advert_talks (tenant_id, society_id, advert_id, user_id) VALUES ($1, $2, $3, $4) RETURNING id`, tenant, society, advert, by.ID)
 	e.exec(`INSERT INTO community.advert_messages (tenant_id, society_id, talk_id, user_id, words) VALUES ($1, $2, $3, $4, 'Hello')`, tenant, society, talk, by.ID)
+	other := e.person("other" + uuid.NewString()[:8])
+	block := scalar[uuid.UUID](e, `INSERT INTO community.blocks (tenant_id, society_id, user_id, blocked_id) VALUES ($1, $2, $3, $4) RETURNING id`, tenant, society, by.ID, other.ID)
+	e.exec(`INSERT INTO community.rule_acceptances (tenant_id, society_id, user_id, version) VALUES ($1, $2, $3, 1)`, tenant, society, by.ID)
+	report := scalar[uuid.UUID](e, `INSERT INTO community.reports (tenant_id, society_id, talk_id, user_id, reason) VALUES ($1, $2, $3, $4, 'rude') RETURNING id`, tenant, society, talk, by.ID)
+	e.exec(`INSERT INTO iam.former_people (tenant_id, user_id) VALUES ($1, $2)`, tenant, other.ID)
 	e.exec(`INSERT INTO security.helper_ratings (tenant_id, society_id, helper_id, unit_id, household_since, user_id, stars) VALUES ($1, $2, $3, $4, '2020-01-01', $5, 5)`, tenant, society, helper, unit, by.ID)
-	return map[string]uuid.UUID{"{petId}": pet, "{advertId}": advert, "{advertPhotoId}": photo, "{advertTalkId}": talk}
+	return map[string]uuid.UUID{"{petId}": pet, "{advertId}": advert, "{advertPhotoId}": photo, "{advertTalkId}": talk, "{blockedPersonId}": block, "{reportedPostId}": report}
 }
 
 // placeRecords puts one row into every table about shared places.

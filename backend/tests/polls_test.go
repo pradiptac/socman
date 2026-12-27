@@ -47,6 +47,7 @@ func newVillage(t *testing.T) *village {
 	h.lives(h.tenant, h.society, h.units[1], records["raj"], h.boss)
 	for name, p := range h.people {
 		h.as[name] = h.signIn(p)
+		h.exec(`INSERT INTO community.rule_acceptances (tenant_id, society_id, user_id, version) VALUES ($1, $2, $3, 1)`, h.tenant, h.society, p.ID)
 	}
 	return h
 }

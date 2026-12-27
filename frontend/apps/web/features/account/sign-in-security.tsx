@@ -30,6 +30,23 @@ export function SignInSecurity() {
             )}
           </p>
         </section>
+        <section aria-labelledby="your-data">
+          <h2 id="your-data" className="mb-3">
+            {t("Your data")}
+          </h2>
+          <ul className="space-y-2">
+            <li>
+              <Link href="/privacy" className="link">
+                {t("What we keep about you, and why")}
+              </Link>
+            </li>
+            <li>
+              <Link href="/delete-my-account" className="link">
+                {t("Delete your account")}
+              </Link>
+            </li>
+          </ul>
+        </section>
       </div>
     </>
   );

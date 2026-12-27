@@ -9,6 +9,7 @@ import (
 
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/manners"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
@@ -89,10 +90,19 @@ func (s *Service) Write(ctx context.Context, p *authorization.Principal, id uuid
 	})
 }
 
+// other is the other one of the two.
+func other(t dbgen.GetTalkRow, one uuid.UUID) uuid.UUID {
+	if one == t.AuthorID {
+		return t.CommunityAdvertTalk.UserID
+	}
+	return t.AuthorID
+}
+
 // closed says why nobody can write in a conversation, or nothing.
 func closed(t dbgen.GetTalkRow, messages int64) error {
 	switch {
-	case t.CommunityAdvertTalk.StoppedBy != nil:
+	// Being blocked looks the same, so nobody learns of it.
+	case t.CommunityAdvertTalk.StoppedBy != nil || t.Apart:
 		return apperr.Conflict("STOPPED", "This conversation was stopped.")
 	case t.AdvertStatus == removed || t.AdvertStatus == hidden:
 		return apperr.Conflict("ADVERT_HIDDEN", "This advert is hidden or removed, so nobody can write about it.")
@@ -117,6 +127,9 @@ func write(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id
 	if err := closed(t, n); err != nil {
 		return err
 	}
+	if err := manners.Check(ctx, q, t.CommunityAdvertTalk.SocietyID, p.UserID, manners.Text{Field: "words", Words: words}); err != nil {
+		return err
+	}
 	told, err := q.JustWrote(ctx, dbgen.JustWroteParams{TalkID: id, UserID: p.UserID})
 	if err != nil {
 		return err
@@ -125,10 +138,7 @@ func write(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id
 	if err := q.AddAdvertMessage(ctx, dbgen.AddAdvertMessageParams{TenantID: x.TenantID, SocietyID: x.SocietyID, TalkID: id, UserID: p.UserID, Words: words}); err != nil {
 		return err
 	}
-	other := t.AuthorID
-	if p.UserID == other {
-		other = x.UserID
-	}
+	to := other(t, p.UserID)
 	// It says that somebody wrote, and never what.
 	if err := record(ctx, q, &p.UserID, x.TenantID, x.SocietyID, "advert.write", "advert", x.AdvertID, t.Title, nil); err != nil {
 		return err
@@ -138,7 +148,7 @@ func write(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id
 		return nil
 	}
 	return notification.Announce(ctx, q, x.TenantID, notification.Announcement{
-		SocietyID: x.SocietyID, Topic: notification.Neighbours, UserID: &other, Path: "/advert-talks/" + id.String(), SubjectType: subjectTalk, SubjectID: id,
+		SocietyID: x.SocietyID, Topic: notification.Neighbours, UserID: &to, Path: "/advert-talks/" + id.String(), SubjectType: subjectTalk, SubjectID: id,
 		Title: p.DisplayName + " wrote to you about: " + t.Title,
 	})
 }
@@ -161,6 +171,10 @@ type Talk struct {
 	CanWrite bool      `json:"can_write"`
 	// AdvertShown is false once the reader can no longer open the advert.
 	AdvertShown bool `json:"advert_shown"`
+	// Blocked is true if the reader blocked the other one. Whoever is blocked only sees that it stopped.
+	Blocked bool `json:"blocked"`
+	// Reported is true while the office has not looked at the reader's report.
+	Reported bool `json:"reported"`
 }
 
 func (s *Service) Talk(ctx context.Context, p *authorization.Principal, id uuid.UUID) (out Talk, err error) {
@@ -175,13 +189,19 @@ func (s *Service) Talk(ctx context.Context, p *authorization.Principal, id uuid.
 		}
 		x := t.CommunityAdvertTalk
 		out = Talk{
-			ID: id, AdvertID: x.AdvertID, Title: t.Title, WithName: t.AuthorName, Stopped: x.StoppedBy != nil, CanWrite: closed(t, int64(len(rows))) == nil && p.Holds(authorization.AdvertCreate, at(x.TenantID, x.SocietyID)),
+			ID: id, AdvertID: x.AdvertID, Title: t.Title, WithName: t.AuthorName, Stopped: x.StoppedBy != nil || t.Apart, CanWrite: closed(t, int64(len(rows))) == nil && p.Holds(authorization.AdvertCreate, at(x.TenantID, x.SocietyID)),
 			Messages: httpx.Convert(rows, func(m dbgen.ListAdvertMessagesRow) Message {
 				return Message{m.ID, m.UserID == p.UserID, m.Words, m.CreatedAt}
 			}),
 		}
 		if p.UserID == t.AuthorID {
 			out.WithName = t.WithName
+		}
+		if out.Blocked, err = q.HasBlocked(ctx, dbgen.HasBlockedParams{SocietyID: x.SocietyID, UserID: p.UserID, BlockedID: other(t, p.UserID)}); err != nil {
+			return err
+		}
+		if out.Reported, err = q.HasReported(ctx, dbgen.HasReportedParams{UserID: p.UserID, TalkID: &id}); err != nil {
+			return err
 		}
 		_, err = load(ctx, q, p, x.AdvertID)
 		out.AdvertShown = err == nil

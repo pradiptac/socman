@@ -13,6 +13,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const acceptRules = `-- name: AcceptRules :exec
+INSERT INTO community.rule_acceptances (tenant_id, society_id, user_id, version) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING
+`
+
+type AcceptRulesParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+	Version   int16
+}
+
+func (q *Queries) AcceptRules(ctx context.Context, arg AcceptRulesParams) error {
+	_, err := q.db.Exec(ctx, acceptRules,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.UserID,
+		arg.Version,
+	)
+	return err
+}
+
 const addAdvert = `-- name: AddAdvert :one
 INSERT INTO community.adverts (tenant_id, society_id, author_id, by_office, kind, title, body, price_minor, price_per, unit_id, phone_sealed, ends_on)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id
@@ -133,6 +154,61 @@ func (q *Queries) AddPet(ctx context.Context, arg AddPetParams) (uuid.UUID, erro
 	return id, err
 }
 
+const addReport = `-- name: AddReport :execrows
+INSERT INTO community.reports (tenant_id, society_id, talk_id, notice_id, user_id, reason, words)
+VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING
+`
+
+type AddReportParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	TalkID    *uuid.UUID
+	NoticeID  *uuid.UUID
+	UserID    uuid.UUID
+	Reason    string
+	Words     *string
+}
+
+func (q *Queries) AddReport(ctx context.Context, arg AddReportParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addReport,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.TalkID,
+		arg.NoticeID,
+		arg.UserID,
+		arg.Reason,
+		arg.Words,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const blockPerson = `-- name: BlockPerson :execrows
+INSERT INTO community.blocks (tenant_id, society_id, user_id, blocked_id) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING
+`
+
+type BlockPersonParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+	BlockedID uuid.UUID
+}
+
+func (q *Queries) BlockPerson(ctx context.Context, arg BlockPersonParams) (int64, error) {
+	result, err := q.db.Exec(ctx, blockPerson,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.UserID,
+		arg.BlockedID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countAdvertMessages = `-- name: CountAdvertMessages :one
 SELECT count(*) FROM community.advert_messages WHERE talk_id = $1
 `
@@ -204,6 +280,49 @@ func (q *Queries) DecideAdvertReports(ctx context.Context, advertID uuid.UUID) e
 	return err
 }
 
+const decideReports = `-- name: DecideReports :many
+UPDATE community.reports SET decided_at = now(), decided_by = $1, removed = $2::boolean
+WHERE decided_at IS NULL AND talk_id IS NOT DISTINCT FROM $3 AND notice_id IS NOT DISTINCT FROM $4 RETURNING id, user_id
+`
+
+type DecideReportsParams struct {
+	DecidedBy *uuid.UUID
+	Removed   bool
+	TalkID    *uuid.UUID
+	NoticeID  *uuid.UUID
+}
+
+type DecideReportsRow struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+// Everyone who reported the same and has not heard yet.
+func (q *Queries) DecideReports(ctx context.Context, arg DecideReportsParams) ([]DecideReportsRow, error) {
+	rows, err := q.db.Query(ctx, decideReports,
+		arg.DecidedBy,
+		arg.Removed,
+		arg.TalkID,
+		arg.NoticeID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DecideReportsRow{}
+	for rows.Next() {
+		var i DecideReportsRow
+		if err := rows.Scan(&i.ID, &i.UserID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const dropAdvertPhoto = `-- name: DropAdvertPhoto :exec
 DELETE FROM community.advert_photos WHERE id = $1
 `
@@ -211,6 +330,18 @@ DELETE FROM community.advert_photos WHERE id = $1
 func (q *Queries) DropAdvertPhoto(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, dropAdvertPhoto, id)
 	return err
+}
+
+const dropBlock = `-- name: DropBlock :execrows
+DELETE FROM community.blocks WHERE id = $1
+`
+
+func (q *Queries) DropBlock(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, dropBlock, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const firstUnitOf = `-- name: FirstUnitOf :one
@@ -247,21 +378,29 @@ func (q *Queries) ForgetAdvertPhone(ctx context.Context, arg ForgetAdvertPhonePa
 
 const getAdvert = `-- name: GetAdvert :one
 SELECT a.id, a.tenant_id, a.society_id, a.author_id, a.by_office, a.kind, a.title, a.body, a.price_minor, a.price_per, a.unit_id, a.phone_sealed, a.status, a.removed_reason, a.ends_on, a.version, a.created_at, w.display_name AS author_name, COALESCE(u.code, '')::text AS unit_code,
+    (NOT a.by_office AND EXISTS (SELECT 1 FROM community.blocks b
+        WHERE b.society_id = a.society_id AND (b.user_id = $1 AND b.blocked_id = a.author_id OR b.user_id = a.author_id AND b.blocked_id = $1)))::boolean AS apart,
     EXISTS (SELECT 1 FROM community.shown_adverts s WHERE s.id = a.id)::boolean AS shown,
     (SELECT (now() AT TIME ZONE s.timezone)::date FROM platform.societies s WHERE s.id = a.society_id)::date AS today
-FROM community.adverts a JOIN identity.users w ON w.id = a.author_id LEFT JOIN property.units u ON u.id = a.unit_id WHERE a.id = $1
+FROM community.adverts a JOIN identity.users w ON w.id = a.author_id LEFT JOIN property.units u ON u.id = a.unit_id WHERE a.id = $2
 `
+
+type GetAdvertParams struct {
+	ReaderID uuid.UUID
+	ID       uuid.UUID
+}
 
 type GetAdvertRow struct {
 	CommunityAdvert CommunityAdvert
 	AuthorName      string
 	UnitCode        string
+	Apart           bool
 	Shown           bool
 	Today           pgtype.Date
 }
 
-func (q *Queries) GetAdvert(ctx context.Context, id uuid.UUID) (GetAdvertRow, error) {
-	row := q.db.QueryRow(ctx, getAdvert, id)
+func (q *Queries) GetAdvert(ctx context.Context, arg GetAdvertParams) (GetAdvertRow, error) {
+	row := q.db.QueryRow(ctx, getAdvert, arg.ReaderID, arg.ID)
 	var i GetAdvertRow
 	err := row.Scan(
 		&i.CommunityAdvert.ID,
@@ -283,6 +422,7 @@ func (q *Queries) GetAdvert(ctx context.Context, id uuid.UUID) (GetAdvertRow, er
 		&i.CommunityAdvert.CreatedAt,
 		&i.AuthorName,
 		&i.UnitCode,
+		&i.Apart,
 		&i.Shown,
 		&i.Today,
 	)
@@ -307,8 +447,26 @@ func (q *Queries) GetAdvertPhoto(ctx context.Context, id uuid.UUID) (CommunityAd
 	return i, err
 }
 
+const getBlock = `-- name: GetBlock :one
+SELECT id, tenant_id, society_id, user_id, blocked_id, created_at FROM community.blocks WHERE id = $1
+`
+
+func (q *Queries) GetBlock(ctx context.Context, id uuid.UUID) (CommunityBlock, error) {
+	row := q.db.QueryRow(ctx, getBlock, id)
+	var i CommunityBlock
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.UserID,
+		&i.BlockedID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getCommunitySettings = `-- name: GetCommunitySettings :one
-SELECT society_id, tenant_id, adverts_on, rules FROM community.settings WHERE society_id = $1
+SELECT society_id, tenant_id, adverts_on, rules, own_words FROM community.settings WHERE society_id = $1
 `
 
 func (q *Queries) GetCommunitySettings(ctx context.Context, societyID uuid.UUID) (CommunitySetting, error) {
@@ -319,6 +477,7 @@ func (q *Queries) GetCommunitySettings(ctx context.Context, societyID uuid.UUID)
 		&i.TenantID,
 		&i.AdvertsOn,
 		&i.Rules,
+		&i.OwnWords,
 	)
 	return i, err
 }
@@ -356,8 +515,61 @@ func (q *Queries) GetPet(ctx context.Context, id uuid.UUID) (GetPetRow, error) {
 	return i, err
 }
 
+const getReport = `-- name: GetReport :one
+SELECT r.id, r.tenant_id, r.society_id, r.talk_id, r.notice_id, r.user_id, r.reason, r.words, r.created_at, r.decided_at, r.decided_by, r.removed, w.display_name AS reporter, o.id AS about_id, o.display_name AS about, COALESCE(a.title, n.title)::text AS title, COALESCE(n.body, '')::text AS body,
+    COALESCE(n.status, '')::text AS notice_status, COALESCE(g.name, '')::text AS group_name, COALESCE(d.display_name, '')::text AS decided_by_name
+FROM community.reports r JOIN identity.users w ON w.id = r.user_id
+LEFT JOIN community.advert_talks t ON t.id = r.talk_id LEFT JOIN community.adverts a ON a.id = t.advert_id
+LEFT JOIN organization.notices n ON n.id = r.notice_id LEFT JOIN organization.groups g ON g.id = n.group_id
+JOIN identity.users o ON o.id = COALESCE(n.created_by, CASE WHEN r.user_id = a.author_id THEN t.user_id ELSE a.author_id END)
+LEFT JOIN identity.users d ON d.id = r.decided_by
+WHERE r.id = $1
+`
+
+type GetReportRow struct {
+	CommunityReport CommunityReport
+	Reporter        string
+	AboutID         uuid.UUID
+	About           string
+	Title           string
+	Body            string
+	NoticeStatus    string
+	GroupName       string
+	DecidedByName   string
+}
+
+func (q *Queries) GetReport(ctx context.Context, id uuid.UUID) (GetReportRow, error) {
+	row := q.db.QueryRow(ctx, getReport, id)
+	var i GetReportRow
+	err := row.Scan(
+		&i.CommunityReport.ID,
+		&i.CommunityReport.TenantID,
+		&i.CommunityReport.SocietyID,
+		&i.CommunityReport.TalkID,
+		&i.CommunityReport.NoticeID,
+		&i.CommunityReport.UserID,
+		&i.CommunityReport.Reason,
+		&i.CommunityReport.Words,
+		&i.CommunityReport.CreatedAt,
+		&i.CommunityReport.DecidedAt,
+		&i.CommunityReport.DecidedBy,
+		&i.CommunityReport.Removed,
+		&i.Reporter,
+		&i.AboutID,
+		&i.About,
+		&i.Title,
+		&i.Body,
+		&i.NoticeStatus,
+		&i.GroupName,
+		&i.DecidedByName,
+	)
+	return i, err
+}
+
 const getTalk = `-- name: GetTalk :one
-SELECT t.id, t.tenant_id, t.society_id, t.advert_id, t.user_id, t.created_at, t.stopped_by, a.author_id, a.title, a.status AS advert_status, w.display_name AS with_name, o.display_name AS author_name
+SELECT t.id, t.tenant_id, t.society_id, t.advert_id, t.user_id, t.created_at, t.stopped_by, a.author_id, a.title, a.status AS advert_status, w.display_name AS with_name, o.display_name AS author_name,
+    EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = t.society_id
+        AND (b.user_id = t.user_id AND b.blocked_id = a.author_id OR b.user_id = a.author_id AND b.blocked_id = t.user_id)) AS apart
 FROM community.advert_talks t JOIN community.adverts a ON a.id = t.advert_id JOIN identity.users w ON w.id = t.user_id JOIN identity.users o ON o.id = a.author_id
 WHERE t.id = $1
 `
@@ -369,6 +581,7 @@ type GetTalkRow struct {
 	AdvertStatus        string
 	WithName            string
 	AuthorName          string
+	Apart               bool
 }
 
 func (q *Queries) GetTalk(ctx context.Context, id uuid.UUID) (GetTalkRow, error) {
@@ -387,8 +600,43 @@ func (q *Queries) GetTalk(ctx context.Context, id uuid.UUID) (GetTalkRow, error)
 		&i.AdvertStatus,
 		&i.WithName,
 		&i.AuthorName,
+		&i.Apart,
 	)
 	return i, err
+}
+
+const hasBlocked = `-- name: HasBlocked :one
+SELECT EXISTS (SELECT 1 FROM community.blocks WHERE society_id = $1 AND user_id = $2 AND blocked_id = $3)
+`
+
+type HasBlockedParams struct {
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+	BlockedID uuid.UUID
+}
+
+func (q *Queries) HasBlocked(ctx context.Context, arg HasBlockedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasBlocked, arg.SocietyID, arg.UserID, arg.BlockedID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const hasReported = `-- name: HasReported :one
+SELECT EXISTS (SELECT 1 FROM community.reports WHERE user_id = $1 AND talk_id IS NOT DISTINCT FROM $2 AND notice_id IS NOT DISTINCT FROM $3 AND decided_at IS NULL)
+`
+
+type HasReportedParams struct {
+	UserID   uuid.UUID
+	TalkID   *uuid.UUID
+	NoticeID *uuid.UUID
+}
+
+func (q *Queries) HasReported(ctx context.Context, arg HasReportedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasReported, arg.UserID, arg.TalkID, arg.NoticeID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const justWrote = `-- name: JustWrote :one
@@ -407,6 +655,23 @@ func (q *Queries) JustWrote(ctx context.Context, arg JustWroteParams) (bool, err
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const lastReportOf = `-- name: LastReportOf :one
+SELECT id FROM community.reports WHERE user_id = $1 AND talk_id IS NOT DISTINCT FROM $2 AND notice_id IS NOT DISTINCT FROM $3 AND decided_at IS NULL
+`
+
+type LastReportOfParams struct {
+	UserID   uuid.UUID
+	TalkID   *uuid.UUID
+	NoticeID *uuid.UUID
+}
+
+func (q *Queries) LastReportOf(ctx context.Context, arg LastReportOfParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lastReportOf, arg.UserID, arg.TalkID, arg.NoticeID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const listAdvertMessages = `-- name: ListAdvertMessages :many
@@ -530,7 +795,9 @@ WHERE a.society_id = $1
         WHEN 'reported' THEN a.author_id <> $3 AND (a.status = 'hidden'
             OR a.status = 'open' AND EXISTS (SELECT 1 FROM community.advert_reports r WHERE r.advert_id = a.id AND r.decided_at IS NULL))
         WHEN 'removed' THEN a.status = 'removed'
-        ELSE a.id IN (SELECT s.id FROM community.shown_adverts s) END
+        -- Two of whom one blocked the other do not see each other's.
+        ELSE a.id IN (SELECT s.id FROM community.shown_adverts s) AND (a.by_office OR NOT EXISTS (SELECT 1 FROM community.blocks b
+            WHERE b.society_id = a.society_id AND (b.user_id = $3 AND b.blocked_id = a.author_id OR b.user_id = a.author_id AND b.blocked_id = $3))) END
     AND (cardinality($4::text[]) = 0 OR a.kind = ANY($4::text[]))
     AND ($5::text = '' OR position(lower($5::text) IN lower(a.title || ' ' || a.body)) > 0)
     AND (a.created_at, a.id) < ($6::timestamptz, $7::uuid)
@@ -609,6 +876,42 @@ func (q *Queries) ListAdverts(ctx context.Context, arg ListAdvertsParams) ([]Lis
 	return items, nil
 }
 
+const listBlocked = `-- name: ListBlocked :many
+SELECT b.id, w.display_name AS name, b.created_at FROM community.blocks b JOIN identity.users w ON w.id = b.blocked_id
+WHERE b.society_id = $1 AND b.user_id = $2 ORDER BY lower(w.display_name), b.id
+`
+
+type ListBlockedParams struct {
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+}
+
+type ListBlockedRow struct {
+	ID        uuid.UUID
+	Name      string
+	CreatedAt time.Time
+}
+
+func (q *Queries) ListBlocked(ctx context.Context, arg ListBlockedParams) ([]ListBlockedRow, error) {
+	rows, err := q.db.Query(ctx, listBlocked, arg.SocietyID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBlockedRow{}
+	for rows.Next() {
+		var i ListBlockedRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPets = `-- name: ListPets :many
 SELECT p.id, p.unit_id, u.code AS unit_code, p.name, p.kind, p.vaccinated_on, p.vaccination_due, p.shared, p.photo_id, p.version,
     EXISTS (SELECT 1 FROM property.homes_of($1::uuid) m WHERE m.unit_id = p.unit_id AND m.since = p.household_since)::boolean AS mine
@@ -677,8 +980,132 @@ func (q *Queries) ListPets(ctx context.Context, arg ListPetsParams) ([]ListPetsR
 	return items, nil
 }
 
+const listReportedMessages = `-- name: ListReportedMessages :many
+SELECT m.id, w.display_name AS name, m.words, m.created_at FROM community.advert_messages m JOIN identity.users w ON w.id = m.user_id
+WHERE m.talk_id = $1 AND m.created_at <= $2 ORDER BY m.created_at, m.id
+`
+
+type ListReportedMessagesParams struct {
+	TalkID uuid.UUID
+	Until  time.Time
+}
+
+type ListReportedMessagesRow struct {
+	ID        uuid.UUID
+	Name      string
+	Words     string
+	CreatedAt time.Time
+}
+
+// What the office reads of a conversation that somebody reported: everything up to the report.
+func (q *Queries) ListReportedMessages(ctx context.Context, arg ListReportedMessagesParams) ([]ListReportedMessagesRow, error) {
+	rows, err := q.db.Query(ctx, listReportedMessages, arg.TalkID, arg.Until)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListReportedMessagesRow{}
+	for rows.Next() {
+		var i ListReportedMessagesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Words,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listReports = `-- name: ListReports :many
+SELECT r.id, r.talk_id, r.notice_id, r.reason, r.words, r.created_at, r.decided_at, r.removed, w.display_name AS reporter, o.display_name AS about,
+    COALESCE(a.title, n.title)::text AS title, COALESCE(g.name, '')::text AS group_name, COALESCE(d.display_name, '')::text AS decided_by_name
+FROM community.reports r JOIN identity.users w ON w.id = r.user_id
+LEFT JOIN community.advert_talks t ON t.id = r.talk_id LEFT JOIN community.adverts a ON a.id = t.advert_id
+LEFT JOIN organization.notices n ON n.id = r.notice_id LEFT JOIN organization.groups g ON g.id = n.group_id
+JOIN identity.users o ON o.id = COALESCE(n.created_by, CASE WHEN r.user_id = a.author_id THEN t.user_id ELSE a.author_id END)
+LEFT JOIN identity.users d ON d.id = r.decided_by
+WHERE r.society_id = $1 AND o.id <> $2::uuid AND (r.decided_at IS NOT NULL) = $3::boolean
+    AND (r.created_at, r.id) < ($4::timestamptz, $5::uuid)
+ORDER BY r.created_at DESC, r.id DESC LIMIT $6
+`
+
+type ListReportsParams struct {
+	SocietyID uuid.UUID
+	ReaderID  uuid.UUID
+	Decided   bool
+	BeforeAt  time.Time
+	BeforeID  uuid.UUID
+	RowLimit  int32
+}
+
+type ListReportsRow struct {
+	ID            uuid.UUID
+	TalkID        *uuid.UUID
+	NoticeID      *uuid.UUID
+	Reason        string
+	Words         *string
+	CreatedAt     time.Time
+	DecidedAt     *time.Time
+	Removed       *bool
+	Reporter      string
+	About         string
+	Title         string
+	GroupName     string
+	DecidedByName string
+}
+
+// About is who wrote it, or in a conversation the other one of the two. What concerns the reader is for somebody else.
+func (q *Queries) ListReports(ctx context.Context, arg ListReportsParams) ([]ListReportsRow, error) {
+	rows, err := q.db.Query(ctx, listReports,
+		arg.SocietyID,
+		arg.ReaderID,
+		arg.Decided,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListReportsRow{}
+	for rows.Next() {
+		var i ListReportsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TalkID,
+			&i.NoticeID,
+			&i.Reason,
+			&i.Words,
+			&i.CreatedAt,
+			&i.DecidedAt,
+			&i.Removed,
+			&i.Reporter,
+			&i.About,
+			&i.Title,
+			&i.GroupName,
+			&i.DecidedByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTalks = `-- name: ListTalks :many
-SELECT t.id, w.display_name AS with_name, (t.stopped_by IS NOT NULL)::boolean AS stopped,
+SELECT t.id, w.display_name AS with_name, (t.stopped_by IS NOT NULL OR EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = t.society_id
+        AND (b.user_id = t.user_id AND b.blocked_id = a.author_id OR b.user_id = a.author_id AND b.blocked_id = t.user_id)))::boolean AS stopped,
     (SELECT max(m.created_at) FROM community.advert_messages m WHERE m.talk_id = t.id)::timestamptz AS last_at
 FROM community.advert_talks t JOIN community.adverts a ON a.id = t.advert_id JOIN identity.users w ON w.id = t.user_id
 WHERE t.advert_id = $1 AND (a.author_id = $2 OR t.user_id = $2) ORDER BY last_at DESC, t.id LIMIT 200
@@ -907,9 +1334,26 @@ func (q *Queries) ReportAdvert(ctx context.Context, arg ReportAdvertParams) (int
 	return result.RowsAffected(), nil
 }
 
+const rulesAccepted = `-- name: RulesAccepted :one
+SELECT EXISTS (SELECT 1 FROM community.rule_acceptances WHERE society_id = $1 AND user_id = $2 AND version = $3)
+`
+
+type RulesAcceptedParams struct {
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+	Version   int16
+}
+
+func (q *Queries) RulesAccepted(ctx context.Context, arg RulesAcceptedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, rulesAccepted, arg.SocietyID, arg.UserID, arg.Version)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const saveCommunitySettings = `-- name: SaveCommunitySettings :exec
-INSERT INTO community.settings (society_id, tenant_id, adverts_on, rules) VALUES ($1, $2, $3, $4)
-ON CONFLICT (society_id) DO UPDATE SET adverts_on = EXCLUDED.adverts_on, rules = EXCLUDED.rules
+INSERT INTO community.settings (society_id, tenant_id, adverts_on, rules, own_words) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (society_id) DO UPDATE SET adverts_on = EXCLUDED.adverts_on, rules = EXCLUDED.rules, own_words = EXCLUDED.own_words
 `
 
 type SaveCommunitySettingsParams struct {
@@ -917,6 +1361,7 @@ type SaveCommunitySettingsParams struct {
 	TenantID  uuid.UUID
 	AdvertsOn bool
 	Rules     *string
+	OwnWords  []string
 }
 
 func (q *Queries) SaveCommunitySettings(ctx context.Context, arg SaveCommunitySettingsParams) error {
@@ -925,6 +1370,7 @@ func (q *Queries) SaveCommunitySettings(ctx context.Context, arg SaveCommunitySe
 		arg.TenantID,
 		arg.AdvertsOn,
 		arg.Rules,
+		arg.OwnWords,
 	)
 	return err
 }

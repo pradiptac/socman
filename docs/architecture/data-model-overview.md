@@ -407,9 +407,15 @@ erDiagram
   ADVERTS ||--o{ ADVERT_REPORTS : "is reported in"
   ADVERTS ||--o{ ADVERT_TALKS : "is answered in"
   ADVERT_TALKS ||--o{ ADVERT_MESSAGES : holds
+  ADVERT_TALKS ||--o{ REPORTS : "is reported in"
+  NOTICES ||--o{ REPORTS : "is reported in"
+  USERS ||--o{ BLOCKS : makes
+  USERS ||--o{ RULE_ACCEPTANCES : gives
   HELPERS ||--o{ HELPER_RATINGS : "is rated in"
 ```
 
 - All are in the schema `community`, except `security.helper_ratings`.
 - `community.shown_adverts` and `community.current_pets` say what is shown today: nothing changes at midnight.
+- `community.blocks` holds who does not want to hear from whom, and `community.rule_acceptances` which version of the house rules somebody agreed to (ADR-0062).
+- `iam.former_people` remembers who belonged to a tenant, so that names stay beside what they did. Triggers fill it (ADR-0061).
 - The phone number of an advert is sealed, and deleted when it ends. Messages are append-only.

@@ -2,8 +2,8 @@
 SELECT * FROM community.settings WHERE society_id = @society_id;
 
 -- name: SaveCommunitySettings :exec
-INSERT INTO community.settings (society_id, tenant_id, adverts_on, rules) VALUES (@society_id, @tenant_id, @adverts_on, @rules)
-ON CONFLICT (society_id) DO UPDATE SET adverts_on = EXCLUDED.adverts_on, rules = EXCLUDED.rules;
+INSERT INTO community.settings (society_id, tenant_id, adverts_on, rules, own_words) VALUES (@society_id, @tenant_id, @adverts_on, @rules, @own_words)
+ON CONFLICT (society_id) DO UPDATE SET adverts_on = EXCLUDED.adverts_on, rules = EXCLUDED.rules, own_words = EXCLUDED.own_words;
 
 -- name: ListPets :many
 -- Those of the reader's homes, those that are shared, and with everything all of them.
@@ -46,7 +46,9 @@ WHERE a.society_id = @society_id
         WHEN 'reported' THEN a.author_id <> @user_id AND (a.status = 'hidden'
             OR a.status = 'open' AND EXISTS (SELECT 1 FROM community.advert_reports r WHERE r.advert_id = a.id AND r.decided_at IS NULL))
         WHEN 'removed' THEN a.status = 'removed'
-        ELSE a.id IN (SELECT s.id FROM community.shown_adverts s) END
+        -- Two of whom one blocked the other do not see each other's.
+        ELSE a.id IN (SELECT s.id FROM community.shown_adverts s) AND (a.by_office OR NOT EXISTS (SELECT 1 FROM community.blocks b
+            WHERE b.society_id = a.society_id AND (b.user_id = @user_id AND b.blocked_id = a.author_id OR b.user_id = a.author_id AND b.blocked_id = @user_id))) END
     AND (cardinality(@kinds::text[]) = 0 OR a.kind = ANY(@kinds::text[]))
     AND (@search::text = '' OR position(lower(@search::text) IN lower(a.title || ' ' || a.body)) > 0)
     AND (a.created_at, a.id) < (@before_at::timestamptz, @before_id::uuid)
@@ -54,6 +56,8 @@ ORDER BY a.created_at DESC, a.id DESC LIMIT @row_limit;
 
 -- name: GetAdvert :one
 SELECT sqlc.embed(a), w.display_name AS author_name, COALESCE(u.code, '')::text AS unit_code,
+    (NOT a.by_office AND EXISTS (SELECT 1 FROM community.blocks b
+        WHERE b.society_id = a.society_id AND (b.user_id = @reader_id AND b.blocked_id = a.author_id OR b.user_id = a.author_id AND b.blocked_id = @reader_id)))::boolean AS apart,
     EXISTS (SELECT 1 FROM community.shown_adverts s WHERE s.id = a.id)::boolean AS shown,
     (SELECT (now() AT TIME ZONE s.timezone)::date FROM platform.societies s WHERE s.id = a.society_id)::date AS today
 FROM community.adverts a JOIN identity.users w ON w.id = a.author_id LEFT JOIN property.units u ON u.id = a.unit_id WHERE a.id = @id;
@@ -135,7 +139,9 @@ INSERT INTO community.advert_talks (tenant_id, society_id, advert_id, user_id) V
 ON CONFLICT (advert_id, user_id) DO UPDATE SET user_id = EXCLUDED.user_id RETURNING *;
 
 -- name: GetTalk :one
-SELECT sqlc.embed(t), a.author_id, a.title, a.status AS advert_status, w.display_name AS with_name, o.display_name AS author_name
+SELECT sqlc.embed(t), a.author_id, a.title, a.status AS advert_status, w.display_name AS with_name, o.display_name AS author_name,
+    EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = t.society_id
+        AND (b.user_id = t.user_id AND b.blocked_id = a.author_id OR b.user_id = a.author_id AND b.blocked_id = t.user_id)) AS apart
 FROM community.advert_talks t JOIN community.adverts a ON a.id = t.advert_id JOIN identity.users w ON w.id = t.user_id JOIN identity.users o ON o.id = a.author_id
 WHERE t.id = @id;
 
@@ -144,7 +150,8 @@ SELECT * FROM community.advert_talks WHERE id = @id FOR UPDATE;
 
 -- name: ListTalks :many
 -- For the author all of them, and for anybody else their own.
-SELECT t.id, w.display_name AS with_name, (t.stopped_by IS NOT NULL)::boolean AS stopped,
+SELECT t.id, w.display_name AS with_name, (t.stopped_by IS NOT NULL OR EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = t.society_id
+        AND (b.user_id = t.user_id AND b.blocked_id = a.author_id OR b.user_id = a.author_id AND b.blocked_id = t.user_id)))::boolean AS stopped,
     (SELECT max(m.created_at) FROM community.advert_messages m WHERE m.talk_id = t.id)::timestamptz AS last_at
 FROM community.advert_talks t JOIN community.adverts a ON a.id = t.advert_id JOIN identity.users w ON w.id = t.user_id
 WHERE t.advert_id = @advert_id AND (a.author_id = @reader_id OR t.user_id = @reader_id) ORDER BY last_at DESC, t.id LIMIT 200;
@@ -165,3 +172,68 @@ INSERT INTO community.advert_messages (tenant_id, society_id, talk_id, user_id, 
 
 -- name: ListAdvertMessages :many
 SELECT id, user_id, words, created_at FROM community.advert_messages WHERE talk_id = @talk_id ORDER BY created_at, id;
+
+-- name: AcceptRules :exec
+INSERT INTO community.rule_acceptances (tenant_id, society_id, user_id, version) VALUES (@tenant_id, @society_id, @user_id, @version) ON CONFLICT DO NOTHING;
+
+-- name: RulesAccepted :one
+SELECT EXISTS (SELECT 1 FROM community.rule_acceptances WHERE society_id = @society_id AND user_id = @user_id AND version = @version);
+
+-- name: BlockPerson :execrows
+INSERT INTO community.blocks (tenant_id, society_id, user_id, blocked_id) VALUES (@tenant_id, @society_id, @user_id, @blocked_id) ON CONFLICT DO NOTHING;
+
+-- name: ListBlocked :many
+SELECT b.id, w.display_name AS name, b.created_at FROM community.blocks b JOIN identity.users w ON w.id = b.blocked_id
+WHERE b.society_id = @society_id AND b.user_id = @user_id ORDER BY lower(w.display_name), b.id;
+
+-- name: HasBlocked :one
+SELECT EXISTS (SELECT 1 FROM community.blocks WHERE society_id = @society_id AND user_id = @user_id AND blocked_id = @blocked_id);
+
+-- name: GetBlock :one
+SELECT * FROM community.blocks WHERE id = @id;
+
+-- name: DropBlock :execrows
+DELETE FROM community.blocks WHERE id = @id;
+
+-- name: AddReport :execrows
+INSERT INTO community.reports (tenant_id, society_id, talk_id, notice_id, user_id, reason, words)
+VALUES (@tenant_id, @society_id, @talk_id, @notice_id, @user_id, @reason, @words) ON CONFLICT DO NOTHING;
+
+-- name: LastReportOf :one
+SELECT id FROM community.reports WHERE user_id = @user_id AND talk_id IS NOT DISTINCT FROM @talk_id AND notice_id IS NOT DISTINCT FROM @notice_id AND decided_at IS NULL;
+
+-- name: HasReported :one
+SELECT EXISTS (SELECT 1 FROM community.reports WHERE user_id = @user_id AND talk_id IS NOT DISTINCT FROM @talk_id AND notice_id IS NOT DISTINCT FROM @notice_id AND decided_at IS NULL);
+
+-- name: ListReports :many
+-- About is who wrote it, or in a conversation the other one of the two. What concerns the reader is for somebody else.
+SELECT r.id, r.talk_id, r.notice_id, r.reason, r.words, r.created_at, r.decided_at, r.removed, w.display_name AS reporter, o.display_name AS about,
+    COALESCE(a.title, n.title)::text AS title, COALESCE(g.name, '')::text AS group_name, COALESCE(d.display_name, '')::text AS decided_by_name
+FROM community.reports r JOIN identity.users w ON w.id = r.user_id
+LEFT JOIN community.advert_talks t ON t.id = r.talk_id LEFT JOIN community.adverts a ON a.id = t.advert_id
+LEFT JOIN organization.notices n ON n.id = r.notice_id LEFT JOIN organization.groups g ON g.id = n.group_id
+JOIN identity.users o ON o.id = COALESCE(n.created_by, CASE WHEN r.user_id = a.author_id THEN t.user_id ELSE a.author_id END)
+LEFT JOIN identity.users d ON d.id = r.decided_by
+WHERE r.society_id = @society_id AND o.id <> @reader_id::uuid AND (r.decided_at IS NOT NULL) = @decided::boolean
+    AND (r.created_at, r.id) < (@before_at::timestamptz, @before_id::uuid)
+ORDER BY r.created_at DESC, r.id DESC LIMIT @row_limit;
+
+-- name: GetReport :one
+SELECT sqlc.embed(r), w.display_name AS reporter, o.id AS about_id, o.display_name AS about, COALESCE(a.title, n.title)::text AS title, COALESCE(n.body, '')::text AS body,
+    COALESCE(n.status, '')::text AS notice_status, COALESCE(g.name, '')::text AS group_name, COALESCE(d.display_name, '')::text AS decided_by_name
+FROM community.reports r JOIN identity.users w ON w.id = r.user_id
+LEFT JOIN community.advert_talks t ON t.id = r.talk_id LEFT JOIN community.adverts a ON a.id = t.advert_id
+LEFT JOIN organization.notices n ON n.id = r.notice_id LEFT JOIN organization.groups g ON g.id = n.group_id
+JOIN identity.users o ON o.id = COALESCE(n.created_by, CASE WHEN r.user_id = a.author_id THEN t.user_id ELSE a.author_id END)
+LEFT JOIN identity.users d ON d.id = r.decided_by
+WHERE r.id = @id;
+
+-- name: DecideReports :many
+-- Everyone who reported the same and has not heard yet.
+UPDATE community.reports SET decided_at = now(), decided_by = @decided_by, removed = @removed::boolean
+WHERE decided_at IS NULL AND talk_id IS NOT DISTINCT FROM @talk_id AND notice_id IS NOT DISTINCT FROM @notice_id RETURNING id, user_id;
+
+-- name: ListReportedMessages :many
+-- What the office reads of a conversation that somebody reported: everything up to the report.
+SELECT m.id, w.display_name AS name, m.words, m.created_at FROM community.advert_messages m JOIN identity.users w ON w.id = m.user_id
+WHERE m.talk_id = @talk_id AND m.created_at <= @until ORDER BY m.created_at, m.id;

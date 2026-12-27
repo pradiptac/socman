@@ -12,6 +12,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/endpoint"
+	"github.com/pradiptac/socman/backend/internal/manners"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
@@ -144,7 +145,7 @@ func (s *Service) Group(ctx context.Context, p *authorization.Principal, id uuid
 			}
 		}
 		if inside {
-			notices, err := q.ListGroupNotices(ctx, &id)
+			notices, err := q.ListGroupNotices(ctx, dbgen.ListGroupNoticesParams{GroupID: &id, ReaderID: p.UserID})
 			if err != nil {
 				return err
 			}
@@ -494,7 +495,14 @@ func (s *Service) WriteToGroup(ctx context.Context, p *authorization.Principal, 
 			if err := v.Err(); err != nil {
 				return uuid.Nil, err
 			}
-			made, err := q.AddGroupNotice(ctx, dbgen.AddGroupNoticeParams{TenantID: x.TenantID, SocietyID: x.SocietyID, Title: in.Title, Body: in.Body, GroupID: &id, CreatedBy: p.UserID})
+			byLead, writer := !office(p, x), uuid.Nil
+			if byLead {
+				writer = p.UserID
+			}
+			if err := manners.Check(ctx, q, x.SocietyID, writer, manners.Text{Field: "title", Words: in.Title}, manners.Text{Field: "body", Words: in.Body}); err != nil {
+				return uuid.Nil, err
+			}
+			made, err := q.AddGroupNotice(ctx, dbgen.AddGroupNoticeParams{TenantID: x.TenantID, SocietyID: x.SocietyID, Title: in.Title, Body: in.Body, GroupID: &id, ByLead: byLead, CreatedBy: p.UserID})
 			if err != nil {
 				return made, err
 			}

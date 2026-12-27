@@ -28,6 +28,7 @@ import {
 import { usePolls } from "@/features/polls/data";
 import { PollForm } from "@/features/polls/poll-form";
 import { PollList } from "@/features/polls/polls";
+import { RulesFirst } from "@/features/house-rules/rules";
 import {
   api,
   ApiError,
@@ -58,7 +59,8 @@ type Open =
   | { name: "withdraw"; notice: Group["notices"][number] };
 
 export function GroupDetails({ id }: { id: string }) {
-  const { me } = useCurrent();
+  const { me, can: holds } = useCurrent();
+  const manages = holds("society.group.manage");
   const openNew = useOpenNew();
   const { open, done, show, close, finish } = useDialogs<Open & { group: Group }>();
   const [lead, setLead] = useState<UnitPerson | null>(null);
@@ -273,37 +275,45 @@ export function GroupDetails({ id }: { id: string }) {
               </ActionDialog>
             )}
             {open?.name === "write" && (
-              <FormDialog
-                title={t("Write to the group")}
-                schema={written}
-                defaults={{ title: "", body: "" }}
-                save={t("Publish")}
-                onClose={close}
-                onSave={async (body, key) => {
-                  await call(
-                    api.POST("/groups/{groupId}/notices", {
-                      params: { ...params, header: { "Idempotency-Key": key } },
-                      body,
-                    }),
-                  );
-                  await finish(t("The notice was published."));
-                }}
-              >
-                {(form) => (
-                  <>
-                    <p>
-                      {t(
-                        "The people of the group get it at once. The text cannot change afterwards.",
-                      )}
-                    </p>
-                    <Input form={form} name="title" label={t("Title")} />
-                    <TextArea form={form} name="body" label={t("Text")} />
-                  </>
-                )}
-              </FormDialog>
+              <RulesFirst office={manages} onClose={close}>
+                <FormDialog
+                  title={t("Write to the group")}
+                  schema={written}
+                  defaults={{ title: "", body: "" }}
+                  save={t("Publish")}
+                  onClose={close}
+                  onSave={async (body, key) => {
+                    await call(
+                      api.POST("/groups/{groupId}/notices", {
+                        params: { ...params, header: { "Idempotency-Key": key } },
+                        body,
+                      }),
+                    );
+                    await finish(t("The notice was published."));
+                  }}
+                >
+                  {(form) => (
+                    <>
+                      <p>
+                        {t(
+                          "The people of the group get it at once. The text cannot change afterwards.",
+                        )}
+                      </p>
+                      <Input form={form} name="title" label={t("Title")} />
+                      <TextArea form={form} name="body" label={t("Text")} />
+                    </>
+                  )}
+                </FormDialog>
+              </RulesFirst>
             )}
             {open?.name === "poll" && (
-              <PollForm groupId={id} onClose={close} onDone={(poll) => openNew(`/polls/${poll}`)} />
+              <RulesFirst office={holds("society.poll.manage")} onClose={close}>
+                <PollForm
+                  groupId={id}
+                  onClose={close}
+                  onDone={(poll) => openNew(`/polls/${poll}`)}
+                />
+              </RulesFirst>
             )}
             {open?.name === "edit" && (
               <FormDialog

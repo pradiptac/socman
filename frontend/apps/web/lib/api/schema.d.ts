@@ -214,6 +214,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/me/deletion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Show whether you can delete your account */
+    get: operations["getAccountDeletion"];
+    put?: never;
+    /**
+     * Delete your account
+     * @description It ends every session at once and cannot be undone. What societies keep about a person stays with them.
+     */
+    post: operations["deleteAccount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/me/contexts": {
     parameters: {
       query?: never;
@@ -4450,6 +4471,153 @@ export interface paths {
      * @description Starts a conversation that only the two can read, or goes on with it.
      */
     post: operations["answerAdvert"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/house-rules": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** Show whether you agreed to the house rules */
+    get: operations["getHouseRules"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/house-rules/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Agree to the house rules
+     * @description Residents have to do this once before they write to others.
+     */
+    post: operations["acceptHouseRules"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/blocked-people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List whom you blocked */
+    get: operations["listBlockedPeople"];
+    put?: never;
+    /**
+     * Block a neighbour
+     * @description Names them by something that they wrote. Neither sees adverts of the other or can write to them, and what the blocked one writes to a group does not arrive. They are not told. Notices from the office always arrive.
+     */
+    post: operations["blockPerson"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/blocked-people/{blockedPersonId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        blockedPersonId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Unblock a neighbour */
+    delete: operations["unblockPerson"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/reported-posts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List reported conversations and group notices */
+    get: operations["listReportedPosts"];
+    put?: never;
+    /**
+     * Report a conversation or a notice of a group
+     * @description Whoever reports a conversation shows it to the office, up to this moment.
+     */
+    post: operations["reportPost"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reported-posts/{reportedPostId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reportedPostId: string;
+      };
+      cookie?: never;
+    };
+    /** Show what somebody reported */
+    get: operations["getReportedPost"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reported-posts/{reportedPostId}/decide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reportedPostId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decide about what was reported
+     * @description Removes the notice or stops the conversation, or says that nothing is wrong. It counts for everyone who reported the same.
+     */
+    post: operations["decideReportedPost"];
     delete?: never;
     options?: never;
     head?: never;
@@ -13192,14 +13360,126 @@ export interface components {
       vaccination_due?: string | null;
       version: number;
     };
+    AccountHurdle: {
+      /** @enum {string} */
+      kind: "works_here" | "on_duty" | "only_administrator";
+      /** @description The account that would have no administrator */
+      where: string;
+    };
+    AccountDeletion: {
+      /** @description What has to be settled first */
+      hurdles: components["schemas"]["AccountHurdle"][];
+    };
+    PasswordAgain: {
+      password: string;
+    };
+    HouseRules: {
+      version: number;
+      accepted: boolean;
+      /** @description What the society added */
+      own: string | null;
+    };
+    HouseRulesAgreement: {
+      version: number;
+    };
+    BlockedPerson: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    BlockedPeople: {
+      items: components["schemas"]["BlockedPerson"][];
+    };
+    /** @description Exactly one of them */
+    PersonToBlock: {
+      /** Format: uuid */
+      advert_id?: string | null;
+      /** Format: uuid */
+      talk_id?: string | null;
+      /** Format: uuid */
+      notice_id?: string | null;
+    };
+    NewPostReport: {
+      /** Format: uuid */
+      talk_id?: string | null;
+      /** Format: uuid */
+      notice_id?: string | null;
+      reason: components["schemas"]["AdvertReportReason"];
+      words?: string | null;
+    };
+    ReportedPostItem: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "conversation" | "notice";
+      /** @description Of the notice, or of the advert that the conversation is about */
+      title: string;
+      group_name: string;
+      /** @description Who wrote it */
+      about: string;
+      reporter: string;
+      reason: components["schemas"]["AdvertReportReason"];
+      words: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** @description Null until the office has decided */
+      removed: boolean | null;
+      decided_by: string;
+      /** Format: date-time */
+      decided_at: string | null;
+    };
+    ReportedMessage: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      words: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    ReportedPost: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "conversation" | "notice";
+      /** @description Of the notice, or of the advert that the conversation is about */
+      title: string;
+      group_name: string;
+      /** @description Who wrote it */
+      about: string;
+      reporter: string;
+      reason: components["schemas"]["AdvertReportReason"];
+      words: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** @description Null until the office has decided */
+      removed: boolean | null;
+      decided_by: string;
+      /** Format: date-time */
+      decided_at: string | null;
+      /** @description The text of the notice */
+      body: string;
+      /** @description The conversation up to the report */
+      messages: components["schemas"]["ReportedMessage"][];
+    };
+    PostDecision: {
+      remove: boolean;
+      /** @description For whoever wrote it. Needed to remove something */
+      reason: string;
+    };
     CommunitySettings: {
       adverts_on: boolean;
       /** @description What the society does not want to see */
       rules: string | null;
+      /** @description Words that are not allowed besides ours. Left out, they stay */
+      own_words?: string[] | null;
     };
     ShownCommunitySettings: {
       adverts_on: boolean;
       rules: string | null;
+      /** @description Empty for everyone but the office */
+      own_words: string[];
       currency: string;
     };
     AdvertListItem: {
@@ -13306,7 +13586,7 @@ export interface components {
       report_list: components["schemas"]["AdvertReport"][];
       /** @description The reader has reported it */
       reported: boolean;
-      can: ("edit" | "end" | "renew" | "answer" | "report" | "remove" | "keep")[];
+      can: ("edit" | "end" | "renew" | "answer" | "block" | "report" | "remove" | "keep")[];
     };
     NewAdvert: {
       kind: components["schemas"]["AdvertKind"];
@@ -13364,6 +13644,10 @@ export interface components {
       can_write: boolean;
       /** @description The reader can still open the advert */
       advert_shown: boolean;
+      /** @description The reader blocked the other one */
+      blocked: boolean;
+      /** @description The office has not looked at the report of the reader yet */
+      reported: boolean;
     };
     RateableHome: {
       /** Format: uuid */
@@ -13762,6 +14046,10 @@ export interface components {
       places: components["schemas"]["NoticePlace"][] | null;
       /** @description How many people with a login it is for today. Null for everyone. */
       reaches: number | null;
+      /** @description Another resident, who looks after the group, wrote it */
+      by_neighbour: boolean;
+      /** @description The office has not looked at the report of the reader yet */
+      reported: boolean;
     };
     NoticeReads: {
       read: number;
@@ -21612,6 +21900,59 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  getAccountDeletion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AccountDeletion"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  deleteAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordAgain"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
   listContexts: {
     parameters: {
       query?: never;
@@ -29423,6 +29764,266 @@ export interface operations {
             meta: components["schemas"]["Meta"];
           };
         };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getHouseRules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["HouseRules"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  acceptHouseRules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HouseRulesAgreement"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listBlockedPeople: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BlockedPeople"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  blockPerson: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PersonToBlock"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  unblockPerson: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        blockedPersonId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listReportedPosts: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        /** @description Left out, it is those that wait */
+        list?: "decided";
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ReportedPostItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  reportPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPostReport"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getReportedPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reportedPostId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ReportedPost"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  decideReportedPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reportedPostId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PostDecision"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];

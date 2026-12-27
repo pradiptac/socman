@@ -16,6 +16,7 @@ import {
   type LucideIcon,
   Vote,
   Store,
+  MessagesSquare,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -39,7 +40,7 @@ import { useGateEvents } from "@/features/gate/gate-log";
 import { atTime, people, visitPurposes } from "@/features/gate/words";
 import { usePolls } from "@/features/polls/data";
 import { floorName, uses } from "@/features/property/words";
-import { useAdverts } from "@/features/market/data";
+import { useAdverts, useReportedPosts } from "@/features/market/data";
 import { useMaterial } from "@/features/safety/material";
 import { Answer } from "@/features/visitors/answer";
 import { useVisits } from "@/features/visitors/visitors";
@@ -98,6 +99,7 @@ export function Home() {
               {can("security.material.approve") && <ThingsToDecide />}
               {decides(can) && <Waiting />}
               {can("community.advert.moderate") && <AdvertsToCheck />}
+              {can("community.advert.moderate") && <PostsToCheck />}
               {can("security.override.review") && <InsideTooLong />}
               {can("security.override.review") && <ToReview />}
               {can("maintenance.ticket.create") && onlyResident(me) && <ToConfirm />}
@@ -298,6 +300,21 @@ function MyParcels() {
         {t("{value} for you at the gate", {
           value: count === 1 ? t("1 parcel waits") : t("{count} parcels wait", { count }),
         })}
+      </Link>
+    </Item>
+  );
+}
+
+function PostsToCheck() {
+  const reported = useReportedPosts("open");
+  const waiting = reported.data?.length;
+  if (!waiting) return null;
+  return (
+    <Item Icon={MessagesSquare} attention>
+      <Link href="/reported-posts" className="link">
+        {waiting === 1
+          ? t("1 message was reported")
+          : t("{waiting} messages were reported", { waiting })}
       </Link>
     </Item>
   );

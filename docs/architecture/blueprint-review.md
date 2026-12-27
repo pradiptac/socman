@@ -390,5 +390,17 @@ the app; the owner's company holds the store accounts; and "CommunityOS" as the 
 | An iPhone app for guards | Android only | Only there can an app own and lock a phone (ADR-0060) |
 | The iPhone app for residents tried out | Set up, but never compiled | That needs a Mac and Apple's account |
 
+## 23. What Phase 21 built differently
+
+The owner approved on 2026-12-27: people delete their own account, in the app and on a web page, while bills and gate records stay until a lawyer has named the periods; residents block neighbours for adverts and
+groups, but not the office; a simple word list, with the office deciding about reports; house rules accepted once; and a draft of a privacy policy that a lawyer confirms.
+
+| Expected | Built | Why |
+|---|---|---|
+| Everything about a person is deleted | The account and what belongs to it | The records belong to the society, and the periods are open (ADR-0061) |
+| A privacy policy | A draft at `/privacy` that says so itself | Only the lawyer can confirm it |
+| The office never reads conversations (Phase 19) | It reads one that somebody reported, up to that moment | Otherwise nobody could decide about it (ADR-0062) |
+| Blocking hides a person everywhere | Adverts, messages and notices they write to a group | Polls and lists of a group would be wrong otherwise |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.
