@@ -27,7 +27,7 @@ func principals(ctx context.Context, db *database.DB, emails ...string) ([]*auth
 	return out, err
 }
 
-// settle gives people who were invited the password that all seeded people have.
+// settle gives people who were invited the password of all seeded people.
 func settle(ctx context.Context, db *database.DB, hash string, emails ...string) error {
 	return db.SystemTx(ctx, func(q *dbgen.Queries) error {
 		for _, email := range emails {

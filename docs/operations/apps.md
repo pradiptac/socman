@@ -37,6 +37,11 @@ Fees and rules as read on 2026-12-27.
 
 **Do not upload before the lawyer has confirmed the privacy policy and there is an address.** A test with invited people ("internal testing" at Google) and installing the file directly are possible before.
 
+## For the trial
+
+The [trial](../runbooks/trial.md) has apps with IDs of their own, `APP_ID=app.communityos.trial` and `GUARD_APP_ID=app.communityos.trial.gate`, and a key of its own. So the IDs above
+stay free until the owner has agreed to them, and nobody has to remove the trial before installing the real app.
+
 ## Build for Android
 
 On a machine with Node 24, Java 17 or newer and the Android SDK. Not on GitHub: it takes long.

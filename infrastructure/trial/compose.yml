@@ -1,0 +1,32 @@
+# What a trial has besides infrastructure/dedicated/compose.yml: a mailbox that keeps every email, and the strip on
+# each screen that says not to enter real people. start.sh sets it up.
+x-trial: &trial
+  TRIAL: "yes"
+  # Trust the mailbox as well as the usual authorities. Its certificate is made by start.sh.
+  SSL_CERT_DIR: /etc/ssl/certs:/mailbox
+
+services:
+  mailbox:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    environment:
+      MP_SMTP_TLS_CERT: /mailbox/mailbox.crt
+      MP_SMTP_TLS_KEY: /key/mailbox.key
+      MP_SMTP_REQUIRE_STARTTLS: "true"
+      MP_UI_AUTH: "trial:${MAILBOX_PASSWORD:?}"
+      MP_MAX_MESSAGES: "5000"
+      MP_DISABLE_VERSION_CHECK: "true"
+    networks: [inside]
+    volumes: ["../trial/mailbox:/mailbox:ro", "../trial/mailbox-key:/key:ro"]
+    logging: {driver: json-file, options: {max-size: 20m, max-file: "2"}}
+
+  api: &uses
+    environment: *trial
+    volumes: ["../trial/mailbox:/mailbox:ro"]
+  worker: *uses
+  migrate: *uses
+  web:
+    environment: {TRIAL: "yes"}
+  edge:
+    environment: {MAIL_ADDRESS: "mail.${DOMAIN:?}"}
+    volumes: ["../trial/Caddyfile:/etc/caddy/more/trial.caddy:ro"]

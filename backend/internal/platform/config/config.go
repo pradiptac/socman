@@ -14,7 +14,9 @@ import (
 )
 
 type Config struct {
-	Env            string
+	Env string
+	// Trial marks an installation that holds invented people only. It may then be filled with them.
+	Trial          bool
 	LogLevel       string
 	DatabaseURL    string
 	RedisURL       string
@@ -101,6 +103,7 @@ func Load() (Config, error) {
 
 	c := Config{
 		Env:          get("APP_ENV", "development"),
+		Trial:        get("TRIAL", "") == "yes",
 		LogLevel:     get("LOG_LEVEL", "info"),
 		DatabaseURL:  need("DATABASE_URL"),
 		RedisURL:     get("REDIS_URL", "redis://localhost:6379/0"),

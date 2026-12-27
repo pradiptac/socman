@@ -25,7 +25,7 @@ func TestDataCheck(t *testing.T) {
 	must(t, err)
 	box, err := secure.NewBox(make([]byte, 32))
 	must(t, err)
-	must(t, devseed.Run(ctx, e.db, authorization.NewService(e.db, identity.NewService(e.db, hasher, box, storageURL)), hasher, files))
+	must(t, devseed.Run(ctx, e.db, authorization.NewService(e.db, identity.NewService(e.db, hasher, box, storageURL)), hasher, files, devseed.Password))
 	check := func() []string {
 		t.Helper()
 		r, err := datacheck.Check(ctx, e.db, files)

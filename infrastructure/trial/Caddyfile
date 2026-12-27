@@ -1,0 +1,6 @@
+# The mailbox of the trial. It asks for its own password.
+{$MAIL_ADDRESS} {
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy mailbox:8025
+}

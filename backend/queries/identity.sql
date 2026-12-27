@@ -11,6 +11,11 @@ VALUES (@display_name, @email::text)
 ON CONFLICT ((lower(primary_email))) WHERE primary_email IS NOT NULL DO NOTHING
 RETURNING *;
 
+-- name: ListInventedPeople :many
+-- example.com belongs to nobody, so these are never real people.
+SELECT id, display_name, primary_email::text AS email FROM identity.users
+WHERE primary_email LIKE '%@example.com' AND status = 'active' ORDER BY created_at, email;
+
 -- name: ActivateUser :exec
 UPDATE identity.users
 SET status = 'active', email_verified_at = COALESCE(email_verified_at, now()), updated_at = now()

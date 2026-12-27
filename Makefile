@@ -92,6 +92,9 @@ app: ## Build a signed Android app: make app APP=resident (settings: docs/operat
 test-dedicated: ## Set up, upgrade, back up and restore a separate installation on this machine
 	bash infrastructure/dedicated/test.sh
 
+test-trial: ## Set up the trial for the first users on this machine: docs/runbooks/trial.md
+	bash infrastructure/trial/test.sh
+
 test-recovery: ## Lose a database on purpose and put it back twice (after `make build services`)
 	bash infrastructure/recovery/drill.sh
 

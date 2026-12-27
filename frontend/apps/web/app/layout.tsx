@@ -21,7 +21,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={language}>
       <body>
-        <Providers language={language}>{children}</Providers>
+        <Providers language={language} trial={process.env.TRIAL === "yes"}>
+          {children}
+        </Providers>
       </body>
     </html>
   );

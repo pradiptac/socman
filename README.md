@@ -24,6 +24,7 @@ separate installations, and support staff who look into a society only when its 
 - What it can do: [FEATURES.md](FEATURES.md)
 - API: [API.md](API.md), made from [backend/api/openapi.yaml](backend/api/openapi.yaml)
 - Using it: [guides for each kind of person](docs/manuals/README.md)
+- Trying it with a few people: [the trial](docs/runbooks/trial.md)
 - Running it: [deployment](docs/operations/deployment.md), [monitoring](docs/operations/monitoring.md), [load test](docs/operations/load-test.md), [runbooks](docs/runbooks)
 - Keeping it safe: [security](docs/security/README.md), [personal data](docs/security/privacy.md)
 - What it is for: [requirements](docs/product/requirements.md), and [what is missing compared with MyGate](docs/product/mygate-gap-analysis.md)

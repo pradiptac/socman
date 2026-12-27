@@ -533,6 +533,38 @@ func (q *Queries) IsPasswordStill(ctx context.Context, arg IsPasswordStillParams
 	return column_1, err
 }
 
+const listInventedPeople = `-- name: ListInventedPeople :many
+SELECT id, display_name, primary_email::text AS email FROM identity.users
+WHERE primary_email LIKE '%@example.com' AND status = 'active' ORDER BY created_at, email
+`
+
+type ListInventedPeopleRow struct {
+	ID          uuid.UUID
+	DisplayName string
+	Email       string
+}
+
+// example.com belongs to nobody, so these are never real people.
+func (q *Queries) ListInventedPeople(ctx context.Context) ([]ListInventedPeopleRow, error) {
+	rows, err := q.db.Query(ctx, listInventedPeople)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListInventedPeopleRow{}
+	for rows.Next() {
+		var i ListInventedPeopleRow
+		if err := rows.Scan(&i.ID, &i.DisplayName, &i.Email); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLiveSessions = `-- name: ListLiveSessions :many
 SELECT id, created_at, last_seen_at, expires_at, ip_address, user_agent
 FROM identity.sessions

@@ -19,7 +19,8 @@ load() {
   [[ $KEEP_BACKUPS_DAYS =~ ^[1-9][0-9]*$ ]] || fail "KEEP_BACKUPS_DAYS must be a number of days"
 }
 
-compose() { docker compose -f compose.yml "$@"; }
+# A trial has a few parts more: see infrastructure/trial.
+compose() { docker compose -f compose.yml ${TRIAL:+-f ../trial/compose.yml} "$@"; }
 migrate() { compose run --rm -T migrate migrate "$@"; }
 sql() { compose exec -T postgres psql -qXAt -v ON_ERROR_STOP=1 -U postgres "$@"; }
 

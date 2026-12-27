@@ -13,3 +13,7 @@ next-env.d.ts
 playwright-report/
 test-results/
 .DS_Store
+infrastructure/trial/logins.txt*
+infrastructure/trial/setup.log
+infrastructure/trial/backups/
+infrastructure/trial/mailbox*/

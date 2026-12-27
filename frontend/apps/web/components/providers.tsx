@@ -4,7 +4,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { useEffect, useState, type ReactNode } from "react";
 
 import { ApiError } from "@/lib/api/client";
-import { speak, type Language } from "@/lib/language";
+import { speak, t, type Language } from "@/lib/language";
 import { followOtherTabs, meKey } from "@/lib/session";
 
 /** These answers mean that the profile on screen is out of date, so the shell must look again. */
@@ -38,7 +38,20 @@ function createQueryClient(): QueryClient {
   return client;
 }
 
-export function Providers({ language, children }: { language: Language; children: ReactNode }) {
+/** Stands above every screen of a trial (docs/runbooks/trial.md). */
+function TrialStrip() {
+  return (
+    <aside
+      aria-label={t("Trial")}
+      className="bg-sun-soft px-4 py-1.5 text-center text-sm font-medium text-sun print:hidden"
+    >
+      {t("This is a trial. Everything in it is invented. Do not enter real people or real money.")}
+    </aside>
+  );
+}
+
+export function Providers(props: { language: Language; trial: boolean; children: ReactNode }) {
+  const { language, trial, children } = props;
   // The words come before the screens, which then never show in one language and jump to another.
   const [ready, setReady] = useState(language === "en");
   useEffect(() => {
@@ -56,5 +69,10 @@ export function Providers({ language, children }: { language: Language; children
       navigator.serviceWorker?.register("/sw.js").catch(() => {});
     }
   }, []);
-  return <QueryClientProvider client={client}>{ready && children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      {ready && trial && <TrialStrip />}
+      {ready && children}
+    </QueryClientProvider>
+  );
 }

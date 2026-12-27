@@ -5,6 +5,8 @@
 
 # The site itself is the same as everywhere.
 import site.caddy
+# A trial adds its mailbox. Nothing is there otherwise.
+import more/*.caddy
 
 # Photos and documents load straight from the storage, through links that are signed and soon end.
 {$FILES_ADDRESS} {

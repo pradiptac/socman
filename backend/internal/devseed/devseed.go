@@ -14,12 +14,12 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
 )
 
-// Password is the same for every seeded person. It is public, so Run must never reach production.
+// Password is the same for every seeded person in development. It is public, so it must never reach production.
 const Password = "communityos-dev" //nolint:gosec // Published development data.
 
-// Run does nothing when the data is already there.
-func Run(ctx context.Context, db *database.DB, members *authorization.Service, hasher *secure.Hasher, files document.Store) error {
-	hash, err := hasher.Hash(ctx, Password)
+// Run gives everybody the password. It does nothing when the data is already there.
+func Run(ctx context.Context, db *database.DB, members *authorization.Service, hasher *secure.Hasher, files document.Store, password string) error {
+	hash, err := hasher.Hash(ctx, password)
 	if err != nil {
 		return err
 	}

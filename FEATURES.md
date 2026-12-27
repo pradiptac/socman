@@ -174,6 +174,7 @@ State of 27 December 2026. **Not open for real customers yet:** [what is missing
 | Support | Ask to look into a society | Our staff | `/support` |
 | Account recovery | Two of us let somebody back in | Our staff | `/recovery` |
 | Installations | Customers with a server of their own | Our staff | `/installations` |
+| Trial | An installation full of invented people, with one command. A strip on each screen says not to enter real ones, and its emails go to one mailbox instead of the world. [How it works](docs/runbooks/trial.md) | Our staff | On every screen of a trial |
 
 ## Apps for phones
 

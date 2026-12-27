@@ -5,6 +5,8 @@ State of 2026-12-27.
 **Ready for a pilot rehearsal with invented data. Not yet for real people and real money.** The software does what it should and was tested hard. What is missing cannot be written in code: a hosting
 company, an independent security test, an accountant, a lawyer, and two people who get the alerts.
 
+**First of all, a trial with invented people:** two weeks, one small server, you and 3 to 5 others. [How it works](../runbooks/trial.md).
+
 ## Before the first real customer
 
 | | Who | Why |

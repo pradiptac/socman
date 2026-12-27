@@ -41,6 +41,8 @@ const usage = `Usage: migrate <command>
   audit-check             Compare the locked copies of the audit trail with the database
   check                   Look whether records and files are complete and agree, for example after a restore
   seed                    Add invented development data (refused in production)
+  trial                   Fill a trial (TRIAL=yes) with invented data, and print a new password for each
+                          person in it. Again: only new passwords
 
 up, down, version, dedicate and manifest use MIGRATION_DATABASE_URL, the login that owns the schema.
 `
@@ -60,7 +62,7 @@ func run(ctx context.Context, args []string) error {
 	switch args[0] {
 	case "up", "down", "version":
 		return migrateSchema(args)
-	case "platform-user", "seed":
+	case "platform-user", "seed", "trial":
 		return people(ctx, args)
 	case "audit-check":
 		return checkAudit(ctx)
@@ -233,6 +235,20 @@ func people(ctx context.Context, args []string) error {
 	}
 	members := authorization.NewService(db, identity.NewService(db, hasher, box, cfg.PublicURL))
 
+	if args[0] == "trial" {
+		if !cfg.Trial {
+			return errors.New("this is no trial: TRIAL is not set to yes")
+		}
+		files, err := document.NewS3(document.S3Config(cfg.Storage))
+		if err != nil {
+			return err
+		}
+		logins, err := devseed.Trial(ctx, db, members, hasher, files)
+		for _, l := range logins {
+			fmt.Printf("%-32s %-24s %s\n", l.Email, l.Name, l.Password)
+		}
+		return err
+	}
 	if args[0] == "seed" {
 		if cfg.Env != "development" && cfg.Env != "test" {
 			return errors.New("seed is refused outside development")
@@ -241,7 +257,7 @@ func people(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		if err := devseed.Run(ctx, db, members, hasher, files); err != nil {
+		if err := devseed.Run(ctx, db, members, hasher, files, devseed.Password); err != nil {
 			return err
 		}
 		fmt.Printf("development data is in place; every seeded person's password is %q\n", devseed.Password)
