@@ -12,7 +12,7 @@ You need a payment card and a computer with a browser. A server costs about 24 U
 2. **Open its Console** (the button on the page of the server), and paste this line:
 
    ```
-   curl -fsSL https://raw.githubusercontent.com/pradiptac/socman/claude/sleepy-fermi-ok1byu/infrastructure/trial/start.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/pradiptac/socman/main/infrastructure/trial/start.sh | bash
    ```
 
    It takes a while, because it builds everything. If the window closes, paste the line again: it goes on where it was. At the end it shows the address of the trial.
