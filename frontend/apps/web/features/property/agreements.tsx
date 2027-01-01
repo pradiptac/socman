@@ -154,8 +154,8 @@ export function Agreements({ unit }: { unit: Unit }) {
           {(form) => (
             <>
               <p>
-                It belongs to the household that rents this home in that time. The owner and the main contact of
-                the household can read it, except for your note.
+                It belongs to the household that rents this home in that time. The owner and the
+                main contact of the household can read it, except for your note.
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input form={form} name="starts_on" type="date" label="First day" />
