@@ -54,7 +54,7 @@ func TestNoCrossTenantAccess(t *testing.T) {
 			t.Fatalf("%s has a parameter this test does not know", r.Path)
 		}
 		try := func(c *client) response {
-			if r.Method == "PUT" && (strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/receipt")) ||
+			if r.Method == "PUT" && (strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/receipt") || strings.HasPrefix(path, "/rental-agreements/")) ||
 				r.Method == "POST" && (strings.HasSuffix(path, "/photos") || strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/file") || strings.HasSuffix(path, "/versions") || strings.HasPrefix(path, "/assets/") && strings.HasSuffix(path, "/documents") || strings.Contains(path, "/uploads/")) {
 				return c.upload(r.Method, path, "deed.pdf", []byte("%PDF-1.7"))
 			}

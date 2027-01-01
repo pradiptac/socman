@@ -426,6 +426,7 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	contact := add("resident.emergency_contacts", "resident_id, name, phone", "$3, 'Sister', '+91 98 1111 1111'", resident)
 	vehicle := add("resident.vehicles", "resident_id, unit_id, kind, registration, created_by", "$3, $4, 'car', 'KA01AB1234', $5", resident, unit, by.ID)
 	move := add("property.move_requests", "unit_id, kind, planned_on, occupancy_id, requested_by", "$3, 'move_out', '2030-01-01', $4, $5", unit, occupancy, by.ID)
+	lease := add("property.rental_agreements", "unit_id, occupancy_id, starts_on, ends_on, file_id, created_by", "$3, $4, '2026-01-01', '2030-01-01', $5, $6", unit, occupancy, file, by.ID)
 	add("property.move_request_people", "move_request_id, display_name, relationship", "$3, 'Someone', 'child'", move)
 	told := add("communications.notifications", "user_id, event_id, topic, title, path, subject_type, subject_id",
 		"$3, gen_random_uuid(), 'notices', 'Water', '/notices', 'notice', $4", by.ID, notice)
@@ -479,6 +480,7 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	add("security.incident_cameras", "incident_id, camera_id, seen_at, created_by", "$3, $4, now(), $5", incident, connected, by.ID)
 	team := add("organization.departments", "name", "'Plumbing'")
 	category := add("maintenance.categories", "name, department_id", "'Water', $3", team)
+	subcategory := add("maintenance.subcategories", "category_id, name", "$3, 'Blocked drain'", category)
 	e.exec(`INSERT INTO maintenance.settings (tenant_id, society_id, weekdays, from_minute, until_minute) VALUES ($1, $2, '{1}', 0, 60)`, tenant, society)
 	e.exec(`INSERT INTO maintenance.holidays (tenant_id, society_id, day, name) VALUES ($1, $2, '2030-01-01', 'New Year')`, tenant, society)
 	e.exec(`INSERT INTO maintenance.sla_policies (tenant_id, society_id, priority, around_the_clock, reply_amount, reply_unit, resolve_amount, resolve_unit)
@@ -512,7 +514,7 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 		"{blocklistEntryId}": blocked, "{parcelId}": parcel, "{incidentId}": incident, "{deviceId}": device, "/connected-devices/{deviceId}": connected, "{cardId}": card,
 		"{emergencyId}": alarm, "{childAlertId}": child, "{parkingPlaceId}": parking, "{materialPassId}": material,
 		"{patrolRouteId}": patrol, "{patrolPointId}": point, "{patrolRoundId}": round,
-		"{departmentId}": team, "{categoryId}": category, "{ticketId}": ticket, "{taskId}": task, "{assetId}": asset, "{assetDocumentId}": manual,
+		"{departmentId}": team, "{categoryId}": category, "{subcategoryId}": subcategory, "{agreementId}": lease, "{ticketId}": ticket, "{taskId}": task, "{assetId}": asset, "{assetDocumentId}": manual,
 		"{planId}": plan, "{contractId}": agreement, "{partId}": part, "/documents/{documentId}": shared, "{exportId}": export,
 	}
 	maps.Copy(ids, books)
@@ -679,6 +681,8 @@ func (e *env) books(tenant, society, unit, file uuid.UUID, by person) map[string
 	add("journal_lines", "journal_id, position, account_id, credit_minor", "$4, 2, $5, 100", entry, income)
 	tax := add("taxes", "name, rate_basis_points, account_id, basis", "'GST', 1800, $4, 'The accountant'", income)
 	charge := add("charges", "name, account_id, method, first_month", "'Water', $4, 'by_unit', '2026-01-01'", income)
+	e.exec(`INSERT INTO finance.charge_buildings (tenant_id, society_id, book_id, charge_id, building_id) SELECT $1, $2, $3, $4, building_id FROM property.units WHERE id = $5`,
+		tenant, society, book, charge, unit)
 	e.exec(`INSERT INTO finance.charge_units (charge_id, unit_id, tenant_id, society_id, book_id, amount_minor) VALUES ($4, $5, $1, $2, $3, 100)`, tenant, society, book, charge, unit)
 	e.exec(`INSERT INTO finance.charge_taxes (charge_id, tax_id, tenant_id, book_id) VALUES ($3, $4, $1, $2)`, tenant, book, charge, tax)
 	run := add("billing_runs", "title, issue_on, due_on, created_by", "'January 2026', '2026-01-01', '2026-01-10', $4", by.ID)

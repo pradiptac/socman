@@ -42,7 +42,9 @@ test("somebody deletes their account and cannot sign in again", async ({ page })
   await form.getByRole("button", { name: "Delete the account" }).click();
   await heading(page, "Your account is deleted");
   await inspect(page, "account-deleted");
-  expect(await emailed("driver@example.com")).toContain("You deleted your account.");
+  expect(await emailed("driver@example.com", "account is deleted")).toContain(
+    "You deleted your account.",
+  );
   await signIn(page, "driver@example.com");
   await expect(page.getByRole("alert")).toBeVisible();
 });

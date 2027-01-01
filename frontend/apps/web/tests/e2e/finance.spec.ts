@@ -470,12 +470,12 @@ test("an owner reports a payment, and the office finds it in the bank", async ({
 
 test("a bill is lowered with a reason", async () => {
   await accountant.goto("/bills");
-  // The late one is on the first page only on some days of the month.
+  // An open bill is late or not paid yet, which depends on the day.
   await accountant.getByLabel("Search bills").fill("A-103");
   await accountant
     .getByRole("row")
     .filter({ hasText: "A-103" })
-    .filter({ hasNotText: "Paid" })
+    .filter({ hasNotText: "₹0.00" })
     .first()
     .getByRole("link")
     .first()
