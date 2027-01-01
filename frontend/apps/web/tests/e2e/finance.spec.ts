@@ -639,13 +639,14 @@ test("the society chooses how its bills look and are paid", async () => {
   await treasurer.getByRole("button", { name: "Change how bills work" }).click();
   await dialog.getByLabel("Prepare the monthly bills").selectOption("On day 1 of each month");
   await dialog.getByLabel(/^For moving in/).fill("2,500");
-  await dialog.getByLabel(/^Before the number/).fill("LV/");
+  await dialog.getByLabel(/^What stands before the number/).fill("LV/");
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog.getByText("Choose which income this is.")).toBeVisible();
   await inspect(treasurer, "bill-settings-form");
   await dialog.getByLabel("The charge for moving goes to").selectOption("Other income");
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(treasurer.getByText("Prepared on day 1 of each month")).toBeVisible();
+  await expect(treasurer.getByText("LV/1, LV/2 and so on")).toBeVisible();
   await inspect(treasurer, "bill-settings");
 
   await tab(treasurer, "Statements");
