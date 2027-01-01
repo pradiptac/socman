@@ -54,6 +54,7 @@ export function TicketDetails({ id }: { id: string }) {
                 intro={
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <TicketState ticket={ticket} /> {numbered(ticket)}, {ticket.category_name}
+                    {ticket.subcategory_name && `: ${ticket.subcategory_name}`}
                   </span>
                 }
               />

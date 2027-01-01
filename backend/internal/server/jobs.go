@@ -27,6 +27,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
 	"github.com/pradiptac/socman/backend/internal/poll"
 	"github.com/pradiptac/socman/backend/internal/procurement"
+	"github.com/pradiptac/socman/backend/internal/property"
 	"github.com/pradiptac/socman/backend/internal/recovery"
 	"github.com/pradiptac/socman/backend/internal/reporting"
 	"github.com/pradiptac/socman/backend/internal/security"
@@ -84,7 +85,7 @@ func NewJobs(cfg config.Config, db *database.DB, hasher *secure.Hasher, sender m
 
 	handlers := identity.NewService(db, hasher, box, cfg.PublicURL).Handlers(sender)
 	for _, more := range []map[string]outbox.Handler{
-		notification.Handlers(out), document.Handlers(files, scanner), approval.Handlers(), maintenance.Handlers(), finance.Handlers(),
+		notification.Handlers(out), document.Handlers(files, scanner), approval.Handlers(), maintenance.Handlers(), finance.Handlers(), property.Handlers(),
 		club.Handlers(), amenity.Handlers(), poll.Handlers(), community.Handlers(), procurement.Handlers(), hr.Handlers(), reporting.Handlers(files),
 		subscription.Handlers(sender, cfg.PublicURL), support.Handlers(sender, cfg.PublicURL), security.Handlers(out.SMS), recovery.Handlers(sender, cfg.PublicURL),
 	} {

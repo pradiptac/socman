@@ -11,8 +11,9 @@
 
 1. **Meters** (under Monthly bills), if you charge by use: enter the readings.
 2. **Monthly bills**: prepare, or let the app prepare them on a day that you choose in Settings. Look at the sum and at a few units. Submit.
+   A charge can be for some buildings, or only for homes that are let. The bill still goes to the owner.
 3. The **treasurer** approves. The bills go out. Nobody approves their own.
-4. **Bank and cash**, the account, "Bring in a statement": choose the file of your bank, Excel or CSV. For each line the app says what it could be. You confirm it, record it as a payment, or set it aside. Without a file, enter payments under **Payments**. A payment goes to the oldest bill first.
+4. **Bank and cash**, the account, "Bring in a statement": choose the file of your bank, Excel or CSV. For each line the app says what it could be. You confirm it, record it as a payment, or set it aside. Without a file, enter payments under **Payments**, or many at once with **Bring in lists**, Payments: one file for each bank account. Choose a file only once; the app refuses payments that it has already. A payment goes to the oldest bill first.
 5. **Payments that owners reported**: look for the number at the bank. "It arrived" records it. A photo alone proves nothing.
 6. **Expenses**: add the receipt. Above the limit in Settings, it counts once a second person has approved it.
 7. **Bank and cash**: compare with the statement. What is left over is a mistake or on its way.
@@ -21,6 +22,8 @@
 ## Less to pay
 
 Open the bill, "Take something off": a discount or a credit note, with a reason that the owner reads. Above the limit a second person approves.
+
+**A late fee though the money was there in time?** Enter the payment with the day on which it arrived. If nothing was late with it, the app asks a second person to take the fee off: see Corrections. If the bills still wait for approval, they cannot go out: discard them and prepare them again. In all other cases, decide yourself.
 
 ## Deposits
 
@@ -34,7 +37,7 @@ They come with the next bill by themselves once they have begun, or if they were
 
 ## How the bills look and are paid
 
-Settings, **Bills**: the UPI address, logo, colour, footer, the day on which bills are prepared, and what moving in or out costs. Scan the code on one bill yourself before the others go out, and check that the name is right.
+Settings, **Bills**: the UPI address, logo, colour, footer, what stands before the number of a bill (such as LV/, for bills from now on), the day on which bills are prepared, and what moving in or out costs. Scan the code on one bill yourself before the others go out, and check that the name is right.
 
 ## Taxes and Tally
 

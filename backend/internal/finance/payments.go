@@ -61,7 +61,7 @@ func (d desk) settle(ctx context.Context, q *dbgen.Queries, unitID uuid.UUID, un
 			inv := &bills[0]
 			part := min(left, inv.OpenMinor)
 			if err := d.move(ctx, q, pay.ID, inv.ID, unitID, part, latest(on, pay.ReceivedOn, inv.IssueOn),
-				fmt.Sprintf("Payment %d used for bill %d of %s", pay.Number, *inv.Number, unitCode)); err != nil {
+				fmt.Sprintf("Payment %d used for bill %s of %s", pay.Number, *inv.Label, unitCode)); err != nil {
 				return err
 			}
 			left -= part
@@ -102,7 +102,7 @@ func (d desk) release(ctx context.Context, q *dbgen.Queries, which dbgen.ListAll
 	rows, err := q.ListAllocations(ctx, which)
 	for _, a := range rows {
 		if err := d.move(ctx, q, a.PaymentID, a.InvoiceID, unitID, -a.AmountMinor, on,
-			fmt.Sprintf("Payment %d no longer used for bill %d of %s", a.PaymentNumber, a.InvoiceNumber, unitCode)); err != nil {
+			fmt.Sprintf("Payment %d no longer used for bill %s of %s", a.PaymentNumber, a.InvoiceLabel, unitCode)); err != nil {
 			return err
 		}
 	}
@@ -266,6 +266,9 @@ func record(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b
 	}); err != nil {
 		return uuid.Nil, err
 	}
+	if err := proposeWithoutLateFee(ctx, q, p, b, pay); err != nil {
+		return uuid.Nil, err
+	}
 	return pay.ID, accounting.Record(ctx, q, p, b, "finance.payment.record", "payment", pay.ID, fmt.Sprintf("Payment %d from %s", number, unit.Code),
 		map[string]any{"amount_minor": in.AmountMinor, "method": in.Method, "received_on": in.ReceivedOn})
 }
@@ -293,6 +296,7 @@ type Allocated struct {
 	Method        string      `json:"method"`
 	InvoiceID     uuid.UUID   `json:"invoice_id"`
 	InvoiceNumber int32       `json:"invoice_number"`
+	InvoiceLabel  string      `json:"invoice_label"`
 	InvoiceTitle  string      `json:"invoice_title"`
 	AmountMinor   int64       `json:"amount_minor"`
 }
@@ -300,7 +304,7 @@ type Allocated struct {
 func allocated(ctx context.Context, q *dbgen.Queries, which dbgen.ListAllocationsParams) ([]Allocated, error) {
 	rows, err := q.ListAllocations(ctx, which)
 	return httpx.Convert(rows, func(a dbgen.ListAllocationsRow) Allocated {
-		return Allocated{a.PaymentID, a.PaymentNumber, a.ReceivedOn, a.Method, a.InvoiceID, a.InvoiceNumber, a.RunTitle, a.AmountMinor}
+		return Allocated{a.PaymentID, a.PaymentNumber, a.ReceivedOn, a.Method, a.InvoiceID, a.InvoiceNumber, a.InvoiceLabel, a.RunTitle, a.AmountMinor}
 	}), err
 }
 

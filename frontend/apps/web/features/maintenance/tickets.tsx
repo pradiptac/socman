@@ -70,6 +70,7 @@ export function TicketList({
           <p className="text-sm text-muted-foreground">
             {[
               numbered(ticket),
+              ticket.subcategory_name,
               what === "place" && whereOf(ticket),
               ticket.assignee_name &&
                 t("with {assignee_name}", { assignee_name: ticket.assignee_name }),
@@ -100,6 +101,7 @@ export function TicketCards({ rows }: { rows: TicketListItem[] }) {
           <p className="text-sm text-muted-foreground">
             {[
               numbered(ticket),
+              ticket.subcategory_name,
               whereOf(ticket),
               ticket.assignee_name &&
                 t("with {assignee_name}", { assignee_name: ticket.assignee_name }),

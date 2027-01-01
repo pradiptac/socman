@@ -271,8 +271,8 @@ function RunBills({ run, money }: { run: BillingRun; money: (minor: number) => s
                       <td>
                         <Link href={`/bills/${bill.id}`} className="link">
                           {bill.unit_code}
-                          {bill.number !== null && (
-                            <span className="sr-only">, bill {bill.number}</span>
+                          {bill.label !== null && (
+                            <span className="sr-only">, bill {bill.label}</span>
                           )}
                         </Link>{" "}
                         {bill.status === "cancelled" && <Badge>Cancelled</Badge>}

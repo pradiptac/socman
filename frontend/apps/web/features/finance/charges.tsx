@@ -7,7 +7,8 @@ import { z } from "zod";
 
 import { Checks, FormDialog, Input, Select, TextArea } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, Notice, Panel, Section } from "@/components/ui";
-import { choices, codesOf, unitTypes } from "@/features/property/words";
+import { useBuildings } from "@/features/property/use-buildings";
+import { choices, codesOf, unitTypes, uses } from "@/features/property/words";
 import { api, call, type Book, type Charge } from "@/lib/api/client";
 import { chosen, month, optionalMoney, optionalMonth, text } from "@/lib/forms";
 import { formatMonth, today, typedMoney } from "@/lib/format";
@@ -38,6 +39,7 @@ export function Charges({ book, onDone }: { book: Book; onDone: Finish }) {
         .data,
   });
   const taxes = useTaxes(book.id);
+  const buildings = useBuildings(may("property.unit.view"));
   const done: Finish = (message) => {
     close();
     return onDone(message);
@@ -83,6 +85,10 @@ export function Charges({ book, onDone }: { book: Book; onDone: Finish }) {
                             {chargeAmount(charge, book.currency)}
                             {charge.unit_types &&
                               `, only for: ${charge.unit_types.map((type) => unitTypes[type].toLowerCase()).join(", ")}`}
+                            {charge.occupancy &&
+                              `, only homes that are: ${charge.occupancy.map((use) => uses[use].toLowerCase()).join(", ")}`}
+                            {charge.building_ids &&
+                              `, only in: ${charge.building_ids.map((id) => buildings.data?.find((b) => b.id === id)?.name ?? "another building").join(", ")}`}
                             {taxed.length > 0 && `, plus ${taxed.join(" and ")}`}
                           </p>
                           <p className="text-sm text-muted-foreground">
@@ -137,6 +143,8 @@ const chargeForm = (currency: string) =>
       units: z.string(),
       meter_id: z.string(),
       unit_types: z.array(z.enum(codesOf(unitTypes))),
+      building_ids: z.array(z.string()),
+      occupancy: z.array(z.enum(codesOf(uses))),
       tax_ids: z.array(z.string()),
       first_month: month,
       last_month: optionalMonth,
@@ -171,7 +179,10 @@ function ChargeForm({
   const { may } = useCurrent();
   const reads = may("finance.meter.record");
   const meters = useMeters(book.id, reads);
-  if (!accounts.data || !taxes.data || (reads && !meters.data)) return null;
+  const places = may("property.unit.view");
+  const buildings = useBuildings(places);
+  if (!accounts.data || !taxes.data || (places && !buildings.data) || (reads && !meters.data))
+    return null;
   const { currency } = book;
   const offered = taxes.data.filter(
     (tax) => tax.kind === "added" && (tax.status === "active" || charge?.tax_ids?.includes(tax.id)),
@@ -189,6 +200,8 @@ function ChargeForm({
         units: writeUnitAmounts(charge?.units ?? [], currency),
         meter_id: charge?.meter_id ?? "",
         unit_types: charge?.unit_types ?? [],
+        building_ids: charge?.building_ids ?? [],
+        occupancy: charge?.occupancy ?? [],
         tax_ids: charge?.tax_ids ?? [],
         first_month:
           charge && typedMonth(charge.first_month) > next ? typedMonth(charge.first_month) : next,
@@ -196,13 +209,18 @@ function ChargeForm({
       }}
       save={charge ? "Save changes" : "Add charge"}
       onClose={onClose}
-      onSave={async ({ units, amount_minor, unit_types, tax_ids, meter_id, ...values }, key) => {
+      onSave={async (
+        { units, amount_minor, unit_types, building_ids, occupancy, tax_ids, meter_id, ...values },
+        key,
+      ) => {
         const byUnit = values.method === "by_unit";
         const body = {
           ...values,
           amount_minor: byUnit ? null : amount_minor,
           units: byUnit ? await unitAmounts(societyId, units, currency) : null,
           unit_types: !byUnit && unit_types.length ? unit_types : null,
+          building_ids: !byUnit && building_ids.length ? building_ids : null,
+          occupancy: !byUnit && occupancy.length ? occupancy : null,
           tax_ids,
           meter_id: values.method === "by_meter" ? meter_id : null,
         };
@@ -288,6 +306,21 @@ function ChargeForm({
                   hint="With none ticked, all units pay it."
                   options={choices(unitTypes)}
                 />
+                <Checks
+                  form={form}
+                  name="occupancy"
+                  label="Only for homes that are used in some way (optional)"
+                  hint="What counts is who lives there on the date of the bill. The owner still gets the bill."
+                  options={choices(uses)}
+                />
+                {(buildings.data?.length ?? 0) > 1 && (
+                  <Checks
+                    form={form}
+                    name="building_ids"
+                    label="Only in some buildings (optional)"
+                    options={buildings.data!.map((building) => [building.id, building.name])}
+                  />
+                )}
               </>
             )}
             <Select

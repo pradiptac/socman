@@ -3,6 +3,7 @@ package maintenance
 import (
 	"context"
 	"math"
+	"math/big"
 	"strings"
 	"time"
 
@@ -26,8 +27,11 @@ type Part struct {
 	// Minimum is the amount below which someone is told to buy more.
 	Minimum float64 `json:"minimum"`
 	OnHand  float64 `json:"on_hand"`
-	Status  string  `json:"status"`
-	Version int32   `json:"version"`
+	// PriceMinor is what one of them costs, and ValueMinor what is there is worth. The accounts do not use it.
+	PriceMinor *int64 `json:"price_minor"`
+	ValueMinor *int64 `json:"value_minor"`
+	Status     string `json:"status"`
+	Version    int32  `json:"version"`
 }
 
 func (s *Service) Parts(ctx context.Context, p *authorization.Principal, societyID uuid.UUID) (out []Part, err error) {
@@ -52,8 +56,18 @@ func seesStore(p *authorization.Principal, societyID uuid.UUID) error {
 func parts(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID, clubID *uuid.UUID) ([]Part, error) {
 	rows, err := q.ListSpareParts(ctx, dbgen.ListSparePartsParams{SocietyID: societyID, ClubID: clubID})
 	return httpx.Convert(rows, func(r dbgen.MaintenanceSparePart) Part {
-		return Part{r.ID, r.Name, r.Unit, r.Place, r.Minimum, r.OnHand, r.Status, r.Version}
+		return Part{r.ID, r.Name, r.Unit, r.Place, r.Minimum, r.OnHand, r.PriceMinor, worth(r.OnHand, r.PriceMinor), r.Status, r.Version}
 	}), err
+}
+
+// worth multiplies what is there, which is counted in thousandths, by the price. Half of one is rounded up.
+func worth(onHand float64, price *int64) *int64 {
+	if price == nil {
+		return nil
+	}
+	n := new(big.Int).Mul(big.NewInt(int64(math.Round(onHand*1000))), big.NewInt(*price))
+	value := n.Div(n.Add(n, big.NewInt(500)), big.NewInt(1000)).Int64()
+	return &value
 }
 
 // ClubParts lists what a club has in its own store, such as the food for its restaurant.
@@ -95,10 +109,13 @@ type NewPart struct {
 	Unit    string  `json:"unit"`
 	Place   *string `json:"place"`
 	Minimum float64 `json:"minimum"`
+	// PriceMinor can stay open.
+	PriceMinor *int64 `json:"price_minor"`
 }
 
 const (
 	maxQuantity = 1_000_000
+	maxPrice    = 100_000_000_000
 	taken       = "taken"
 )
 
@@ -112,6 +129,7 @@ func (in *NewPart) check() error {
 	v.Text("unit", in.Unit, 20)
 	v.Optional("place", in.Place, 120)
 	v.Check(in.Minimum >= 0 && in.Minimum <= maxQuantity, "minimum", "Enter a number from 0.")
+	v.Check(in.PriceMinor == nil || *in.PriceMinor > 0 && *in.PriceMinor <= maxPrice, "price_minor", "Enter more than zero, or leave it empty.")
 	return v.Err()
 }
 
@@ -147,7 +165,7 @@ func addPart(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 		return uuid.Nil, err
 	}
 	id, err := q.CreateSparePart(ctx, dbgen.CreateSparePartParams{
-		TenantID: p.TenantID, SocietyID: societyID, ClubID: clubID, Name: in.Name, Unit: in.Unit, Place: in.Place, Minimum: in.Minimum,
+		TenantID: p.TenantID, SocietyID: societyID, ClubID: clubID, Name: in.Name, Unit: in.Unit, Place: in.Place, Minimum: in.Minimum, PriceMinor: in.PriceMinor,
 	})
 	if err != nil {
 		return id, partName(err)
@@ -175,11 +193,11 @@ func (s *Service) UpdatePart(ctx context.Context, p *authorization.Principal, id
 		if err := in.check(); err != nil {
 			return err
 		}
-		n, err := q.UpdateSparePart(ctx, dbgen.UpdateSparePartParams{Name: in.Name, Unit: in.Unit, Place: in.Place, Minimum: in.Minimum, Status: in.Status, ID: id, Version: in.Version})
+		n, err := q.UpdateSparePart(ctx, dbgen.UpdateSparePartParams{Name: in.Name, Unit: in.Unit, Place: in.Place, Minimum: in.Minimum, PriceMinor: in.PriceMinor, Status: in.Status, ID: id, Version: in.Version})
 		if err := one(n, partName(err)); err != nil {
 			return err
 		}
-		return record(ctx, q, p, "maintenance.part.update", "spare_part", part.SocietyID, id, map[string]any{"target": in.Name, "status": in.Status})
+		return record(ctx, q, p, "maintenance.part.update", "spare_part", part.SocietyID, id, map[string]any{"target": in.Name, "status": in.Status, "price_minor": in.PriceMinor})
 	})
 }
 

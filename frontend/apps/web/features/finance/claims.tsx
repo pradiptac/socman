@@ -411,7 +411,7 @@ export function ClaimDetails({ id }: { id: string }) {
                       t("For"),
                       claim.invoice_id ? (
                         <Link key="bill" href={`/bills/${claim.invoice_id}`} className="link">
-                          {t("Bill {number}", { number: claim.invoice_number })}
+                          {t("Bill {number}", { number: claim.invoice_label })}
                         </Link>
                       ) : (
                         t("The oldest bill first")

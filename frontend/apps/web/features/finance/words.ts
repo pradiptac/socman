@@ -195,8 +195,8 @@ const asked: Record<Correction["kind"], string> = {
   deposit_return: "Pay back deposit",
   deposit_keep: "Keep from deposit",
 };
-export const correctionTitle = (c: Pick<CorrectionListItem, "kind" | "subject_number">) =>
-  `${asked[c.kind]} ${c.subject_number}`;
+export const correctionTitle = (c: Pick<CorrectionListItem, "kind" | "subject_label">) =>
+  `${asked[c.kind]} ${c.subject_label}`;
 
 export const correctionStatus: Record<Correction["status"], string> = {
   get pending() {
@@ -226,10 +226,10 @@ export function billStatus(
   return [bill.paid_minor > 0 ? t("Partly paid") : t("Not paid yet"), false];
 }
 
-export const billName = (bill: { number: number | null; title: string }) =>
-  bill.number === null
+export const billName = (bill: { label: string | null; title: string }) =>
+  bill.label === null
     ? bill.title
-    : t("Bill {number}, {title}", { number: bill.number, title: bill.title });
+    : t("Bill {number}, {title}", { number: bill.label, title: bill.title });
 
 /** Accounts grow on one side. Turned to that side, a usual balance is above zero. */
 export const usualSide = (type: BookAccount["type"], minor: number) =>

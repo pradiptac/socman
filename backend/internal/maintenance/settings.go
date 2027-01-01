@@ -213,13 +213,30 @@ type Category struct {
 	DepartmentName *string    `json:"department_name"`
 	Status         string     `json:"status"`
 	Version        int32      `json:"version"`
+	// Subcategories say it in more detail, such as "blocked drain". The society makes its own list.
+	Subcategories []Subcategory `json:"subcategories"`
+}
+
+type Subcategory struct {
+	ID      uuid.UUID `json:"id"`
+	Name    string    `json:"name"`
+	Status  string    `json:"status"`
+	Version int32     `json:"version"`
 }
 
 func (s *Service) Categories(ctx context.Context, p *authorization.Principal, societyID uuid.UUID) (out []Category, err error) {
 	err = s.inside(ctx, p, societyID, authorization.CategoryView, func(q *dbgen.Queries) error {
+		details, err := q.ListSubcategories(ctx, societyID)
+		if err != nil {
+			return err
+		}
+		of := map[uuid.UUID][]Subcategory{}
+		for _, d := range details {
+			of[d.CategoryID] = append(of[d.CategoryID], Subcategory{d.ID, d.Name, d.Status, d.Version})
+		}
 		rows, err := q.ListTicketCategories(ctx, societyID)
 		out = httpx.Convert(rows, func(r dbgen.ListTicketCategoriesRow) Category {
-			return Category{r.ID, r.Name, r.DepartmentID, r.DepartmentName, r.Status, r.Version}
+			return Category{r.ID, r.Name, r.DepartmentID, r.DepartmentName, r.Status, r.Version, append([]Subcategory{}, of[r.ID]...)}
 		})
 		return err
 	})
@@ -294,4 +311,77 @@ func (s *Service) UpdateCategory(ctx context.Context, p *authorization.Principal
 		return record(ctx, q, p, "maintenance.category.update", "ticket_category", c.SocietyID, id,
 			map[string]any{"target": in.Name, "department_id": in.DepartmentID, "status": in.Status})
 	})
+}
+
+type NewSubcategory struct {
+	Name string `json:"name"`
+}
+
+func (in *NewSubcategory) check() error {
+	in.Name = strings.TrimSpace(in.Name)
+	var v validate.Validator
+	v.Text("name", in.Name, 60)
+	return v.Err()
+}
+
+func subcategoryName(err error) error {
+	if database.Violated(err) == "subcategories_one_per_name" {
+		return field("name", "This name is already in use.")
+	}
+	return err
+}
+
+func (s *Service) AddSubcategory(ctx context.Context, p *authorization.Principal, categoryID uuid.UUID, in NewSubcategory) (id uuid.UUID, err error) {
+	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		c, err := q.GetTicketCategory(ctx, categoryID)
+		if err := reach(err, p, authorization.MaintenanceManage, "kind of request", categoryID, c.TenantID, c.SocietyID); err != nil {
+			return err
+		}
+		if err := in.check(); err != nil {
+			return err
+		}
+		if id, err = q.CreateSubcategory(ctx, dbgen.CreateSubcategoryParams{TenantID: c.TenantID, SocietyID: c.SocietyID, CategoryID: c.ID, Name: in.Name}); err != nil {
+			return subcategoryName(err)
+		}
+		return record(ctx, q, p, "maintenance.subcategory.create", "ticket_subcategory", c.SocietyID, id, map[string]any{"target": in.Name, "category_id": c.ID})
+	})
+	return id, err
+}
+
+type SubcategoryChange struct {
+	NewSubcategory
+	Status  string `json:"status"`
+	Version int32  `json:"version"`
+}
+
+// UpdateSubcategory also changes how it reads on requests that already have it.
+func (s *Service) UpdateSubcategory(ctx context.Context, p *authorization.Principal, id uuid.UUID, in SubcategoryChange) error {
+	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		d, err := q.GetSubcategory(ctx, id)
+		if err := reach(err, p, authorization.MaintenanceManage, "detail", id, d.TenantID, d.SocietyID); err != nil {
+			return err
+		}
+		var v validate.Validator
+		v.OneOf("status", in.Status, active, "closed")
+		if err := v.Err(); err != nil {
+			return err
+		}
+		if err := in.check(); err != nil {
+			return err
+		}
+		n, err := q.UpdateSubcategory(ctx, dbgen.UpdateSubcategoryParams{Name: in.Name, Status: in.Status, ID: id, Version: in.Version})
+		if err := one(n, subcategoryName(err)); err != nil {
+			return err
+		}
+		return record(ctx, q, p, "maintenance.subcategory.update", "ticket_subcategory", d.SocietyID, id, map[string]any{"target": in.Name, "status": in.Status})
+	})
+}
+
+// usableSubcategory checks a detail that someone chose for a kind of request.
+func usableSubcategory(ctx context.Context, q *dbgen.Queries, categoryID, id uuid.UUID) (string, error) {
+	d, err := q.GetSubcategory(ctx, id)
+	if database.IsNoRows(err) || err == nil && (d.CategoryID != categoryID || d.Status != active) {
+		return "", field("subcategory_id", "Choose one from the list.")
+	}
+	return d.Name, err
 }

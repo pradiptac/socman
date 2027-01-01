@@ -6,8 +6,8 @@ import { z } from "zod";
 import { Done, FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Dialog, Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
 import { api, call, type SparePart } from "@/lib/api/client";
-import { optionalText, text } from "@/lib/forms";
-import { formatDateTime } from "@/lib/format";
+import { optionalMoney, optionalText, text } from "@/lib/forms";
+import { formatDateTime, formatMoney, typedMoney } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -49,6 +49,8 @@ export function Store({
   clubId?: string;
   manages: boolean;
 }) {
+  const { me } = useCurrent();
+  const { currency } = me.context;
   const { open, done, show, close, finish } = useDialogs<Open>();
   const parts = useParts(clubId);
   return (
@@ -68,6 +70,18 @@ export function Store({
       <Loaded query={parts}>
         {(rows) => (
           <Panel>
+            {manages && rows.some((part) => part.value_minor !== null) && (
+              <p className="border-b border-border px-4 py-3">
+                What is in the store is worth{" "}
+                <strong className="tabular-nums">
+                  {formatMoney(
+                    rows.reduce((sum, part) => sum + (part.value_minor ?? 0), 0),
+                    currency,
+                  )}
+                </strong>
+                {unpriced(rows)}. The accounts do not use this.
+              </p>
+            )}
             {rows.length === 0 ? (
               <Empty>There is nothing in the list yet.</Empty>
             ) : (
@@ -77,6 +91,11 @@ export function Store({
                     <th scope="col">{clubId ? "What" : "Part"}</th>
                     <th scope="col">In the store</th>
                     <th scope="col">Place</th>
+                    {manages && (
+                      <th scope="col" className="amount">
+                        Worth
+                      </th>
+                    )}
                     <th scope="col">
                       <span className="sr-only">Actions</span>
                     </th>
@@ -102,6 +121,13 @@ export function Store({
                           )}
                         </td>
                         <td data-label="Place">{part.place ?? "Not recorded"}</td>
+                        {manages && (
+                          <td data-label="Worth" className="amount">
+                            {part.value_minor === null
+                              ? "No price"
+                              : formatMoney(part.value_minor, currency)}
+                          </td>
+                        )}
                         <td>
                           <div className="flex flex-wrap gap-x-4 sm:justify-end">
                             {manages && part.status === "active" && (
@@ -147,13 +173,25 @@ const quantity = z
   .regex(/^\d{1,7}(\.\d{1,3})?$/, "Enter a number, such as 2 or 1.5.")
   .transform(Number);
 
-const partForm = z.object({
-  name: text(120),
-  unit: text(20),
-  place: optionalText(120),
-  minimum: quantity,
-  status: z.enum(["active", "retired"]),
-});
+/** How many things are in the store without a price, because the sum leaves them out. */
+function unpriced(rows: SparePart[]) {
+  const count = rows.filter((part) => part.on_hand > 0 && part.price_minor === null).length;
+  if (count === 0) return "";
+  return count === 1 ? ", without 1 that has no price" : `, without ${count} that have no price`;
+}
+
+const partForm = (currency: string) =>
+  z.object({
+    price_minor: optionalMoney(currency).refine(
+      (minor) => minor !== 0,
+      "Enter more than zero, or leave it empty.",
+    ),
+    name: text(120),
+    unit: text(20),
+    place: optionalText(120),
+    minimum: quantity,
+    status: z.enum(["active", "retired"]),
+  });
 
 type Saved = { onClose: () => void; onDone: (message: string) => Promise<unknown> };
 
@@ -164,16 +202,18 @@ function PartForm({
   onClose,
   onDone,
 }: Saved & { part?: SparePart; noun: string; clubId?: string }) {
-  const { societyId } = useCurrent();
+  const { societyId, me } = useCurrent();
+  const { currency } = me.context;
   return (
     <FormDialog
       title={part ? `Edit ${part.name}` : `Add a ${noun}`}
-      schema={partForm}
+      schema={partForm(currency)}
       defaults={{
         name: part?.name ?? "",
         unit: part?.unit ?? "pieces",
         place: part?.place ?? "",
         minimum: String(part?.minimum ?? 0),
+        price_minor: part?.price_minor ? typedMoney(part.price_minor, currency) : "",
         status: part?.status ?? "active",
       }}
       save={part ? "Save changes" : `Add ${noun}`}
@@ -218,6 +258,13 @@ function PartForm({
             />
           </div>
           <Input form={form} name="place" label="Place (optional)" hint="Such as Shelf 3." />
+          <Input
+            form={form}
+            name="price_minor"
+            inputMode="decimal"
+            label={`Price of one in ${currency} (optional)`}
+            hint="It shows what the store is worth. The accounts do not use it."
+          />
           {part && (
             <Select
               form={form}

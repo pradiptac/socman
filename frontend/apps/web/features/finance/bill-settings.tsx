@@ -54,6 +54,7 @@ export function BillSettingsSection({ book, onDone }: { book: Book; onDone: Fini
               <Facts
                 items={[
                   ["UPI address", all.upi_id ? `${all.upi_id}, ${all.upi_name}` : "Not entered"],
+                  ["Numbers of the bills", `${all.prefix}1, ${all.prefix}2 and so on`],
                   [
                     "Monthly bills",
                     all.auto_bill_day === null
@@ -125,11 +126,25 @@ const lines = { standard: "The usual one", own: "Our own" } as const;
 /** Written out, because the form can show no colour before one was chosen. */
 const firstColour = "#0f766e";
 
+const prefix = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(
+    /^([A-Z0-9][A-Z0-9/-]{0,11})?$/,
+    "Use up to 12 letters, digits, / or -, and begin with a letter or digit.",
+  )
+  .refine(
+    (typed) => !/\d$/.test(typed),
+    "End it with a letter, / or -, so that the number stands apart.",
+  );
+
 const settingsForm = (currency: string) =>
   z
     .object({
       upi_id: optionalText(320),
       upi_name: optionalText(99),
+      prefix,
       auto_bill_day: z.string().transform((day) => (day ? Number(day) : null)),
       move_in_minor: optionalMoney(currency).transform((minor) => minor || null),
       move_out_minor: optionalMoney(currency).transform((minor) => minor || null),
@@ -169,6 +184,7 @@ function ChangeSettings({
       defaults={{
         upi_id: settings.upi_id ?? "",
         upi_name: settings.upi_name ?? "",
+        prefix: settings.prefix,
         auto_bill_day: settings.auto_bill_day === null ? "" : String(settings.auto_bill_day),
         move_in_minor: typed(settings.move_in_minor),
         move_out_minor: typed(settings.move_out_minor),
@@ -218,6 +234,14 @@ function ChangeSettings({
                 )}
               </>
             )}
+            <Input
+              form={form}
+              name="prefix"
+              label="What stands before the number of a bill (optional)"
+              hint="Such as LV/. It counts for bills that go out from now on. Those that were sent keep their number."
+              autoCapitalize="characters"
+              spellCheck={false}
+            />
             <Select
               form={form}
               name="auto_bill_day"

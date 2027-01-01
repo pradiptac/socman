@@ -116,7 +116,7 @@ VALUES (@tenant_id, @society_id, @booking_id, @kind, @reason, @kept_minor, @by_u
 -- name: GetPlaceBooking :one
 SELECT sqlc.embed(b), sqlc.embed(p), u.code AS unit_code, c.display_name AS created_by_name,
     ARRAY(SELECT o.user_id FROM amenity.booking_owners o WHERE o.booking_id = b.id)::uuid[] AS owners,
-    x.invoice_id, x.invoice_number, d.deposit_id, d.number AS deposit_number, d.held_minor
+    x.invoice_id, x.invoice_number, x.invoice_label, d.deposit_id, d.number AS deposit_number, d.held_minor
 FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id JOIN property.units u ON u.id = b.unit_id JOIN identity.users c ON c.id = b.created_by
 LEFT JOIN finance.billed_bookings x ON x.booking_id = b.id LEFT JOIN finance.booking_deposits d ON d.booking_id = b.id
 WHERE b.id = @id;

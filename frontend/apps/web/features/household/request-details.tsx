@@ -12,19 +12,17 @@ import {
   Facts,
   FormError,
   Loaded,
-  Notice,
   PageHeader,
   Panel,
   Prose,
   Section,
 } from "@/components/ui";
-import { useDues } from "@/features/finance/data";
+import { StillOpen } from "@/features/property/leaving";
 import { relationships, uses } from "@/features/property/words";
 import { PersonField, type Person } from "@/features/residents/person-search";
 import { api, call, errorMessage, type ApiError, type MoveRequest } from "@/lib/api/client";
-import { formatDateTime, formatDay, formatMoney } from "@/lib/format";
+import { formatDateTime, formatDay } from "@/lib/format";
 import { t, tx } from "@/lib/language";
-import { seesDues } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -105,7 +103,7 @@ export function RequestDetails({ id }: { id: string }) {
                 {request.note && <Prose>{request.note}</Prose>}
                 {request.status === "pending" &&
                   (request.kind === "move_in" || request.kind === "move_out") &&
-                  seesDues(can) && <StillToPay unitId={request.unit_id} />}
+                  can("property.unit.manage") && <StillOpen unitId={request.unit_id} />}
               </Panel>
               {request.people.length > 0 && (
                 <Section title={t("People")}>
@@ -214,23 +212,6 @@ export function RequestDetails({ id }: { id: string }) {
         </ActionDialog>
       )}
     </>
-  );
-}
-
-/** What the unit owes, for whoever decides. It never blocks the move. */
-function StillToPay({ unitId }: { unitId: string }) {
-  const dues = useDues({ unit_id: unitId });
-  if (!dues.data?.due_minor) return null;
-  const { due_minor, overdue_minor, currency } = dues.data;
-  return (
-    <Notice tone="warning">
-      {formatMoney(due_minor, currency)} is still to pay for this unit
-      {overdue_minor > 0 && `, of which ${formatMoney(overdue_minor, currency)} is late`}. You can
-      approve the request all the same.{" "}
-      <Link href={`/dues/${unitId}`} className="link">
-        See the bills
-      </Link>
-    </Notice>
   );
 }
 

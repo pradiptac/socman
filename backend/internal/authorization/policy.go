@@ -186,6 +186,8 @@ const (
 	MoveRequestView        = "property.move_request.view"
 	MoveRequestCreate      = "property.move_request.create"
 	MoveRequestDecide      = "property.move_request.decide"
+	AgreementView          = "property.agreement.view"
+	AgreementManage        = "property.agreement.manage"
 
 	PassView        = "visitor.pass.view"
 	PassCreate      = "visitor.pass.create"
@@ -305,6 +307,8 @@ type Principal struct {
 	TenantName  string
 	SocietyID   uuid.UUID
 	SocietyName string
+	// Currency is that of the society, and empty outside one.
+	Currency string
 	// ReadOnly is set while the tenant or society is suspended, or its account is not paid for.
 	ReadOnly bool
 	// SupportID is set for our own staff whom the customer lets look, until SupportUntil.

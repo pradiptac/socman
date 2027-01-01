@@ -17,6 +17,7 @@ import {
   CreditCard,
   DoorOpen,
   Fence,
+  FileClock,
   FileText,
   FileUp,
   Footprints,
@@ -104,6 +105,7 @@ const looks: Record<string, [LucideIcon, Group]> = {
   "/reports": [ChartNoAxesColumn, "Money and work"],
 
   "/units": [Building2, "Homes and people"],
+  "/rental-agreements": [FileClock, "Homes and people"],
   "/residents": [UsersRound, "Homes and people"],
   "/requests": [ClipboardList, "Homes and people"],
   "/vehicles": [Car, "Homes and people"],

@@ -17,6 +17,7 @@ import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
+import { StillOpen } from "./leaving";
 import { choices, codesOf, relationships, uses } from "./words";
 
 type Open =
@@ -122,15 +123,18 @@ export function Occupants({ unit }: { unit: Unit }) {
           }}
         >
           {(form) => (
-            <Input
-              form={form}
-              name="valid_until"
-              type="date"
-              label={t("Day of the move")}
-              hint={t(
-                "The whole household loses access on this day. It cannot be postponed later.",
-              )}
-            />
+            <>
+              <StillOpen unitId={unit.id} />
+              <Input
+                form={form}
+                name="valid_until"
+                type="date"
+                label={t("Day of the move")}
+                hint={t(
+                  "The whole household loses access on this day. It cannot be postponed later.",
+                )}
+              />
+            </>
           )}
         </FormDialog>
       )}

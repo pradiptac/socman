@@ -33,9 +33,11 @@ func (s *Service) take(ctx context.Context, p *authorization.Principal, id uuid.
 
 // TicketChange leaves alone what it does not mention.
 type TicketChange struct {
-	CategoryID *uuid.UUID `json:"category_id"`
-	Priority   *string    `json:"priority"`
-	AssetID    *uuid.UUID `json:"asset_id"`
+	// A new kind takes the detail off, unless SubcategoryID names one of the new kind.
+	CategoryID    *uuid.UUID `json:"category_id"`
+	SubcategoryID *uuid.UUID `json:"subcategory_id"`
+	Priority      *string    `json:"priority"`
+	AssetID       *uuid.UUID `json:"asset_id"`
 }
 
 // ChangeTicket sorts a request: another kind may take it to another team, and another priority sets new
@@ -52,8 +54,18 @@ func (s *Service) ChangeTicket(ctx context.Context, p *authorization.Principal, 
 			if moved = !same(c.DepartmentID, t.DepartmentID); moved {
 				t.DepartmentID, t.AssigneeID, t.Status = c.DepartmentID, nil, open
 			}
-			t.CategoryID, meta["category_id"] = c.ID, c.ID
+			t.CategoryID, t.SubcategoryID, meta["category_id"] = c.ID, nil, c.ID
 			if err := t.note(ctx, q, &p.UserID, "moved", nil, &c.Name); err != nil {
+				return err
+			}
+		}
+		if in.SubcategoryID != nil && !same(in.SubcategoryID, t.SubcategoryID) {
+			name, err := usableSubcategory(ctx, q, t.CategoryID, *in.SubcategoryID)
+			if err != nil {
+				return err
+			}
+			t.SubcategoryID, meta["subcategory_id"] = in.SubcategoryID, *in.SubcategoryID
+			if err := t.note(ctx, q, &p.UserID, "moved", nil, &name); err != nil {
 				return err
 			}
 		}

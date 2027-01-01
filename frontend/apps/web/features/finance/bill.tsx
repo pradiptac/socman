@@ -188,9 +188,7 @@ export function BillDetails({ id }: { id: string }) {
                 issuer={bill.issuer}
                 bookId={bill.book_id}
                 look={bill.look}
-                name={
-                  bill.number === null ? bill.title : t("Bill {number}", { number: bill.number })
-                }
+                name={bill.label === null ? bill.title : t("Bill {number}", { number: bill.label })}
                 badge={billStatus(bill)}
                 facts={[
                   [t("For"), bill.title],

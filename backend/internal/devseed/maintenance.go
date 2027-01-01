@@ -29,6 +29,11 @@ func teams(ctx context.Context, q *dbgen.Queries, tenant, society uuid.UUID) (ma
 			}
 		}
 	}
+	for _, detail := range []string{"Blocked drain", "Leak from above", "No water"} {
+		if _, err := q.CreateSubcategory(ctx, dbgen.CreateSubcategoryParams{TenantID: tenant, SocietyID: society, CategoryID: out["Water and drains"], Name: detail}); err != nil {
+			return nil, err
+		}
+	}
 	_, err := q.CreateTicketCategory(ctx, dbgen.CreateTicketCategoryParams{TenantID: tenant, SocietyID: society, Name: "Something else"})
 	return out, err
 }
@@ -87,8 +92,9 @@ func workshop(ctx context.Context, q *dbgen.Queries, tenant, society uuid.UUID, 
 	for _, p := range []struct {
 		name, unit      string
 		minimum, onHand float64
-	}{{"Tap washer", "pieces", 20, 34}, {"PVC pipe, 1 inch", "metres", 10, 18.5}, {"Lift door roller", "pieces", 4, 4}} {
-		id, err := q.CreateSparePart(ctx, dbgen.CreateSparePartParams{TenantID: tenant, SocietyID: society, Name: p.name, Unit: p.unit, Place: ptr("Store room"), Minimum: p.minimum})
+		price           *int64
+	}{{"Tap washer", "pieces", 20, 34, ptr(int64(1250))}, {"PVC pipe, 1 inch", "metres", 10, 18.5, nil}, {"Lift door roller", "pieces", 4, 4, ptr(int64(85000))}} {
+		id, err := q.CreateSparePart(ctx, dbgen.CreateSparePartParams{TenantID: tenant, SocietyID: society, Name: p.name, Unit: p.unit, Place: ptr("Store room"), Minimum: p.minimum, PriceMinor: p.price})
 		did(s, id, err)
 		left, err := q.MoveStock(ctx, dbgen.MoveStockParams{Quantity: p.onHand, ID: id})
 		did(s, left, err)

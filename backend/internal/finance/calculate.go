@@ -105,7 +105,7 @@ func bill(u dbgen.ListUnitsToBillRow, due []Charge, rates taxes, counted meters)
 	taxed := map[uuid.UUID]int64{}
 	var order []uuid.UUID
 	for _, c := range due {
-		if len(c.UnitTypes) > 0 && !slices.Contains(c.UnitTypes, u.UnitType) {
+		if !c.concerns(u) {
 			continue
 		}
 		amount, ok, text := int64(0), true, c.Name

@@ -47,7 +47,7 @@ RETURNING id;
 SELECT s.id, s.user_id, s.expires_at, s.mfa_verified_at, s.active_context, s.active_tenant_id, s.active_society_id,
     u.display_name, u.primary_email, u.language, COALESCE(c.language, 'en') AS society_language,
     COALESCE(t.name, '') AS tenant_name, COALESCE(t.status, '') AS tenant_status,
-    COALESCE(c.name, '') AS society_name, COALESCE(c.status, '') AS society_status,
+    COALESCE(c.name, '') AS society_name, COALESCE(c.currency::text, '')::text AS currency, COALESCE(c.status, '') AS society_status,
     COALESCE(b.status, '') AS subscription_status,
     v.id AS support_id, v.expires_at AS support_until,
     EXISTS (SELECT 1 FROM identity.mfa_factors f

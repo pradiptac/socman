@@ -458,7 +458,7 @@ func (q *Queries) BillOrder(ctx context.Context, arg BillOrderParams) error {
 }
 
 const bookOfClub = `-- name: BookOfClub :one
-SELECT id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer FROM finance.books WHERE club_id = $1
+SELECT id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer, bill_prefix FROM finance.books WHERE club_id = $1
 `
 
 func (q *Queries) BookOfClub(ctx context.Context, clubID *uuid.UUID) (FinanceBook, error) {
@@ -494,6 +494,7 @@ func (q *Queries) BookOfClub(ctx context.Context, clubID *uuid.UUID) (FinanceBoo
 		&i.LogoFileID,
 		&i.BillColour,
 		&i.BillFooter,
+		&i.BillPrefix,
 	)
 	return i, err
 }

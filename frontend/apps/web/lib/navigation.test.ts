@@ -22,6 +22,7 @@ function person(kind: ContextKind, permissions: string[] = [], mfa: Partial<Me["
       tenant_name: "T",
       society_id: "s",
       society_name: "S",
+      currency: "INR",
       read_only: false,
       support_until: null,
     },

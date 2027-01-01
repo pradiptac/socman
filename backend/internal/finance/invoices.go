@@ -89,8 +89,10 @@ func (s *Service) getDues(rec endpoint.Record) httpx.HandlerFunc {
 }
 
 type InvoiceListItem struct {
-	ID       uuid.UUID `json:"id"`
-	Number   *int32    `json:"number"`
+	ID     uuid.UUID `json:"id"`
+	Number *int32    `json:"number"`
+	// Label is the number as it stands on the bill, such as LV/1.
+	Label    *string   `json:"label"`
 	UnitID   uuid.UUID `json:"unit_id"`
 	UnitCode string    `json:"unit_code"`
 	// Title is the month, or what an extra bill is for.
@@ -113,7 +115,7 @@ func invoiceItem(i dbgen.FinanceInvoice, unit, title string, today pgtype.Date) 
 		open = 0
 	}
 	overdue := i.Status == published && open > 0 && i.DueOn.Time.Before(today.Time)
-	return InvoiceListItem{i.ID, i.Number, i.UnitID, unit, title, i.BillTo, i.IssueOn, i.DueOn, i.TotalMinor, i.PaidMinor, i.CreditedMinor, open, i.Status, overdue}
+	return InvoiceListItem{i.ID, i.Number, i.Label, i.UnitID, unit, title, i.BillTo, i.IssueOn, i.DueOn, i.TotalMinor, i.PaidMinor, i.CreditedMinor, open, i.Status, overdue}
 }
 
 func (s *Service) getInvoices(rec endpoint.Record) httpx.HandlerFunc {
@@ -153,7 +155,7 @@ func (s *Service) getInvoices(rec endpoint.Record) httpx.HandlerFunc {
 				func(r dbgen.ListInvoicesRow) (time.Time, uuid.UUID) { return r.CreatedAt, r.ID },
 				func(r dbgen.ListInvoicesRow) InvoiceListItem {
 					return invoiceItem(dbgen.FinanceInvoice{
-						ID: r.ID, Number: r.Number, UnitID: r.UnitID, BillTo: r.BillTo, IssueOn: r.IssueOn, DueOn: r.DueOn,
+						ID: r.ID, Number: r.Number, Label: r.Label, UnitID: r.UnitID, BillTo: r.BillTo, IssueOn: r.IssueOn, DueOn: r.DueOn,
 						TotalMinor: r.TotalMinor, PaidMinor: r.PaidMinor, CreditedMinor: r.CreditedMinor, OpenMinor: r.OpenMinor, Status: r.Status,
 					}, r.UnitCode, r.RunTitle, today)
 				})

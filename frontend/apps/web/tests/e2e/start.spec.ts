@@ -89,6 +89,17 @@ test("a society begins with its lists", async ({ page, browser }) => {
   await expect(
     treasurer.getByRole("heading", { level: 1, name: "Dues from before" }),
   ).toBeVisible();
+
+  await treasurer.getByRole("link", { name: "Bring in lists" }).click();
+  await treasurer.getByRole("radio", { name: "Payments" }).check();
+  await treasurer.getByLabel(/^Where the money arrived/).selectOption({ index: 1 });
+  await treasurer
+    .getByLabel("Your file", { exact: true })
+    .setInputFiles(csv("paid.csv", "Unit,Amount,Date,Method", "E-1,5000,2026-12-30,cash"));
+  await expect(treasurer.getByText(/It brings 1 payment/)).toBeVisible();
+  await inspect(treasurer, "bring-in-payments");
+  await treasurer.getByRole("button", { name: "Save all of it" }).click();
+  await expect(treasurer.getByText(/^Saved: 1 payment/)).toBeVisible();
 });
 
 test("a society makes a role of its own", async ({ page }) => {

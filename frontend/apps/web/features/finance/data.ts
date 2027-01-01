@@ -127,8 +127,9 @@ export function useAccounts(bookId: string) {
   });
 }
 
-export function useMoneyAccounts(bookId: string) {
+export function useMoneyAccounts(bookId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["money-accounts", bookId],
     queryFn: async () =>
       (await call(api.GET("/books/{bookId}/money-accounts", { params: { path: { bookId } } })))

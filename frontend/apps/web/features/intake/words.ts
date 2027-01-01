@@ -1,6 +1,6 @@
 import type { UploadReport } from "@/lib/api/client";
 
-export type Kind = "units" | "people" | "vehicles" | "dues";
+export type Kind = "units" | "people" | "vehicles" | "dues" | "payments";
 
 type Table = {
   title: string;
@@ -97,6 +97,26 @@ export const tables: Record<Kind, Table> = {
       ["A-102", "0"],
     ],
   },
+  payments: {
+    title: "Payments",
+    intro:
+      "One row for each payment that arrived. They count at once and pay the oldest bills first, like payments that you type in.",
+    columns: [
+      ["Unit", "As in the list of units.", true],
+      ["Amount", "What was paid.", true],
+      ["Date", "The day on which it arrived, such as 05/04/2026.", true],
+      ["Method", "transfer, upi, cheque, cash or other. Transfer if it is empty."],
+      [
+        "Reference",
+        "The number of the transfer or cheque. It keeps a payment from coming in twice.",
+      ],
+      ["Payer", "Who paid. The owner if it is empty."],
+    ],
+    examples: [
+      ["A-101", "4500.00", "05/04/2026", "upi", "412345678901", ""],
+      ["A-102", "4500.00", "06/04/2026", "cheque", "000123", "Ravi Shah"],
+    ],
+  },
 };
 
 /** A table that spreadsheet programs open with its letters intact. */
@@ -123,6 +143,11 @@ export function brings(
     [b.households, "household", "households"],
     [b.vehicles, "vehicle", "vehicles"],
     [b.bills, `bill of ${money(b.total_minor)}`, `bills of ${money(b.total_minor)} together`],
+    [
+      b.payments,
+      `payment of ${money(b.total_minor)}`,
+      `payments of ${money(b.total_minor)} together`,
+    ],
   ];
   return parts
     .filter(([count]) => count > 0)

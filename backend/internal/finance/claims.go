@@ -178,6 +178,7 @@ type Claim struct {
 	Currency      string     `json:"currency"`
 	InvoiceID     *uuid.UUID `json:"invoice_id"`
 	InvoiceNumber *int32     `json:"invoice_number"`
+	InvoiceLabel  *string    `json:"invoice_label"`
 	Note          *string    `json:"note"`
 	// Mine is true for whoever reported it.
 	Mine      bool       `json:"mine"`
@@ -217,7 +218,7 @@ func (s *Service) Claim(ctx context.Context, p *authorization.Principal, id uuid
 		c := r.FinancePaymentClaim
 		out = Claim{
 			ClaimListItem: ClaimListItem{c.ID, c.UnitID, r.UnitCode, c.Method, c.Reference, c.PaidOn, c.AmountMinor, c.PhotoFileID != nil, c.Status, r.ReportedByName, c.CreatedAt},
-			BookID:        b.ID, Currency: b.Currency, InvoiceID: c.InvoiceID, InvoiceNumber: r.InvoiceNumber, Note: c.Note, Mine: c.ReportedBy == p.UserID,
+			BookID:        b.ID, Currency: b.Currency, InvoiceID: c.InvoiceID, InvoiceNumber: r.InvoiceNumber, InvoiceLabel: r.InvoiceLabel, Note: c.Note, Mine: c.ReportedBy == p.UserID,
 			PaymentID: c.PaymentID, Reason: c.Reason, DecidedBy: r.DecidedByName, DecidedAt: c.DecidedAt,
 		}
 		if !p.Holds(authorization.InvoiceView, accounting.At(b)) && (c.DecidedBy == nil || *c.DecidedBy != p.UserID) {

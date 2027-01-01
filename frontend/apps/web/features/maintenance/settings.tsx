@@ -26,6 +26,7 @@ import { howBad, priorities, targetWords } from "./words";
 
 type Open =
   | { name: "kind"; category?: TicketCategory }
+  | { name: "detail"; category: TicketCategory; detail?: TicketCategory["subcategories"][0] }
   | { name: "hours" | "holiday" | "assign"; settings: MaintenanceSettings }
   | {
       name: "unholiday";
@@ -104,18 +105,48 @@ export function Settings() {
                           <td className="font-semibold">
                             {category.name}{" "}
                             {category.status === "closed" && <Badge>No longer offered</Badge>}
+                            {category.subcategories.length > 0 && (
+                              <ul className="mt-1 flex flex-wrap gap-x-4 font-normal">
+                                {category.subcategories.map((detail) => (
+                                  <li key={detail.id} className="flex items-center gap-2">
+                                    {manages ? (
+                                      <Button
+                                        variant="quiet"
+                                        onClick={() => show({ name: "detail", category, detail })}
+                                      >
+                                        {detail.name}
+                                        <span className="sr-only"> of {category.name}, edit</span>
+                                      </Button>
+                                    ) : (
+                                      detail.name
+                                    )}
+                                    {detail.status === "closed" && <Badge>Not offered</Badge>}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
                           </td>
                           <td data-label="Team">
                             {category.department_name ?? "The maintenance manager"}
                           </td>
                           <td className="sm:text-right">
                             {manages && (
-                              <Button
-                                variant="quiet"
-                                onClick={() => show({ name: "kind", category })}
-                              >
-                                Edit<span className="sr-only"> {category.name}</span>
-                              </Button>
+                              <div className="flex flex-wrap gap-x-4 sm:justify-end">
+                                {category.status === "active" && (
+                                  <Button
+                                    variant="quiet"
+                                    onClick={() => show({ name: "detail", category })}
+                                  >
+                                    Add a detail<span className="sr-only"> to {category.name}</span>
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="quiet"
+                                  onClick={() => show({ name: "kind", category })}
+                                >
+                                  Edit<span className="sr-only"> {category.name}</span>
+                                </Button>
+                              </div>
                             )}
                           </td>
                         </tr>
@@ -277,6 +308,7 @@ export function Settings() {
       </div>
 
       {open?.name === "kind" && <Kind category={open.category} onClose={close} onDone={finish} />}
+      {open?.name === "detail" && <Detail {...open} onClose={close} onDone={finish} />}
       {open?.name === "hours" && (
         <FormDialog
           title="Change working time"
@@ -584,6 +616,71 @@ function Kind({
               label="Use"
               options={[
                 ["active", "Residents can choose it"],
+                ["closed", "No longer offered"],
+              ]}
+            />
+          )}
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+const detailForm = z.object({ name: text(60), status: z.enum(["active", "closed"]) });
+
+/** A kind of request in more detail, such as a blocked drain. */
+function Detail({
+  category,
+  detail,
+  onClose,
+  onDone,
+}: {
+  category: TicketCategory;
+  detail?: TicketCategory["subcategories"][0];
+  onClose: () => void;
+  onDone: (message: string) => Promise<unknown>;
+}) {
+  return (
+    <FormDialog
+      title={detail ? `Edit ${detail.name}` : `Add a detail to ${category.name}`}
+      schema={detailForm}
+      defaults={{ name: detail?.name ?? "", status: detail?.status ?? "active" }}
+      save={detail ? "Save changes" : "Add detail"}
+      onClose={onClose}
+      onSave={async ({ name, status }) => {
+        if (detail) {
+          await call(
+            api.PATCH("/ticket-subcategories/{subcategoryId}", {
+              params: { path: { subcategoryId: detail.id } },
+              body: { name, status, version: detail.version },
+            }),
+          );
+          return onDone("The changes were saved.");
+        }
+        await call(
+          api.POST("/ticket-categories/{categoryId}/subcategories", {
+            params: { path: { categoryId: category.id } },
+            body: { name },
+          }),
+        );
+        return onDone(`“${name}” can now be chosen for ${category.name}.`);
+      }}
+    >
+      {(form) => (
+        <>
+          <Input
+            form={form}
+            name="name"
+            label="Name"
+            hint="Such as Blocked drain. Whoever asks can choose it, but does not have to."
+          />
+          {detail && (
+            <Select
+              form={form}
+              name="status"
+              label="Use"
+              options={[
+                ["active", "Can be chosen"],
                 ["closed", "No longer offered"],
               ]}
             />

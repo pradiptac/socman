@@ -552,6 +552,7 @@ type Booking struct {
 	// The bill and the deposit, for those who may open them.
 	InvoiceID     *uuid.UUID `json:"invoice_id"`
 	InvoiceNumber *int32     `json:"invoice_number"`
+	InvoiceLabel  *string    `json:"invoice_label"`
 	DepositID     *uuid.UUID `json:"deposit_id"`
 	DepositNumber *int32     `json:"deposit_number"`
 	UnitID        uuid.UUID  `json:"unit_id"`
@@ -611,7 +612,7 @@ func (s *Service) Booking(ctx context.Context, p *authorization.Principal, id uu
 		}
 		// Bills and deposits belong to the owners of a home and to the accounts.
 		if p.Holds(authorization.InvoiceView, tenancy.At(society)) {
-			out.InvoiceID, out.InvoiceNumber, out.DepositID, out.DepositNumber = r.InvoiceID, r.InvoiceNumber, r.DepositID, r.DepositNumber
+			out.InvoiceID, out.InvoiceNumber, out.InvoiceLabel, out.DepositID, out.DepositNumber = r.InvoiceID, r.InvoiceNumber, r.InvoiceLabel, r.DepositID, r.DepositNumber
 		}
 		now := time.Now()
 		if b.Status == requested && now.Before(b.StartsAt) && staff && b.CreatedBy != p.UserID && !own {

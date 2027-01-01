@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -44,14 +45,16 @@ type CorrectionListItem struct {
 	ID     uuid.UUID `json:"id"`
 	Number int32     `json:"number"`
 	// Kind says what is undone, or that it is a refund.
-	Kind          string    `json:"kind"`
-	SubjectNumber int32     `json:"subject_number"`
-	UnitCode      *string   `json:"unit_code"`
-	AmountMinor   int64     `json:"amount_minor"`
-	Reason        string    `json:"reason"`
-	Status        string    `json:"status"`
-	RequestedBy   string    `json:"requested_by"`
-	RequestedAt   time.Time `json:"requested_at"`
+	Kind          string `json:"kind"`
+	SubjectNumber int32  `json:"subject_number"`
+	// SubjectLabel is the number as people see it, with what stands before it on a bill.
+	SubjectLabel string    `json:"subject_label"`
+	UnitCode     *string   `json:"unit_code"`
+	AmountMinor  int64     `json:"amount_minor"`
+	Reason       string    `json:"reason"`
+	Status       string    `json:"status"`
+	RequestedBy  string    `json:"requested_by"`
+	RequestedAt  time.Time `json:"requested_at"`
 }
 
 func (s *Service) Corrections(ctx context.Context, p *authorization.Principal, bookID uuid.UUID, c httpx.Cursor) (page httpx.PageOf[CorrectionListItem], err error) {
@@ -60,7 +63,7 @@ func (s *Service) Corrections(ctx context.Context, p *authorization.Principal, b
 		page = httpx.NewPage(rows, c,
 			func(r dbgen.ListCorrectionsRow) (time.Time, uuid.UUID) { return r.RequestedAt, r.ID },
 			func(r dbgen.ListCorrectionsRow) CorrectionListItem {
-				return CorrectionListItem{r.ID, r.Number, r.Kind, r.SubjectNumber, r.UnitCode, r.AmountMinor, r.Reason, r.Status, r.RequestedByName, r.RequestedAt}
+				return CorrectionListItem{r.ID, r.Number, r.Kind, r.SubjectNumber, labelOf(r.BillLabel, r.SubjectNumber), r.UnitCode, r.AmountMinor, r.Reason, r.Status, r.RequestedByName, r.RequestedAt}
 			})
 		return err
 	})
@@ -92,6 +95,13 @@ type CorrectionLine struct {
 	AmountMinor int64  `json:"amount_minor"`
 }
 
+func labelOf(bill *string, number int32) string {
+	if bill != nil {
+		return *bill
+	}
+	return strconv.Itoa(int(number))
+}
+
 func subjectOf(c dbgen.FinanceCorrection) uuid.UUID {
 	for _, id := range []*uuid.UUID{c.InvoiceID, c.PaymentID, c.ExpenseID, c.JournalID, c.DepositID} {
 		if id != nil {
@@ -113,7 +123,7 @@ func (s *Service) Correction(ctx context.Context, p *authorization.Principal, id
 			return err
 		}
 		out = Correction{
-			CorrectionListItem: CorrectionListItem{c.ID, c.Number, c.Kind, r.SubjectNumber, r.UnitCode, c.AmountMinor, c.Reason, c.Status, r.RequestedByName, c.RequestedAt},
+			CorrectionListItem: CorrectionListItem{c.ID, c.Number, c.Kind, r.SubjectNumber, labelOf(r.BillLabel, r.SubjectNumber), r.UnitCode, c.AmountMinor, c.Reason, c.Status, r.RequestedByName, c.RequestedAt},
 			BookID:             b.ID, Currency: b.Currency, SubjectID: subjectOf(c), MoneyAccount: r.MoneyAccountName, Method: c.Method, Reference: c.Reference, EntryID: r.EntryID, EntryNumber: r.EntryNumber,
 			Account: r.AccountName, WithinLimit: c.WithinLimit,
 		}
@@ -145,6 +155,8 @@ type NewCorrection struct {
 	Reference      *string    `json:"reference"`
 	// AccountID is the income that a deposit becomes which the society keeps.
 	AccountID *uuid.UUID `json:"account_id"`
+	// promptedBy is the payment for which the application proposes this itself. A second person decides, however small it is.
+	promptedBy *uuid.UUID
 }
 
 type LineReduction struct {
@@ -208,7 +220,7 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 	}
 	row := dbgen.CreateCorrectionParams{
 		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Kind: in.Kind, AmountMinor: in.AmountMinor, MoneyAccountID: in.MoneyAccountID, AccountID: in.AccountID,
-		Method: in.Method, Reference: in.Reference, Reason: in.Reason, RequestedBy: p.UserID,
+		Method: in.Method, Reference: in.Reference, Reason: in.Reason, RequestedBy: p.UserID, PromptedBy: in.promptedBy,
 	}
 	belongs := func(err error, bookID uuid.UUID, what string) error {
 		if err == nil && bookID != b.ID {
@@ -240,7 +252,7 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 			}
 		}
 		// Many small steps on one bill count together, so that they do not get around the limit.
-		row.WithinLimit = r.FinanceInvoice.CreditedMinor+in.AmountMinor <= b.OwnEntryLimitMinor
+		row.WithinLimit = in.promptedBy == nil && r.FinanceInvoice.CreditedMinor+in.AmountMinor <= b.OwnEntryLimitMinor
 	case undoDeposit, returnDeposit, keepDeposit:
 		r, err := q.GetDeposit(ctx, in.SubjectID)
 		if err := belongs(err, r.FinanceDeposit.BookID, "deposit"); err != nil {
@@ -337,11 +349,11 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 // nameOf says what a correction does, such as "Undo payment 12".
 func nameOf(c dbgen.GetCorrectionRow) string {
 	what := map[string]string{
-		undoInvoice: "Cancel bill %d", undoPayment: "Undo payment %d", refund: "Refund from payment %d", undoExpense: "Undo expense %d", undoJournal: "Undo entry %d",
-		creditNote: "Credit note for bill %d", discount: "Discount on bill %d",
-		undoDeposit: "Undo deposit %d", returnDeposit: "Pay back deposit %d", keepDeposit: "Keep deposit %d",
+		undoInvoice: "Cancel bill %s", undoPayment: "Undo payment %s", refund: "Refund from payment %s", undoExpense: "Undo expense %s", undoJournal: "Undo entry %s",
+		creditNote: "Credit note for bill %s", discount: "Discount on bill %s",
+		undoDeposit: "Undo deposit %s", returnDeposit: "Pay back deposit %s", keepDeposit: "Keep deposit %s",
 	}[c.FinanceCorrection.Kind]
-	return fmt.Sprintf(what, c.SubjectNumber)
+	return fmt.Sprintf(what, labelOf(c.BillLabel, c.SubjectNumber))
 }
 
 func deciding(c dbgen.GetCorrectionRow) approval.Subject {
@@ -372,6 +384,13 @@ func (s *Service) decide(ctx context.Context, p *authorization.Principal, id uui
 				return err
 			}
 			reason = &why.Reason
+		}
+		if prompt := c.FinanceCorrection.PromptedBy; prompt != nil && outcome == approval.Approved {
+			if pay, err := q.GetPayment(ctx, *prompt); err != nil {
+				return err
+			} else if pay.FinancePayment.Status != "received" || pay.FinancePayment.RefundedMinor > 0 {
+				return apperr.Conflict("NOT_POSSIBLE", "The payment behind this no longer counts in full. Turn it down.")
+			}
 		}
 		if _, err := approval.Close(ctx, q, p, deciding(c), outcome, reason); err != nil {
 			return err
@@ -475,7 +494,7 @@ func (d desk) cancelInvoice(ctx context.Context, q *dbgen.Queries, c dbgen.Finan
 	if err := d.release(ctx, q, dbgen.ListAllocationsParams{InvoiceID: &inv.ID}, inv.UnitID, r.UnitCode, on); err != nil {
 		return err
 	}
-	if err := d.reverse(ctx, q, c, accounting.FromInvoice, inv.ID, on, fmt.Sprintf("Bill %d for %s cancelled: %s", *inv.Number, r.UnitCode, c.Reason)); err != nil {
+	if err := d.reverse(ctx, q, c, accounting.FromInvoice, inv.ID, on, fmt.Sprintf("Bill %s for %s cancelled: %s", *inv.Label, r.UnitCode, c.Reason)); err != nil {
 		return err
 	}
 	n, err := q.CancelInvoice(ctx, inv.ID)
@@ -486,7 +505,7 @@ func (d desk) cancelInvoice(ctx context.Context, q *dbgen.Queries, c dbgen.Finan
 		return err
 	}
 	return tellOwners(ctx, q, d.book, inv.UnitID, notification.Announcement{
-		Title: fmt.Sprintf("Bill %d for %s was cancelled", *inv.Number, r.UnitCode), Path: "/bills/" + inv.ID.String(), SubjectType: "invoice", SubjectID: inv.ID,
+		Title: fmt.Sprintf("Bill %s for %s was cancelled", *inv.Label, r.UnitCode), Path: "/bills/" + inv.ID.String(), SubjectType: "invoice", SubjectID: inv.ID,
 	})
 }
 

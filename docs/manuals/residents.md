@@ -24,6 +24,7 @@
 | Say that I have paid | Open the bill, "I have paid this", and enter the number of the transfer. It counts once the office has found the money. You then get a receipt |
 | See my deposit | Your bills, Deposits |
 | Change something about my household | Household requests: someone moves in or out, a tenant, a correction. The office checks it |
+| See my rental agreement | Open your unit. The owner and the main contact of the household see it. You get a message before it ends |
 | Register a vehicle | Vehicles. The gate then knows it. Your parking places are there too |
 | Read a notice or document | Notices, Documents. Papers for your unit only are there too |
 | Get messages on my phone | "Turn on" on Home, or "How messages reach you" in the menu |

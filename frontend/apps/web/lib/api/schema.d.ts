@@ -1212,6 +1212,121 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/units/{unitId}/leaving": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * See what is still open before a household leaves
+     * @description Dues, deposits and bookings of the unit. It only informs: nobody is stopped from moving out.
+     */
+    get: operations["getLeaving"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/rental-agreements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the homes that are let, with when their agreement ends
+     * @description Homes without an agreement come first, then those that end soonest.
+     */
+    get: operations["listRentedHomes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/units/{unitId}/rental-agreements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the rental agreements of a unit
+     * @description Owners get those of their time, and the main contact of a household gets its own.
+     */
+    get: operations["listRentalAgreements"];
+    put?: never;
+    /**
+     * Enter a rental agreement
+     * @description For the household that rents the unit now. Office, owner and tenant are reminded 60 and 15 days before it ends.
+     */
+    post: operations["addRentalAgreement"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/rental-agreements/{agreementId}/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        agreementId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take back an agreement that was entered by mistake */
+    post: operations["removeRentalAgreement"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/rental-agreements/{agreementId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        agreementId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to the agreement
+     * @description The link works for one minute. Every call is audited.
+     */
+    get: operations["getRentalAgreementFile"];
+    /**
+     * Attach the signed agreement
+     * @description It stays as it is from then on.
+     */
+    put: operations["attachRentalAgreementFile"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/units/{unitId}/occupancies": {
     parameters: {
       query?: never;
@@ -5201,6 +5316,47 @@ export interface paths {
      * @description Requests that already came in stay with their team.
      */
     patch: operations["updateTicketCategory"];
+    trace?: never;
+  };
+  "/ticket-categories/{categoryId}/subcategories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        categoryId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a detail to a kind of request
+     * @description Such as blocked drain for plumbing.
+     */
+    post: operations["addTicketSubcategory"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ticket-subcategories/{subcategoryId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        subcategoryId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a detail of a kind of request */
+    patch: operations["updateTicketSubcategory"];
     trace?: never;
   };
   "/societies/{societyId}/tickets": {
@@ -10843,6 +10999,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/books/{bookId}/uploads/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Bring in many payments at once
+     * @description Columns: Unit, Amount, Date, and if you like Method, Reference and Payer. Each payment counts at once and goes through the same checks as a typed one. At most 1,000 rows.
+     */
+    post: operations["uploadPayments"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/societies/{societyId}/residents/invitations": {
     parameters: {
       query?: never;
@@ -12302,6 +12480,7 @@ export interface components {
         households: number;
         vehicles: number;
         bills: number;
+        payments: number;
         /** Format: int64 */
         total_minor: number;
       };
@@ -12396,6 +12575,8 @@ export interface components {
       /** Format: uuid */
       society_id: string | null;
       society_name: string;
+      /** @description Of the society, such as INR. Empty outside one */
+      currency: string;
       /** @description True while the account is suspended */
       read_only: boolean;
       /**
@@ -16225,6 +16406,8 @@ export interface components {
       /** Format: uuid */
       unit_id: string;
       can: ("approve" | "decline" | "cancel" | "cancel_for_home" | "lower_costs")[];
+      /** @description The number as it stands on the bill, such as LV/12 */
+      invoice_label: string | null;
     };
     PlaceBookingReason: {
       reason: string;
@@ -16274,6 +16457,99 @@ export interface components {
       /** @enum {string} */
       status: "active" | "closed";
       version: number;
+      /** @description The same in more detail */
+      subcategories: components["schemas"]["TicketSubcategory"][];
+    };
+    TicketSubcategory: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    NewTicketSubcategory: {
+      name: string;
+    };
+    TicketSubcategoryChange: {
+      name: string;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+    };
+    Leaving: {
+      /** @description Null as long as the society keeps no books here */
+      currency: string | null;
+      /** Format: int64 */
+      due_minor: number;
+      /** Format: int64 */
+      overdue_minor: number;
+      /**
+       * Format: int64
+       * @description Paid ahead
+       */
+      credit_minor: number;
+      deposits: {
+        /** Format: uuid */
+        id: string;
+        number: number;
+        purpose: string;
+        /** Format: int64 */
+        held_minor: number;
+      }[];
+      bookings: {
+        /** Format: uuid */
+        id: string;
+        place_name: string;
+        /** Format: date-time */
+        starts_at: string;
+        /** @enum {string} */
+        status: "requested" | "booked";
+      }[];
+    };
+    RentalAgreement: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      /** @description For the office */
+      tenant_name: string | null;
+      file_name: string | null;
+      /** @description For the office */
+      note: string | null;
+      /** @description For the office */
+      created_by: string | null;
+      /**
+       * Format: date-time
+       * @description It was entered by mistake. Only the office still sees it
+       */
+      removed_at: string | null;
+      removed_reason: string | null;
+    };
+    NewRentalAgreement: {
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      note?: string | null;
+    };
+    RentedHome: {
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      tenant_name: string;
+      /**
+       * Format: uuid
+       * @description Null when no agreement was entered
+       */
+      agreement_id: string | null;
+      /** Format: date */
+      starts_on: string | null;
+      /** Format: date */
+      ends_on: string | null;
+      has_file: boolean;
     };
     NewTicketCategory: {
       name: string;
@@ -16330,6 +16606,8 @@ export interface components {
       ended_at: string | null;
       /** @description Nobody replied, or the work is not done, in time */
       late: boolean;
+      /** @description The kind in more detail */
+      subcategory_name: string | null;
     };
     TicketUpdate: {
       /** Format: uuid */
@@ -16463,6 +16741,13 @@ export interface components {
         | "check"
         | "log"
       )[];
+      /** @description The kind in more detail */
+      subcategory_name: string | null;
+      /**
+       * Format: uuid
+       * @description The kind in more detail, from the list of that kind
+       */
+      subcategory_id: string | null;
     };
     NewTicket: {
       /** Format: uuid */
@@ -16486,6 +16771,11 @@ export interface components {
       asset_id?: string | null;
       /** @description For staff */
       checklist?: string[];
+      /**
+       * Format: uuid
+       * @description The kind in more detail, from the list of that kind
+       */
+      subcategory_id?: string | null;
     };
     /** @description Leave out what stays the same */
     TicketChange: {
@@ -16495,6 +16785,11 @@ export interface components {
       priority?: "normal" | "urgent" | "emergency" | null;
       /** Format: uuid */
       asset_id?: string | null;
+      /**
+       * Format: uuid
+       * @description The kind in more detail, from the list of that kind
+       */
+      subcategory_id?: string | null;
     };
     Worker: {
       /** Format: uuid */
@@ -16781,6 +17076,16 @@ export interface components {
       /** @enum {string} */
       status: "active" | "retired";
       version: number;
+      /**
+       * Format: int64
+       * @description What one costs. For information: the accounts do not use it
+       */
+      price_minor: number | null;
+      /**
+       * Format: int64
+       * @description What is there, at that price
+       */
+      value_minor: number | null;
     };
     NewSparePart: {
       name: string;
@@ -16789,6 +17094,11 @@ export interface components {
       place?: string | null;
       /** @description Someone is told when there is less */
       minimum?: number;
+      /**
+       * Format: int64
+       * @description What one costs. For information: the accounts do not use it
+       */
+      price_minor?: number | null;
     };
     SparePartChange: {
       name: string;
@@ -16800,6 +17110,11 @@ export interface components {
       /** @enum {string} */
       status: "active" | "retired";
       version: number;
+      /**
+       * Format: int64
+       * @description What one costs. For information: the accounts do not use it
+       */
+      price_minor?: number | null;
     };
     StockMovement: {
       /** Format: uuid */
@@ -17389,6 +17704,10 @@ export interface components {
       meter_id: string | null;
       meter: string | null;
       measure: string | null;
+      /** @description Null for all buildings */
+      building_ids: string[] | null;
+      /** @description How homes are used on the date of the bill. Null for all */
+      occupancy: ("owner_occupied" | "rented" | "commercial" | "vacant")[] | null;
     };
     NewCharge: {
       name: string;
@@ -17421,6 +17740,10 @@ export interface components {
        * @description For method by_meter
        */
       meter_id?: string | null;
+      /** @description Null for all buildings */
+      building_ids?: string[] | null;
+      /** @description How homes are used on the date of the bill. Null for all */
+      occupancy?: ("owner_occupied" | "rented" | "commercial" | "vacant")[] | null;
     };
     ChargeChange: {
       name: string;
@@ -17454,6 +17777,10 @@ export interface components {
        * @description For method by_meter
        */
       meter_id?: string | null;
+      /** @description Null for all buildings */
+      building_ids?: string[] | null;
+      /** @description How homes are used on the date of the bill. Null for all */
+      occupancy?: ("owner_occupied" | "rented" | "commercial" | "vacant")[] | null;
     };
     ChargeEnd: {
       /** Format: date */
@@ -17541,6 +17868,8 @@ export interface components {
       status: "draft" | "published" | "cancelled";
       /** Format: int64 */
       credited_minor: number;
+      /** @description The number as it stands on the bill, such as LV/12 */
+      label: string | null;
     };
     ExtraCharge: {
       description: string;
@@ -17627,6 +17956,8 @@ export interface components {
        * @description What is left to pay
        */
       open_minor: number;
+      /** @description The number as it stands on the bill, such as LV/12 */
+      label: string | null;
     };
     BillLine: {
       /** @enum {string} */
@@ -17650,6 +17981,8 @@ export interface components {
       method: "transfer" | "upi" | "cheque" | "cash" | "other";
       /** Format: uuid */
       invoice_id: string;
+      /** @description The number as it stands on the bill */
+      invoice_label: string;
       invoice_number: number;
       invoice_title: string;
       /** Format: int64 */
@@ -17711,6 +18044,8 @@ export interface components {
       /** @description Null when there is nothing to pay that way */
       upi: components["schemas"]["UPI"] | null;
       look: components["schemas"]["BillLook"];
+      /** @description The number as it stands on the bill, such as LV/12 */
+      label: string | null;
     };
     PaymentListItem: {
       /** Format: uuid */
@@ -17886,6 +18221,8 @@ export interface components {
       footer: string | null;
       version: number;
       has_logo: boolean;
+      /** @description Stands before the number of every new bill, such as LV/. Older bills keep theirs */
+      prefix: string;
     };
     BillSettingsChange: {
       upi_id?: string | null;
@@ -17906,6 +18243,8 @@ export interface components {
       colour?: string | null;
       footer?: string | null;
       version: number;
+      /** @description Stands before the number of every new bill, such as LV/. Older bills keep theirs */
+      prefix?: string;
     };
     UPI: {
       id: string;
@@ -18101,6 +18440,8 @@ export interface components {
       decided_by: string | null;
       /** Format: date-time */
       decided_at: string | null;
+      /** @description The number as it stands on the bill, such as LV/12 */
+      invoice_label: string | null;
     };
     NewPaymentClaim: {
       /** Format: uuid */
@@ -18300,6 +18641,8 @@ export interface components {
       requested_by: string;
       /** Format: date-time */
       requested_at: string;
+      /** @description The number as people see it */
+      subject_label: string;
     };
     Correction: {
       /** Format: uuid */
@@ -18348,6 +18691,8 @@ export interface components {
       lines: components["schemas"]["CorrectionLine"][];
       /** @description So small that nobody else had to approve it */
       within_limit: boolean;
+      /** @description The number as people see it */
+      subject_label: string;
     };
     NewCorrection: {
       /**
@@ -23779,6 +24124,222 @@ export interface operations {
       header?: never;
       path: {
         ownershipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description PDF, JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  getLeaving: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Leaving"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listRentedHomes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RentedHome"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listRentalAgreements: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RentalAgreement"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addRentalAgreement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewRentalAgreement"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeRentalAgreement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        agreementId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getRentalAgreementFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        agreementId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  attachRentalAgreementFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        agreementId: string;
       };
       cookie?: never;
     };
@@ -30979,6 +31540,70 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["TicketCategoryChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addTicketSubcategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        categoryId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewTicketSubcategory"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateTicketSubcategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        subcategoryId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketSubcategoryChange"];
       };
     };
     responses: {
@@ -41479,6 +42104,57 @@ export interface operations {
           /**
            * Format: binary
            * @description An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 3,000 rows. It is not kept.
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description What is wrong with the file, or what it brings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UploadReport"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  uploadPayments: {
+    parameters: {
+      query: {
+        /** @description False only checks the file. True saves all of it, or nothing when there is a mistake. */
+        save?: boolean;
+        /** @description The bank account or cash box that the money went to */
+        money_account_id: string;
+      };
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 1,000 rows. It is not kept.
            */
           file: string;
         };

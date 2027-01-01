@@ -1857,6 +1857,185 @@ paths:
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
         '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /units/{unitId}/leaving:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getLeaving
+      tags: [Property]
+      summary: See what is still open before a household leaves
+      description: 'Dues, deposits and bookings of the unit. It only informs: nobody is stopped from moving out.'
+      x-access: permitted
+      x-permission: property.unit.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Leaving'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/rental-agreements:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listRentedHomes
+      tags: [Property]
+      summary: List the homes that are let, with when their agreement ends
+      description: 'Homes without an agreement come first, then those that end soonest.'
+      x-access: permitted
+      x-permission: property.agreement.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/RentedHome'}}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /units/{unitId}/rental-agreements:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listRentalAgreements
+      tags: [Property]
+      summary: List the rental agreements of a unit
+      description: 'Owners get those of their time, and the main contact of a household gets its own.'
+      x-access: permitted
+      x-permission: property.agreement.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/RentalAgreement'}}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addRentalAgreement
+      tags: [Property]
+      summary: Enter a rental agreement
+      description: 'For the household that rents the unit now. Office, owner and tenant are reminded 60 and 15 days before it ends.'
+      x-access: permitted
+      x-permission: property.agreement.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewRentalAgreement'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /rental-agreements/{agreementId}/remove:
+    parameters:
+      - {name: agreementId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: removeRentalAgreement
+      tags: [Property]
+      summary: Take back an agreement that was entered by mistake
+      x-access: permitted
+      x-permission: property.agreement.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /rental-agreements/{agreementId}/file:
+    parameters:
+      - {name: agreementId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getRentalAgreementFile
+      tags: [Property]
+      summary: Get a link to the agreement
+      description: 'The link works for one minute. Every call is audited.'
+      x-access: permitted
+      x-permission: property.agreement.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    put:
+      operationId: attachRentalAgreementFile
+      tags: [Property]
+      summary: Attach the signed agreement
+      description: 'It stays as it is from then on.'
+      x-access: permitted
+      x-permission: property.agreement.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'PDF, JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /units/{unitId}/occupancies:
     parameters:
       - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -7646,6 +7825,60 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/TicketCategoryChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /ticket-categories/{categoryId}/subcategories:
+    parameters:
+      - {name: categoryId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addTicketSubcategory
+      tags: [Maintenance]
+      summary: Add a detail to a kind of request
+      description: 'Such as blocked drain for plumbing.'
+      x-access: permitted
+      x-permission: maintenance.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewTicketSubcategory'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /ticket-subcategories/{subcategoryId}:
+    parameters:
+      - {name: subcategoryId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateTicketSubcategory
+      tags: [Maintenance]
+      summary: Change a detail of a kind of request
+      x-access: permitted
+      x-permission: maintenance.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TicketSubcategoryChange'}
       responses:
         '204': {description: Done}
         '400': {$ref: '#/components/responses/BadRequest'}
@@ -16240,6 +16473,48 @@ paths:
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
         '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /books/{bookId}/uploads/payments:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: uploadPayments
+      tags: [Uploads]
+      summary: Bring in many payments at once
+      description: 'Columns: Unit, Amount, Date, and if you like Method, Reference and Payer. Each payment counts at once and goes through the same checks as a typed one. At most 1,000 rows.'
+      x-access: permitted
+      x-permission: finance.payment.record
+      parameters:
+        - {name: save, in: query, schema: {type: boolean, default: false}, description: 'False only checks the file. True saves all of it, or nothing when there is a mistake.'}
+        - {name: money_account_id, in: query, required: true, schema: {type: string, format: uuid}, description: 'The bank account or cash box that the money went to'}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 1,000 rows. It is not kept.'}
+      responses:
+        '200':
+          description: What is wrong with the file, or what it brings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/UploadReport'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /societies/{societyId}/residents/invitations:
     parameters:
       - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -18466,7 +18741,7 @@ components:
         brings:
           type: object
           description: What is new, or would be
-          required: [buildings, units, people, known, owners, households, vehicles, bills, total_minor]
+          required: [buildings, units, people, known, owners, households, vehicles, bills, payments, total_minor]
           properties:
             buildings: {type: integer}
             units: {type: integer}
@@ -18476,6 +18751,7 @@ components:
             households: {type: integer}
             vehicles: {type: integer}
             bills: {type: integer}
+            payments: {type: integer}
             total_minor: {type: integer, format: int64}
         run_id: {type: [string, 'null'], format: uuid, description: The set of bills that was prepared}
     Meta:
@@ -18589,13 +18865,14 @@ components:
     ActiveContext:
       type: object
       additionalProperties: false
-      required: [kind, tenant_id, tenant_name, society_id, society_name, read_only, support_until]
+      required: [kind, tenant_id, tenant_name, society_id, society_name, currency, read_only, support_until]
       properties:
         kind: {type: string, enum: [none, platform, tenant, society]}
         tenant_id: {type: [string, 'null'], format: uuid}
         tenant_name: {type: string}
         society_id: {type: [string, 'null'], format: uuid}
         society_name: {type: string}
+        currency: {type: string, description: 'Of the society, such as INR. Empty outside one'}
         read_only: {type: boolean, description: True while the account is suspended}
         support_until: {type: [string, 'null'], format: date-time, description: Set for our own staff while a customer lets them look}
     SwitchContext:
@@ -22042,7 +22319,7 @@ components:
     PlaceBooking:
       type: object
       additionalProperties: false
-      required: [id, place_id, place_name, unit_code, starts_at, ends_at, people, status, price_minor, charge_minor, deposit_minor, deposit_held_minor, repeats, billed, currency, purpose, place_rules, free_cancel_hours, keep_percent, booked_by, items, steps, series, cancel_costs_minor, series_cancel_costs_minor, invoice_id, invoice_number, deposit_id, deposit_number, unit_id, can]
+      required: [id, place_id, place_name, unit_code, starts_at, ends_at, people, status, price_minor, charge_minor, deposit_minor, deposit_held_minor, repeats, billed, currency, purpose, place_rules, free_cancel_hours, keep_percent, booked_by, items, steps, series, cancel_costs_minor, series_cancel_costs_minor, invoice_id, invoice_number, deposit_id, deposit_number, unit_id, can, invoice_label]
       properties:
         id: {type: string, format: uuid}
         place_id: {type: string, format: uuid}
@@ -22075,6 +22352,7 @@ components:
         deposit_number: {type: [integer, 'null']}
         unit_id: {type: string, format: uuid}
         can: {type: array, items: {type: string, enum: [approve, decline, cancel, cancel_for_home, lower_costs]}}
+        invoice_label: {type: [string, 'null'], description: 'The number as it stands on the bill, such as LV/12'}
     PlaceBookingReason:
       type: object
       additionalProperties: false
@@ -22122,7 +22400,7 @@ components:
     TicketCategory:
       type: object
       additionalProperties: false
-      required: [id, name, department_id, department_name, status, version]
+      required: [id, name, department_id, department_name, status, version, subcategories]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -22130,6 +22408,95 @@ components:
         department_name: {type: [string, 'null']}
         status: {type: string, enum: [active, closed]}
         version: {type: integer}
+        subcategories: {type: array, items: {$ref: '#/components/schemas/TicketSubcategory'}, description: The same in more detail}
+    TicketSubcategory:
+      type: object
+      additionalProperties: false
+      required: [id, name, status, version]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    NewTicketSubcategory:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string}
+    TicketSubcategoryChange:
+      type: object
+      additionalProperties: false
+      required: [name, status, version]
+      properties:
+        name: {type: string}
+        status: {type: string, enum: [active, closed]}
+        version: {type: integer}
+    Leaving:
+      type: object
+      additionalProperties: false
+      required: [currency, due_minor, overdue_minor, credit_minor, deposits, bookings]
+      properties:
+        currency: {type: [string, 'null'], description: Null as long as the society keeps no books here}
+        due_minor: {type: integer, format: int64}
+        overdue_minor: {type: integer, format: int64}
+        credit_minor: {type: integer, format: int64, description: Paid ahead}
+        deposits:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, number, purpose, held_minor]
+            properties:
+              id: {type: string, format: uuid}
+              number: {type: integer}
+              purpose: {type: string}
+              held_minor: {type: integer, format: int64}
+        bookings:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, place_name, starts_at, status]
+            properties:
+              id: {type: string, format: uuid}
+              place_name: {type: string}
+              starts_at: {type: string, format: date-time}
+              status: {type: string, enum: [requested, booked]}
+    RentalAgreement:
+      type: object
+      additionalProperties: false
+      required: [id, starts_on, ends_on, tenant_name, file_name, note, created_by, removed_at, removed_reason]
+      properties:
+        id: {type: string, format: uuid}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date}
+        tenant_name: {type: [string, 'null'], description: For the office}
+        file_name: {type: [string, 'null']}
+        note: {type: [string, 'null'], description: For the office}
+        created_by: {type: [string, 'null'], description: For the office}
+        removed_at: {type: [string, 'null'], format: date-time, description: 'It was entered by mistake. Only the office still sees it'}
+        removed_reason: {type: [string, 'null']}
+    NewRentalAgreement:
+      type: object
+      additionalProperties: false
+      required: [starts_on, ends_on]
+      properties:
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date}
+        note: {type: [string, 'null']}
+    RentedHome:
+      type: object
+      additionalProperties: false
+      required: [unit_id, unit_code, tenant_name, agreement_id, starts_on, ends_on, has_file]
+      properties:
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        tenant_name: {type: string}
+        agreement_id: {type: [string, 'null'], format: uuid, description: Null when no agreement was entered}
+        starts_on: {type: [string, 'null'], format: date}
+        ends_on: {type: [string, 'null'], format: date}
+        has_file: {type: boolean}
     NewTicketCategory:
       type: object
       additionalProperties: false
@@ -22149,7 +22516,7 @@ components:
     TicketListItem:
       type: object
       additionalProperties: false
-      required: [id, number, kind, title, category_name, department_name, priority, status, unit_code, place, asset_name, assignee_id, assignee_name, created_at, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, late]
+      required: [id, number, kind, title, category_name, department_name, priority, status, unit_code, place, asset_name, assignee_id, assignee_name, created_at, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, late, subcategory_name]
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
@@ -22171,6 +22538,7 @@ components:
         done_at: {type: [string, 'null'], format: date-time}
         ended_at: {type: [string, 'null'], format: date-time}
         late: {type: boolean, description: 'Nobody replied, or the work is not done, in time'}
+        subcategory_name: {type: [string, 'null'], description: 'The kind in more detail'}
     TicketUpdate:
       type: object
       additionalProperties: false
@@ -22224,7 +22592,7 @@ components:
     Ticket:
       type: object
       additionalProperties: false
-      required: [id, number, kind, title, category_name, department_name, priority, status, unit_code, place, asset_name, assignee_id, assignee_name, created_at, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, late, description, contact, category_id, asset_id, created_by_name, yours, for_resident, rating, closes_at, updates, work, actions]
+      required: [id, number, kind, title, category_name, department_name, priority, status, unit_code, place, asset_name, assignee_id, assignee_name, created_at, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, late, description, contact, category_id, asset_id, created_by_name, yours, for_resident, rating, closes_at, updates, work, actions, subcategory_name, subcategory_id]
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
@@ -22258,6 +22626,8 @@ components:
         updates: {type: array, items: {$ref: '#/components/schemas/TicketUpdate'}}
         work: {oneOf: [{$ref: '#/components/schemas/TicketWork'}, {type: 'null'}], description: Null for those who only asked}
         actions: {type: array, items: {type: string, enum: [assign, change, start, complete, close, reopen, cancel, comment, note, add_task, check, log]}, description: What the caller may do now}
+        subcategory_name: {type: [string, 'null'], description: 'The kind in more detail'}
+        subcategory_id: {type: [string, 'null'], format: uuid, description: 'The kind in more detail, from the list of that kind'}
     NewTicket:
       type: object
       additionalProperties: false
@@ -22272,6 +22642,7 @@ components:
         contact: {type: [string, 'null']}
         asset_id: {type: [string, 'null'], format: uuid, description: For staff}
         checklist: {type: array, items: {type: string}, description: For staff}
+        subcategory_id: {type: [string, 'null'], format: uuid, description: 'The kind in more detail, from the list of that kind'}
     TicketChange:
       type: object
       description: Leave out what stays the same
@@ -22280,6 +22651,7 @@ components:
         category_id: {type: [string, 'null'], format: uuid}
         priority: {type: [string, 'null'], enum: [normal, urgent, emergency, null]}
         asset_id: {type: [string, 'null'], format: uuid}
+        subcategory_id: {type: [string, 'null'], format: uuid, description: 'The kind in more detail, from the list of that kind'}
     Worker:
       type: object
       additionalProperties: false
@@ -22545,7 +22917,7 @@ components:
     SparePart:
       type: object
       additionalProperties: false
-      required: [id, name, unit, place, minimum, on_hand, status, version]
+      required: [id, name, unit, place, minimum, on_hand, status, version, price_minor, value_minor]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -22555,6 +22927,8 @@ components:
         on_hand: {type: number}
         status: {type: string, enum: [active, retired]}
         version: {type: integer}
+        price_minor: {type: [integer, 'null'], format: int64, description: 'What one costs. For information: the accounts do not use it'}
+        value_minor: {type: [integer, 'null'], format: int64, description: 'What is there, at that price'}
     NewSparePart:
       type: object
       additionalProperties: false
@@ -22564,6 +22938,7 @@ components:
         unit: {type: string, description: 'What is counted, such as pieces or metres'}
         place: {type: [string, 'null']}
         minimum: {type: number, description: Someone is told when there is less}
+        price_minor: {type: [integer, 'null'], format: int64, description: 'What one costs. For information: the accounts do not use it'}
     SparePartChange:
       type: object
       additionalProperties: false
@@ -22575,6 +22950,7 @@ components:
         minimum: {type: number, description: Someone is told when there is less}
         status: {type: string, enum: [active, retired]}
         version: {type: integer}
+        price_minor: {type: [integer, 'null'], format: int64, description: 'What one costs. For information: the accounts do not use it'}
     StockMovement:
       type: object
       additionalProperties: false
@@ -23000,7 +23376,7 @@ components:
     Charge:
       type: object
       additionalProperties: false
-      required: [id, name, account_id, method, amount_minor, units, unit_types, tax_ids, first_month, last_month, account_name, version, meter_id, meter, measure]
+      required: [id, name, account_id, method, amount_minor, units, unit_types, tax_ids, first_month, last_month, account_name, version, meter_id, meter, measure, building_ids, occupancy]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -23017,6 +23393,8 @@ components:
         meter_id: {type: [string, 'null'], format: uuid, description: "For method by_meter"}
         meter: {type: [string, 'null']}
         measure: {type: [string, 'null']}
+        building_ids: {type: [array, 'null'], items: {type: string, format: uuid}, description: Null for all buildings}
+        occupancy: {type: [array, 'null'], items: {type: string, enum: [owner_occupied, rented, commercial, vacant]}, description: 'How homes are used on the date of the bill. Null for all'}
     NewCharge:
       type: object
       additionalProperties: false
@@ -23032,6 +23410,8 @@ components:
         first_month: {type: string, format: date, description: The first day of the month}
         last_month: {type: [string, 'null'], format: date, description: The first day of the last month}
         meter_id: {type: [string, 'null'], format: uuid, description: "For method by_meter"}
+        building_ids: {type: [array, 'null'], items: {type: string, format: uuid}, description: Null for all buildings}
+        occupancy: {type: [array, 'null'], items: {type: string, enum: [owner_occupied, rented, commercial, vacant]}, description: 'How homes are used on the date of the bill. Null for all'}
     ChargeChange:
       type: object
       additionalProperties: false
@@ -23048,6 +23428,8 @@ components:
         last_month: {type: [string, 'null'], format: date, description: The first day of the last month}
         version: {type: integer}
         meter_id: {type: [string, 'null'], format: uuid, description: "For method by_meter"}
+        building_ids: {type: [array, 'null'], items: {type: string, format: uuid}, description: Null for all buildings}
+        occupancy: {type: [array, 'null'], items: {type: string, enum: [owner_occupied, rented, commercial, vacant]}, description: 'How homes are used on the date of the bill. Null for all'}
     ChargeEnd:
       type: object
       additionalProperties: false
@@ -23104,7 +23486,7 @@ components:
     RunBill:
       type: object
       additionalProperties: false
-      required: [id, number, unit_code, bill_to, total_minor, late_fee_minor, paid_minor, status, credited_minor]
+      required: [id, number, unit_code, bill_to, total_minor, late_fee_minor, paid_minor, status, credited_minor, label]
       properties:
         id: {type: string, format: uuid}
         number: {type: [integer, 'null']}
@@ -23115,6 +23497,7 @@ components:
         paid_minor: {type: integer, format: int64}
         status: {type: string, enum: [draft, published, cancelled]}
         credited_minor: {type: integer, format: int64}
+        label: {type: [string, 'null'], description: 'The number as it stands on the bill, such as LV/12'}
     ExtraCharge:
       type: object
       additionalProperties: false
@@ -23159,7 +23542,7 @@ components:
     BillListItem:
       type: object
       additionalProperties: false
-      required: [id, number, unit_id, unit_code, title, bill_to, issue_on, due_on, total_minor, paid_minor, status, overdue, credited_minor, open_minor]
+      required: [id, number, unit_id, unit_code, title, bill_to, issue_on, due_on, total_minor, paid_minor, status, overdue, credited_minor, open_minor, label]
       properties:
         id: {type: string, format: uuid}
         number: {type: [integer, 'null']}
@@ -23175,6 +23558,7 @@ components:
         overdue: {type: boolean}
         credited_minor: {type: integer, format: int64, description: "Taken off again"}
         open_minor: {type: integer, format: int64, description: "What is left to pay"}
+        label: {type: [string, 'null'], description: 'The number as it stands on the bill, such as LV/12'}
     BillLine:
       type: object
       additionalProperties: false
@@ -23189,20 +23573,21 @@ components:
       type: object
       description: What one payment pays of one bill
       additionalProperties: false
-      required: [payment_id, payment_number, received_on, method, invoice_id, invoice_number, invoice_title, amount_minor]
+      required: [payment_id, payment_number, received_on, method, invoice_id, invoice_number, invoice_label, invoice_title, amount_minor]
       properties:
         payment_id: {type: string, format: uuid}
         payment_number: {type: integer}
         received_on: {type: string, format: date}
         method: {type: string, enum: [transfer, upi, cheque, cash, other]}
         invoice_id: {type: string, format: uuid}
+        invoice_label: {type: string, description: 'The number as it stands on the bill'}
         invoice_number: {type: integer}
         invoice_title: {type: string}
         amount_minor: {type: integer, format: int64}
     Bill:
       type: object
       additionalProperties: false
-      required: [id, number, unit_id, unit_code, title, bill_to, issue_on, due_on, total_minor, paid_minor, status, overdue, book_id, currency, issuer, payment_details, lines, payments, run_id, entry_id, correction_id, credited_minor, open_minor, reductions, upi, look]
+      required: [id, number, unit_id, unit_code, title, bill_to, issue_on, due_on, total_minor, paid_minor, status, overdue, book_id, currency, issuer, payment_details, lines, payments, run_id, entry_id, correction_id, credited_minor, open_minor, reductions, upi, look, label]
       properties:
         id: {type: string, format: uuid}
         number: {type: [integer, 'null']}
@@ -23230,6 +23615,7 @@ components:
         reductions: {type: array, items: {$ref: '#/components/schemas/BillReduction'}}
         upi: {oneOf: [{$ref: '#/components/schemas/UPI'}, {type: 'null'}], description: "Null when there is nothing to pay that way"}
         look: {$ref: '#/components/schemas/BillLook'}
+        label: {type: [string, 'null'], description: 'The number as it stands on the bill, such as LV/12'}
     PaymentListItem:
       type: object
       additionalProperties: false
@@ -23341,7 +23727,7 @@ components:
     BillSettings:
       type: object
       additionalProperties: false
-      required: [upi_id, upi_name, auto_bill_day, move_in_minor, move_out_minor, move_account_id, colour, footer, version, has_logo]
+      required: [upi_id, upi_name, auto_bill_day, move_in_minor, move_out_minor, move_account_id, colour, footer, version, has_logo, prefix]
       properties:
         upi_id: {type: [string, 'null']}
         upi_name: {type: [string, 'null'], description: "The name that the bank has for the address"}
@@ -23353,6 +23739,7 @@ components:
         footer: {type: [string, 'null']}
         version: {type: integer}
         has_logo: {type: boolean}
+        prefix: {type: string, description: 'Stands before the number of every new bill, such as LV/. Older bills keep theirs'}
     BillSettingsChange:
       type: object
       additionalProperties: false
@@ -23367,6 +23754,7 @@ components:
         colour: {type: [string, 'null'], description: "Like #0f766e"}
         footer: {type: [string, 'null']}
         version: {type: integer}
+        prefix: {type: string, description: 'Stands before the number of every new bill, such as LV/. Older bills keep theirs'}
     UPI:
       type: object
       additionalProperties: false
@@ -23495,7 +23883,7 @@ components:
     PaymentClaim:
       type: object
       additionalProperties: false
-      required: [id, unit_id, unit_code, method, reference, paid_on, amount_minor, has_photo, status, reported_by, reported_at, book_id, currency, invoice_id, invoice_number, note, mine, payment_id, reason, decided_by, decided_at]
+      required: [id, unit_id, unit_code, method, reference, paid_on, amount_minor, has_photo, status, reported_by, reported_at, book_id, currency, invoice_id, invoice_number, note, mine, payment_id, reason, decided_by, decided_at, invoice_label]
       properties:
         id: {type: string, format: uuid}
         unit_id: {type: string, format: uuid}
@@ -23518,6 +23906,7 @@ components:
         reason: {type: [string, 'null']}
         decided_by: {type: [string, 'null']}
         decided_at: {type: [string, 'null'], format: date-time}
+        invoice_label: {type: [string, 'null'], description: 'The number as it stands on the bill, such as LV/12'}
     NewPaymentClaim:
       type: object
       additionalProperties: false
@@ -23666,7 +24055,7 @@ components:
     CorrectionListItem:
       type: object
       additionalProperties: false
-      required: [id, number, kind, subject_number, unit_code, amount_minor, reason, status, requested_by, requested_at]
+      required: [id, number, kind, subject_number, unit_code, amount_minor, reason, status, requested_by, requested_at, subject_label]
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
@@ -23678,10 +24067,11 @@ components:
         status: {type: string, enum: [pending, approved, rejected, withdrawn]}
         requested_by: {type: string}
         requested_at: {type: string, format: date-time}
+        subject_label: {type: string, description: 'The number as people see it'}
     Correction:
       type: object
       additionalProperties: false
-      required: [id, number, kind, subject_number, unit_code, amount_minor, reason, status, requested_by, requested_at, book_id, currency, subject_id, money_account, method, reference, entry_id, entry_number, decisions, account, lines, within_limit]
+      required: [id, number, kind, subject_number, unit_code, amount_minor, reason, status, requested_by, requested_at, book_id, currency, subject_id, money_account, method, reference, entry_id, entry_number, decisions, account, lines, within_limit, subject_label]
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
@@ -23705,6 +24095,7 @@ components:
         account: {type: [string, 'null'], description: "The income that a kept deposit became"}
         lines: {type: array, items: {$ref: '#/components/schemas/CorrectionLine'}}
         within_limit: {type: boolean, description: "So small that nobody else had to approve it"}
+        subject_label: {type: string, description: 'The number as people see it'}
     NewCorrection:
       type: object
       additionalProperties: false

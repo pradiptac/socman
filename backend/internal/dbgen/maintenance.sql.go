@@ -490,18 +490,19 @@ func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (uuid.UU
 }
 
 const createSparePart = `-- name: CreateSparePart :one
-INSERT INTO maintenance.spare_parts (tenant_id, society_id, club_id, name, unit, place, minimum)
-VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
+INSERT INTO maintenance.spare_parts (tenant_id, society_id, club_id, name, unit, place, minimum, price_minor)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
 `
 
 type CreateSparePartParams struct {
-	TenantID  uuid.UUID
-	SocietyID uuid.UUID
-	ClubID    *uuid.UUID
-	Name      string
-	Unit      string
-	Place     *string
-	Minimum   float64
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ClubID     *uuid.UUID
+	Name       string
+	Unit       string
+	Place      *string
+	Minimum    float64
+	PriceMinor *int64
 }
 
 func (q *Queries) CreateSparePart(ctx context.Context, arg CreateSparePartParams) (uuid.UUID, error) {
@@ -513,6 +514,31 @@ func (q *Queries) CreateSparePart(ctx context.Context, arg CreateSparePartParams
 		arg.Unit,
 		arg.Place,
 		arg.Minimum,
+		arg.PriceMinor,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createSubcategory = `-- name: CreateSubcategory :one
+INSERT INTO maintenance.subcategories (tenant_id, society_id, category_id, name)
+VALUES ($1, $2, $3, $4) RETURNING id
+`
+
+type CreateSubcategoryParams struct {
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	CategoryID uuid.UUID
+	Name       string
+}
+
+func (q *Queries) CreateSubcategory(ctx context.Context, arg CreateSubcategoryParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createSubcategory,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.CategoryID,
+		arg.Name,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -520,12 +546,12 @@ func (q *Queries) CreateSparePart(ctx context.Context, arg CreateSparePartParams
 }
 
 const createTicket = `-- name: CreateTicket :one
-INSERT INTO maintenance.tickets (tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id,
+INSERT INTO maintenance.tickets (tenant_id, society_id, number, kind, category_id, subcategory_id, department_id, priority, title, description, unit_id,
     household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from,
     reply_due_at, resolve_due_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-    $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $20,
-    $21, $22)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+    $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $21,
+    $22, $23)
 RETURNING id
 `
 
@@ -535,6 +561,7 @@ type CreateTicketParams struct {
 	Number         int32
 	Kind           string
 	CategoryID     uuid.UUID
+	SubcategoryID  *uuid.UUID
 	DepartmentID   *uuid.UUID
 	Priority       string
 	Title          string
@@ -561,6 +588,7 @@ func (q *Queries) CreateTicket(ctx context.Context, arg CreateTicketParams) (uui
 		arg.Number,
 		arg.Kind,
 		arg.CategoryID,
+		arg.SubcategoryID,
 		arg.DepartmentID,
 		arg.Priority,
 		arg.Title,
@@ -721,8 +749,28 @@ func (q *Queries) GetMaintenanceSettings(ctx context.Context, societyID uuid.UUI
 	return i, err
 }
 
+const getSubcategory = `-- name: GetSubcategory :one
+SELECT id, tenant_id, society_id, category_id, name, status, version, created_at FROM maintenance.subcategories WHERE id = $1
+`
+
+func (q *Queries) GetSubcategory(ctx context.Context, id uuid.UUID) (MaintenanceSubcategory, error) {
+	row := q.db.QueryRow(ctx, getSubcategory, id)
+	var i MaintenanceSubcategory
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.CategoryID,
+		&i.Name,
+		&i.Status,
+		&i.Version,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getTicket = `-- name: GetTicket :one
-SELECT id, tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id, household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, rating, category_name, department_name, unit_code, asset_code, asset_name, assignee_name, created_by_name FROM maintenance.ticket_details WHERE id = $1
+SELECT id, tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id, household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, rating, subcategory_id, category_name, department_name, unit_code, asset_code, asset_name, assignee_name, created_by_name, subcategory_name FROM maintenance.ticket_details WHERE id = $1
 `
 
 func (q *Queries) GetTicket(ctx context.Context, id uuid.UUID) (MaintenanceTicketDetail, error) {
@@ -757,6 +805,7 @@ func (q *Queries) GetTicket(ctx context.Context, id uuid.UUID) (MaintenanceTicke
 		&i.DoneAt,
 		&i.EndedAt,
 		&i.Rating,
+		&i.SubcategoryID,
 		&i.CategoryName,
 		&i.DepartmentName,
 		&i.UnitCode,
@@ -764,6 +813,7 @@ func (q *Queries) GetTicket(ctx context.Context, id uuid.UUID) (MaintenanceTicke
 		&i.AssetName,
 		&i.AssigneeName,
 		&i.CreatedByName,
+		&i.SubcategoryName,
 	)
 	return i, err
 }
@@ -900,7 +950,7 @@ func (q *Queries) ListAssetReadings(ctx context.Context, assetID uuid.UUID) ([]L
 }
 
 const listAssetTickets = `-- name: ListAssetTickets :many
-SELECT id, tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id, household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, rating, category_name, department_name, unit_code, asset_code, asset_name, assignee_name, created_by_name FROM maintenance.ticket_details t
+SELECT id, tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id, household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, rating, subcategory_id, category_name, department_name, unit_code, asset_code, asset_name, assignee_name, created_by_name, subcategory_name FROM maintenance.ticket_details t
 WHERE t.asset_id = $1
     AND ($2::boolean OR t.department_id = ANY($3::uuid[]) OR t.assignee_id = $4::uuid)
     AND (t.created_at, t.id) < ($5::timestamptz, $6::uuid)
@@ -964,6 +1014,7 @@ func (q *Queries) ListAssetTickets(ctx context.Context, arg ListAssetTicketsPara
 			&i.DoneAt,
 			&i.EndedAt,
 			&i.Rating,
+			&i.SubcategoryID,
 			&i.CategoryName,
 			&i.DepartmentName,
 			&i.UnitCode,
@@ -971,6 +1022,7 @@ func (q *Queries) ListAssetTickets(ctx context.Context, arg ListAssetTicketsPara
 			&i.AssetName,
 			&i.AssigneeName,
 			&i.CreatedByName,
+			&i.SubcategoryName,
 		); err != nil {
 			return nil, err
 		}
@@ -1322,7 +1374,7 @@ func (q *Queries) ListSLAPolicies(ctx context.Context, societyID uuid.UUID) ([]M
 }
 
 const listSpareParts = `-- name: ListSpareParts :many
-SELECT id, tenant_id, society_id, name, unit, place, minimum, on_hand, status, version, created_at, club_id FROM maintenance.spare_parts WHERE society_id = $1 AND club_id IS NOT DISTINCT FROM $2::uuid
+SELECT id, tenant_id, society_id, name, unit, place, minimum, on_hand, status, version, created_at, club_id, price_minor FROM maintenance.spare_parts WHERE society_id = $1 AND club_id IS NOT DISTINCT FROM $2::uuid
 ORDER BY status, lower(name)
 `
 
@@ -1354,6 +1406,7 @@ func (q *Queries) ListSpareParts(ctx context.Context, arg ListSparePartsParams) 
 			&i.Version,
 			&i.CreatedAt,
 			&i.ClubID,
+			&i.PriceMinor,
 		); err != nil {
 			return nil, err
 		}
@@ -1428,6 +1481,39 @@ func (q *Queries) ListStockMovements(ctx context.Context, arg ListStockMovements
 			&i.DisplayName,
 			&i.TicketNumber,
 			&i.OrderID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSubcategories = `-- name: ListSubcategories :many
+SELECT s.id, s.tenant_id, s.society_id, s.category_id, s.name, s.status, s.version, s.created_at FROM maintenance.subcategories s WHERE s.society_id = $1 ORDER BY s.status, lower(s.name)
+`
+
+func (q *Queries) ListSubcategories(ctx context.Context, societyID uuid.UUID) ([]MaintenanceSubcategory, error) {
+	rows, err := q.db.Query(ctx, listSubcategories, societyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MaintenanceSubcategory{}
+	for rows.Next() {
+		var i MaintenanceSubcategory
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.CategoryID,
+			&i.Name,
+			&i.Status,
+			&i.Version,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1704,7 +1790,7 @@ func (q *Queries) ListTicketUpdates(ctx context.Context, ticketID uuid.UUID) ([]
 }
 
 const listTickets = `-- name: ListTickets :many
-SELECT id, tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id, household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, rating, category_name, department_name, unit_code, asset_code, asset_name, assignee_name, created_by_name FROM maintenance.ticket_details t
+SELECT id, tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id, household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, rating, subcategory_id, category_name, department_name, unit_code, asset_code, asset_name, assignee_name, created_by_name, subcategory_name FROM maintenance.ticket_details t
 WHERE t.society_id = $1
     AND ($2::boolean OR t.department_id = ANY($3::uuid[]) OR t.assignee_id = $4::uuid
         OR t.id = ANY(ARRAY(SELECT o.ticket_id FROM maintenance.ticket_owners o WHERE o.user_id = $5::uuid)))
@@ -1775,6 +1861,7 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Mai
 			&i.DoneAt,
 			&i.EndedAt,
 			&i.Rating,
+			&i.SubcategoryID,
 			&i.CategoryName,
 			&i.DepartmentName,
 			&i.UnitCode,
@@ -1782,6 +1869,7 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Mai
 			&i.AssetName,
 			&i.AssigneeName,
 			&i.CreatedByName,
+			&i.SubcategoryName,
 		); err != nil {
 			return nil, err
 		}
@@ -1794,7 +1882,7 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Mai
 }
 
 const listWork = `-- name: ListWork :many
-SELECT id, tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id, household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, rating, category_name, department_name, unit_code, asset_code, asset_name, assignee_name, created_by_name FROM maintenance.ticket_details t
+SELECT id, tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id, household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, rating, subcategory_id, category_name, department_name, unit_code, asset_code, asset_name, assignee_name, created_by_name, subcategory_name FROM maintenance.ticket_details t
 WHERE t.society_id = $1 AND t.ended_at IS NULL
     AND ($2::boolean OR t.department_id = ANY($3::uuid[]) OR t.assignee_id = $4::uuid)
 ORDER BY t.status = 'done', t.resolve_due_at, t.id
@@ -1854,6 +1942,7 @@ func (q *Queries) ListWork(ctx context.Context, arg ListWorkParams) ([]Maintenan
 			&i.DoneAt,
 			&i.EndedAt,
 			&i.Rating,
+			&i.SubcategoryID,
 			&i.CategoryName,
 			&i.DepartmentName,
 			&i.UnitCode,
@@ -1861,6 +1950,7 @@ func (q *Queries) ListWork(ctx context.Context, arg ListWorkParams) ([]Maintenan
 			&i.AssetName,
 			&i.AssigneeName,
 			&i.CreatedByName,
+			&i.SubcategoryName,
 		); err != nil {
 			return nil, err
 		}
@@ -1998,7 +2088,7 @@ func (q *Queries) LockPlan(ctx context.Context, id uuid.UUID) (MaintenancePlan, 
 }
 
 const lockSparePart = `-- name: LockSparePart :one
-SELECT id, tenant_id, society_id, name, unit, place, minimum, on_hand, status, version, created_at, club_id FROM maintenance.spare_parts WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, name, unit, place, minimum, on_hand, status, version, created_at, club_id, price_minor FROM maintenance.spare_parts WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockSparePart(ctx context.Context, id uuid.UUID) (MaintenanceSparePart, error) {
@@ -2017,12 +2107,13 @@ func (q *Queries) LockSparePart(ctx context.Context, id uuid.UUID) (MaintenanceS
 		&i.Version,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.PriceMinor,
 	)
 	return i, err
 }
 
 const lockTicket = `-- name: LockTicket :one
-SELECT id, tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id, household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, rating FROM maintenance.tickets WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id, household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from, reply_due_at, replied_at, resolve_due_at, done_at, ended_at, rating, subcategory_id FROM maintenance.tickets WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockTicket(ctx context.Context, id uuid.UUID) (MaintenanceTicket, error) {
@@ -2057,6 +2148,7 @@ func (q *Queries) LockTicket(ctx context.Context, id uuid.UUID) (MaintenanceTick
 		&i.DoneAt,
 		&i.EndedAt,
 		&i.Rating,
+		&i.SubcategoryID,
 	)
 	return i, err
 }
@@ -2270,33 +2362,35 @@ func (q *Queries) SaveSLAPolicy(ctx context.Context, arg SaveSLAPolicyParams) er
 }
 
 const saveTicket = `-- name: SaveTicket :exec
-UPDATE maintenance.tickets SET category_id = $1, department_id = $2, priority = $3, asset_id = $4,
-    status = $5, assignee_id = $6, counts_from = $7, reply_due_at = $8, replied_at = $9,
-    resolve_due_at = $10, done_at = $11, ended_at = $12, rating = $13
-WHERE id = $14
+UPDATE maintenance.tickets SET category_id = $1, subcategory_id = $2, department_id = $3, priority = $4, asset_id = $5,
+    status = $6, assignee_id = $7, counts_from = $8, reply_due_at = $9, replied_at = $10,
+    resolve_due_at = $11, done_at = $12, ended_at = $13, rating = $14
+WHERE id = $15
 `
 
 type SaveTicketParams struct {
-	CategoryID   uuid.UUID
-	DepartmentID *uuid.UUID
-	Priority     string
-	AssetID      *uuid.UUID
-	Status       string
-	AssigneeID   *uuid.UUID
-	CountsFrom   time.Time
-	ReplyDueAt   *time.Time
-	RepliedAt    *time.Time
-	ResolveDueAt time.Time
-	DoneAt       *time.Time
-	EndedAt      *time.Time
-	Rating       *int16
-	ID           uuid.UUID
+	CategoryID    uuid.UUID
+	SubcategoryID *uuid.UUID
+	DepartmentID  *uuid.UUID
+	Priority      string
+	AssetID       *uuid.UUID
+	Status        string
+	AssigneeID    *uuid.UUID
+	CountsFrom    time.Time
+	ReplyDueAt    *time.Time
+	RepliedAt     *time.Time
+	ResolveDueAt  time.Time
+	DoneAt        *time.Time
+	EndedAt       *time.Time
+	Rating        *int16
+	ID            uuid.UUID
 }
 
 // The caller holds the lock.
 func (q *Queries) SaveTicket(ctx context.Context, arg SaveTicketParams) error {
 	_, err := q.db.Exec(ctx, saveTicket,
 		arg.CategoryID,
+		arg.SubcategoryID,
 		arg.DepartmentID,
 		arg.Priority,
 		arg.AssetID,
@@ -2438,18 +2532,19 @@ func (q *Queries) UpdatePlan(ctx context.Context, arg UpdatePlanParams) (int64, 
 }
 
 const updateSparePart = `-- name: UpdateSparePart :execrows
-UPDATE maintenance.spare_parts SET name = $1, unit = $2, place = $3, minimum = $4, status = $5, version = version + 1
-WHERE id = $6 AND version = $7
+UPDATE maintenance.spare_parts SET name = $1, unit = $2, place = $3, minimum = $4, price_minor = $5, status = $6, version = version + 1
+WHERE id = $7 AND version = $8
 `
 
 type UpdateSparePartParams struct {
-	Name    string
-	Unit    string
-	Place   *string
-	Minimum float64
-	Status  string
-	ID      uuid.UUID
-	Version int32
+	Name       string
+	Unit       string
+	Place      *string
+	Minimum    float64
+	PriceMinor *int64
+	Status     string
+	ID         uuid.UUID
+	Version    int32
 }
 
 func (q *Queries) UpdateSparePart(ctx context.Context, arg UpdateSparePartParams) (int64, error) {
@@ -2458,6 +2553,31 @@ func (q *Queries) UpdateSparePart(ctx context.Context, arg UpdateSparePartParams
 		arg.Unit,
 		arg.Place,
 		arg.Minimum,
+		arg.PriceMinor,
+		arg.Status,
+		arg.ID,
+		arg.Version,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateSubcategory = `-- name: UpdateSubcategory :execrows
+UPDATE maintenance.subcategories SET name = $1, status = $2, version = version + 1 WHERE id = $3 AND version = $4
+`
+
+type UpdateSubcategoryParams struct {
+	Name    string
+	Status  string
+	ID      uuid.UUID
+	Version int32
+}
+
+func (q *Queries) UpdateSubcategory(ctx context.Context, arg UpdateSubcategoryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateSubcategory,
+		arg.Name,
 		arg.Status,
 		arg.ID,
 		arg.Version,

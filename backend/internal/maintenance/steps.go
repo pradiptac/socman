@@ -142,7 +142,7 @@ func (t *ticket) actions(p *authorization.Principal) []string {
 
 func (t *ticket) save(ctx context.Context, q *dbgen.Queries) error {
 	return q.SaveTicket(ctx, dbgen.SaveTicketParams{
-		ID: t.ID, CategoryID: t.CategoryID, DepartmentID: t.DepartmentID, Priority: t.Priority, AssetID: t.AssetID, Status: t.Status,
+		ID: t.ID, CategoryID: t.CategoryID, SubcategoryID: t.SubcategoryID, DepartmentID: t.DepartmentID, Priority: t.Priority, AssetID: t.AssetID, Status: t.Status,
 		AssigneeID: t.AssigneeID, CountsFrom: t.CountsFrom, ReplyDueAt: t.ReplyDueAt, RepliedAt: t.RepliedAt, ResolveDueAt: t.ResolveDueAt,
 		DoneAt: t.DoneAt, EndedAt: t.EndedAt, Rating: t.Rating,
 	})

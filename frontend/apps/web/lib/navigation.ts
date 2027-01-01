@@ -174,6 +174,10 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
       href: "/units",
       label: onlyResident(me) ? t("Your units") : t("Units"),
     },
+    can("property.agreement.manage") && {
+      href: "/rental-agreements",
+      label: t("Rental agreements"),
+    },
     can("resident.profile.view") && { href: "/residents", label: t("Residents") },
     can("property.move_request.view") && { href: "/requests", label: t("Household requests") },
     can("resident.vehicle.view") && { href: "/vehicles", label: t("Vehicles") },
@@ -326,7 +330,8 @@ export function staffScreens(can: (permission: string) => boolean, leads: boolea
 
 /** For those who may bring in units, people or unpaid dues from a table. */
 export const bringsIn = (can: (permission: string) => boolean) =>
-  can("property.unit.manage") || (can("finance.invoice.create") && seesDues(can));
+  can("property.unit.manage") ||
+  ((can("finance.invoice.create") || can("finance.payment.record")) && seesDues(can));
 
 /** For those who decide on what others ask for. */
 export const decides = (can: (permission: string) => boolean) =>

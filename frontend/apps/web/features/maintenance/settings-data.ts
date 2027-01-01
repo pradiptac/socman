@@ -27,3 +27,19 @@ export const categoryChoices = (
   (categories ?? [])
     .filter((category) => category.status === "active" || category.id === current)
     .map((category) => [category.id, category.name]);
+
+/** The details of one kind that can be chosen, and the one that a record already has. */
+export const detailChoices = (
+  categories:
+    | {
+        id: string;
+        subcategories: { id: string; name: string; status: string }[];
+      }[]
+    | undefined,
+  kind: string,
+  current?: string | null,
+) =>
+  categoryChoices(
+    categories?.find((category) => category.id === kind)?.subcategories,
+    current ?? undefined,
+  );

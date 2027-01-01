@@ -3,6 +3,7 @@ package finance
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -164,8 +165,11 @@ type NewCharge struct {
 	// MeterID is what method by_meter counts, and the amount is then the price of one of its units.
 	MeterID *uuid.UUID `json:"meter_id"`
 	// UnitTypes are the kinds of units that pay it. Null means all.
-	UnitTypes []string    `json:"unit_types"`
-	TaxIDs    []uuid.UUID `json:"tax_ids"`
+	UnitTypes []string `json:"unit_types"`
+	// BuildingIDs are where they stand, and Occupancy is how they are used on the day of the bill. Null means all.
+	BuildingIDs []uuid.UUID `json:"building_ids"`
+	Occupancy   []string    `json:"occupancy"`
+	TaxIDs      []uuid.UUID `json:"tax_ids"`
 	// Months are given by their first day. The last one is included.
 	FirstMonth pgtype.Date `json:"first_month"`
 	LastMonth  pgtype.Date `json:"last_month"`
@@ -204,9 +208,12 @@ func charges(ctx context.Context, q *dbgen.Queries, bookID uuid.UUID) ([]Charge,
 	for i, r := range rows {
 		c := r.FinanceCharge
 		out[i] = Charge{ID: c.ID, AccountName: r.AccountName, Meter: r.MeterName, Measure: r.MeterMeasure, Version: c.Version, NewCharge: NewCharge{
-			Name: c.Name, AccountID: c.AccountID, Method: c.Method, AmountMinor: c.AmountMinor, UnitTypes: c.UnitTypes, TaxIDs: r.TaxIds,
+			Name: c.Name, AccountID: c.AccountID, Method: c.Method, AmountMinor: c.AmountMinor, UnitTypes: c.UnitTypes, TaxIDs: r.TaxIds, Occupancy: c.Occupancy,
 			FirstMonth: c.FirstMonth, LastMonth: c.LastMonth, MeterID: c.MeterID,
 		}}
+		if len(r.BuildingIds) > 0 {
+			out[i].BuildingIDs = r.BuildingIds
+		}
 		if err := json.Unmarshal(r.Units, &out[i].Units); err != nil {
 			return nil, err
 		}
@@ -239,8 +246,17 @@ func (in *NewCharge) check(ctx context.Context, q *dbgen.Queries, bookID uuid.UU
 	for _, t := range in.UnitTypes {
 		v.OneOf("unit_types", t, "apartment", "house", "shop", "office", "other")
 	}
+	if in.Occupancy = distinct(in.Occupancy); len(in.Occupancy) == 0 {
+		in.Occupancy = nil
+	}
+	for _, o := range in.Occupancy {
+		v.OneOf("occupancy", o, "owner_occupied", "rented", "commercial", "vacant")
+	}
+	if in.BuildingIDs = distinct(in.BuildingIDs); len(in.BuildingIDs) == 0 {
+		in.BuildingIDs = nil
+	}
 	if in.Method == byUnit {
-		in.AmountMinor, in.UnitTypes = nil, nil
+		in.AmountMinor, in.UnitTypes, in.BuildingIDs, in.Occupancy = nil, nil, nil, nil
 		v.Check(len(in.Units) > 0 && len(in.Units) <= 5000, "units", "Enter an amount for at least one unit.")
 		seen := map[uuid.UUID]bool{}
 		for _, u := range in.Units {
@@ -267,13 +283,23 @@ func (in *NewCharge) check(ctx context.Context, q *dbgen.Queries, bookID uuid.UU
 	return postable(ctx, q, bookID, in.AccountID, "account_id", accounting.Income, accounting.Equity, accounting.Liability)
 }
 
-// detail replaces the amounts of units and the taxes of a charge.
+// detail replaces the amounts of units, the buildings and the taxes of a charge.
 func (in *NewCharge) detail(ctx context.Context, q *dbgen.Queries, id uuid.UUID) error {
 	if err := q.ClearChargeUnits(ctx, id); err != nil {
 		return err
 	}
 	if err := q.ClearChargeTaxes(ctx, id); err != nil {
 		return err
+	}
+	if err := q.ClearChargeBuildings(ctx, id); err != nil {
+		return err
+	}
+	if len(in.BuildingIDs) > 0 {
+		if n, err := q.AddChargeBuildings(ctx, dbgen.AddChargeBuildingsParams{ChargeID: id, BuildingIds: in.BuildingIDs}); err != nil {
+			return err
+		} else if int(n) != len(in.BuildingIDs) {
+			return accounting.Field("building_ids", "Choose buildings of this society.")
+		}
 	}
 	if len(in.Units) > 0 {
 		raw, err := json.Marshal(in.Units)
@@ -303,7 +329,7 @@ func (in *NewCharge) detail(ctx context.Context, q *dbgen.Queries, id uuid.UUID)
 func (in *NewCharge) create(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook) (uuid.UUID, error) {
 	id, err := q.CreateCharge(ctx, dbgen.CreateChargeParams{
 		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Name: in.Name, AccountID: in.AccountID, Method: in.Method,
-		AmountMinor: in.AmountMinor, UnitTypes: in.UnitTypes, FirstMonth: in.FirstMonth, LastMonth: in.LastMonth, MeterID: in.MeterID,
+		AmountMinor: in.AmountMinor, UnitTypes: in.UnitTypes, Occupancy: in.Occupancy, FirstMonth: in.FirstMonth, LastMonth: in.LastMonth, MeterID: in.MeterID,
 	})
 	if err != nil {
 		return id, err
@@ -312,7 +338,10 @@ func (in *NewCharge) create(ctx context.Context, q *dbgen.Queries, b dbgen.Finan
 }
 
 func (in *NewCharge) summary() map[string]any {
-	return map[string]any{"method": in.Method, "amount_minor": in.AmountMinor, "units": len(in.Units), "first_month": in.FirstMonth, "last_month": in.LastMonth}
+	return map[string]any{
+		"method": in.Method, "amount_minor": in.AmountMinor, "units": len(in.Units), "first_month": in.FirstMonth, "last_month": in.LastMonth,
+		"buildings": len(in.BuildingIDs), "occupancy": in.Occupancy,
+	}
 }
 
 func (s *Service) AddCharge(ctx context.Context, p *authorization.Principal, bookID uuid.UUID, in NewCharge, key string) (id uuid.UUID, err error) {
@@ -377,7 +406,7 @@ func (s *Service) ChangeCharge(ctx context.Context, p *authorization.Principal, 
 		}
 		if in.FirstMonth.Time.Equal(c.FirstMonth.Time) {
 			if err := accounting.One(q.UpdateCharge(ctx, dbgen.UpdateChargeParams{
-				Name: in.Name, AccountID: in.AccountID, Method: in.Method, AmountMinor: in.AmountMinor, UnitTypes: in.UnitTypes, LastMonth: in.LastMonth, MeterID: in.MeterID, ID: id, Version: in.Version,
+				Name: in.Name, AccountID: in.AccountID, Method: in.Method, AmountMinor: in.AmountMinor, UnitTypes: in.UnitTypes, Occupancy: in.Occupancy, LastMonth: in.LastMonth, MeterID: in.MeterID, ID: id, Version: in.Version,
 			})); err != nil {
 				return err
 			}
@@ -419,6 +448,19 @@ func (s *Service) EndCharge(ctx context.Context, p *authorization.Principal, id 
 		}
 		return accounting.Record(ctx, q, p, b, "finance.charge.end", "charge", id, c.Name, map[string]any{"last_month": in.LastMonth})
 	})
+}
+
+// distinct sorts a list and leaves each entry in it once.
+func distinct[T uuid.UUID | string](list []T) []T {
+	slices.SortFunc(list, func(a, b T) int { return strings.Compare(fmt.Sprint(a), fmt.Sprint(b)) })
+	return slices.Compact(list)
+}
+
+// concerns tells whether a home pays the charge at all.
+func (in *NewCharge) concerns(u dbgen.ListUnitsToBillRow) bool {
+	return (in.UnitTypes == nil || slices.Contains(in.UnitTypes, u.UnitType)) &&
+		(in.BuildingIDs == nil || slices.Contains(in.BuildingIDs, u.BuildingID)) &&
+		(in.Occupancy == nil || slices.Contains(in.Occupancy, u.Occupancy))
 }
 
 // counts tells whether the charge is due in a month.

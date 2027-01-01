@@ -258,7 +258,7 @@ export function ReduceBill({
   const lines = bill.lines.filter((line) => line.amount_minor > line.credited_minor);
   return (
     <FormDialog
-      title={`Take something off bill ${bill.number}`}
+      title={`Take something off bill ${bill.label}`}
       schema={reduceForm(currency, lines)}
       defaults={{ kind: "credit_note", amounts: lines.map(() => ""), reason: "" }}
       save="Take it off"

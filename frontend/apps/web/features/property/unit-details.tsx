@@ -15,6 +15,7 @@ import { onlyResident } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
+import { Agreements } from "./agreements";
 import { Occupants } from "./occupancies";
 import { Owners } from "./ownerships";
 import { area, floor } from "./unit-form";
@@ -61,6 +62,7 @@ export function UnitDetails({ id }: { id: string }) {
             <div className="space-y-10">
               <Owners unit={unit} />
               <Occupants unit={unit} />
+              {can("property.agreement.view") && <Agreements unit={unit} />}
               {can("resident.vehicle.view") && <UnitVehicles unitId={unit.id} />}
               {can("security.card.view") && <UnitCards unitId={unit.id} />}
             </div>

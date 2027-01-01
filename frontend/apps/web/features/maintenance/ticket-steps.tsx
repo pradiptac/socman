@@ -23,7 +23,7 @@ import { useCurrent } from "@/lib/session";
 
 import { AssetField, type ChosenAsset } from "./asset-field";
 import { useParts } from "./parts-data";
-import { categoryChoices, useCategories } from "./settings-data";
+import { categoryChoices, detailChoices, useCategories } from "./settings-data";
 import { draftKey, readDraft, saveDraft, useDraft } from "./use-draft";
 import { count, priorities } from "./words";
 
@@ -300,6 +300,7 @@ function Cancel({ ticket, onClose, onDone }: Props) {
 
 const changeForm = z.object({
   category_id: chosen(say("Choose what it is about.")),
+  subcategory_id: z.string(),
   priority: z.enum(codesOf(priorities)),
 });
 
@@ -310,11 +311,16 @@ function Change({ ticket, onClose, onDone }: Props) {
     ticket.asset_id ? { id: ticket.asset_id, name: ticket.asset_name ?? "" } : null,
   );
   if (!categories.data) return null;
+  const details = (kind: string) => detailChoices(categories.data, kind, ticket.subcategory_id);
   return (
     <FormDialog
       title={t("Change this request")}
       schema={changeForm}
-      defaults={{ category_id: ticket.category_id, priority: ticket.priority }}
+      defaults={{
+        category_id: ticket.category_id,
+        subcategory_id: ticket.subcategory_id ?? "",
+        priority: ticket.priority,
+      }}
       save={t("Save changes")}
       onClose={onClose}
       onSave={async (values) => {
@@ -324,6 +330,11 @@ function Change({ ticket, onClose, onDone }: Props) {
             ...at(ticket),
             body: {
               category_id: values.category_id === ticket.category_id ? null : values.category_id,
+              subcategory_id:
+                values.subcategory_id === (ticket.subcategory_id ?? "") &&
+                values.category_id === ticket.category_id
+                  ? null
+                  : values.subcategory_id || null,
               priority: values.priority === ticket.priority ? null : values.priority,
               asset_id: asset && asset.id !== ticket.asset_id ? asset.id : null,
             },
@@ -346,7 +357,21 @@ function Change({ ticket, onClose, onDone }: Props) {
               "Another kind of request can belong to another team, which then decides who does it.",
             )}
             options={categoryChoices(categories.data, ticket.category_id)}
+            onPick={() => form.setValue("subcategory_id", "")}
           />
+          {details(form.watch("category_id")).length > 0 && (
+            <Select
+              form={form}
+              name="subcategory_id"
+              label={t("What exactly (optional)")}
+              empty={
+                ticket.subcategory_id && form.watch("category_id") === ticket.category_id
+                  ? undefined // A detail can be corrected, not taken away.
+                  : t("Something else")
+              }
+              options={details(form.watch("category_id"))}
+            />
+          )}
           {ticket.kind === "request" && (
             <Select
               form={form}

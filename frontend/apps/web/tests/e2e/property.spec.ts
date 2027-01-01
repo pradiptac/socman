@@ -1,10 +1,12 @@
+import type { Browser, Page } from "@playwright/test";
+
 import { emailedLink, expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
 
 test("a flat from its first owner to the next, and what its owner can see", async ({
   page,
   browser,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const email = `nina-${Date.now()}@example.com`;
   const secret = "four unrelated words here";
   const menu = page.getByRole("navigation", { name: "Main" });
@@ -161,6 +163,8 @@ test("a flat from its first owner to the next, and what its owner can see", asyn
   await menu.getByRole("link", { name: "Audit trail" }).click();
   await expect(page.getByText("Opened a proof of ownership: C-101")).toBeVisible();
   await expect(page.getByText("Transferred a unit to new owners: C-101")).toBeVisible();
+
+  await keepsAnAgreement(page, browser);
 });
 
 test("a resident reads their flat on a phone", async ({ browser }) => {
@@ -179,3 +183,56 @@ test("a resident reads their flat on a phone", async ({ browser }) => {
   await expect(page.getByText("Rohan Resident")).toHaveCount(0);
   await inspect(page, "phone-unit");
 });
+
+/** The office keeps a rental agreement, and sees what is open before a move. */
+async function keepsAnAgreement(office: Page, browser: Browser) {
+  const dialog = office.getByRole("dialog");
+  await office.getByRole("link", { name: "Rental agreements" }).click();
+  const row = office.getByRole("row", { name: /^A-101/ });
+  await expect(row).toContainText("None entered");
+  await inspect(office, "rental-agreements");
+  await row.getByRole("link", { name: "A-101" }).click();
+  await office.getByRole("button", { name: "Enter an agreement" }).click();
+  const day = (ahead: number) =>
+    new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10);
+  await dialog.getByLabel("First day").fill(day(30));
+  await dialog.getByLabel("Last day").fill(day(-300));
+  await dialog.getByRole("button", { name: "Save agreement" }).click();
+  await expect(dialog.getByText("Choose a day after the first one.")).toBeVisible();
+  await dialog.getByLabel("First day").fill(day(-300));
+  await dialog.getByLabel("Last day").fill(day(30));
+  await inspect(office, "add-agreement");
+  await dialog.getByRole("button", { name: "Save agreement" }).click();
+  await expect(office.getByText("The agreement was entered.")).toBeVisible();
+  await office.getByRole("button", { name: /^Attach the signed copy/ }).click();
+  await dialog.getByLabel("File").setInputFiles({
+    name: "agreement.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7 agreement"),
+  });
+  await dialog.getByRole("button", { name: "Attach" }).click();
+  await expect(office.getByText("The signed copy was attached.")).toBeVisible();
+  await inspect(office, "unit-agreement");
+
+  // Nothing holds a household back. The office only sees what is open.
+  await office.getByRole("button", { name: "Record a move-out" }).click();
+  await expect(dialog.getByText("You can go on all the same.")).toBeVisible();
+  await inspect(office, "move-out-open");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  const tenant = await (
+    await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true })
+  ).newPage();
+  await signIn(tenant, "resident@example.com");
+  await tenant.getByRole("button", { name: /^Lakeview Residency/ }).click();
+  await tenant.getByRole("link", { name: "A-101" }).first().click();
+  await expect(tenant.getByRole("heading", { name: "Rental agreement" })).toBeVisible();
+  await expect(tenant.getByText("Ends soon")).toBeVisible();
+  await expect(tenant.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+  await inspect(tenant, "phone-agreement");
+
+  await office.getByRole("button", { name: /^Remove the agreement/ }).click();
+  await dialog.getByLabel(/reason|why/i).fill("It was for another home.");
+  await dialog.getByRole("button", { name: "Remove" }).click();
+  await expect(office.getByText("Entered by mistake")).toBeVisible();
+}

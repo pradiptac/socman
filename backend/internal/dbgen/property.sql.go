@@ -13,6 +13,38 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addAgreement = `-- name: AddAgreement :one
+INSERT INTO property.rental_agreements (tenant_id, society_id, unit_id, occupancy_id, starts_on, ends_on, note, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
+`
+
+type AddAgreementParams struct {
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	UnitID      uuid.UUID
+	OccupancyID uuid.UUID
+	StartsOn    pgtype.Date
+	EndsOn      pgtype.Date
+	Note        *string
+	CreatedBy   uuid.UUID
+}
+
+func (q *Queries) AddAgreement(ctx context.Context, arg AddAgreementParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addAgreement,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.UnitID,
+		arg.OccupancyID,
+		arg.StartsOn,
+		arg.EndsOn,
+		arg.Note,
+		arg.CreatedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const addMoveRequestPerson = `-- name: AddMoveRequestPerson :exec
 INSERT INTO property.move_request_people (tenant_id, society_id, move_request_id, resident_id, display_name, email, phone, relationship)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -41,6 +73,20 @@ func (q *Queries) AddMoveRequestPerson(ctx context.Context, arg AddMoveRequestPe
 		arg.Relationship,
 	)
 	return err
+}
+
+const agreementStillEnds = `-- name: AgreementStillEnds :one
+SELECT EXISTS (SELECT 1 FROM property.rental_agreements a JOIN property.occupancies o ON o.id = a.occupancy_id
+    WHERE a.id = $1 AND a.removed_at IS NULL AND (o.valid_until IS NULL OR o.valid_until >= a.ends_on)
+        AND NOT EXISTS (SELECT 1 FROM property.rental_agreements b WHERE b.occupancy_id = a.occupancy_id AND b.removed_at IS NULL AND b.ends_on > a.ends_on))
+`
+
+// False when the household leaves before that day, or a later agreement is there.
+func (q *Queries) AgreementStillEnds(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, agreementStillEnds, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const closeMoveRequest = `-- name: CloseMoveRequest :execrows
@@ -487,6 +533,57 @@ func (q *Queries) ForgetMoveRequestContact(ctx context.Context, id uuid.UUID) er
 	return err
 }
 
+const getAgreement = `-- name: GetAgreement :one
+SELECT a.id, a.tenant_id, a.society_id, a.unit_id, a.occupancy_id, a.starts_on, a.ends_on, a.note, a.file_id, a.removed_at, a.removed_by, a.removed_reason, a.created_by, a.created_at, u.code AS unit_code, u.building_id,
+    ARRAY(SELECT x.user_id FROM property.rental_agreement_readers x WHERE x.agreement_id = a.id)::uuid[] AS readers
+FROM property.rental_agreements a JOIN property.units u ON u.id = a.unit_id WHERE a.id = $1
+`
+
+type GetAgreementRow struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	UnitID        uuid.UUID
+	OccupancyID   uuid.UUID
+	StartsOn      pgtype.Date
+	EndsOn        pgtype.Date
+	Note          *string
+	FileID        *uuid.UUID
+	RemovedAt     *time.Time
+	RemovedBy     *uuid.UUID
+	RemovedReason *string
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+	UnitCode      string
+	BuildingID    uuid.UUID
+	Readers       []uuid.UUID
+}
+
+func (q *Queries) GetAgreement(ctx context.Context, id uuid.UUID) (GetAgreementRow, error) {
+	row := q.db.QueryRow(ctx, getAgreement, id)
+	var i GetAgreementRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.UnitID,
+		&i.OccupancyID,
+		&i.StartsOn,
+		&i.EndsOn,
+		&i.Note,
+		&i.FileID,
+		&i.RemovedAt,
+		&i.RemovedBy,
+		&i.RemovedReason,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UnitCode,
+		&i.BuildingID,
+		&i.Readers,
+	)
+	return i, err
+}
+
 const getBuilding = `-- name: GetBuilding :one
 SELECT id, tenant_id, society_id, code, name, version, created_at, updated_at FROM property.buildings WHERE id = $1
 `
@@ -591,6 +688,44 @@ func (q *Queries) GetHouseholdMember(ctx context.Context, id uuid.UUID) (GetHous
 		&i.UnitID,
 		&i.UnitCode,
 		&i.BuildingID,
+	)
+	return i, err
+}
+
+const getLeaving = `-- name: GetLeaving :one
+SELECT b.id AS book_id, b.currency::text AS currency,
+    COALESCE((SELECT sum(i.open_minor) FROM finance.invoices i WHERE i.book_id = b.id AND i.unit_id = $1 AND i.status = 'published'), 0)::bigint AS due_minor,
+    COALESCE((SELECT sum(i.open_minor) FROM finance.invoices i WHERE i.book_id = b.id AND i.unit_id = $1 AND i.status = 'published'
+        AND i.due_on < $2::date), 0)::bigint AS overdue_minor,
+    COALESCE((SELECT sum(p.amount_minor - p.allocated_minor - p.refunded_minor) FROM finance.payments p
+        WHERE p.book_id = b.id AND p.unit_id = $1 AND p.status = 'received'), 0)::bigint AS credit_minor
+FROM finance.books b WHERE b.society_id = $3 AND b.club_id IS NULL
+`
+
+type GetLeavingParams struct {
+	UnitID    uuid.UUID
+	Today     pgtype.Date
+	SocietyID uuid.UUID
+}
+
+type GetLeavingRow struct {
+	BookID       uuid.UUID
+	Currency     string
+	DueMinor     int64
+	OverdueMinor int64
+	CreditMinor  int64
+}
+
+// What a unit still owes in the book of its society, before its household leaves. The book of a club is its own business.
+func (q *Queries) GetLeaving(ctx context.Context, arg GetLeavingParams) (GetLeavingRow, error) {
+	row := q.db.QueryRow(ctx, getLeaving, arg.UnitID, arg.Today, arg.SocietyID)
+	var i GetLeavingRow
+	err := row.Scan(
+		&i.BookID,
+		&i.Currency,
+		&i.DueMinor,
+		&i.OverdueMinor,
+		&i.CreditMinor,
 	)
 	return i, err
 }
@@ -779,6 +914,117 @@ func (q *Queries) GetUnit(ctx context.Context, id uuid.UUID) (GetUnitRow, error)
 	return i, err
 }
 
+const listAgreements = `-- name: ListAgreements :many
+SELECT a.id, a.tenant_id, a.society_id, a.unit_id, a.occupancy_id, a.starts_on, a.ends_on, a.note, a.file_id, a.removed_at, a.removed_by, a.removed_reason, a.created_by, a.created_at, c.display_name AS created_by_name, f.file_name,
+    COALESCE((SELECT string_agg(r.display_name, ', ' ORDER BY r.display_name) FROM property.household_members h JOIN resident.residents r ON r.id = h.resident_id
+        WHERE h.occupancy_id = a.occupancy_id AND h.relationship = 'primary'), '')::text AS tenant_name
+FROM property.rental_agreements a JOIN identity.users c ON c.id = a.created_by LEFT JOIN documents.files f ON f.id = a.file_id
+WHERE a.unit_id = $1 AND ($2::uuid IS NULL
+    OR EXISTS (SELECT 1 FROM property.rental_agreement_readers x WHERE x.agreement_id = a.id AND x.user_id = $2::uuid))
+ORDER BY a.starts_on DESC, a.created_at DESC
+`
+
+type ListAgreementsParams struct {
+	UnitID uuid.UUID
+	Reader *uuid.UUID
+}
+
+type ListAgreementsRow struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	UnitID        uuid.UUID
+	OccupancyID   uuid.UUID
+	StartsOn      pgtype.Date
+	EndsOn        pgtype.Date
+	Note          *string
+	FileID        *uuid.UUID
+	RemovedAt     *time.Time
+	RemovedBy     *uuid.UUID
+	RemovedReason *string
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+	CreatedByName string
+	FileName      *string
+	TenantName    string
+}
+
+// Those of a unit, the latest first. With a reader, only those that are theirs to read.
+func (q *Queries) ListAgreements(ctx context.Context, arg ListAgreementsParams) ([]ListAgreementsRow, error) {
+	rows, err := q.db.Query(ctx, listAgreements, arg.UnitID, arg.Reader)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAgreementsRow{}
+	for rows.Next() {
+		var i ListAgreementsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.UnitID,
+			&i.OccupancyID,
+			&i.StartsOn,
+			&i.EndsOn,
+			&i.Note,
+			&i.FileID,
+			&i.RemovedAt,
+			&i.RemovedBy,
+			&i.RemovedReason,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.CreatedByName,
+			&i.FileName,
+			&i.TenantName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBookingsAhead = `-- name: ListBookingsAhead :many
+SELECT b.id, p.name AS place_name, b.starts_at, b.status FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id
+WHERE b.unit_id = $1 AND b.ends_at > now() AND b.status IN ('requested', 'booked') ORDER BY b.starts_at, b.id LIMIT 200
+`
+
+type ListBookingsAheadRow struct {
+	ID        uuid.UUID
+	PlaceName string
+	StartsAt  time.Time
+	Status    string
+}
+
+func (q *Queries) ListBookingsAhead(ctx context.Context, unitID uuid.UUID) ([]ListBookingsAheadRow, error) {
+	rows, err := q.db.Query(ctx, listBookingsAhead, unitID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBookingsAheadRow{}
+	for rows.Next() {
+		var i ListBookingsAheadRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlaceName,
+			&i.StartsAt,
+			&i.Status,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listBuildings = `-- name: ListBuildings :many
 SELECT b.id, b.tenant_id, b.society_id, b.code, b.name, b.version, b.created_at, b.updated_at, (SELECT count(*) FROM property.units u WHERE u.building_id = b.id AND u.status = 'active') AS unit_count
 FROM property.buildings b
@@ -817,6 +1063,44 @@ func (q *Queries) ListBuildings(ctx context.Context, societyID uuid.UUID) ([]Lis
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.UnitCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDepositsHeld = `-- name: ListDepositsHeld :many
+SELECT d.id, d.number, d.purpose, (d.amount_minor - d.returned_minor - d.kept_minor)::bigint AS held_minor
+FROM finance.deposits d JOIN finance.books b ON b.id = d.book_id AND b.club_id IS NULL
+WHERE d.unit_id = $1 AND d.status = 'received' AND d.amount_minor > d.returned_minor + d.kept_minor ORDER BY d.number
+`
+
+type ListDepositsHeldRow struct {
+	ID        uuid.UUID
+	Number    int32
+	Purpose   string
+	HeldMinor int64
+}
+
+func (q *Queries) ListDepositsHeld(ctx context.Context, unitID uuid.UUID) ([]ListDepositsHeldRow, error) {
+	rows, err := q.db.Query(ctx, listDepositsHeld, unitID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDepositsHeldRow{}
+	for rows.Next() {
+		var i ListDepositsHeldRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Purpose,
+			&i.HeldMinor,
 		); err != nil {
 			return nil, err
 		}
@@ -1083,6 +1367,62 @@ func (q *Queries) ListOwnerships(ctx context.Context, unitID uuid.UUID) ([]ListO
 	return items, nil
 }
 
+const listRentedHomes = `-- name: ListRentedHomes :many
+SELECT u.id AS unit_id, u.code AS unit_code, COALESCE(a.id, '00000000-0000-0000-0000-000000000000')::uuid AS agreement_id, a.starts_on, a.ends_on, (a.file_id IS NOT NULL)::boolean AS has_file,
+    COALESCE((SELECT string_agg(r.display_name, ', ' ORDER BY r.display_name) FROM property.household_members h JOIN resident.residents r ON r.id = h.resident_id
+        WHERE h.occupancy_id = o.id AND h.relationship = 'primary'), '')::text AS tenant_name
+FROM property.occupancies o JOIN property.units u ON u.id = o.unit_id
+LEFT JOIN LATERAL (SELECT x.id, x.tenant_id, x.society_id, x.unit_id, x.occupancy_id, x.starts_on, x.ends_on, x.note, x.file_id, x.removed_at, x.removed_by, x.removed_reason, x.created_by, x.created_at FROM property.rental_agreements x WHERE x.occupancy_id = o.id AND x.removed_at IS NULL
+    ORDER BY x.ends_on DESC, x.created_at DESC LIMIT 1) a ON true
+WHERE o.society_id = $1 AND (o.occupancy_type = 'rented' OR o.occupancy_type = 'commercial' AND a.id IS NOT NULL) AND o.valid_from <= $2::date AND (o.valid_until IS NULL OR o.valid_until > $2::date)
+ORDER BY a.ends_on NULLS FIRST, u.code LIMIT 5000
+`
+
+type ListRentedHomesParams struct {
+	SocietyID uuid.UUID
+	Today     pgtype.Date
+}
+
+type ListRentedHomesRow struct {
+	UnitID      uuid.UUID
+	UnitCode    string
+	AgreementID uuid.UUID
+	StartsOn    pgtype.Date
+	EndsOn      pgtype.Date
+	HasFile     bool
+	TenantName  string
+}
+
+// Every home that is let today, with its latest agreement if there is one. A shop may belong to who runs it, so it is
+// only here with an agreement. Those without one come first.
+func (q *Queries) ListRentedHomes(ctx context.Context, arg ListRentedHomesParams) ([]ListRentedHomesRow, error) {
+	rows, err := q.db.Query(ctx, listRentedHomes, arg.SocietyID, arg.Today)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRentedHomesRow{}
+	for rows.Next() {
+		var i ListRentedHomesRow
+		if err := rows.Scan(
+			&i.UnitID,
+			&i.UnitCode,
+			&i.AgreementID,
+			&i.StartsOn,
+			&i.EndsOn,
+			&i.HasFile,
+			&i.TenantName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUnitHousehold = `-- name: ListUnitHousehold :many
 SELECT h.id, h.occupancy_id, h.resident_id, r.display_name, r.email, r.phone, r.user_id, h.relationship,
     h.valid_from, h.valid_until
@@ -1274,6 +1614,42 @@ func (q *Queries) LockUnit(ctx context.Context, id uuid.UUID) (PropertyUnit, err
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const removeAgreement = `-- name: RemoveAgreement :execrows
+UPDATE property.rental_agreements SET removed_at = now(), removed_by = $1, removed_reason = $2 WHERE id = $3 AND removed_at IS NULL
+`
+
+type RemoveAgreementParams struct {
+	RemovedBy     *uuid.UUID
+	RemovedReason *string
+	ID            uuid.UUID
+}
+
+func (q *Queries) RemoveAgreement(ctx context.Context, arg RemoveAgreementParams) (int64, error) {
+	result, err := q.db.Exec(ctx, removeAgreement, arg.RemovedBy, arg.RemovedReason, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setAgreementFile = `-- name: SetAgreementFile :execrows
+UPDATE property.rental_agreements SET file_id = $1 WHERE id = $2 AND file_id IS NULL AND removed_at IS NULL
+`
+
+type SetAgreementFileParams struct {
+	FileID *uuid.UUID
+	ID     uuid.UUID
+}
+
+// Once it is there, it stays. A wrong one is corrected by removing the agreement.
+func (q *Queries) SetAgreementFile(ctx context.Context, arg SetAgreementFileParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setAgreementFile, arg.FileID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setOwnershipProof = `-- name: SetOwnershipProof :exec

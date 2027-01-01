@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { Button, Field, FormError, Notice, PageHeader, Panel, Section } from "@/components/ui";
+import { useMoneyAccounts } from "@/features/finance/data";
 import { api, call, errorMessage, type UploadReport } from "@/lib/api/client";
 import { app } from "@/lib/app";
 import { useIdempotencyKey } from "@/lib/forms";
@@ -29,6 +30,7 @@ export function BringIn() {
       ? (["vehicles"] as const)
       : []),
     ...(can("finance.invoice.create") && seesDues(can) ? (["dues"] as const) : []),
+    ...(can("finance.payment.record") && seesDues(can) ? (["payments"] as const) : []),
   ];
   const [kind, setKind] = useState(kinds[0]);
   return (
@@ -78,14 +80,17 @@ function save(kind: Kind) {
 function Upload({ kind }: { kind: Kind }) {
   const { societyId, may } = useCurrent();
   const client = useQueryClient();
+  const ofMoney = kind === "dues" || kind === "payments";
   const books = useQuery({
     queryKey: ["books", societyId, "own"],
     queryFn: async () =>
       (await call(api.GET("/societies/{societyId}/books", { params: { path: { societyId } } })))
         .data,
-    enabled: kind === "dues",
+    enabled: ofMoney,
   });
   const book = books.data?.[0];
+  const accounts = useMoneyAccounts(book?.id ?? "", kind === "payments" && !!book);
+  const [account, setAccount] = useState("");
   const key = useIdempotencyKey();
   const input = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<string>();
@@ -97,7 +102,7 @@ function Upload({ kind }: { kind: Kind }) {
     mutationFn: async ({ file, save }: { file: File; save: boolean }) => {
       const form = new FormData();
       form.append("file", file);
-      const content = [kind, issueOn, file.name, file.size, file.lastModified];
+      const content = [kind, issueOn, account, file.name, file.size, file.lastModified];
       const header = save ? { "Idempotency-Key": key(content) } : undefined;
       const rest = { body: { file: "" }, bodySerializer: () => form }; // The form is what is sent.
       const path = { societyId };
@@ -117,14 +122,23 @@ function Upload({ kind }: { kind: Kind }) {
                   params: { path, query: { save }, header },
                   ...rest,
                 })
-              : api.POST("/books/{bookId}/uploads/dues", {
-                  params: {
-                    path: { bookId: book?.id ?? "" },
-                    query: { save, issue_on: issueOn },
-                    header,
-                  },
-                  ...rest,
-                });
+              : kind === "payments"
+                ? api.POST("/books/{bookId}/uploads/payments", {
+                    params: {
+                      path: { bookId: book?.id ?? "" },
+                      query: { save, money_account_id: account },
+                      header,
+                    },
+                    ...rest,
+                  })
+                : api.POST("/books/{bookId}/uploads/dues", {
+                    params: {
+                      path: { bookId: book?.id ?? "" },
+                      query: { save, issue_on: issueOn },
+                      header,
+                    },
+                    ...rest,
+                  });
       return { file, report: (await call(sent)).data };
     },
     onSuccess: ({ report }) => {
@@ -137,14 +151,16 @@ function Upload({ kind }: { kind: Kind }) {
   const right = report && report.problem_count === 0 && !report.saved;
   const money = (minor: number) => formatMoney(minor, book?.currency ?? "INR");
 
-  if (kind === "dues" && books.data && !book) {
+  if (ofMoney && books.data && !book) {
     return (
       <Notice>
         The society has no books yet.{" "}
         <Link href="/book-settings" className="link">
           Open them first
         </Link>
-        , and then bring in what is unpaid.
+        {kind === "dues"
+          ? ", and then bring in what is unpaid."
+          : ", and then bring in the payments."}
       </Notice>
     );
   }
@@ -206,9 +222,36 @@ function Upload({ kind }: { kind: Kind }) {
               )}
             </Field>
           )}
+          {kind === "payments" && (
+            <Field
+              label="Where the money arrived"
+              hint="Use one file for each bank account or cash box."
+            >
+              {(props) => (
+                <select
+                  {...props}
+                  className="control max-w-xs"
+                  value={account}
+                  onChange={(event) => {
+                    setAccount(event.target.value);
+                    send.reset();
+                  }}
+                >
+                  <option value="">Choose one</option>
+                  {(accounts.data ?? [])
+                    .filter((row) => row.status === "active")
+                    .map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.name}
+                      </option>
+                    ))}
+                </select>
+              )}
+            </Field>
+          )}
           <Field
             label="Your file"
-            hint="Excel (.xlsx) or CSV, up to 5 MB and 3,000 rows. The file itself is not kept."
+            hint={`Excel (.xlsx) or CSV, up to 5 MB and ${kind === "payments" ? "1,000" : "3,000"} rows. The file itself is not kept.`}
             error={problem}
           >
             {(props) => (
@@ -219,7 +262,14 @@ function Upload({ kind }: { kind: Kind }) {
                 {...props}
                 disabled={
                   send.isPending ||
-                  !may(kind === "dues" ? "finance.invoice.create" : "property.unit.manage")
+                  (kind === "payments" && !account) ||
+                  !may(
+                    kind === "dues"
+                      ? "finance.invoice.create"
+                      : kind === "payments"
+                        ? "finance.payment.record"
+                        : "property.unit.manage",
+                  )
                 }
                 onChange={(event) => {
                   const file = event.target.files?.[0];
@@ -249,6 +299,11 @@ function Upload({ kind }: { kind: Kind }) {
                     Look at the bills
                   </Link>
                 </>
+              )}
+              {kind === "payments" && (
+                <Link href="/payments" className="link">
+                  Look at the payments
+                </Link>
               )}
             </Notice>
           )}

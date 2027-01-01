@@ -29,7 +29,7 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 
 ## Areas
 
-741 calls.
+751 calls.
 
 | Area | What it holds | Calls |
 |---|---|---|
@@ -42,9 +42,9 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 | [Account recovery](#account-recovery) | Letting people back in who lost their second step, or whose account has no administrator | 5 |
 | [Installations](#installations) | Customers with an installation of their own | 5 |
 | [Societies](#societies) | Societies of a customer account | 17 |
-| [Property](#property) | Buildings, units, and who owns and lives in them | 31 |
+| [Property](#property) | Buildings, units, and who owns and lives in them | 38 |
 | [Residents](#residents) | The register of people and organisations | 16 |
-| [Uploads](#uploads) | Bringing in what a society has in a table | 4 |
+| [Uploads](#uploads) | Bringing in what a society has in a table | 5 |
 | [Governance](#governance) | Committees, meetings, resolutions, notices and approvals | 33 |
 | [Notifications](#notifications) | What the signed-in person is told | 14 |
 | [Messages](#messages) | How a society sends messages: wording, channels and delivery | 8 |
@@ -55,7 +55,7 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 | [Safety](#safety) | Alarms, children who leave alone and things that leave | 18 |
 | [Patrols](#patrols) | Patrols of guards, their points and rounds | 14 |
 | [Devices](#devices) | Readers, barriers, attendance machines and cards | 16 |
-| [Maintenance](#maintenance) | Requests, equipment, regular work and spare parts | 46 |
+| [Maintenance](#maintenance) | Requests, equipment, regular work and spare parts | 48 |
 | [Accounts](#accounts) | Books, entries, bank accounts and reports | 42 |
 | [Bills](#bills) | Charges, bills, payments, expenses and corrections | 57 |
 | [Shared places](#shared-places) | The hall, the guest room and other places that residents can book | 14 |
@@ -241,6 +241,13 @@ Buildings, units, and who owns and lives in them.
 | `POST /ownerships/{ownershipId}/reject` | Reject an ownership that is wrong. The entry stays readable with the reason, but no longer counts | reason |  | `property.ownership.verify` |
 | `GET /ownerships/{ownershipId}/proof` | Get a link to the proof of ownership. The link works for one minute. Every call is audited |  | Download | `property.ownership.verify` |
 | `PUT /ownerships/{ownershipId}/proof` | Attach the proof of ownership. Can be replaced until the ownership is confirmed or rejected | file |  | `property.unit.manage` |
+| `GET /units/{unitId}/leaving` | See what is still open before a household leaves. Dues, deposits and bookings of the unit. It only informs: nobody is stopped from moving out |  | Leaving | `property.unit.manage` |
+| `GET /societies/{societyId}/rental-agreements` | List the homes that are let, with when their agreement ends. Homes without an agreement come first, then those that end soonest |  | RentedHome list | `property.agreement.view` |
+| `GET /units/{unitId}/rental-agreements` | List the rental agreements of a unit. Owners get those of their time, and the main contact of a household gets its own |  | RentalAgreement list | `property.agreement.view` |
+| `POST /units/{unitId}/rental-agreements` | Enter a rental agreement. For the household that rents the unit now. Office, owner and tenant are reminded 60 and 15 days before it ends | starts_on, ends_on, (note) | Created | `property.agreement.manage` |
+| `POST /rental-agreements/{agreementId}/remove` | Take back an agreement that was entered by mistake | reason |  | `property.agreement.manage` |
+| `GET /rental-agreements/{agreementId}/file` | Get a link to the agreement. The link works for one minute. Every call is audited |  | Download | `property.agreement.view` |
+| `PUT /rental-agreements/{agreementId}/file` | Attach the signed agreement. It stays as it is from then on | file |  | `property.agreement.manage` |
 | `GET /units/{unitId}/occupancies` | List everyone who ever lived in a unit. Latest start first. Not for residents |  | Occupancy list | `property.unit.view` |
 | `POST /units/{unitId}/occupancies` | Record who moves in | occupancy_type, valid_from, (valid_until), members | Created | `property.unit.manage` |
 | `POST /occupancies/{occupancyId}/end` | Record that a household moves out. Ends it for every member too. Their access to the app ends on that day | valid_until |  | `property.unit.manage` |
@@ -289,6 +296,7 @@ Bringing in what a society has in a table.
 | `POST /societies/{societyId}/uploads/people` | Bring in owners and residents from a table. Columns: Unit, Name, Email, Phone, Owner, Lives here, Relationship, Share %, Since, Company. Also needs the rights to manage units and to check owners | file ?(save), (owners_checked) | UploadReport | `resident.profile.manage` |
 | `POST /societies/{societyId}/uploads/vehicles` | Bring in vehicles from a table. Columns: Unit, Registration, Kind, Person, Description. Without a name the vehicle belongs to the main contact of the unit | file ?(save) | UploadReport | `resident.vehicle.manage` |
 | `POST /books/{bookId}/uploads/dues` | Bring in what units owed before. Columns: Unit, To pay. Prepares one set of bills, which a second person approves like any other | file ?(save), (issue_on) | UploadReport | `finance.invoice.create` |
+| `POST /books/{bookId}/uploads/payments` | Bring in many payments at once. Columns: Unit, Amount, Date, and if you like Method, Reference and Payer. Each payment counts at once and goes through the same checks as a typed one. At most 1,000 rows | file ?(save), money_account_id | UploadReport | `finance.payment.record` |
 
 ## Governance
 
@@ -560,11 +568,13 @@ Requests, equipment, regular work and spare parts.
 | `GET /societies/{societyId}/ticket-categories` | List the kinds of requests |  | TicketCategory list | `maintenance.category.view` |
 | `POST /societies/{societyId}/ticket-categories` | Add a kind of request | name, (department_id) | Created | `maintenance.settings.manage` |
 | `PATCH /ticket-categories/{categoryId}` | Change a kind of request. Requests that already came in stay with their team | name, (department_id), status, version |  | `maintenance.settings.manage` |
+| `POST /ticket-categories/{categoryId}/subcategories` | Add a detail to a kind of request. Such as blocked drain for plumbing | name | Created | `maintenance.settings.manage` |
+| `PATCH /ticket-subcategories/{subcategoryId}` | Change a detail of a kind of request | name, status, version |  | `maintenance.settings.manage` |
 | `GET /societies/{societyId}/tickets` | List requests and planned work. Newest first. Residents get those of their household, technicians those that were given to them, and supervisors those of their team | ?(state), (cursor), (limit) | TicketListItem list | `maintenance.ticket.view` |
-| `POST /societies/{societyId}/tickets` | Ask for maintenance. Goes to the team for this kind of request | category_id, priority, title, description, (unit_id), (place), (contact), (asset_id), (checklist) | Created | `maintenance.ticket.create` |
+| `POST /societies/{societyId}/tickets` | Ask for maintenance. Goes to the team for this kind of request | category_id, priority, title, description, (unit_id), (place), (contact), (asset_id), (checklist), (subcategory_id) | Created | `maintenance.ticket.create` |
 | `GET /societies/{societyId}/work` | List unfinished work, the most pressing first. At most 200. Of the caller, their teams, or everyone, but not what they asked for themselves |  | TicketListItem list | `maintenance.ticket.view` |
 | `GET /tickets/{ticketId}` | Show a request |  | Ticket | `maintenance.ticket.view` |
-| `PATCH /tickets/{ticketId}` | Change the kind, priority or equipment of a request. Another kind may take it to another team. A new priority sets new deadlines that still count from when it was asked | (category_id), (priority), (asset_id) |  | `maintenance.ticket.assign` |
+| `PATCH /tickets/{ticketId}` | Change the kind, priority or equipment of a request. Another kind may take it to another team. A new priority sets new deadlines that still count from when it was asked | (category_id), (priority), (asset_id), (subcategory_id) |  | `maintenance.ticket.assign` |
 | `GET /tickets/{ticketId}/workers` | List who can be given a request |  | Worker list | `maintenance.ticket.assign` |
 | `POST /tickets/{ticketId}/assign` | Give a request to someone | user_id |  | `maintenance.ticket.assign` |
 | `POST /tickets/{ticketId}/start` | Start the work |  |  | `maintenance.ticket.work` |
@@ -595,12 +605,12 @@ Requests, equipment, regular work and spare parts.
 | `POST /societies/{societyId}/service-contracts` | Add a service contract or warranty. Those who manage contracts are told 30 days before it ends | kind, provider, (phone), (reference), starts_on, ends_on, (note), (asset_ids) | Created | `maintenance.contract.manage` |
 | `PATCH /service-contracts/{contractId}` | Change a service contract or warranty | kind, provider, (phone), (reference), starts_on, ends_on, (note), (asset_ids), version |  | `maintenance.contract.manage` |
 | `GET /societies/{societyId}/spare-parts` | List spare parts |  | SparePart list | `maintenance.part.view` |
-| `POST /societies/{societyId}/spare-parts` | Add a spare part | name, unit, (place), (minimum) | Created | `maintenance.part.manage` |
-| `PATCH /spare-parts/{partId}` | Change a spare part | name, unit, (place), minimum, status, version |  | `maintenance.part.manage` |
+| `POST /societies/{societyId}/spare-parts` | Add a spare part | name, unit, (place), (minimum), (price_minor) | Created | `maintenance.part.manage` |
+| `PATCH /spare-parts/{partId}` | Change a spare part | name, unit, (place), minimum, status, version, (price_minor) |  | `maintenance.part.manage` |
 | `GET /spare-parts/{partId}/movements` | List what came in and went out. Nobody can change or remove these | ?(cursor), (limit) | StockMovement list | `maintenance.part.view` |
 | `POST /spare-parts/{partId}/movements` | Take parts into the store, or correct the amount after counting | kind, quantity, (note) | Created | `maintenance.part.manage` |
 | `GET /clubs/{clubId}/spare-parts` | List what is in the store of a club |  | SparePart list | `maintenance.part.view` |
-| `POST /clubs/{clubId}/spare-parts` | Add something to the store of a club | name, unit, (place), (minimum) | Created | `maintenance.part.manage` |
+| `POST /clubs/{clubId}/spare-parts` | Add something to the store of a club | name, unit, (place), (minimum), (price_minor) | Created | `maintenance.part.manage` |
 
 ## Accounts
 
@@ -661,8 +671,8 @@ Charges, bills, payments, expenses and corrections.
 | `POST /books/{bookId}/taxes` | Add a tax. The application suggests no rate. A note says who confirmed it | name, rate_basis_points, account_id, basis, (kind) | Created | `finance.account.manage` |
 | `PATCH /taxes/{taxId}` | Change a tax for bills that are prepared from now on | name, rate_basis_points, account_id, basis, status, version, (kind) |  | `finance.account.manage` |
 | `GET /books/{bookId}/charges` | List what units pay every month |  | Charge list | `finance.report.view` |
-| `POST /books/{bookId}/charges` | Add a monthly charge | name, account_id, method, (amount_minor), (units), (unit_types), (tax_ids), first_month, (last_month), (meter_id) | Created | `finance.account.manage` |
-| `POST /charges/{chargeId}/change` | Change a charge from a month on. Months before keep the old charge. A charge that no bill has used is corrected in place | name, account_id, method, (amount_minor), (units), (unit_types), (tax_ids), first_month, (last_month), version, (meter_id) | Created | `finance.account.manage` |
+| `POST /books/{bookId}/charges` | Add a monthly charge | name, account_id, method, (amount_minor), (units), (unit_types), (tax_ids), first_month, (last_month), (meter_id), (building_ids), (occupancy) | Created | `finance.account.manage` |
+| `POST /charges/{chargeId}/change` | Change a charge from a month on. Months before keep the old charge. A charge that no bill has used is corrected in place | name, account_id, method, (amount_minor), (units), (unit_types), (tax_ids), first_month, (last_month), version, (meter_id), (building_ids), (occupancy) | Created | `finance.account.manage` |
 | `POST /charges/{chargeId}/end` | End a charge | last_month, version |  | `finance.account.manage` |
 | `GET /books/{bookId}/billing-runs` | List sets of bills. Newest first | ?(cursor), (limit) | BillingRunListItem list | `finance.invoice.create` |
 | `POST /books/{bookId}/billing-runs` | Prepare the bills of a month, or extra bills. Nobody gets them until someone else has approved them. A month has only one set | (month), (title), issue_on, (due_on), (extra) | Created | `finance.invoice.create` |
@@ -687,7 +697,7 @@ Charges, bills, payments, expenses and corrections.
 | `GET /books/{bookId}/corrections` | List corrections and refunds. Newest first | ?(cursor), (limit) | CorrectionListItem list | `finance.correction.view`, in a club `club.accounting.view` |
 | `POST /books/{bookId}/corrections` | Ask to undo something or to pay money back. Nothing happens until someone else has approved it | kind, subject_id, reason, (amount_minor), (money_account_id), (method), (reference), (lines), (account_id) | Created | `finance.correction.request`, in a club `club.accounting.manage` |
 | `GET /books/{bookId}/bill-settings` | Show what the society decided about its bills |  | BillSettings | `finance.book.manage` |
-| `PUT /books/{bookId}/bill-settings` | Change what the society decided about its bills. A new UPI address is announced to everyone who approves money | (upi_id), (upi_name), (auto_bill_day), (move_in_minor), (move_out_minor), (move_account_id), (colour), (footer), version |  | `finance.book.manage` |
+| `PUT /books/{bookId}/bill-settings` | Change what the society decided about its bills. A new UPI address is announced to everyone who approves money | (upi_id), (upi_name), (auto_bill_day), (move_in_minor), (move_out_minor), (move_account_id), (colour), (footer), version, (prefix) |  | `finance.book.manage` |
 | `PUT /books/{bookId}/logo` | Set the logo on the bills | file |  | `finance.book.manage` |
 | `GET /books/{bookId}/logo` | Get a link to the logo. The link works for one minute |  | Download | `finance.invoice.view` |
 | `DELETE /books/{bookId}/logo` | Remove the logo |  |  | `finance.book.manage` |

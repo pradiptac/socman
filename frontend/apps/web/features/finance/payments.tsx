@@ -161,7 +161,7 @@ export function Receipt({ id }: { id: string }) {
                         <>
                           {tx(
                             "For <1>bill {number}</1>, {title}",
-                            { number: part.invoice_number, title: part.invoice_title },
+                            { number: part.invoice_label, title: part.invoice_title },
                             {
                               1: (inner) => (
                                 <Link href={`/bills/${part.invoice_id}`} className="link">

@@ -33,23 +33,25 @@ type TicketListItem struct {
 	ID     uuid.UUID `json:"id"`
 	Number int32     `json:"number"`
 	// Kind is "planned" for work that a plan or the staff scheduled rather than asked for.
-	Kind           string     `json:"kind"`
-	Title          string     `json:"title"`
-	CategoryName   string     `json:"category_name"`
-	DepartmentName *string    `json:"department_name"`
-	Priority       string     `json:"priority"`
-	Status         string     `json:"status"`
-	UnitCode       *string    `json:"unit_code"`
-	Place          *string    `json:"place"`
-	AssetName      *string    `json:"asset_name"`
-	AssigneeID     *uuid.UUID `json:"assignee_id"`
-	AssigneeName   *string    `json:"assignee_name"`
-	CreatedAt      time.Time  `json:"created_at"`
-	ReplyDueAt     *time.Time `json:"reply_due_at"`
-	RepliedAt      *time.Time `json:"replied_at"`
-	ResolveDueAt   time.Time  `json:"resolve_due_at"`
-	DoneAt         *time.Time `json:"done_at"`
-	EndedAt        *time.Time `json:"ended_at"`
+	Kind         string `json:"kind"`
+	Title        string `json:"title"`
+	CategoryName string `json:"category_name"`
+	// SubcategoryName says it in more detail, if the society has a list for that.
+	SubcategoryName *string    `json:"subcategory_name"`
+	DepartmentName  *string    `json:"department_name"`
+	Priority        string     `json:"priority"`
+	Status          string     `json:"status"`
+	UnitCode        *string    `json:"unit_code"`
+	Place           *string    `json:"place"`
+	AssetName       *string    `json:"asset_name"`
+	AssigneeID      *uuid.UUID `json:"assignee_id"`
+	AssigneeName    *string    `json:"assignee_name"`
+	CreatedAt       time.Time  `json:"created_at"`
+	ReplyDueAt      *time.Time `json:"reply_due_at"`
+	RepliedAt       *time.Time `json:"replied_at"`
+	ResolveDueAt    time.Time  `json:"resolve_due_at"`
+	DoneAt          *time.Time `json:"done_at"`
+	EndedAt         *time.Time `json:"ended_at"`
 	// Late is set while nobody has replied, or the work is not done, after it was due.
 	Late bool `json:"late"`
 }
@@ -59,7 +61,7 @@ func listItem(t dbgen.MaintenanceTicketDetail) TicketListItem {
 	unfinished := slices.Contains([]string{open, assigned, started}, t.Status)
 	late := unfinished && (now.After(t.ResolveDueAt) || t.ReplyDueAt != nil && t.RepliedAt == nil && now.After(*t.ReplyDueAt))
 	return TicketListItem{
-		t.ID, t.Number, t.Kind, t.Title, t.CategoryName, t.DepartmentName, t.Priority, t.Status, t.UnitCode, t.Place, t.AssetName,
+		t.ID, t.Number, t.Kind, t.Title, t.CategoryName, t.SubcategoryName, t.DepartmentName, t.Priority, t.Status, t.UnitCode, t.Place, t.AssetName,
 		t.AssigneeID, t.AssigneeName, t.CreatedAt, t.ReplyDueAt, t.RepliedAt, t.ResolveDueAt, t.DoneAt, t.EndedAt, late,
 	}
 }
@@ -138,6 +140,7 @@ type Ticket struct {
 	// Contact is how to reach the person who asked, while the request is open.
 	Contact       *string    `json:"contact"`
 	CategoryID    uuid.UUID  `json:"category_id"`
+	SubcategoryID *uuid.UUID `json:"subcategory_id"`
 	AssetID       *uuid.UUID `json:"asset_id"`
 	CreatedByName *string    `json:"created_by_name"`
 	// Yours is set for the household or resident who asked, and ForResident when they confirm the result.
@@ -203,7 +206,7 @@ func (s *Service) Ticket(ctx context.Context, p *authorization.Principal, id uui
 			return err
 		}
 		out = Ticket{
-			TicketListItem: listItem(t.MaintenanceTicketDetail), Description: t.Description, CategoryID: t.CategoryID, AssetID: t.AssetID,
+			TicketListItem: listItem(t.MaintenanceTicketDetail), Description: t.Description, CategoryID: t.CategoryID, SubcategoryID: t.SubcategoryID, AssetID: t.AssetID,
 			CreatedByName: t.CreatedByName, Yours: t.own, ForResident: t.ForResident, Rating: t.Rating, Actions: t.actions(p),
 		}
 		if t.EndedAt == nil {
@@ -256,10 +259,12 @@ func workOn(ctx context.Context, q *dbgen.Queries, id uuid.UUID) (*TicketWork, e
 }
 
 type NewTicket struct {
-	CategoryID  uuid.UUID `json:"category_id"`
-	Priority    string    `json:"priority"`
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
+	CategoryID uuid.UUID `json:"category_id"`
+	// SubcategoryID can be left out.
+	SubcategoryID *uuid.UUID `json:"subcategory_id"`
+	Priority      string     `json:"priority"`
+	Title         string     `json:"title"`
+	Description   string     `json:"description"`
 	// UnitID is the home it is about. Place says where it is, and is needed when it is about no home.
 	UnitID *uuid.UUID `json:"unit_id"`
 	Place  *string    `json:"place"`
@@ -321,6 +326,11 @@ func create(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s
 	if found(err, p, "", category.TenantID, category.SocietyID) != nil || category.SocietyID != society.ID || category.Status != active {
 		return uuid.Nil, field("category_id", "Choose what it is about.")
 	}
+	if in.SubcategoryID != nil {
+		if _, err := usableSubcategory(ctx, q, category.ID, *in.SubcategoryID); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	at := tenancy.At(society)
 	if category.DepartmentID != nil {
 		at.DepartmentID = *category.DepartmentID
@@ -377,7 +387,7 @@ func create(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s
 	now := time.Now().Truncate(time.Second)
 	reply, resolve := settings.deadlines(c, in.Priority, now)
 	row := dbgen.CreateTicketParams{
-		TenantID: society.TenantID, SocietyID: society.ID, Kind: kindRequest, CategoryID: in.CategoryID, DepartmentID: category.DepartmentID,
+		TenantID: society.TenantID, SocietyID: society.ID, Kind: kindRequest, CategoryID: in.CategoryID, SubcategoryID: in.SubcategoryID, DepartmentID: category.DepartmentID,
 		Priority: in.Priority, Title: in.Title, Description: &in.Description, UnitID: in.UnitID, HouseholdSince: since, Place: in.Place,
 		Contact: in.Contact, AssetID: in.AssetID, CreatedBy: &p.UserID, ForResident: in.UnitID != nil || !staff, Status: open,
 		CountsFrom: now, ReplyDueAt: &reply, ResolveDueAt: resolve,
@@ -400,7 +410,7 @@ func create(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s
 		}
 	}
 	return t.ID, t.record(ctx, q, p, "maintenance.ticket.create", map[string]any{
-		"priority": in.Priority, "category_id": in.CategoryID, "unit_id": in.UnitID, "given_to_user_id": t.AssigneeID,
+		"priority": in.Priority, "category_id": in.CategoryID, "subcategory_id": in.SubcategoryID, "unit_id": in.UnitID, "given_to_user_id": t.AssigneeID,
 	})
 }
 

@@ -34,6 +34,7 @@ func (s *Service) Routes() []httpx.Route {
 	society := endpoint.Record{Param: "societyId", What: "society"}
 	club := endpoint.Record{Param: "clubId", What: "club"}
 	category := endpoint.Record{Param: "categoryId", What: "kind of request"}
+	subcategory := endpoint.Record{Param: "subcategoryId", What: "detail"}
 	request := endpoint.Record{Param: "ticketId", What: "request"}
 	task := endpoint.Record{Param: "taskId", What: "step"}
 	asset := endpoint.Record{Param: "assetId", What: "equipment"}
@@ -52,6 +53,8 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/societies/{societyId}/ticket-categories", authorization.CategoryView, endpoint.Get(society, s.Categories)),
 		route("POST", "/societies/{societyId}/ticket-categories", setUp, endpoint.Create(society, s.AddCategory)),
 		route("PATCH", "/ticket-categories/{categoryId}", setUp, endpoint.Act(category, s.UpdateCategory)),
+		route("POST", "/ticket-categories/{categoryId}/subcategories", setUp, endpoint.Create(category, s.AddSubcategory)),
+		route("PATCH", "/ticket-subcategories/{subcategoryId}", setUp, endpoint.Act(subcategory, s.UpdateSubcategory)),
 
 		route("GET", "/societies/{societyId}/tickets", view, s.getTickets),
 		route("POST", "/societies/{societyId}/tickets", authorization.TicketCreate, endpoint.CreateOnce(society, s.CreateTicket)),

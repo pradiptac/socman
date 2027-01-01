@@ -245,3 +245,66 @@ UPDATE property.move_requests SET status = @status WHERE id = @id AND status = '
 -- name: ForgetMoveRequestContact :exec
 -- A closed request keeps who it was about. How to reach them is on the register, or nobody's business.
 UPDATE property.move_request_people SET email = NULL, phone = NULL WHERE id = @id;
+
+-- name: GetLeaving :one
+-- What a unit still owes in the book of its society, before its household leaves. The book of a club is its own business.
+SELECT b.id AS book_id, b.currency::text AS currency,
+    COALESCE((SELECT sum(i.open_minor) FROM finance.invoices i WHERE i.book_id = b.id AND i.unit_id = @unit_id AND i.status = 'published'), 0)::bigint AS due_minor,
+    COALESCE((SELECT sum(i.open_minor) FROM finance.invoices i WHERE i.book_id = b.id AND i.unit_id = @unit_id AND i.status = 'published'
+        AND i.due_on < @today::date), 0)::bigint AS overdue_minor,
+    COALESCE((SELECT sum(p.amount_minor - p.allocated_minor - p.refunded_minor) FROM finance.payments p
+        WHERE p.book_id = b.id AND p.unit_id = @unit_id AND p.status = 'received'), 0)::bigint AS credit_minor
+FROM finance.books b WHERE b.society_id = @society_id AND b.club_id IS NULL;
+
+-- name: ListDepositsHeld :many
+SELECT d.id, d.number, d.purpose, (d.amount_minor - d.returned_minor - d.kept_minor)::bigint AS held_minor
+FROM finance.deposits d JOIN finance.books b ON b.id = d.book_id AND b.club_id IS NULL
+WHERE d.unit_id = @unit_id AND d.status = 'received' AND d.amount_minor > d.returned_minor + d.kept_minor ORDER BY d.number;
+
+-- name: ListBookingsAhead :many
+SELECT b.id, p.name AS place_name, b.starts_at, b.status FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id
+WHERE b.unit_id = @unit_id AND b.ends_at > now() AND b.status IN ('requested', 'booked') ORDER BY b.starts_at, b.id LIMIT 200;
+
+-- name: ListAgreements :many
+-- Those of a unit, the latest first. With a reader, only those that are theirs to read.
+SELECT a.*, c.display_name AS created_by_name, f.file_name,
+    COALESCE((SELECT string_agg(r.display_name, ', ' ORDER BY r.display_name) FROM property.household_members h JOIN resident.residents r ON r.id = h.resident_id
+        WHERE h.occupancy_id = a.occupancy_id AND h.relationship = 'primary'), '')::text AS tenant_name
+FROM property.rental_agreements a JOIN identity.users c ON c.id = a.created_by LEFT JOIN documents.files f ON f.id = a.file_id
+WHERE a.unit_id = @unit_id AND (sqlc.narg('reader')::uuid IS NULL
+    OR EXISTS (SELECT 1 FROM property.rental_agreement_readers x WHERE x.agreement_id = a.id AND x.user_id = sqlc.narg('reader')::uuid))
+ORDER BY a.starts_on DESC, a.created_at DESC;
+
+-- name: GetAgreement :one
+SELECT a.*, u.code AS unit_code, u.building_id,
+    ARRAY(SELECT x.user_id FROM property.rental_agreement_readers x WHERE x.agreement_id = a.id)::uuid[] AS readers
+FROM property.rental_agreements a JOIN property.units u ON u.id = a.unit_id WHERE a.id = @id;
+
+-- name: AddAgreement :one
+INSERT INTO property.rental_agreements (tenant_id, society_id, unit_id, occupancy_id, starts_on, ends_on, note, created_by)
+VALUES (@tenant_id, @society_id, @unit_id, @occupancy_id, @starts_on, @ends_on, @note, @created_by) RETURNING id;
+
+-- name: SetAgreementFile :execrows
+-- Once it is there, it stays. A wrong one is corrected by removing the agreement.
+UPDATE property.rental_agreements SET file_id = @file_id WHERE id = @id AND file_id IS NULL AND removed_at IS NULL;
+
+-- name: RemoveAgreement :execrows
+UPDATE property.rental_agreements SET removed_at = now(), removed_by = @removed_by, removed_reason = @removed_reason WHERE id = @id AND removed_at IS NULL;
+
+-- name: AgreementStillEnds :one
+-- False when the household leaves before that day, or a later agreement is there.
+SELECT EXISTS (SELECT 1 FROM property.rental_agreements a JOIN property.occupancies o ON o.id = a.occupancy_id
+    WHERE a.id = @id AND a.removed_at IS NULL AND (o.valid_until IS NULL OR o.valid_until >= a.ends_on)
+        AND NOT EXISTS (SELECT 1 FROM property.rental_agreements b WHERE b.occupancy_id = a.occupancy_id AND b.removed_at IS NULL AND b.ends_on > a.ends_on));
+
+-- name: ListRentedHomes :many
+-- Every home that is let today, with its latest agreement if there is one. A shop may belong to who runs it, so it is
+-- only here with an agreement. Those without one come first.
+SELECT u.id AS unit_id, u.code AS unit_code, COALESCE(a.id, '00000000-0000-0000-0000-000000000000')::uuid AS agreement_id, a.starts_on, a.ends_on, (a.file_id IS NOT NULL)::boolean AS has_file,
+    COALESCE((SELECT string_agg(r.display_name, ', ' ORDER BY r.display_name) FROM property.household_members h JOIN resident.residents r ON r.id = h.resident_id
+        WHERE h.occupancy_id = o.id AND h.relationship = 'primary'), '')::text AS tenant_name
+FROM property.occupancies o JOIN property.units u ON u.id = o.unit_id
+LEFT JOIN LATERAL (SELECT x.* FROM property.rental_agreements x WHERE x.occupancy_id = o.id AND x.removed_at IS NULL
+    ORDER BY x.ends_on DESC, x.created_at DESC LIMIT 1) a ON true
+WHERE o.society_id = @society_id AND (o.occupancy_type = 'rented' OR o.occupancy_type = 'commercial' AND a.id IS NOT NULL) AND o.valid_from <= @today::date AND (o.valid_until IS NULL OR o.valid_until > @today::date)
+ORDER BY a.ends_on NULLS FIRST, u.code LIMIT 5000;

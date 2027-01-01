@@ -17,13 +17,14 @@ import { useOpenNew } from "@/lib/use-open-new";
 
 import { AssetField, type ChosenAsset } from "./asset-field";
 import { photoHint, PhotoField, photoProblem, sendPhoto } from "./photos";
-import { categoryChoices, useCategories } from "./settings-data";
+import { categoryChoices, detailChoices, useCategories } from "./settings-data";
 import { howBad, linesOf } from "./words";
 
 const shared = "shared";
 const newTicket = z
   .object({
     category_id: chosen(say("Choose what it is about.")),
+    subcategory_id: z.string().transform((id) => id || null),
     priority: z.enum(codesOf(howBad)),
     title: text(120),
     description: text(5000),
@@ -68,6 +69,7 @@ export function NewTicket({
       schema={newTicket}
       defaults={{
         category_id: given?.category_id ?? "",
+        subcategory_id: "",
         priority: "normal",
         title: "",
         description: "",
@@ -113,6 +115,7 @@ export function NewTicket({
     >
       {(form) => {
         const where = form.watch("where");
+        const details = detailChoices(categories.data, form.watch("category_id"));
         return (
           <>
             {kinds.length === 0 && (
@@ -128,7 +131,17 @@ export function NewTicket({
               label={t("What it is about")}
               empty={t("Choose one")}
               options={kinds}
+              onPick={() => form.setValue("subcategory_id", "")}
             />
+            {details.length > 0 && (
+              <Select
+                form={form}
+                name="subcategory_id"
+                label={t("What exactly (optional)")}
+                empty={t("Something else")}
+                options={details}
+              />
+            )}
             <Input
               form={form}
               name="title"

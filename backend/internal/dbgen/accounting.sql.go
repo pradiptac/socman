@@ -360,7 +360,7 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (F
 
 const createBook = `-- name: CreateBook :one
 INSERT INTO finance.books (tenant_id, society_id, club_id, legal_entity_id, name, currency, first_month, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer, bill_prefix
 `
 
 type CreateBookParams struct {
@@ -416,6 +416,7 @@ func (q *Queries) CreateBook(ctx context.Context, arg CreateBookParams) (Finance
 		&i.LogoFileID,
 		&i.BillColour,
 		&i.BillFooter,
+		&i.BillPrefix,
 	)
 	return i, err
 }
@@ -768,7 +769,7 @@ func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (FinanceAccount,
 }
 
 const getBook = `-- name: GetBook :one
-SELECT id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer FROM finance.books WHERE id = $1
+SELECT id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer, bill_prefix FROM finance.books WHERE id = $1
 `
 
 func (q *Queries) GetBook(ctx context.Context, id uuid.UUID) (FinanceBook, error) {
@@ -804,6 +805,7 @@ func (q *Queries) GetBook(ctx context.Context, id uuid.UUID) (FinanceBook, error
 		&i.LogoFileID,
 		&i.BillColour,
 		&i.BillFooter,
+		&i.BillPrefix,
 	)
 	return i, err
 }
@@ -1064,7 +1066,7 @@ func (q *Queries) ListAccounts(ctx context.Context, bookID uuid.UUID) ([]ListAcc
 }
 
 const listBooks = `-- name: ListBooks :many
-SELECT b.id, b.tenant_id, b.society_id, b.legal_entity_id, b.club_id, b.name, b.currency, b.first_month, b.payment_details, b.due_days, b.own_entry_limit_minor, b.late_fee_kind, b.late_fee_value, b.late_fee_grace_days, b.late_fee_basis, b.version, b.created_by, b.created_at, b.upi_id, b.upi_name, b.auto_bill_day, b.auto_bill_by, b.auto_billed_month, b.move_in_minor, b.move_out_minor, b.move_account_id, b.logo_file_id, b.bill_colour, b.bill_footer, e.id, e.tenant_id, e.society_id, e.name, e.registration_number, e.tax_number, e.created_at,
+SELECT b.id, b.tenant_id, b.society_id, b.legal_entity_id, b.club_id, b.name, b.currency, b.first_month, b.payment_details, b.due_days, b.own_entry_limit_minor, b.late_fee_kind, b.late_fee_value, b.late_fee_grace_days, b.late_fee_basis, b.version, b.created_by, b.created_at, b.upi_id, b.upi_name, b.auto_bill_day, b.auto_bill_by, b.auto_billed_month, b.move_in_minor, b.move_out_minor, b.move_account_id, b.logo_file_id, b.bill_colour, b.bill_footer, b.bill_prefix, e.id, e.tenant_id, e.society_id, e.name, e.registration_number, e.tax_number, e.created_at,
     EXISTS (SELECT 1 FROM finance.books o WHERE o.legal_entity_id = e.id AND o.club_id IS NULL AND b.club_id IS NOT NULL) AS of_society
 FROM finance.books b JOIN finance.legal_entities e ON e.id = b.legal_entity_id
 WHERE b.society_id = $1 AND b.club_id IS NOT DISTINCT FROM $2::uuid
@@ -1121,6 +1123,7 @@ func (q *Queries) ListBooks(ctx context.Context, arg ListBooksParams) ([]ListBoo
 			&i.FinanceBook.LogoFileID,
 			&i.FinanceBook.BillColour,
 			&i.FinanceBook.BillFooter,
+			&i.FinanceBook.BillPrefix,
 			&i.FinanceLegalEntity.ID,
 			&i.FinanceLegalEntity.TenantID,
 			&i.FinanceLegalEntity.SocietyID,
@@ -1571,7 +1574,7 @@ func (q *Queries) ListReconciliations(ctx context.Context, moneyAccountID uuid.U
 }
 
 const lockBook = `-- name: LockBook :one
-SELECT id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer FROM finance.books WHERE id = $1 FOR NO KEY UPDATE
+SELECT id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer, bill_prefix FROM finance.books WHERE id = $1 FOR NO KEY UPDATE
 `
 
 // Every change to what a book holds takes this lock first, so that such changes happen one after another.
@@ -1608,6 +1611,7 @@ func (q *Queries) LockBook(ctx context.Context, id uuid.UUID) (FinanceBook, erro
 		&i.LogoFileID,
 		&i.BillColour,
 		&i.BillFooter,
+		&i.BillPrefix,
 	)
 	return i, err
 }

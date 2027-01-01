@@ -155,9 +155,9 @@ export function BookingDetails({ id }: { id: string }) {
                       <div className="space-y-1 border-t border-border px-4 py-3 text-sm sm:px-6">
                         {(live || b.charge_minor > 0) && b.price_minor > 0 && (
                           <p>
-                            {b.invoice_id && b.invoice_number ? (
+                            {b.invoice_id && b.invoice_label ? (
                               <Link href={`/bills/${b.invoice_id}`} className="link">
-                                {t("On bill {number}", { number: b.invoice_number })}
+                                {t("On bill {number}", { number: b.invoice_label })}
                               </Link>
                             ) : b.billed ? (
                               t("It is on a bill of the home.")

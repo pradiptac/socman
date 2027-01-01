@@ -22,6 +22,7 @@ test("a request goes from a resident to the team and back until it is solved", a
   await form.getByRole("button", { name: "Send request" }).click();
   await expect(form.getByText("Choose what it is about.")).toBeVisible();
   await form.getByLabel("What it is about").selectOption("Water and drains");
+  await form.getByLabel("What exactly (optional)").selectOption("Leak from above");
   await form.getByLabel("In a few words").fill(title);
   await form.getByLabel("What is wrong").fill("Since this morning. A bucket stands under it.");
   await form
@@ -228,6 +229,11 @@ test("the maintenance manager looks after equipment, plans, contracts, parts and
   await dialog.getByLabel("Team").selectOption("Gardening");
   await dialog.getByRole("button", { name: "Add kind" }).click();
   await expect(page.getByRole("row", { name: /^Garden/ })).toContainText("Gardening");
+  await page.getByRole("button", { name: "Add a detail to Garden" }).click();
+  await dialog.getByLabel("Name").fill("Broken sprinkler");
+  await dialog.getByRole("button", { name: "Add detail" }).click();
+  await expect(page.getByRole("row", { name: /^Garden/ })).toContainText("Broken sprinkler");
+  await inspect(page, "maintenance-settings");
   await page.getByRole("button", { name: "Change deadlines for urgent requests" }).click();
   await dialog.getByLabel("First reply within").fill("2");
   await inspect(page, "maintenance-deadlines");
@@ -337,6 +343,7 @@ test("the maintenance manager looks after equipment, plans, contracts, parts and
   await expect(dialog.getByText("-1 pieces")).toBeVisible();
   await inspect(page, "maintenance-part-history");
   await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("row", { name: /Lift door roller/ })).toContainText("₹2,550.00");
   await inspect(page, "maintenance-parts");
 
   await page.getByRole("link", { name: "How messages reach you" }).click();

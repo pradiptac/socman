@@ -38,6 +38,19 @@ WHERE c.society_id = @society_id ORDER BY c.status, lower(c.name);
 -- name: GetTicketCategory :one
 SELECT * FROM maintenance.categories WHERE id = @id;
 
+-- name: ListSubcategories :many
+SELECT s.* FROM maintenance.subcategories s WHERE s.society_id = @society_id ORDER BY s.status, lower(s.name);
+
+-- name: GetSubcategory :one
+SELECT * FROM maintenance.subcategories WHERE id = @id;
+
+-- name: CreateSubcategory :one
+INSERT INTO maintenance.subcategories (tenant_id, society_id, category_id, name)
+VALUES (@tenant_id, @society_id, @category_id, @name) RETURNING id;
+
+-- name: UpdateSubcategory :execrows
+UPDATE maintenance.subcategories SET name = @name, status = @status, version = version + 1 WHERE id = @id AND version = @version;
+
 -- name: CreateTicketCategory :one
 INSERT INTO maintenance.categories (tenant_id, society_id, name, department_id)
 VALUES (@tenant_id, @society_id, @name, @department_id) RETURNING id;
@@ -52,10 +65,10 @@ ON CONFLICT (society_id) DO UPDATE SET last = numbers.last + 1
 RETURNING last;
 
 -- name: CreateTicket :one
-INSERT INTO maintenance.tickets (tenant_id, society_id, number, kind, category_id, department_id, priority, title, description, unit_id,
+INSERT INTO maintenance.tickets (tenant_id, society_id, number, kind, category_id, subcategory_id, department_id, priority, title, description, unit_id,
     household_since, place, contact, asset_id, plan_id, created_by, for_resident, status, assignee_id, created_at, counts_from,
     reply_due_at, resolve_due_at)
-VALUES (@tenant_id, @society_id, @number, @kind, @category_id, @department_id, @priority, @title, @description, @unit_id,
+VALUES (@tenant_id, @society_id, @number, @kind, @category_id, @subcategory_id, @department_id, @priority, @title, @description, @unit_id,
     @household_since, @place, @contact, @asset_id, @plan_id, @created_by, @for_resident, @status, @assignee_id, @counts_from, @counts_from,
     @reply_due_at, @resolve_due_at)
 RETURNING id;
@@ -68,7 +81,7 @@ SELECT * FROM maintenance.ticket_details WHERE id = @id;
 
 -- name: SaveTicket :exec
 -- The caller holds the lock.
-UPDATE maintenance.tickets SET category_id = @category_id, department_id = @department_id, priority = @priority, asset_id = @asset_id,
+UPDATE maintenance.tickets SET category_id = @category_id, subcategory_id = @subcategory_id, department_id = @department_id, priority = @priority, asset_id = @asset_id,
     status = @status, assignee_id = @assignee_id, counts_from = @counts_from, reply_due_at = @reply_due_at, replied_at = @replied_at,
     resolve_due_at = @resolve_due_at, done_at = @done_at, ended_at = @ended_at, rating = @rating
 WHERE id = @id;
@@ -338,11 +351,11 @@ ORDER BY status, lower(name);
 SELECT * FROM maintenance.spare_parts WHERE id = @id FOR UPDATE;
 
 -- name: CreateSparePart :one
-INSERT INTO maintenance.spare_parts (tenant_id, society_id, club_id, name, unit, place, minimum)
-VALUES (@tenant_id, @society_id, @club_id, @name, @unit, @place, @minimum) RETURNING id;
+INSERT INTO maintenance.spare_parts (tenant_id, society_id, club_id, name, unit, place, minimum, price_minor)
+VALUES (@tenant_id, @society_id, @club_id, @name, @unit, @place, @minimum, @price_minor) RETURNING id;
 
 -- name: UpdateSparePart :execrows
-UPDATE maintenance.spare_parts SET name = @name, unit = @unit, place = @place, minimum = @minimum, status = @status, version = version + 1
+UPDATE maintenance.spare_parts SET name = @name, unit = @unit, place = @place, minimum = @minimum, price_minor = @price_minor, status = @status, version = version + 1
 WHERE id = @id AND version = @version;
 
 -- name: MoveStock :one

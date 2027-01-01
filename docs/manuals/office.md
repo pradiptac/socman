@@ -20,6 +20,7 @@ For the start, with Excel. Get the empty table there, fill it, choose the file. 
 3. Tick that you compared the owners with their papers. After this, sales need a proof and a second person.
 4. **Invite everyone without a login** when the register is right. They need an email address.
 5. **Unpaid dues** are brought in by the treasurer or accountant, once the books are open. They become bills, which a second person approves.
+6. **Payments**: also later, whenever many have arrived. They count at once.
 
 A file holds up to 3,000 rows. Bigger society? Use several files.
 
@@ -35,7 +36,8 @@ as a board, with a column for each stage.
 
 | | Where |
 |---|---|
-| Somebody moves in or out | Residents, or Household requests if they asked. **End the old stay with its date**, do not write over it |
+| Somebody moves in or out | Residents, or Household requests if they asked. **End the old stay with its date**, do not write over it. You see what the home owes, its deposit and its bookings. The app stops nobody: what you do about it is your decision |
+| A flat is let | Open the unit, "Enter an agreement", and attach the signed copy. **Rental agreements** shows which are missing and which end soon |
 | A flat is sold | Units, ownership: end the old one, enter the new one with proof. A second person checks it if there is one |
 | Something to tell | Notices. For everybody, or only owners, tenants, some buildings or units. You see how many people it reaches |
 | A paper for one flat | Documents, readers: the people of one unit. Those who move in later do not see it |
@@ -50,7 +52,7 @@ as a board, with a column for each stage.
 3. **Bookings** shows what waits for an answer. The time is kept for the home until you decide. Whoever is not answered in time loses it.
 4. "Close for some time" for repairs. The app says how many bookings that cancels; these homes pay nothing. A booking that is running stays: settle it with the home.
 5. Someone cancelled late for a good reason? Open the booking, "Lower the costs", before it is on a bill.
-6. When a household moves out, look for its bookings and cancel them.
+6. When a household moves out, the app shows its bookings. Open each and cancel it if nobody needs it.
 
 ## Messages that somebody reported
 

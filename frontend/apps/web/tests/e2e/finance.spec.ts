@@ -142,6 +142,16 @@ test("bills of a month are prepared, approved by someone else and sent", async (
   await expect(accountant.getByText("Storage room was added.")).toBeVisible();
   await expect(accountant.getByText("Set for 2 units").first()).toBeVisible();
 
+  await accountant.getByRole("button", { name: "Add a charge" }).click();
+  await dialog.getByLabel("Name").fill("Lift of Aster");
+  await dialog.getByLabel("Goes to").selectOption("Other income");
+  await dialog.getByLabel("Amount in INR each month").fill("100");
+  await dialog.getByRole("checkbox", { name: "Rented" }).check();
+  await dialog.getByRole("checkbox", { name: /Aster/ }).check();
+  await inspect(accountant, "add-charge-some");
+  await dialog.getByRole("button", { name: "Add charge" }).click();
+  await expect(accountant.getByText("Lift of Aster was added.")).toBeVisible();
+
   const [year, month] = today().split("-").map(Number);
   const next = new Date(Date.UTC(year!, month!, 1)).toISOString().slice(0, 7);
   await accountant.getByRole("button", { name: "Prepare a month" }).click();
@@ -460,6 +470,8 @@ test("an owner reports a payment, and the office finds it in the bank", async ({
 
 test("a bill is lowered with a reason", async () => {
   await accountant.goto("/bills");
+  // The late one is on the first page only on some days of the month.
+  await accountant.getByLabel("Search bills").fill("A-103");
   await accountant
     .getByRole("row")
     .filter({ hasText: "A-103" })
@@ -627,6 +639,7 @@ test("the society chooses how its bills look and are paid", async () => {
   await treasurer.getByRole("button", { name: "Change how bills work" }).click();
   await dialog.getByLabel("Prepare the monthly bills").selectOption("On day 1 of each month");
   await dialog.getByLabel(/^For moving in/).fill("2,500");
+  await dialog.getByLabel(/^Before the number/).fill("LV/");
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog.getByText("Choose which income this is.")).toBeVisible();
   await inspect(treasurer, "bill-settings-form");

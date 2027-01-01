@@ -104,6 +104,7 @@ func (s *Service) Run(ctx context.Context, p *authorization.Principal, id uuid.U
 type RunInvoice struct {
 	ID           uuid.UUID `json:"id"`
 	Number       *int32    `json:"number"`
+	Label        *string   `json:"label"`
 	UnitCode     string    `json:"unit_code"`
 	BillTo       *string   `json:"bill_to"`
 	TotalMinor   int64     `json:"total_minor"`
@@ -141,7 +142,7 @@ func (s *Service) RunInvoices(ctx context.Context, p *authorization.Principal, i
 		page = httpx.NewNamePage(rows, c,
 			func(r dbgen.ListInvoicesOfRunRow) (string, uuid.UUID) { return r.UnitCode, r.ID },
 			func(r dbgen.ListInvoicesOfRunRow) RunInvoice {
-				return RunInvoice{r.ID, r.Number, r.UnitCode, r.BillTo, r.TotalMinor, r.LateFeeMinor, r.PaidMinor, r.CreditedMinor, r.Status}
+				return RunInvoice{r.ID, r.Number, r.Label, r.UnitCode, r.BillTo, r.TotalMinor, r.LateFeeMinor, r.PaidMinor, r.CreditedMinor, r.Status}
 			})
 		return err
 	})
@@ -514,6 +515,11 @@ func (s *Service) DiscardRun(ctx context.Context, p *authorization.Principal, id
 func (s *Service) ApproveRun(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
 	return s.changeRun(ctx, p, id, authorization.InvoiceApprove, []string{inReview}, func(q *dbgen.Queries, b dbgen.FinanceBook, r dbgen.GetBillingRunRow) error {
 		run := r.FinanceBillingRun
+		if unit, err := withoutLateFee(ctx, q, b, id); err != nil {
+			return err
+		} else if unit != "" {
+			return apperr.Conflict("PAID_IN_TIME", "The bill for "+unit+" has a late fee, but a payment entered since then had arrived in time. Discard these bills and prepare them again.")
+		}
 		if _, err := approval.Close(ctx, q, p, sending(run), approval.Approved, nil); err != nil {
 			return err
 		}
@@ -539,12 +545,12 @@ func (s *Service) ApproveRun(ctx context.Context, p *authorization.Principal, id
 		}
 		for i, inv := range bills {
 			number := last - int32(len(bills)-1-i) //nolint:gosec // Fewer bills than units.
-			if err := q.PublishInvoice(ctx, dbgen.PublishInvoiceParams{Number: &number, ID: inv.ID}); err != nil {
+			if err := q.PublishInvoice(ctx, dbgen.PublishInvoiceParams{Number: &number, Prefix: b.BillPrefix, ID: inv.ID}); err != nil {
 				return err
 			}
 			if _, err := accounting.Post(ctx, q, b, accounting.Entry{
 				On: inv.IssueOn, Source: accounting.FromInvoice, SourceID: inv.ID, By: p.UserID,
-				Narration: fmt.Sprintf("Bill %d for %s: %s", number, inv.UnitCode, run.Title),
+				Narration: fmt.Sprintf("Bill %s%d for %s: %s", b.BillPrefix, number, inv.UnitCode, run.Title),
 				Lines:     append([]accounting.Line{accounting.Debit(desk.dues, inv.TotalMinor).For(inv.UnitID)}, income[inv.ID]...),
 			}); err != nil {
 				return err

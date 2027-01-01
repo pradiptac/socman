@@ -60,7 +60,8 @@ type Brings struct {
 	Households int `json:"households"`
 	Vehicles   int `json:"vehicles"`
 	Bills      int `json:"bills"`
-	// TotalMinor is what the bills come to.
+	Payments   int `json:"payments"`
+	// TotalMinor is what the bills or the payments come to.
 	TotalMinor int64 `json:"total_minor"`
 }
 
@@ -81,6 +82,7 @@ func (s *Service) Routes() []httpx.Route {
 			authorization.ResidentManage, authorization.UnitManage, authorization.OwnershipVerify)),
 		route("/societies/{societyId}/uploads/vehicles", authorization.VehicleManage, s.take("vehicles", vehicleColumns, saveVehicles, authorization.VehicleManage)),
 		route("/books/{bookId}/uploads/dues", authorization.InvoiceCreate, s.postDues),
+		route("/books/{bookId}/uploads/payments", authorization.PaymentRecord, s.postPayments),
 	}
 }
 

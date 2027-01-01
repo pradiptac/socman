@@ -405,7 +405,7 @@ func (q *Queries) GetPlace(ctx context.Context, id uuid.UUID) (AmenityPlace, err
 const getPlaceBooking = `-- name: GetPlaceBooking :one
 SELECT b.id, b.tenant_id, b.society_id, b.place_id, b.unit_id, b.household_since, b.spot, b.starts_at, b.ends_at, b.free_from, b.people, b.purpose, b.status, b.price_minor, b.deposit_minor, b.free_cancel_hours, b.keep_percent, b.charge_minor, b.book_id, b.account_id, b.series_id, b.created_by, b.created_at, p.id, p.tenant_id, p.society_id, p.name, p.description, p.rules, p.slot_minutes, p.max_slots, p.gap_minutes, p.bookings_at_once, p.max_people, p.price_minor, p.book_id, p.account_id, p.deposit_minor, p.needs_approval, p.book_ahead_days, p.max_per_month, p.can_repeat, p.free_cancel_hours, p.keep_percent, p.status, p.version, p.created_at, u.code AS unit_code, c.display_name AS created_by_name,
     ARRAY(SELECT o.user_id FROM amenity.booking_owners o WHERE o.booking_id = b.id)::uuid[] AS owners,
-    x.invoice_id, x.invoice_number, d.deposit_id, d.number AS deposit_number, d.held_minor
+    x.invoice_id, x.invoice_number, x.invoice_label, d.deposit_id, d.number AS deposit_number, d.held_minor
 FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id JOIN property.units u ON u.id = b.unit_id JOIN identity.users c ON c.id = b.created_by
 LEFT JOIN finance.billed_bookings x ON x.booking_id = b.id LEFT JOIN finance.booking_deposits d ON d.booking_id = b.id
 WHERE b.id = $1
@@ -419,6 +419,7 @@ type GetPlaceBookingRow struct {
 	Owners         []uuid.UUID
 	InvoiceID      *uuid.UUID
 	InvoiceNumber  *int32
+	InvoiceLabel   *string
 	DepositID      *uuid.UUID
 	DepositNumber  *int32
 	HeldMinor      *int64
@@ -480,6 +481,7 @@ func (q *Queries) GetPlaceBooking(ctx context.Context, id uuid.UUID) (GetPlaceBo
 		&i.Owners,
 		&i.InvoiceID,
 		&i.InvoiceNumber,
+		&i.InvoiceLabel,
 		&i.DepositID,
 		&i.DepositNumber,
 		&i.HeldMinor,

@@ -177,22 +177,33 @@ func (s *table) number(r row, name string) (hundredths int64, ok bool) {
 	return 0, false
 }
 
-// since reads a first day, written with the day first or as 2026-12-31. A two-digit year could mean anything.
+// since reads a first day. An empty cell gives another one.
 func (s *table) since(r row, otherwise, latest time.Time) pgtype.Date {
-	value := r.cells["Since"]
-	if value == "" {
+	if r.cells["Since"] == "" {
 		return pgtype.Date{Time: otherwise, Valid: true}
 	}
+	if day := s.day(r, "Since", latest); day.Valid {
+		return day
+	}
+	return pgtype.Date{Time: otherwise, Valid: true}
+}
+
+// day reads a day that is not after the latest, written with the day first or as 2026-12-31. A two-digit year could
+// mean anything.
+func (s *table) day(r row, name string, latest time.Time) pgtype.Date {
+	value := r.cells[name]
 	day, ok := sheet.Day(value, s.excel)
 	switch {
+	case value == "":
+		s.wrong(r.number, name, "Fill this in.")
 	case !ok:
-		s.wrong(r.number, "Since", "Write the day like 31/12/2020 or 2020-12-31.")
+		s.wrong(r.number, name, "Write the day like 31/12/2020 or 2020-12-31.")
 	case day.After(latest):
-		s.wrong(r.number, "Since", "This day is in the future.")
+		s.wrong(r.number, name, "This day is in the future.")
 	default:
 		return pgtype.Date{Time: day, Valid: true}
 	}
-	return pgtype.Date{Time: otherwise, Valid: true}
+	return pgtype.Date{}
 }
 
 // choice reads one of some words. An empty cell gives the first.

@@ -44,7 +44,7 @@ func payWithUPI(b dbgen.FinanceBook, i dbgen.FinanceInvoice, unit string) *UPI {
 	if b.UpiID == nil || b.UpiName == nil || i.Status != published || i.OpenMinor <= 0 {
 		return nil
 	}
-	note := fmt.Sprintf("Bill %d %s", *i.Number, unit)
+	note := fmt.Sprintf("Bill %s %s", *i.Label, unit)
 	return &UPI{*b.UpiID, *b.UpiName, "upi://pay?pa=" + *b.UpiID + "&pn=" + inLink(*b.UpiName) +
 		"&am=" + accounting.Decimal(i.OpenMinor, accounting.Decimals(b.Currency)) + "&cu=" + b.Currency + "&tn=" + inLink(note)}
 }
@@ -61,7 +61,9 @@ type BillSettings struct {
 	MoveAccountID *uuid.UUID `json:"move_account_id"`
 	Colour        *string    `json:"colour"`
 	Footer        *string    `json:"footer"`
-	Version       int32      `json:"version"`
+	// Prefix stands before the number of every bill that goes out from now on, such as LV/. Older ones keep theirs.
+	Prefix  string `json:"prefix"`
+	Version int32  `json:"version"`
 }
 
 type CurrentBillSettings struct {
@@ -75,7 +77,7 @@ func (s *Service) BillSettings(ctx context.Context, p *authorization.Principal, 
 			return apperr.NotFound("book")
 		}
 		out = CurrentBillSettings{BillSettings{
-			b.UpiID, b.UpiName, b.AutoBillDay, b.MoveInMinor, b.MoveOutMinor, b.MoveAccountID, b.BillColour, b.BillFooter, b.Version,
+			b.UpiID, b.UpiName, b.AutoBillDay, b.MoveInMinor, b.MoveOutMinor, b.MoveAccountID, b.BillColour, b.BillFooter, b.BillPrefix, b.Version,
 		}, b.LogoFileID != nil}
 		return nil
 	})
@@ -85,6 +87,8 @@ func (s *Service) BillSettings(ctx context.Context, p *authorization.Principal, 
 var (
 	upiID  = regexp.MustCompile(`^[A-Za-z0-9._-]{2,255}@[A-Za-z][A-Za-z0-9.-]{1,63}$`)
 	colour = regexp.MustCompile(`^#[0-9a-f]{6}$`)
+	// A digit at the end would run into the number.
+	prefix = regexp.MustCompile(`^([A-Z0-9][A-Z0-9/-]{0,10})?[A-Z/-]$`)
 )
 
 func (in *BillSettings) check(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook) error {
@@ -92,7 +96,9 @@ func (in *BillSettings) check(ctx context.Context, q *dbgen.Queries, b dbgen.Fin
 	if in.Colour = validate.Clean(in.Colour); in.Colour != nil {
 		in.Colour = ptr(strings.ToLower(*in.Colour))
 	}
+	in.Prefix = strings.ToUpper(strings.TrimSpace(in.Prefix))
 	var v validate.Validator
+	v.Check(in.Prefix == "" || prefix.MatchString(in.Prefix) && in.Prefix[0] != '/' && in.Prefix[0] != '-', "prefix", "Use up to 12 letters, digits, / and -. Start with a letter or digit, and end with a letter, / or -.")
 	v.Check(in.UPIID == nil || upiID.MatchString(*in.UPIID), "upi_id", "Enter the UPI address of the society, like society@bank.")
 	v.Check(in.UPIID == nil || b.Currency == "INR", "upi_id", "UPI works only for bills in rupees.")
 	v.Check((in.UPIID == nil) == (in.UPIName == nil), "upi_name", "Enter the UPI address and the name that the bank has for it.")
@@ -130,7 +136,7 @@ func (s *Service) SetBillSettings(ctx context.Context, p *authorization.Principa
 		}
 		row := dbgen.UpdateBillSettingsParams{
 			UpiID: in.UPIID, UpiName: in.UPIName, AutoBillDay: in.AutoBillDay, AutoBillBy: b.AutoBillBy, AutoBilledMonth: b.AutoBilledMonth,
-			MoveInMinor: in.MoveInMinor, MoveOutMinor: in.MoveOutMinor, MoveAccountID: in.MoveAccountID, BillColour: in.Colour, BillFooter: in.Footer,
+			MoveInMinor: in.MoveInMinor, MoveOutMinor: in.MoveOutMinor, MoveAccountID: in.MoveAccountID, BillColour: in.Colour, BillFooter: in.Footer, BillPrefix: in.Prefix,
 			ID: bookID, Version: in.Version,
 		}
 		if in.AutoBillDay == nil {
@@ -158,7 +164,7 @@ func (s *Service) SetBillSettings(ctx context.Context, p *authorization.Principa
 			}
 		}
 		return accounting.Record(ctx, q, p, b, "finance.bill_settings.update", "book", bookID, b.Name, map[string]any{
-			"upi_id_changed": moved, "upi_id": in.UPIID, "auto_bill_day": in.AutoBillDay, "move_in_minor": in.MoveInMinor, "move_out_minor": in.MoveOutMinor,
+			"upi_id_changed": moved, "upi_id": in.UPIID, "auto_bill_day": in.AutoBillDay, "move_in_minor": in.MoveInMinor, "move_out_minor": in.MoveOutMinor, "prefix": in.Prefix,
 		})
 	})
 }

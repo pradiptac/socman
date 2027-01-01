@@ -369,3 +369,14 @@ purchasing manager, staff manager.
 | `security.helper.list` | Record that a helper agrees to be found, or no longer does | Society admin, security supervisor, guard |
 
 - Nobody decides about their own advert. Nobody but the two people reads a conversation, unless one of them reports it. Then the office reads it up to that moment, and nobody reads a report about themselves.
+
+## Added in Phase 22
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `property.agreement.view` | See rental agreements and open the file | Society admin; resident (as an owner of the unit, or as the main contact of the household that it is about) |
+| `property.agreement.manage` | Enter and remove agreements, attach the signed copy | Society admin |
+
+- What is still open when a household leaves needs `property.unit.manage`. It shows totals of the dues, without `finance.invoice.view`.
+- Entering a price of a spare part needs `maintenance.part.manage`. The screen shows price and value to those who have it.
+- Payments from a file need `finance.payment.record`, and the prefix of bill numbers `finance.book.manage`.

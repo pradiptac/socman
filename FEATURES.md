@@ -29,8 +29,9 @@ State of 27 December 2026. **Not open for real customers yet:** [what is missing
 |---|---|---|---|
 | Buildings and units | Buildings, floors, units, and who owned and who lived there on any day | Office | `/units`, `/units/buildings` |
 | Residents | People and organisations, their identity check, and an invitation to the app | Office | `/residents` |
-| Household requests | A resident asks to add someone, move out or correct something. The office decides | Residents, office | `/requests` |
-| Bring in lists | Units, owners, residents, vehicles and unpaid dues from Excel. All mistakes are shown, and nothing is saved until you say so | Office | `/bring-in` |
+| Household requests | A resident asks to add someone, move out or correct something. The office decides, and sees what the home still owes, its deposit and its bookings before it confirms a move out. It warns and stops nobody | Residents, office | `/requests` |
+| Rental agreements | From when to when, with the signed copy. A reminder 60 and 15 days before the end. Only the office, the owner and the main contact of the household see it | Office, owners, tenants | `/rental-agreements`, and on the page of the unit |
+| Bring in lists | Units, owners, residents, vehicles, unpaid dues and payments from Excel. All mistakes are shown, and nothing is saved until you say so | Office | `/bring-in` |
 | Vehicles | Register them, and find whose vehicle it is | Residents, office | `/vehicles` |
 | Parking | Places of units and of visitors. No fees | Office | `/parking` |
 | Neighbours | Only those who agreed to be listed | Residents | `/neighbours` |
@@ -60,24 +61,24 @@ State of 27 December 2026. **Not open for real customers yet:** [what is missing
 
 | Feature | What it does | For | Screens |
 |---|---|---|---|
-| Requests | With photos, a deadline, reopening and a rating. Given by itself to whoever has the least work | Residents, office | `/maintenance` |
+| Requests | By kind and, if the society wants, in more detail, such as a blocked drain. With photos, a deadline, reopening and a rating. Given by itself to whoever has the least work | Residents, office | `/maintenance` |
 | Work | A board with a column for each stage. Works without internet | Technicians, supervisors | `/work` |
 | Teams | Who works in which team | Maintenance manager | `/teams` |
-| Late requests | Reported to four levels, one after the other. Working time, holidays and kinds of requests | Maintenance manager | `/maintenance-settings` |
+| Late requests | Reported to four levels, one after the other. Working time, holidays, kinds of requests and their details | Maintenance manager | `/maintenance-settings` |
 | Equipment | Papers, history, costs and meter readings | Maintenance manager | `/equipment` |
 | Regular work | Requests that come by themselves each month or year, with a checklist | Maintenance manager | `/plans` |
 | Contracts | With a reminder before they end | Maintenance manager | `/contracts` |
-| Spare parts | Stock, use, and a warning when little is left. No prices | Maintenance manager | `/parts` |
+| Spare parts | Stock, use, and a warning when little is left. Price, storage place and what the stock is worth, for information only | Maintenance manager | `/parts` |
 
 ## Bills and accounts
 
 | Feature | What it does | For | Screens |
 |---|---|---|---|
 | Your bills | Bills, receipts, what is owed, a UPI code to scan, and "I have paid this" | Owners | `/my-bills` |
-| Monthly bills | By unit, area or meter, with tax for each charge. Prepared by themselves on a day; a second person approves | Accountant, treasurer | `/billing`, `/bills` |
+| Monthly bills | By unit, area or meter, for all homes, some buildings or only homes that are let, with tax for each charge. Prepared by themselves on a day; a second person approves | Accountant, treasurer | `/billing`, `/bills` |
 | Dues | Who owes what, and since when | Accountant, treasurer | `/dues` |
 | Meters | Readings of water or gas, charged by use | Accountant | `/meters` |
-| Payments | In parts, with credit that is used by itself, and receipts. **No online payment** | Accountant | `/payments` |
+| Payments | In parts, with credit that is used by itself, and receipts. Many at once from Excel. If one arrived in time but was entered late, the app proposes to take the late fee off. **No online payment** | Accountant | `/payments` |
 | Payments that owners reported | Compared with the bank before they count | Accountant | `/payment-reports` |
 | Deposits | Taken, paid back, or a part kept | Accountant, treasurer | `/deposits` |
 | Expenses | With receipt. Above a limit a second person approves | Accountant, treasurer | `/expenses` |
@@ -86,7 +87,7 @@ State of 27 December 2026. **Not open for real customers yet:** [what is missing
 | Entries | Double-entry books. What is posted is never changed | Accountant, auditor | `/entries` |
 | Corrections | Discounts, credit notes and reversals, with approval | Accountant, treasurer | `/corrections` |
 | Statements | Trial balance, income and expenses, balance sheet, closing a month, and a file for Tally, not yet tried in Tally | Treasurer, auditor | `/statements` |
-| Settings | Financial year, accounts, late fees, taxes, layout of bills, UPI address, price of moving. Taxes and late fees are off until rates are entered | Treasurer | `/book-settings` |
+| Settings | Financial year, accounts, late fees, taxes, layout of bills, what stands before their number, UPI address, price of moving. Taxes and late fees are off until rates are entered | Treasurer | `/book-settings` |
 
 ## Purchasing
 

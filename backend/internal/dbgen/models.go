@@ -913,6 +913,7 @@ type FinanceBilledBooking struct {
 	BookingID     *uuid.UUID
 	InvoiceID     uuid.UUID
 	InvoiceNumber *int32
+	InvoiceLabel  *string
 }
 
 type FinanceBillingRun struct {
@@ -964,6 +965,7 @@ type FinanceBook struct {
 	LogoFileID         *uuid.UUID
 	BillColour         *string
 	BillFooter         *string
+	BillPrefix         string
 }
 
 type FinanceBookingDeposit struct {
@@ -1001,6 +1003,15 @@ type FinanceCharge struct {
 	Version     int32
 	CreatedAt   time.Time
 	MeterID     *uuid.UUID
+	Occupancy   []string
+}
+
+type FinanceChargeBuilding struct {
+	ChargeID   uuid.UUID
+	BuildingID uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	BookID     uuid.UUID
 }
 
 type FinanceChargeTax struct {
@@ -1043,6 +1054,7 @@ type FinanceCorrection struct {
 	DepositID      *uuid.UUID
 	AccountID      *uuid.UUID
 	WithinLimit    bool
+	PromptedBy     *uuid.UUID
 }
 
 type FinanceCorrectionLine struct {
@@ -1140,6 +1152,8 @@ type FinanceInvoice struct {
 	CreditedMinor        int64
 	CreditedLateFeeMinor int64
 	OpenMinor            int64
+	Prefix               string
+	Label                *string
 }
 
 type FinanceInvoiceLine struct {
@@ -1976,18 +1990,19 @@ type MaintenanceSlaPolicy struct {
 }
 
 type MaintenanceSparePart struct {
-	ID        uuid.UUID
-	TenantID  uuid.UUID
-	SocietyID uuid.UUID
-	Name      string
-	Unit      string
-	Place     *string
-	Minimum   float64
-	OnHand    float64
-	Status    string
-	Version   int32
-	CreatedAt time.Time
-	ClubID    *uuid.UUID
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	Name       string
+	Unit       string
+	Place      *string
+	Minimum    float64
+	OnHand     float64
+	Status     string
+	Version    int32
+	CreatedAt  time.Time
+	ClubID     *uuid.UUID
+	PriceMinor *int64
 }
 
 type MaintenanceStockMovement struct {
@@ -2002,6 +2017,17 @@ type MaintenanceStockMovement struct {
 	CreatedBy      uuid.UUID
 	CreatedAt      time.Time
 	GoodsReceiptID *uuid.UUID
+}
+
+type MaintenanceSubcategory struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	CategoryID uuid.UUID
+	Name       string
+	Status     string
+	Version    int32
+	CreatedAt  time.Time
 }
 
 type MaintenanceTicket struct {
@@ -2033,44 +2059,47 @@ type MaintenanceTicket struct {
 	DoneAt         *time.Time
 	EndedAt        *time.Time
 	Rating         *int16
+	SubcategoryID  *uuid.UUID
 }
 
 type MaintenanceTicketDetail struct {
-	ID             uuid.UUID
-	TenantID       uuid.UUID
-	SocietyID      uuid.UUID
-	Number         int32
-	Kind           string
-	CategoryID     uuid.UUID
-	DepartmentID   *uuid.UUID
-	Priority       string
-	Title          string
-	Description    *string
-	UnitID         *uuid.UUID
-	HouseholdSince pgtype.Date
-	Place          *string
-	Contact        *string
-	AssetID        *uuid.UUID
-	PlanID         *uuid.UUID
-	CreatedBy      *uuid.UUID
-	ForResident    bool
-	Status         string
-	AssigneeID     *uuid.UUID
-	CreatedAt      time.Time
-	CountsFrom     time.Time
-	ReplyDueAt     *time.Time
-	RepliedAt      *time.Time
-	ResolveDueAt   time.Time
-	DoneAt         *time.Time
-	EndedAt        *time.Time
-	Rating         *int16
-	CategoryName   string
-	DepartmentName *string
-	UnitCode       *string
-	AssetCode      *string
-	AssetName      *string
-	AssigneeName   *string
-	CreatedByName  *string
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	Number          int32
+	Kind            string
+	CategoryID      uuid.UUID
+	DepartmentID    *uuid.UUID
+	Priority        string
+	Title           string
+	Description     *string
+	UnitID          *uuid.UUID
+	HouseholdSince  pgtype.Date
+	Place           *string
+	Contact         *string
+	AssetID         *uuid.UUID
+	PlanID          *uuid.UUID
+	CreatedBy       *uuid.UUID
+	ForResident     bool
+	Status          string
+	AssigneeID      *uuid.UUID
+	CreatedAt       time.Time
+	CountsFrom      time.Time
+	ReplyDueAt      *time.Time
+	RepliedAt       *time.Time
+	ResolveDueAt    time.Time
+	DoneAt          *time.Time
+	EndedAt         *time.Time
+	Rating          *int16
+	SubcategoryID   *uuid.UUID
+	CategoryName    string
+	DepartmentName  *string
+	UnitCode        *string
+	AssetCode       *string
+	AssetName       *string
+	AssigneeName    *string
+	CreatedByName   *string
+	SubcategoryName *string
 }
 
 type MaintenanceTicketOwner struct {
@@ -3206,6 +3235,28 @@ type PropertyParkingPlace struct {
 	Version     int32
 	CreatedBy   uuid.UUID
 	CreatedAt   time.Time
+}
+
+type PropertyRentalAgreement struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	UnitID        uuid.UUID
+	OccupancyID   uuid.UUID
+	StartsOn      pgtype.Date
+	EndsOn        pgtype.Date
+	Note          *string
+	FileID        *uuid.UUID
+	RemovedAt     *time.Time
+	RemovedBy     *uuid.UUID
+	RemovedReason *string
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+}
+
+type PropertyRentalAgreementReader struct {
+	AgreementID uuid.UUID
+	UserID      *uuid.UUID
 }
 
 type PropertyUnit struct {

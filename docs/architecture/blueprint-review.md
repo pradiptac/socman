@@ -402,5 +402,18 @@ groups, but not the office; a simple word list, with the office deciding about r
 | The office never reads conversations (Phase 19) | It reads one that somebody reported, up to that moment | Otherwise nobody could decide about it (ADR-0062) |
 | Blocking hides a person everywhere | Adverts, messages and notices they write to a group | Polls and lists of a group would be wrong otherwise |
 
+## 24. What Phase 22 built differently
+
+The owner approved on 2027-01-01: a warning and no block when a household leaves; agreements for the office, owner and tenant with reminders 60 and 15 days before the end; charges for some homes, while the bill belongs to the unit; prefixes
+of bill numbers from the next bill on; late fees proposed back with a second person; payments from Excel; kinds of requests in more detail; and the value of spare parts for information only. Left out: elections, GST and TDS reports, visitor photos and calls.
+
+| Expected | Built | Why |
+|---|---|---|
+| Every tenant sees the agreement | The main contact of the household | It names rent and people (ADR-0067) |
+| Every late payment that was entered late is looked at | Only when nothing was overdue with it | The rest needs a person (ADR-0066) |
+| Each year starts again at 1 | One counter, with a prefix | No two bills can have the same number (ADR-0065) |
+| A payment file waits for approval | It counts at once | So does a typed payment. One file is saved whole or not at all |
+| The value of stock in the books | One price for each part, as last typed | What it is worth in the accounts is a question for the accountant |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

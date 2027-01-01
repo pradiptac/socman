@@ -22,6 +22,7 @@ func (s *Service) Routes() []httpx.Route {
 	occupancy := endpoint.Record{Param: "occupancyId", What: "occupancy"}
 	member := endpoint.Record{Param: "householdMemberId", What: "household member"}
 	request := endpoint.Record{Param: "moveRequestId", What: "request"}
+	agreement := endpoint.Record{Param: "agreementId", What: "agreement"}
 	place := endpoint.Record{Param: "parkingPlaceId", What: "parking place"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
@@ -50,6 +51,13 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/occupancies/{occupancyId}/end", manage, endpoint.Act(occupancy, s.MoveOut)),
 		route("POST", "/occupancies/{occupancyId}/members", manage, endpoint.Create(occupancy, s.AddHouseholdMember)),
 		route("POST", "/household-members/{householdMemberId}/end", manage, endpoint.Act(member, s.EndHouseholdMember)),
+		route("GET", "/units/{unitId}/leaving", manage, endpoint.Get(unit, s.Leaving)),
+		route("GET", "/societies/{societyId}/rental-agreements", authorization.AgreementView, endpoint.Get(society, s.RentedHomes)),
+		route("GET", "/units/{unitId}/rental-agreements", authorization.AgreementView, endpoint.Get(unit, s.Agreements)),
+		route("POST", "/units/{unitId}/rental-agreements", authorization.AgreementManage, endpoint.Create(unit, s.AddAgreement)),
+		route("POST", "/rental-agreements/{agreementId}/remove", authorization.AgreementManage, endpoint.Act(agreement, s.RemoveAgreement)),
+		route("PUT", "/rental-agreements/{agreementId}/file", authorization.AgreementManage, s.putAgreementFile(agreement)),
+		route("GET", "/rental-agreements/{agreementId}/file", authorization.AgreementView, s.getAgreementFile(agreement)),
 		route("GET", "/societies/{societyId}/parking-places", authorization.ParkingView, s.getParkingPlaces),
 		route("POST", "/societies/{societyId}/parking-places", authorization.ParkingManage, endpoint.Make(society, s.AddParkingPlaces)),
 		route("PATCH", "/parking-places/{parkingPlaceId}", authorization.ParkingManage, endpoint.Act(place, s.UpdateParkingPlace)),

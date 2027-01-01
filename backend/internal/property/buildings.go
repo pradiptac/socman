@@ -27,10 +27,11 @@ const maxBatch = 500
 type Service struct {
 	db    *database.DB
 	files document.Store
+	shelf document.Shelf
 }
 
 func NewService(db *database.DB, files document.Store) *Service {
-	return &Service{db: db, files: files}
+	return &Service{db, files, document.NewShelf(db, files)}
 }
 
 type Building struct {

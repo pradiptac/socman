@@ -21,6 +21,7 @@ export type Session = Schemas["Session"];
 export type Building = Schemas["Building"];
 export type Unit = Schemas["Unit"];
 export type UnitListItem = Schemas["UnitListItem"];
+export type RentalAgreement = Schemas["RentalAgreement"];
 export type Ownership = Schemas["Ownership"];
 export type Occupancy = Schemas["Occupancy"];
 export type HouseholdMember = Schemas["HouseholdMember"];

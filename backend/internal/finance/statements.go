@@ -384,7 +384,7 @@ func likely(l StatementLine, entries []dbgen.ListUnmatchedEntriesRow, claims []d
 	for _, i := range bills {
 		byUnit := mentions(all, i.UnitCode)
 		if l.AmountMinor > 0 && !reported[i.UnitID] && (byUnit || i.OpenMinor == l.AmountMinor) {
-			add(Suggestion{Kind: isBill, ID: i.ID, Text: fmt.Sprintf("Bill %d", i.Number), Number: &i.Number, UnitID: &i.UnitID, UnitCode: &i.UnitCode, Payer: &i.BillTo, AmountMinor: i.OpenMinor}, false, byUnit, -1)
+			add(Suggestion{Kind: isBill, ID: i.ID, Text: "Bill " + i.Label, Number: &i.Number, UnitID: &i.UnitID, UnitCode: &i.UnitCode, Payer: &i.BillTo, AmountMinor: i.OpenMinor}, false, byUnit, -1)
 		}
 	}
 	slices.SortStableFunc(out, func(a, b Suggestion) int { return b.score - a.score })
