@@ -64,6 +64,327 @@ const actions: Record<string, string> = {
   get "society.setup.take_up"() {
     return t("Took up one of the first steps again");
   },
+  get "amenity.booking.came"() {
+    return t("Noted that somebody came to a booked place");
+  },
+  get "amenity.booking.stayed_away"() {
+    return t("Noted that nobody came to a booked place");
+  },
+  get "amenity.group.create"() {
+    return t("Added a group of shared places");
+  },
+  get "amenity.group.update"() {
+    return t("Edited a group of shared places");
+  },
+  get "amenity.group.delete"() {
+    return t("Deleted a group of shared places");
+  },
+  get "amenity.pause.begin"() {
+    return t("Paused the bookings of a home");
+  },
+  get "amenity.pause.lift"() {
+    return t("Let a home book again");
+  },
+  get "amenity.place.holidays"() {
+    return t("Changed the holidays of a shared place");
+  },
+  get "amenity.waiting.join"() {
+    return t("Joined the waiting list for a shared place");
+  },
+  get "amenity.waiting.leave"() {
+    return t("Left the waiting list for a shared place");
+  },
+  get "community.person.block"() {
+    return t("Blocked a neighbour");
+  },
+  get "community.person.unblock"() {
+    return t("Unblocked a neighbour");
+  },
+  get "community.post.report"() {
+    return t("Reported words of a neighbour");
+  },
+  get "community.post.read_reported"() {
+    return t("Read words that were reported");
+  },
+  get "community.post.decide"() {
+    return t("Decided on words that were reported");
+  },
+  get "community.rules.accept"() {
+    return t("Agreed to the house rules");
+  },
+  get "community.shop.open"() {
+    return t("Opened a shop of neighbours");
+  },
+  get "community.shop.update"() {
+    return t("Edited a shop of neighbours");
+  },
+  get "community.shop.close"() {
+    return t("Closed a shop of neighbours");
+  },
+  get "community.shop.report"() {
+    return t("Reported a shop of neighbours");
+  },
+  get "community.shop.remove"() {
+    return t("Took down a shop of neighbours");
+  },
+  get "community.shop.keep"() {
+    return t("Kept a shop that was reported");
+  },
+  get "community.shop.item.add"() {
+    return t("Added something to a shop of neighbours");
+  },
+  get "community.shop.item.update"() {
+    return t("Edited something in a shop of neighbours");
+  },
+  get "community.shop.item.remove"() {
+    return t("Removed something from a shop of neighbours");
+  },
+  get "community.shop.item.photo"() {
+    return t("Added a photo to a shop of neighbours");
+  },
+  get "community.shop_order.place"() {
+    return t("Ordered from a shop of neighbours");
+  },
+  get "community.shop_order.accepted"() {
+    return t("Accepted an order");
+  },
+  get "community.shop_order.ready"() {
+    return t("Noted that an order is ready");
+  },
+  get "community.shop_order.done"() {
+    return t("Completed an order");
+  },
+  get "community.shop_order.declined"() {
+    return t("Declined an order");
+  },
+  get "community.shop_order.cancelled"() {
+    return t("Cancelled an order");
+  },
+  get "finance.bank_line.match"() {
+    return t("Matched a line of the bank statement");
+  },
+  get "finance.bank_line.record"() {
+    return t("Recorded a line of the bank statement in the books");
+  },
+  get "finance.bank_line.set_aside"() {
+    return t("Set a line of the bank statement aside");
+  },
+  get "finance.bank_line.reopen"() {
+    return t("Opened a line of the bank statement again");
+  },
+  get "finance.bank_statement.add"() {
+    return t("Added a bank statement");
+  },
+  get "finance.bank_statement.remove"() {
+    return t("Removed a bank statement");
+  },
+  get "finance.bill.reduce"() {
+    return t("Asked to lower a bill");
+  },
+  get "finance.bill_settings.update"() {
+    return t("Changed how bills look");
+  },
+  get "finance.bill_settings.set_logo"() {
+    return t("Added the logo for bills");
+  },
+  get "finance.bill_settings.remove_logo"() {
+    return t("Removed the logo from bills");
+  },
+  get "finance.budget.months"() {
+    return t("Changed the budget of the months");
+  },
+  get "finance.deposit.take"() {
+    return t("Took a deposit");
+  },
+  get "finance.expense.approve"() {
+    return t("Approved an expense");
+  },
+  get "finance.expense.reject"() {
+    return t("Declined an expense");
+  },
+  get "finance.expense.withdraw"() {
+    return t("Took back an expense before approval");
+  },
+  get "finance.fixed_deposit.create"() {
+    return t("Entered a fixed deposit");
+  },
+  get "finance.fixed_deposit.placed"() {
+    return t("Placed a fixed deposit");
+  },
+  get "finance.fixed_deposit.interest"() {
+    return t("Entered the interest of a fixed deposit");
+  },
+  get "finance.fixed_deposit.removed"() {
+    return t("Removed a fixed deposit");
+  },
+  get "finance.fixed_deposit.ended"() {
+    return t("Closed a fixed deposit");
+  },
+  get "finance.payer_run.approve"() {
+    return t("Approved bills for shops and others");
+  },
+  get "finance.payer_run.reject"() {
+    return t("Declined bills for shops and others");
+  },
+  get "finance.payer_run.withdraw"() {
+    return t("Took back bills for shops and others before approval");
+  },
+  get "finance.payment.report"() {
+    return t("Reported a transfer");
+  },
+  get "finance.payment.withdraw_report"() {
+    return t("Took back the report of a transfer");
+  },
+  get "finance.payment.add_photo"() {
+    return t("Added a photo of a transfer");
+  },
+  get "finance.payment.confirm"() {
+    return t("Confirmed a transfer that was reported");
+  },
+  get "finance.payment.decline"() {
+    return t("Declined a transfer that was reported");
+  },
+  get "finance.payment.free"() {
+    return t("Freed an advance for other bills");
+  },
+  get "finance.store.switch"() {
+    return t("Changed whether spare parts count in the books");
+  },
+  get "finance.store.enter"() {
+    return t("Entered the value of spare parts in the books");
+  },
+  get "hr.payroll.pay_out"() {
+    return t("Entered that the pay of staff was paid");
+  },
+  get "hr.payroll.enter"() {
+    return t("Entered the pay of staff in the books");
+  },
+  get "identity.account.delete"() {
+    return t("Deleted their login");
+  },
+  get "identity.language.set"() {
+    return t("Changed their language");
+  },
+  get "identity.start_page.set"() {
+    return t("Changed what is on their start page");
+  },
+  get "maintenance.skills.update"() {
+    return t("Changed what somebody can repair");
+  },
+  get "property.parking.create"() {
+    return t("Added a parking place");
+  },
+  get "property.parking.update"() {
+    return t("Edited a parking place");
+  },
+  get "resident.helper_pay.wage"() {
+    return t("Noted the pay of a helper");
+  },
+  get "resident.helper_pay.day"() {
+    return t("Noted a day of a helper");
+  },
+  get "resident.helper_pay.change"() {
+    return t("Changed what a helper gets for a month");
+  },
+  get "resident.helper_pay.payment"() {
+    return t("Noted a payment to a helper");
+  },
+  get "resident.helper_pay.payment_removed"() {
+    return t("Removed a payment to a helper");
+  },
+  get "security.child_alert.create"() {
+    return t("Asked the gate to watch for a child");
+  },
+  get "security.child_alert.end"() {
+    return t("Ended the watch for a child at the gate");
+  },
+  get "security.child_alert.left"() {
+    return t("Noted that a child left through the gate");
+  },
+  get "security.emergency.raised"() {
+    return t("Called for help");
+  },
+  get "security.emergency.coming"() {
+    return t("Went to help in an emergency");
+  },
+  get "security.emergency.note"() {
+    return t("Added a note to an emergency");
+  },
+  get "security.emergency.mistake"() {
+    return t("Noted that a call for help was a mistake");
+  },
+  get "security.emergency.closed"() {
+    return t("Closed an emergency");
+  },
+  get "security.gate.ask_code.make"() {
+    return t("Made the code with which visitors ask to come in");
+  },
+  get "security.gate.ask_code.remove"() {
+    return t("Removed the code with which visitors ask to come in");
+  },
+  get "security.material.create"() {
+    return t("Asked to take things out through the gate");
+  },
+  get "security.material.approved"() {
+    return t("Allowed things to leave through the gate");
+  },
+  get "security.material.denied"() {
+    return t("Did not allow things to leave through the gate");
+  },
+  get "security.material.cancelled"() {
+    return t("Took back a request to take things out");
+  },
+  get "security.material.left"() {
+    return t("Noted that things left through the gate");
+  },
+  get "security.material.back"() {
+    return t("Noted that things came back through the gate");
+  },
+  get "security.parcel.make_code"() {
+    return t("Made a code for a parcel");
+  },
+  get "security.patrol.start"() {
+    return t("Began a patrol");
+  },
+  get "security.patrol.scan"() {
+    return t("Scanned a point of a patrol");
+  },
+  get "security.patrol.end"() {
+    return t("Ended a patrol");
+  },
+  get "security.patrol.missed"() {
+    return t("Nobody walked a patrol in time");
+  },
+  get "security.patrol_point.create"() {
+    return t("Added a point for patrols");
+  },
+  get "security.patrol_point.remove"() {
+    return t("Removed a point for patrols");
+  },
+  get "security.patrol_point.renew_code"() {
+    return t("Made a new code for a point of patrols");
+  },
+  get "security.patrol_route.create"() {
+    return t("Added a route for patrols");
+  },
+  get "security.patrol_route.update"() {
+    return t("Edited a route for patrols");
+  },
+  get "security.settings.update"() {
+    return t("Changed the settings of the gates");
+  },
+  get "visitor.vehicle.check"() {
+    return t("Looked up a vehicle at the gate");
+  },
+  get "visitor.visit.checked"() {
+    return t("Checked a visitor at the second check");
+  },
+  get "visitor.visit.park"() {
+    return t("Gave a visitor a parking place");
+  },
+  get "visitor.visit.overnight"() {
+    return t("Noted that a visitor stays overnight");
+  },
   get "platform.tenant.create"() {
     return t("Created a customer account");
   },
@@ -1309,6 +1630,8 @@ const capital = (words: string) =>
 
 const label = (key: string) => labels[key]?.() ?? capital(key);
 
+const minorLabel = (key: string) => labels[key]?.() ?? label(key.slice(0, -"_minor".length));
+
 function inWords(value: unknown): string {
   if (value === true) return t("Yes");
   if (value === false) return t("No");
@@ -1326,7 +1649,18 @@ function inWords(value: unknown): string {
       to: inWords(value.to || t("empty")),
     });
   }
-  return JSON.stringify(value);
+  return Object.entries(value)
+    .filter(([, one]) => one !== null && one !== "" && one !== 0)
+    .map(([key, one]) => {
+      if (typeof one === "number" && key.endsWith("_minor")) {
+        return `${minorLabel(key)}: ${formatMoney(one, "INR")}`;
+      }
+      if (typeof one === "number" && key.endsWith("_milli")) {
+        return `${label(key)}: ${one / 1000}`;
+      }
+      return `${label(key)}: ${inWords(one)}`;
+    })
+    .join(", ");
 }
 
 /** Details as label and value. IDs are left out: they are in the API for whoever has to trace them. */
@@ -1339,7 +1673,7 @@ export function facts(metadata: AuditEvent["metadata"]): [string, string][] {
     .map(([key, value]) => {
       if (key.endsWith("_minor") && typeof value === "number") {
         const amount = formatMoney(value, String(metadata.currency ?? "INR"));
-        return [labels[key]?.() ?? label(key.slice(0, -"_minor".length)), amount];
+        return [minorLabel(key), amount];
       }
       return [label(key), key === "role" ? capital(String(value)) : inWords(value)];
     });

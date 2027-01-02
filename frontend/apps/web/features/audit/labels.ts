@@ -2,6 +2,25 @@ import { t } from "@/lib/language";
 
 /** What the details of the audit trail are called. Names that are missing here show as the server wrote them. */
 export const labels: Record<string, () => string> = {
+  reply: () => t("Reply"),
+  manager: () => t("Manager"),
+  resolve: () => t("Resolve"),
+  committee: () => t("Committee"),
+  around_the_clock: () => t("Around the clock"),
+  day: () => t("Day"),
+  above_milli: () => t("Above"),
+  month: () => t("Month"),
+  price: () => t("Price"),
+  known: () => t("Known before"),
+  owners: () => t("Owners"),
+  payments: () => t("Payments"),
+  vehicles: () => t("Vehicles"),
+  households: () => t("Households"),
+  total: () => t("Total"),
+  account_months: () => t("Account months"),
+  visitor_months: () => t("Visitor months"),
+  incident_months: () => t("Incident months"),
+  maintenance_months: () => t("Maintenance months"),
   page: () => t("Page"),
   picture: () => t("Picture"),
   step: () => t("Step"),
@@ -272,6 +291,11 @@ export const labels: Record<string, () => string> = {
 
 /** Values that are words of ours and not what somebody typed. */
 export const values: Record<string, () => string> = {
+  hours: () => t("hours"),
+  days: () => t("days"),
+  emergency: () => t("emergency"),
+  urgent: () => t("urgent"),
+  normal: () => t("normal"),
   home: () => t("home"),
   person: () => t("person"),
   homes: () => t("homes"),

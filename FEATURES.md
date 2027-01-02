@@ -172,7 +172,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Reported problems | What people say does not work in the application. The office answers, or passes it on to us without the name | Office | `/problems` |
 | Society | Name, time zone, language. An account can have several societies | Administrators | `/societies` |
 | People and roles | Invite, give roles, and make roles of your own | Administrators | `/people`, `/roles` |
-| Audit trail | Who did what, and when. Copied daily to storage where it cannot be changed | Administrators, auditor | `/audit` |
+| Audit trail | Who did what, and when, in plain words. Copied daily to storage where it cannot be changed | Administrators, auditor | `/audit` |
 | Management companies | A company works in societies of others, as long as they allow it | Companies | `/companies`, `/managed-societies` |
 | Plan and invoices | What the account can use, what it uses and pays. A trial of 30 days | Administrators, resellers | `/plan`, `/plan/customers/…`, `/plan/invoices/…` |
 | Support access | Our staff look only after you agree, for 24 hours at most, and change nothing | Administrators | `/support-access` |

@@ -34,3 +34,12 @@ it("does not pass platform staff off as the system", () => {
   expect(actor({ actor_id: "a", actor_name: null })).toBe("CommunityOS staff");
   expect(actor({ actor_id: null, actor_name: null })).toBe("System");
 });
+
+it("puts what belongs together into words", () => {
+  expect(facts({ days: [{ day: "2028-12-25", name: "Christmas", note: null }] })).toEqual([
+    ["Days", "Day: 2028-12-25, Name: Christmas"],
+  ]);
+  expect(facts({ changes: [{ month: "2026-04-01", amount_minor: 10000 }] })[0]?.[1]).toContain(
+    "₹100.00",
+  );
+});
