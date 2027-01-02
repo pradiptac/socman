@@ -175,7 +175,10 @@ type OfflineSpan struct {
 type OfflineVisit struct {
 	VisitID uuid.UUID `json:"visit_id"`
 	// TokenHash is null for someone who came in without a code.
-	TokenHash    *string   `json:"token_hash"`
+	TokenHash    *string    `json:"token_hash"`
+	CredentialID *uuid.UUID `json:"credential_id"`
+	// OldHashes are codes of earlier days. They still count to leave.
+	OldHashes    []string  `json:"old_hashes"`
 	Name         string    `json:"name"`
 	Units        string    `json:"units"`
 	PartySize    int32     `json:"party_size"`
@@ -215,7 +218,7 @@ func (s *Service) Bundle(ctx context.Context, p *authorization.Principal, id uui
 			return err
 		}
 		bundle := OfflineBundle{DeviceID: id, ShiftID: sh.ID, GateName: g.Name, GuardName: p.DisplayName, IssuedAt: issued.IssuedAt, ExpiresAt: issued.ExpiresAt}
-		if bundle.Passes, err = offlinePasses(ctx, q, d.SocietyID, issued.IssuedAt, issued.ExpiresAt); err != nil {
+		if bundle.Passes, err = s.offlinePasses(ctx, q, d.SocietyID, issued.IssuedAt, issued.ExpiresAt); err != nil {
 			return err
 		}
 		if bundle.Inside, err = offlineVisits(ctx, q, d.SocietyID); err != nil {
@@ -238,7 +241,7 @@ func (s *Service) Bundle(ctx context.Context, p *authorization.Principal, id uui
 	return out, err
 }
 
-func offlinePasses(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID, from, until time.Time) ([]OfflinePass, error) {
+func (s *Service) offlinePasses(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID, from, until time.Time) ([]OfflinePass, error) {
 	society, err := q.GetSociety(ctx, societyID)
 	if err != nil {
 		return nil, err
@@ -257,17 +260,37 @@ func offlinePasses(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID, f
 	if err != nil {
 		return nil, err
 	}
+	var daily []dbgen.SecurityCredential
+	for _, r := range passes {
+		if r.DailyCode {
+			daily = append(daily, dbgen.SecurityCredential{ID: r.CredentialID, TenantID: r.TenantID, SocietyID: r.SocietyID})
+		}
+	}
+	days := daysOf(from, until, loc)
+	codes, err := s.dayCodes(ctx, q, daily, days, today)
+	if err != nil {
+		return nil, err
+	}
 	out := []OfflinePass{}
 	for _, r := range passes {
 		one := OfflinePass{
 			CredentialID: r.CredentialID, TokenHash: base64.StdEncoding.EncodeToString(r.TokenHash), Kind: byPass, Name: r.VisitorName, Purpose: r.Purpose,
 			PartySize: r.PartySize, Registration: r.Registration, Units: r.UnitCode, HostNames: r.HostNames, SingleUse: r.SingleUse,
 		}
-		for _, o := range (schedule{r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute}).spans(from, until, loc) {
-			one.Open = append(one.Open, OfflineSpan{o.from, o.until})
+		when := schedule{r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute}
+		if !r.DailyCode {
+			if one.openIn(when, from, until, loc) {
+				out = append(out, one)
+			}
+			continue
 		}
-		if len(one.Open) > 0 {
-			out = append(out, one)
+		// The code of each day opens the gate only on that day.
+		for _, day := range days {
+			one.TokenHash = base64.StdEncoding.EncodeToString(codes[dayOf{r.CredentialID, day}].TokenHash)
+			start := time.Date(day.Time.Year(), day.Time.Month(), day.Time.Day(), 0, 0, 0, 0, loc)
+			if one.openIn(when, later(from, start), earlier(until, start.AddDate(0, 0, 1)), loc) {
+				out = append(out, one)
+			}
 		}
 	}
 	helpers, err := q.ListBundleHelpers(ctx, societyID)
@@ -280,15 +303,28 @@ func offlinePasses(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID, f
 	return out, err
 }
 
+// openIn fills in when a pass opens the gate in some time. It is false when it never does.
+func (o *OfflinePass) openIn(when schedule, from, until time.Time, loc *time.Location) bool {
+	o.Open = nil
+	for _, x := range when.spans(from, until, loc) {
+		o.Open = append(o.Open, OfflineSpan{x.from, x.until})
+	}
+	return len(o.Open) > 0
+}
+
 func offlineVisits(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID) ([]OfflineVisit, error) {
-	rows, err := q.ListInside(ctx, societyID)
+	today, err := q.SocietyToday(ctx, societyID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.ListInside(ctx, dbgen.ListInsideParams{SocietyID: societyID, Today: today})
 	return httpx.Convert(rows, func(r dbgen.ListInsideRow) OfflineVisit {
 		var token *string
 		if r.TokenHash != nil {
 			text := base64.StdEncoding.EncodeToString(r.TokenHash)
 			token = &text
 		}
-		return OfflineVisit{r.ID, token, r.VisitorName, r.UnitCode, r.PartySize, r.Registration, r.EnteredAt}
+		return OfflineVisit{r.ID, token, r.CredentialID, httpx.Convert(r.OldHashes, base64.StdEncoding.EncodeToString), r.VisitorName, r.UnitCode, r.PartySize, r.Registration, r.EnteredAt}
 	}), err
 }
 

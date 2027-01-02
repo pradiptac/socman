@@ -97,6 +97,51 @@ func reduceNow(ctx context.Context, q *dbgen.Queries, p *authorization.Principal
 	return accounting.Record(ctx, q, p, b, "finance.bill.reduce", "correction", f.ID, nameOf(c), map[string]any{"reason": f.Reason, "amount_minor": f.AmountMinor, "within_limit": true})
 }
 
+// makeRoom takes back what payments paid of a bill beyond the part that is left after something was taken off it.
+func (d desk) makeRoom(ctx context.Context, q *dbgen.Queries, inv dbgen.FinanceInvoice, unitCode string, beyond int64, on pgtype.Date) error {
+	paid, err := q.ListAllocations(ctx, dbgen.ListAllocationsParams{InvoiceID: &inv.ID})
+	if err != nil {
+		return err
+	}
+	// Money for one purpose cannot pay more than what is left of that, so it goes back first, and as much as that takes.
+	shares, err := q.ListPurposeShares(ctx, []uuid.UUID{inv.ID})
+	if err != nil {
+		return err
+	}
+	over := map[uuid.UUID]int64{}
+	for _, x := range shares {
+		over[x.AccountID] = x.UsedMinor - x.ShareMinor
+	}
+	takeBack := func(a *dbgen.ListAllocationsRow, part int64) error {
+		a.AmountMinor -= part
+		beyond -= part
+		return d.move(ctx, q, a.PaymentID, inv.ID, inv.UnitID, -part, on, fmt.Sprintf("Payment %d no longer used for bill %s of %s", a.PaymentNumber, a.InvoiceLabel, unitCode))
+	}
+	for i := len(paid) - 1; i >= 0; i-- { // The latest payment first.
+		a := &paid[i]
+		if a.PurposeAccountID == nil {
+			continue
+		}
+		if part := min(over[*a.PurposeAccountID], a.AmountMinor); part > 0 {
+			over[*a.PurposeAccountID] -= part
+			if err := takeBack(a, part); err != nil {
+				return err
+			}
+		}
+	}
+	// Then money that can pay something else, and only at the end more of what is meant for one purpose.
+	for _, purpose := range []bool{false, true} {
+		for i := len(paid) - 1; i >= 0; i-- {
+			if part := min(beyond, paid[i].AmountMinor); part > 0 && (paid[i].PurposeAccountID != nil) == purpose {
+				if err := takeBack(&paid[i], part); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
 // reduce takes something off a bill. What was paid beyond the rest counts for other bills, or stays as credit.
 func (d desk) reduce(ctx context.Context, q *dbgen.Queries, c dbgen.FinanceCorrection, today pgtype.Date) error {
 	r, err := q.GetInvoice(ctx, *c.InvoiceID)
@@ -108,20 +153,8 @@ func (d desk) reduce(ctx context.Context, q *dbgen.Queries, c dbgen.FinanceCorre
 		return errNotCorrectable
 	}
 	on := latest(today, inv.IssueOn)
-	if beyond := c.AmountMinor - inv.OpenMinor; beyond > 0 {
-		paid, err := q.ListAllocations(ctx, dbgen.ListAllocationsParams{InvoiceID: &inv.ID})
-		if err != nil {
-			return err
-		}
-		for i := len(paid) - 1; i >= 0 && beyond > 0; i-- { // The latest payment first.
-			a := paid[i]
-			part := min(beyond, a.AmountMinor)
-			if err := d.move(ctx, q, a.PaymentID, inv.ID, inv.UnitID, -part, on,
-				fmt.Sprintf("Payment %d no longer used for bill %s of %s", a.PaymentNumber, a.InvoiceLabel, r.UnitCode)); err != nil {
-				return err
-			}
-			beyond -= part
-		}
+	if err := d.makeRoom(ctx, q, inv, r.UnitCode, c.AmountMinor-inv.OpenMinor, on); err != nil {
+		return err
 	}
 	lines, err := q.ListCorrectionLines(ctx, c.ID)
 	if err != nil {

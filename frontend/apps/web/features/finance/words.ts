@@ -90,6 +90,7 @@ export const sources: Record<Entry["source"], string> = {
   get deposit() {
     return t("Deposit");
   },
+  fixed_deposit: "Fixed deposit",
   payer_bill: "Bill for a shop or other",
   payer_payment: "Payment of a shop or other",
   vendor_bill: "Bill of a vendor",

@@ -30,6 +30,8 @@ func TestDeleteAccount(t *testing.T) {
 	advert, path := h.write("una", object{"phone": "98450 12345"})
 	talk := data[created](h.as["vik"].do("POST", path+"/messages", object{"words": "Is it still there?"}).want(201)).ID
 	h.secretary.do("POST", h.in("groups"), object{"name": "Chess", "description": nil, "building_id": nil, "asks_first": false, "lead_id": p.ID}).want(201)
+	shop := data[created](una.do("POST", h.in("shops"), object{"name": "Pickles", "about": "Made at home"}).want(201)).ID
+	h.exec(`INSERT INTO community.shop_orders (tenant_id, society_id, shop_id, number, buyer_id, unit_id, total_minor) VALUES ($1, $2, $3, 1, $4, $5, 0)`, h.tenant, h.society, shop, h.people["vik"].ID, h.units[3])
 	record := scalar[uuid.UUID](h.env, `SELECT id FROM resident.residents WHERE user_id = $1`, p.ID)
 	h.exec(`INSERT INTO resident.consents (tenant_id, society_id, resident_id, purpose) VALUES ($1, $2, $3, 'directory')`, h.tenant, h.society, record)
 	h.exec(`UPDATE resident.residents SET email = $1 WHERE id = $2`, p.Email, record)
@@ -55,12 +57,16 @@ func TestDeleteAccount(t *testing.T) {
 		"consents":    `SELECT count(*) FROM resident.consents c JOIN resident.residents r ON r.id = c.resident_id WHERE r.display_name = 'una' AND c.withdrawn_at IS NULL AND $1::uuid IS NOT NULL`,
 		"a group":     `SELECT count(*) FROM organization.group_members WHERE user_id = $1`,
 		"adverts":     `SELECT count(*) FROM community.adverts WHERE author_id = $1 AND (status <> 'ended' OR phone_sealed IS NOT NULL)`,
+		"a shop":      `SELECT count(*) FROM community.shops WHERE owner_id = $1 AND status <> 'closed'`,
+		"orders":      `SELECT count(*) FROM community.shop_orders WHERE status <> 'declined' AND $1::uuid IS NOT NULL`,
 		"open events": `SELECT count(*) FROM integrations.outbox_events WHERE payload::text LIKE '%una@example.com%' AND $1::uuid IS NOT NULL`,
 	} {
 		if n := scalar[int](h.env, query, p.ID); n != 0 {
 			t.Errorf("%d of %s left", n, what)
 		}
 	}
+	h.work()
+	wantTitle(t, allTitles(h.env, h.people["vik"]), "Your order was stopped, because the shop has closed: Pickles")
 	h.as["vik"].do("GET", "/adverts/"+advert.String(), nil).want(404)
 	if x := data[struct{ Stopped bool }](h.as["vik"].do("GET", "/advert-talks/"+talk.String(), nil).want(200)); !x.Stopped {
 		t.Error("the conversation goes on")

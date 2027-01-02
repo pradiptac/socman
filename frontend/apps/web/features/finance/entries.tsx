@@ -309,6 +309,7 @@ const places: Partial<Record<Entry["source"], [path: string, words: string]>> = 
   expense: ["/expenses", "Open the expense"],
   correction: ["/corrections", "Open the correction"],
   payer_bill: ["/payer-bills", "Open the bill"],
+  fixed_deposit: ["/fixed-deposits", "Open the fixed deposit"],
 };
 
 export function EntryDetails({ id }: { id: string }) {
@@ -332,7 +333,7 @@ export function EntryDetails({ id }: { id: string }) {
             const posts = draft && may("finance.journal.post");
             const undoes =
               entry.status === "posted" &&
-              entry.source === "manual" &&
+              (entry.source === "manual" || entry.source === "fixed_deposit") &&
               !entry.reversed_by &&
               !entry.correction_id &&
               may("finance.correction.request");
@@ -353,7 +354,7 @@ export function EntryDetails({ id }: { id: string }) {
                       {writes && (
                         <Button onClick={() => show({ name: "discard", entry })}>Discard</Button>
                       )}
-                      {writes && entry.created_by_you && (
+                      {writes && entry.created_by_you && entry.source === "manual" && (
                         <Button onClick={() => show({ name: "edit", entry })}>Edit</Button>
                       )}
                       {posts && entry.can_post && (

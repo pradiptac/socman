@@ -20,7 +20,8 @@ For the start, with Excel. Get the empty table there, fill it, choose the file. 
 3. Tick that you compared the owners with their papers. After this, sales need a proof and a second person.
 4. **Invite everyone without a login** when the register is right. They need an email address.
 5. **Unpaid dues** are brought in by the treasurer or accountant, once the books are open. They become bills, which a second person approves.
-6. **Payments**: also later, whenever many have arrived. They count at once.
+6. **Bills of a month**, if another program makes them: see [accounts](accounts.md).
+7. **Payments**: also later, whenever many have arrived. They count at once.
 
 A file holds up to 3,000 rows. Bigger society? Use several files.
 
@@ -58,6 +59,9 @@ as a board, with a column for each stage.
 - **Holidays** of a place: tick the days. Who booked is told and pays nothing.
 - **Waiting list**: under Bookings you see who waits. When a time becomes free, it is kept for the first in line for 12 hours.
 
+- **Who came?** Tick "Somebody marks who came" under "Edit" of a place. Guards then see the bookings of the day. You can correct a mark for a week.
+- **Homes that often cancel late or do not come**: Settings, "Change rule". It is off at first. Such a home cannot book for some days, and pays nothing. You can let it book again with a reason.
+
 ## A code for visitors at the gate
 
 **Gates**, "Code for visitors", print it, and put it up where the guard sees who stands there. Visitors then type who they are, and the home is asked. The guard still lets them in. If somebody misuses it, make a new code: the old one stops at once.
@@ -83,7 +87,8 @@ You get a message. Their bills, their home and the record you keep stay. If they
 1. **Buy, sell and services**, "Reported adverts", "Change the rules": write what you do not want to see. You can also turn adverts off.
 2. Three homes hide an advert. Look at it and choose **Remove the advert** with a reason, which the author reads, or **Show it again**. Somebody else decides about your own.
 3. "Local services", **Recommend a service**: a plumber or electrician whom you know. It stays for a year. Look now and then whether the number is still right.
-4. You cannot read what two neighbours write to each other. If one complains, tell them to stop the conversation.
+4. **Small shops**: reported ones stand on the same page. You can remove one with a reason; its open orders are then turned down. You do not see who orders what. Under "Change the rules" you can turn shops off. The app checks no licence for food.
+5. You cannot read what two neighbours write to each other. If one complains, tell them to stop the conversation.
 
 ## Polls and groups
 

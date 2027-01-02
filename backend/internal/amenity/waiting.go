@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/pradiptac/socman/backend/internal/accounting"
 	"github.com/pradiptac/socman/backend/internal/authorization"
@@ -140,7 +141,7 @@ func (s *Service) Wait(ctx context.Context, p *authorization.Principal, placeID 
 		} else if has {
 			return apperr.Conflict("BOOKED_BY_YOU", "Your home has booked in this time already.")
 		}
-		if err := mayHave(ctx, q, d, in.UnitID, start, now); err != nil {
+		if err := mayHave(ctx, q, d, in.UnitID, who.since, start, now); err != nil {
 			return err
 		}
 		if n, err := q.CountWaitingOf(ctx, in.UnitID); err != nil {
@@ -163,9 +164,12 @@ func (s *Service) Wait(ctx context.Context, p *authorization.Principal, placeID 
 	return id, err
 }
 
-// mayHave tells whether the rules let a home have a time: no late bills, and not more than it may book in a month.
-func mayHave(ctx context.Context, q *dbgen.Queries, d details, unitID uuid.UUID, start, now time.Time) error {
+// mayHave tells whether the rules let a home have a time: no late bills, no pause, and not more than it may book in a month.
+func mayHave(ctx context.Context, q *dbgen.Queries, d details, unitID uuid.UUID, since pgtype.Date, start, now time.Time) error {
 	if err := notLate(ctx, q, d.SocietyID, unitID, dayAt(now, d.loc)); err != nil {
+		return err
+	}
+	if err := notPaused(ctx, q, unitID, since, d.loc); err != nil {
 		return err
 	}
 	return d.withinLimit(ctx, q, unitID, start)
@@ -350,7 +354,7 @@ func (d details) offer(ctx context.Context, q *dbgen.Queries, w dbgen.AmenityWai
 		return false, err
 	}
 	var refused *apperr.Error
-	if err := mayHave(ctx, q, d, w.UnitID, w.StartsAt, now); errors.As(err, &refused) {
+	if err := mayHave(ctx, q, d, w.UnitID, w.HouseholdSince, w.StartsAt, now); errors.As(err, &refused) {
 		return false, nil
 	} else if err != nil {
 		return false, err

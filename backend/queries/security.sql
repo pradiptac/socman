@@ -76,9 +76,9 @@ LIMIT 20;
 
 -- name: CreatePass :one
 INSERT INTO security.passes (tenant_id, society_id, unit_id, household_since, visitor_name, purpose, party_size,
-    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, overnight, created_by)
+    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, overnight, daily_code, created_by)
 VALUES (@tenant_id, @society_id, @unit_id, @household_since, @visitor_name, @purpose, @party_size,
-    @registration, @phone_sealed, @phone_hash, @single_use, @first_day, @last_day, @weekdays, @from_minute, @until_minute, @overnight, @created_by)
+    @registration, @phone_sealed, @phone_hash, @single_use, @first_day, @last_day, @weekdays, @from_minute, @until_minute, @overnight, @daily_code, @created_by)
 RETURNING id;
 
 -- name: GetPass :one
@@ -97,7 +97,7 @@ SELECT id FROM security.passes WHERE id = @id FOR UPDATE;
 -- name: ListPasses :many
 -- With only_for, those of the household that this login belongs to today.
 SELECT ps.id, ps.unit_id, u.code AS unit_code, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.single_use,
-    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.created_at, ps.revoked_at,
+    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.daily_code, ps.created_at, ps.revoked_at,
     c.display_name AS created_by_name,
     EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
     COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
@@ -116,21 +116,46 @@ LIMIT @row_limit;
 UPDATE security.passes SET revoked_at = now(), revoked_by = @revoked_by::uuid WHERE id = @id AND revoked_at IS NULL;
 
 -- name: AddCredential :exec
-INSERT INTO security.credentials (tenant_id, society_id, pass_id, helper_id, token_hash, code_hash)
-VALUES (@tenant_id, @society_id, @pass_id, @helper_id, @token_hash, @code_hash);
+INSERT INTO security.credentials (tenant_id, society_id, pass_id, helper_id, token_hash, code_hash, daily)
+VALUES (@tenant_id, @society_id, @pass_id, @helper_id, @token_hash, @code_hash, @daily);
 
 -- name: ReplaceCredentials :exec
 UPDATE security.credentials SET replaced_at = now()
 WHERE replaced_at IS NULL AND (pass_id = sqlc.narg('pass_id')::uuid OR helper_id = sqlc.narg('helper_id')::uuid);
 
 -- name: CodeInUse :one
-SELECT EXISTS (SELECT 1 FROM security.credentials
-    WHERE society_id = @society_id AND code_hash = @code_hash AND replaced_at IS NULL);
+-- Counts the codes of today and later too, from passes with a new code each day.
+SELECT (EXISTS (SELECT 1 FROM security.credentials c
+    WHERE c.society_id = @society_id AND c.code_hash = @code_hash AND c.replaced_at IS NULL)
+    OR EXISTS (SELECT 1 FROM security.day_codes d WHERE d.society_id = @society_id AND d.code_hash = @code_hash AND d.day >= @today::date))::boolean;
 
 -- name: FindCredential :one
-SELECT * FROM security.credentials
-WHERE society_id = @society_id AND replaced_at IS NULL AND (token_hash = @token_hash OR code_hash = @code_hash)
-LIMIT 1;
+-- What a code stands for. The code of another day is old: it can still be used to leave. The link to the codes of a pass is no code.
+SELECT sqlc.embed(c), false::boolean AS old FROM security.credentials c
+WHERE c.society_id = @society_id AND c.replaced_at IS NULL AND NOT c.daily AND (c.token_hash = @token_hash OR c.code_hash = @code_hash)
+UNION ALL
+SELECT sqlc.embed(c), (d.day <> @today::date)::boolean AS old FROM security.day_codes d JOIN security.credentials c ON c.id = d.credential_id AND c.replaced_at IS NULL
+WHERE d.society_id = @society_id AND (d.token_hash = @token_hash OR d.code_hash = @code_hash AND d.day BETWEEN @today::date - 1 AND @today::date)
+ORDER BY old LIMIT 1;
+
+-- name: ListDayCodes :many
+SELECT * FROM security.day_codes WHERE credential_id = ANY(@credential_ids::uuid[]) AND day = ANY(@days::date[]);
+
+-- name: AddDayCode :execrows
+INSERT INTO security.day_codes (credential_id, day, tenant_id, society_id, attempt, token_hash, code_hash)
+VALUES (@credential_id, @day, @tenant_id, @society_id, @attempt, @token_hash, @code_hash) ON CONFLICT DO NOTHING;
+
+-- name: DropOldDayCodes :exec
+-- Runs across all customers. Nobody can come in or leave with them any more.
+DELETE FROM security.day_codes WHERE day < current_date - 7;
+
+-- name: FindDailyPass :one
+-- Only for a society that is in use and has the gate.
+SELECT c.id AS credential_id, c.pass_id::uuid AS pass_id, c.tenant_id, c.society_id, s.name AS society_name, s.timezone FROM security.credentials c
+JOIN platform.societies s ON s.id = c.society_id AND s.status IN ('onboarding', 'active')
+JOIN platform.tenants t ON t.id = c.tenant_id AND t.status = 'active'
+JOIN platform.subscription_entitlements e ON e.tenant_id = c.tenant_id AND e.module = 'gate' AND e.access = 'full'
+WHERE c.token_hash = @token_hash::bytea AND c.daily AND c.replaced_at IS NULL;
 
 -- name: GetCredential :one
 SELECT * FROM security.credentials WHERE id = @id;
@@ -229,7 +254,7 @@ SELECT * FROM security.gate_events WHERE id = @id;
 
 -- name: CountUnknownCodes :one
 SELECT count(*) FROM security.gate_events
-WHERE actor_id = @actor_id AND kind = 'refused' AND reason = 'unknown' AND occurred_at > @since::timestamptz;
+WHERE actor_id = @actor_id AND kind = 'refused' AND reason IN ('unknown', 'old') AND occurred_at > @since::timestamptz;
 
 -- name: ListGateEvents :many
 -- With to_review, only what a supervisor has not looked at yet.
@@ -470,7 +495,9 @@ WHERE iu.incident_id = @incident_id ORDER BY iu.created_at, iu.id;
 
 -- name: ListInside :many
 -- With the code that each came in with, so that a device can recognise it when they leave.
-SELECT v.id, v.visitor_name, v.party_size, v.registration, v.entered_at::timestamptz AS entered_at, c.token_hash,
+SELECT v.id, v.visitor_name, v.party_size, v.registration, v.entered_at::timestamptz AS entered_at,
+    CASE WHEN c.daily THEN (SELECT d.token_hash FROM security.day_codes d WHERE d.credential_id = c.id AND d.day = @today::date) ELSE c.token_hash END::bytea AS token_hash, c.id AS credential_id,
+    ARRAY(SELECT d.token_hash FROM security.day_codes d WHERE d.credential_id = c.id AND d.day < @today::date)::bytea[] AS old_hashes,
     COALESCE(u.code::text, (SELECT string_agg(DISTINCT eu.code::text, ', ') FROM security.current_engagements e
         JOIN property.units eu ON eu.id = e.unit_id WHERE e.helper_id = v.helper_id), '')::text AS unit_code
 FROM security.visits v
@@ -602,3 +629,81 @@ SELECT pg_advisory_xact_lock(hashtextextended('asked:' || @unit_id::uuid::text, 
 
 -- name: CountSelfAsked :one
 SELECT count(*) FROM security.visits WHERE unit_id = @unit_id::uuid AND kind = 'scan' AND created_at > now() - interval '15 minutes';
+
+-- name: FindOwnEngagement :one
+-- Work for a home, for somebody who belongs to that household today. For everybody else it is not there.
+SELECT e.id, e.tenant_id, e.society_id, e.helper_id, e.unit_id, e.created_at, e.ended_at, h.name AS helper_name, u.code AS unit_code, s.currency, s.timezone
+FROM security.helper_engagements e JOIN security.helpers h ON h.id = e.helper_id JOIN property.units u ON u.id = e.unit_id JOIN platform.societies s ON s.id = e.society_id
+JOIN property.homes_of(@user_id::uuid) m ON m.unit_id = e.unit_id AND m.since = e.household_since
+WHERE e.id = @id;
+
+-- name: ListEarlierWork :many
+-- Work for the home of a person that has ended, so that they can still look up what they paid.
+SELECT e.id, h.name AS helper_name, h.kind AS helper_kind, u.code AS unit_code, e.ended_at::timestamptz AS ended_at
+FROM security.helper_engagements e JOIN security.helpers h ON h.id = e.helper_id JOIN property.units u ON u.id = e.unit_id
+JOIN property.homes_of(@user_id::uuid) m ON m.unit_id = e.unit_id AND m.since = e.household_since
+WHERE e.society_id = @society_id AND e.ended_at IS NOT NULL ORDER BY e.ended_at DESC LIMIT 100;
+
+-- name: LockEngagement :exec
+SELECT id FROM security.helper_engagements WHERE id = @id FOR UPDATE;
+
+-- name: ListHelperWages :many
+SELECT first_month, per, amount_minor FROM security.helper_wages WHERE engagement_id = @engagement_id ORDER BY first_month;
+
+-- name: FirstPayMonth :one
+-- The earliest month for which a home noted something. Empty is none.
+SELECT min(x.month)::date FROM (SELECT first_month AS month FROM security.helper_wages w WHERE w.engagement_id = @engagement_id
+    UNION ALL SELECT c.month FROM security.helper_changes c WHERE c.engagement_id = @engagement_id
+    UNION ALL SELECT p.month FROM security.helper_payments p WHERE p.engagement_id = @engagement_id
+    UNION ALL SELECT date_trunc('month', d.day)::date FROM security.helper_days d WHERE d.engagement_id = @engagement_id) x;
+
+-- name: ForgetHelperWage :exec
+DELETE FROM security.helper_wages WHERE engagement_id = @engagement_id AND first_month = @first_month;
+
+-- name: SetHelperWage :exec
+INSERT INTO security.helper_wages (tenant_id, society_id, engagement_id, first_month, per, amount_minor, set_by)
+VALUES (@tenant_id, @society_id, @engagement_id, @first_month, @per, @amount_minor, @set_by)
+ON CONFLICT (engagement_id, first_month) DO UPDATE SET per = EXCLUDED.per, amount_minor = EXCLUDED.amount_minor, set_by = EXCLUDED.set_by;
+
+-- name: ListHelperDays :many
+-- The days on which the gate let them in while they worked for this home, and what the home says about a day.
+SELECT COALESCE(g.day, d.day)::date AS day, (g.day IS NOT NULL)::boolean AS came, COALESCE(d.worked, true)::boolean AS worked
+FROM (SELECT DISTINCT (v.entered_at AT TIME ZONE s.timezone)::date AS day
+    FROM security.helper_engagements e JOIN security.visits v ON v.helper_id = e.helper_id JOIN platform.societies s ON s.id = e.society_id
+    WHERE e.id = @engagement_id AND v.entered_at >= e.created_at AND v.entered_at < COALESCE(e.ended_at, 'infinity')
+        AND (v.entered_at AT TIME ZONE s.timezone)::date BETWEEN @from_day::date AND @until_day::date) g
+FULL JOIN (SELECT x.day, x.worked FROM security.helper_days x WHERE x.engagement_id = @engagement_id AND x.day BETWEEN @from_day::date AND @until_day::date) d ON d.day = g.day
+ORDER BY 1;
+
+-- name: SetHelperDay :exec
+INSERT INTO security.helper_days (engagement_id, day, tenant_id, society_id, worked) VALUES (@engagement_id, @day, @tenant_id, @society_id, @worked)
+ON CONFLICT (engagement_id, day) DO UPDATE SET worked = EXCLUDED.worked;
+
+-- name: ForgetHelperDay :exec
+DELETE FROM security.helper_days WHERE engagement_id = @engagement_id AND day = @day;
+
+-- name: ListHelperChanges :many
+SELECT month, amount_minor, note FROM security.helper_changes WHERE engagement_id = @engagement_id AND month <= @until_month::date;
+
+-- name: SetHelperChange :exec
+INSERT INTO security.helper_changes (engagement_id, month, tenant_id, society_id, amount_minor, note)
+VALUES (@engagement_id, @month, @tenant_id, @society_id, @amount_minor, @note)
+ON CONFLICT (engagement_id, month) DO UPDATE SET amount_minor = EXCLUDED.amount_minor, note = EXCLUDED.note;
+
+-- name: ForgetHelperChange :exec
+DELETE FROM security.helper_changes WHERE engagement_id = @engagement_id AND month = @month;
+
+-- name: ListHelperPayments :many
+SELECT p.id, p.month, p.paid_on, p.amount_minor, p.note, u.display_name AS entered_by_name
+FROM security.helper_payments p JOIN identity.users u ON u.id = p.entered_by
+WHERE p.engagement_id = @engagement_id AND p.month <= @until_month::date ORDER BY p.paid_on, p.created_at;
+
+-- name: AddHelperPayment :one
+INSERT INTO security.helper_payments (tenant_id, society_id, engagement_id, month, paid_on, amount_minor, note, entered_by)
+VALUES (@tenant_id, @society_id, @engagement_id, @month, @paid_on, @amount_minor, @note, @entered_by) RETURNING id;
+
+-- name: GetHelperPayment :one
+SELECT * FROM security.helper_payments WHERE id = @id;
+
+-- name: RemoveHelperPayment :exec
+DELETE FROM security.helper_payments WHERE id = @id;

@@ -11,6 +11,7 @@
 | They have | Do |
 |---|---|
 | A code or picture | Scan or type it. **Green:** let in. **Red:** it says why. Ask the household |
+| A code of another day | Some codes change each day. Ask them to open their link again and show the code of today |
 | Nothing | Find the unit by number or name, enter who it is, and ask the household. They answer on their phone |
 | Scanned the code at the gate themselves | They are on your list, with "Asked by scanning the code". **Look at the person** and compare the name. Let them in only when the household said yes. No answer? Call, or enter the visitor yourself |
 | No answer | You can call, if the household agreed to calls. After five minutes you may decide yourself and **write the reason**. The supervisor reads it |
@@ -37,6 +38,7 @@ A red bar and a sound. Open it, press **I am going there**, and go. Now you see 
 | Furniture, machines leave | Look under "Things that leave" and compare. No pass? **Things leave without a pass** asks the household or the office |
 | A vehicle is in the way | **Whose vehicle is this?** Enter the whole number. Call the unit through the supervisor |
 | A visitor has a car | **Parking** beside the name. The place is free again when you record the exit |
+| "Booked places today" | Press "They came" when the home is there, or "They did not come" when the time has begun and nobody came. If you do not know, press nothing |
 | "Inside for a long time" | Look whether they have left and nobody recorded it |
 
 ## At the desk of a building

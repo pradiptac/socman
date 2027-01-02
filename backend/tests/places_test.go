@@ -395,12 +395,12 @@ func TestLateDuesPauseBookings(t *testing.T) {
 	h.extra(h.a2, 1000, h.today.AddDate(0, 0, -20))
 	path := "/places/" + h.hall.String() + "/bookings"
 	h.book(h.rita, h.hall, h.wish(h.a2, h.at(3, 10)))
-	h.office.do("PUT", h.in("place-settings"), object{"block_late_dues": true, "block_after_days": 15, "version": 0}).want(204)
+	h.office.do("PUT", h.in("place-settings"), object{"block_late_dues": true, "block_after_days": 15, "pause_on": false, "pause_after": 3, "pause_within_days": 60, "pause_days": 14, "version": 0}).want(204)
 	r := h.rita.do("POST", path, h.wish(h.a2, h.at(4, 10)))
 	r.wantCode(409, "BOOKING_PAUSED")
 	h.book(h.omana, h.hall, h.wish(h.a1, h.at(4, 10)))
 	h.book(h.office, h.hall, h.wish(h.a2, h.at(4, 12)))
-	h.office.do("PUT", h.in("place-settings"), object{"block_late_dues": true, "block_after_days": 25, "version": 1}).want(204)
+	h.office.do("PUT", h.in("place-settings"), object{"block_late_dues": true, "block_after_days": 25, "pause_on": false, "pause_after": 3, "pause_within_days": 60, "pause_days": 14, "version": 1}).want(204)
 	h.book(h.rita, h.hall, h.wish(h.a2, h.at(4, 14)))
 }
 

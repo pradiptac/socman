@@ -68,17 +68,20 @@ type Whom struct {
 	AdvertID *uuid.UUID `json:"advert_id"`
 	TalkID   *uuid.UUID `json:"talk_id"`
 	NoticeID *uuid.UUID `json:"notice_id"`
+	ShopID   *uuid.UUID `json:"shop_id"`
+	// ShopOrderID is for the other one of the two.
+	ShopOrderID *uuid.UUID `json:"shop_order_id"`
 }
 
 func (in Whom) check() error {
 	n := 0
-	for _, id := range []*uuid.UUID{in.AdvertID, in.TalkID, in.NoticeID} {
+	for _, id := range []*uuid.UUID{in.AdvertID, in.TalkID, in.NoticeID, in.ShopID, in.ShopOrderID} {
 		if id != nil {
 			n++
 		}
 	}
 	if n != 1 {
-		return apperr.BadRequest("Name exactly one advert, conversation or notice.")
+		return apperr.BadRequest("Name exactly one advert, conversation, notice, shop or order.")
 	}
 	return nil
 }
@@ -118,6 +121,21 @@ func (in Whom) person(ctx context.Context, q *dbgen.Queries, p *authorization.Pr
 			err = apperr.NotFound("conversation")
 		}
 		return other(t, p.UserID), err
+	case in.ShopID != nil:
+		x, err := loadShop(ctx, q, p, *in.ShopID)
+		if err == nil && x.CommunityShop.SocietyID != societyID {
+			err = apperr.NotFound("shop")
+		}
+		return x.CommunityShop.OwnerID, err
+	case in.ShopOrderID != nil:
+		o, err := loadOrder(ctx, q, p, *in.ShopOrderID)
+		if err == nil && o.CommunityShopOrder.SocietyID != societyID {
+			err = apperr.NotFound("order")
+		}
+		if o.OwnerID == p.UserID {
+			return o.CommunityShopOrder.BuyerID, err
+		}
+		return o.OwnerID, err
 	default:
 		n, err := fromLead(ctx, q, p, societyID, *in.NoticeID)
 		return n.CreatedBy, err

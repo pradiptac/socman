@@ -15,9 +15,11 @@ import (
 )
 
 const (
-	maxFile    = 5 << 20
-	maxRows    = 3000
-	maxColumns = 40
+	maxFile = 5 << 20
+	maxRows = 3000
+	// A month of bills has to be one file, with several rows for each unit.
+	maxBillRows = 30000
+	maxColumns  = 40
 )
 
 // column is one heading that a file may have, in any order.
@@ -43,16 +45,16 @@ type table struct {
 }
 
 // read takes the rows of an Excel or CSV file apart. What is wrong with the file as a whole is an error.
-func read(body []byte, columns []column) (*table, error) {
+func read(body []byte, columns []column, most int) (*table, error) {
 	lines, excel, err := sheet.Lines(body)
 	if err != nil {
 		return nil, err
 	}
 	s := &table{Report: &Report{Problems: []Problem{}}, excel: excel}
-	return s, s.fill(lines, columns)
+	return s, s.fill(lines, columns, most)
 }
 
-func (s *table) fill(lines [][]string, columns []column) error {
+func (s *table) fill(lines [][]string, columns []column, most int) error {
 	start := slices.IndexFunc(lines, func(l []string) bool {
 		return slices.ContainsFunc(l, func(c string) bool { return sheet.Clean(c) != "" })
 	})
@@ -114,8 +116,8 @@ func (s *table) fill(lines [][]string, columns []column) error {
 	if s.Rows == 0 && s.ProblemCount == 0 {
 		return sheet.Unreadable("This file holds no rows below the headings.")
 	}
-	if s.Rows > maxRows {
-		return sheet.Unreadable(fmt.Sprintf("This file has %d rows. Split it into files of at most %d.", s.Rows, maxRows))
+	if s.Rows > most {
+		return sheet.Unreadable(fmt.Sprintf("This file has %d rows. Split it into files of at most %d.", s.Rows, most))
 	}
 	return nil
 }

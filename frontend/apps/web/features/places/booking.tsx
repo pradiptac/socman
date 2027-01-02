@@ -39,7 +39,15 @@ import { PlaceTabs } from "./tabs";
 import { bookingStates, cancelRules } from "./words";
 
 type Open = {
-  name: "approve" | "decline" | "cancel" | "cancel_for_home" | "lower_costs" | "deposit";
+  name:
+    | "approve"
+    | "decline"
+    | "cancel"
+    | "cancel_for_home"
+    | "lower_costs"
+    | "deposit"
+    | "came"
+    | "away";
 };
 
 export function BookingDetails({ id }: { id: string }) {
@@ -83,6 +91,14 @@ export function BookingDetails({ id }: { id: string }) {
                         {t("Lower the costs")}
                       </Button>
                     )}
+                    {can("mark_stayed_away") && (
+                      <Button onClick={() => show({ name: "away" })}>
+                        {t("They did not come")}
+                      </Button>
+                    )}
+                    {can("mark_came") && (
+                      <Button onClick={() => show({ name: "came" })}>{t("They came")}</Button>
+                    )}
                     {can("decline") && (
                       <Button onClick={() => show({ name: "decline" })}>
                         {t("Do not accept")}
@@ -112,6 +128,12 @@ export function BookingDetails({ id }: { id: string }) {
                           {bookingStates[b.status]}
                         </Badge>,
                       ],
+                      ...((b.came === null
+                        ? []
+                        : [[t("Did they come?"), b.came ? t("Came") : t("Did not come")]]) as [
+                        string,
+                        string,
+                      ][]),
                       [t("Home"), b.unit_code],
                       [t("Booked by"), b.booked_by],
                       [t("People"), count(b.people, "person", "people")],
@@ -224,7 +246,10 @@ export function BookingDetails({ id }: { id: string }) {
                   <Panel>
                     <Timeline>
                       {b.steps.map((step) => (
-                        <Moment key={step.at + step.kind} attention={step.kind === "requested"}>
+                        <Moment
+                          key={step.at + step.kind}
+                          attention={step.kind === "requested" || step.kind === "stayed_away"}
+                        >
                           <p className="font-medium">
                             {steps[step.kind]}
                             {!!step.kept_minor &&
@@ -256,6 +281,32 @@ export function BookingDetails({ id }: { id: string }) {
                   <p>{formatSpan(b.starts_at, b.ends_at)}</p>
                   {b.deposit_minor > 0 && b.deposit_held_minor === null && (
                     <p>{t("The deposit is not paid yet.")}</p>
+                  )}
+                </ActionDialog>
+              )}
+              {(open?.name === "came" || open?.name === "away") && (
+                <ActionDialog
+                  title={
+                    open.name === "came"
+                      ? t("Did {unit} come?", { unit: b.unit_code })
+                      : t("Did {unit} not come?", { unit: b.unit_code })
+                  }
+                  confirm={open.name === "came" ? t("They came") : t("They did not come")}
+                  tone="primary"
+                  onClose={close}
+                  onSave={async () => {
+                    await call(
+                      api.POST("/place-bookings/{placeBookingId}/attendance", {
+                        params,
+                        body: { came: open.name === "came" },
+                      }),
+                    );
+                    await finish(t("It was noted."));
+                  }}
+                >
+                  <p>{formatSpan(b.starts_at, b.ends_at)}</p>
+                  {open.name === "away" && (
+                    <p>{t("The home gets a message, so that it can object.")}</p>
                   )}
                 </ActionDialog>
               )}
@@ -311,6 +362,12 @@ const steps: Record<PlaceBooking["steps"][0]["kind"], string> = {
   },
   get lowered() {
     return t("Costs lowered");
+  },
+  get came() {
+    return t("Came");
+  },
+  get stayed_away() {
+    return t("Did not come");
   },
 };
 
@@ -480,6 +537,18 @@ function Cancel({
                     })
                   : t("Nothing has to be paid for it.")}
               </p>
+            )}
+            {!office && b.cancel_counts && (
+              <Notice tone="warning">
+                {t(
+                  "This is a late cancelling. After {most} times your home cannot book for {days}. So far: {n}.",
+                  {
+                    most: b.cancel_counts.pause_after,
+                    days: count(b.cancel_counts.pause_days, "day", "days"),
+                    n: b.cancel_counts.so_far,
+                  },
+                )}
+              </Notice>
             )}
             <TextArea
               form={fields}

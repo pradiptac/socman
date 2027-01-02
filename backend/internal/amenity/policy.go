@@ -68,10 +68,15 @@ func priceOf(s slot, loc *time.Location, normal int64, rules []dbgen.AmenityPric
 	return normal
 }
 
+// late is whether a household that cancels now does so after the time in which it is free.
+func late(b dbgen.AmenityBooking, now time.Time) bool {
+	return b.Status == booked && now.After(b.StartsAt.Add(-time.Duration(b.FreeCancelHours)*time.Hour))
+}
+
 // kept is what the society keeps of the price when a household cancels now, under the rules that it booked
 // with. What does not divide counts for the household.
 func kept(b dbgen.AmenityBooking, now time.Time) int64 {
-	if b.Status != booked || !now.After(b.StartsAt.Add(-time.Duration(b.FreeCancelHours)*time.Hour)) {
+	if !late(b, now) {
 		return 0
 	}
 	return b.PriceMinor * int64(b.KeepPercent) / 100

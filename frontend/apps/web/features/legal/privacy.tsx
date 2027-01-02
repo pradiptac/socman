@@ -66,8 +66,8 @@ export function Privacy({ contact }: { contact?: string }) {
             numbers, and nobody pays inside the apps.
           </li>
           <li>
-            <strong>What you write:</strong> requests with photos, adverts, messages about adverts,
-            answers in polls, group notices, ratings.
+            <strong>What you write:</strong> requests with photos, adverts, small shops and orders,
+            messages about adverts, answers in polls, group notices, ratings.
           </li>
           <li>
             <strong>Alarms:</strong> who raised one, where and when, if you use the alarm button.
@@ -114,6 +114,13 @@ export function Privacy({ contact }: { contact?: string }) {
           <li>
             <strong>Messages about an advert,</strong> only the two of you. If one of you reports
             the conversation, the office can read it up to that moment.
+          </li>
+          <li>
+            <strong>An order from a small shop,</strong> only the shop and the buyer.
+          </li>
+          <li>
+            <strong>What you note about the pay of your household help,</strong> only the people of
+            your home.
           </li>
           <li>
             <strong>Our own staff,</strong> only if the society allows it for a limited time. The

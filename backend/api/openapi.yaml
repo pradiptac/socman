@@ -5260,6 +5260,251 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /gates/{gateId}/place-bookings:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPlaceBookingsAtGate
+      tags: [Gate]
+      summary: 'List the bookings of today at places where the gate marks who comes'
+      x-access: permitted
+      x-permission: amenity.booking.check_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ExpectedAtPlace'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /gates/{gateId}/place-attendance:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: markPlaceAttendanceAtGate
+      tags: [Gate]
+      summary: 'Say whether a home came to its booking'
+      description: 'Needs a shift at the gate.'
+      x-access: permitted
+      x-permission: amenity.booking.check_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GatePlaceAttendance'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /day-codes/look:
+    post:
+      operationId: lookAtDayCode
+      tags: [Visitors]
+      summary: 'Show a visitor the code of today'
+      description: 'For whoever has the link of a pass with a new code each day.'
+      x-access: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DayCodeQuestion'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/DayCode'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /societies/{societyId}/earlier-helpers:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listEarlierHelpers
+      tags: [Visitors]
+      summary: 'List who worked for your home before'
+      description: 'At most the 100 newest. What you noted about their pay stays.'
+      x-access: permitted
+      x-permission: resident.helper.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/EarlierHelper'}}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /helper-engagements/{engagementId}/pay:
+    parameters:
+      - {name: engagementId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getHelperPay
+      tags: [Visitors]
+      summary: 'Show what a helper of your home earned in a month'
+      description: 'A private record of the home. The office does not see it. Without a month it is the newest one.'
+      x-access: permitted
+      x-permission: resident.helper.manage
+      parameters:
+        - {name: month, in: query, schema: {type: string, pattern: '^\d{4}-\d{2}$'}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/HelperPay'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /helper-engagements/{engagementId}/wage:
+    parameters:
+      - {name: engagementId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setHelperWage
+      tags: [Visitors]
+      summary: 'Enter the wage from a month on'
+      x-access: permitted
+      x-permission: resident.helper.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HelperWage'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /helper-engagements/{engagementId}/pay-day:
+    parameters:
+      - {name: engagementId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setHelperDay
+      tags: [Visitors]
+      summary: 'Correct whether a helper worked on a day'
+      x-access: permitted
+      x-permission: resident.helper.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HelperDayChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /helper-engagements/{engagementId}/pay-change:
+    parameters:
+      - {name: engagementId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setHelperPayChange
+      tags: [Visitors]
+      summary: 'Add to the pay of a month, or take something off'
+      x-access: permitted
+      x-permission: resident.helper.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HelperPayChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /helper-engagements/{engagementId}/payments:
+    parameters:
+      - {name: engagementId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addHelperPayment
+      tags: [Visitors]
+      summary: 'Note that you paid'
+      description: 'No money moves.'
+      x-access: permitted
+      x-permission: resident.helper.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewHelperPayment'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /helper-payments/{helperPaymentId}:
+    parameters:
+      - {name: helperPaymentId, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: removeHelperPayment
+      tags: [Visitors]
+      summary: 'Remove a payment that was noted wrongly'
+      x-access: permitted
+      x-permission: resident.helper.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /helper-engagements/{engagementId}/end:
     parameters:
       - {name: engagementId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -7165,6 +7410,414 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/shops:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listShops
+      tags: [Neighbours]
+      summary: 'List small shops'
+      description: 'For the office also those that it removed.'
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Shops'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: openShop
+      tags: [Neighbours]
+      summary: 'Open a small shop'
+      description: 'One for each person who owns or lives in a home here.'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShopDetails'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /shops/{shopId}:
+    parameters:
+      - {name: shopId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getShop
+      tags: [Neighbours]
+      summary: 'Show a shop'
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Shop'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateShop
+      tags: [Neighbours]
+      summary: 'Change your shop'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShopChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /shops/{shopId}/close:
+    parameters:
+      - {name: shopId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: closeShop
+      tags: [Neighbours]
+      summary: 'Close your shop'
+      description: 'Open orders are turned down.'
+      x-access: permitted
+      x-permission: community.advert.create
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /shops/{shopId}/report:
+    parameters:
+      - {name: shopId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: reportShop
+      tags: [Neighbours]
+      summary: 'Report a shop'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewAdvertReport'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /shops/{shopId}/remove:
+    parameters:
+      - {name: shopId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: removeShop
+      tags: [Neighbours]
+      summary: 'Remove a shop'
+      description: 'Open orders are turned down. The owner reads the reason.'
+      x-access: permitted
+      x-permission: community.advert.moderate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdvertRemoval'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /shops/{shopId}/keep:
+    parameters:
+      - {name: shopId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: keepShop
+      tags: [Neighbours]
+      summary: 'Say that nothing is wrong with a shop'
+      description: 'A removed one can be seen again.'
+      x-access: permitted
+      x-permission: community.advert.moderate
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /shops/{shopId}/items:
+    parameters:
+      - {name: shopId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addShopItem
+      tags: [Neighbours]
+      summary: 'Add something to your shop'
+      description: 'At most 50.'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShopItemDetails'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /shop-items/{shopItemId}:
+    parameters:
+      - {name: shopItemId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateShopItem
+      tags: [Neighbours]
+      summary: 'Change something in your shop'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShopItemDetails'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    delete:
+      operationId: removeShopItem
+      tags: [Neighbours]
+      summary: 'Take something out of your shop'
+      x-access: permitted
+      x-permission: community.advert.create
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /shop-items/{shopItemId}/photo:
+    parameters:
+      - {name: shopItemId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setShopItemPhoto
+      tags: [Neighbours]
+      summary: 'Set the photo of something in your shop'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+    get:
+      operationId: openShopItemPhoto
+      tags: [Neighbours]
+      summary: 'Get a link to a photo'
+      description: 'The link works for one minute.'
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /shops/{shopId}/orders:
+    parameters:
+      - {name: shopId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: orderFromShop
+      tags: [Neighbours]
+      summary: 'Order from a shop'
+      description: 'Send the total that the buyer saw: `PRICE_CHANGED` when it is another one now. The two of them settle the payment.'
+      x-access: permitted
+      x-permission: community.advert.create
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewShopOrder'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/shop-orders:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listShopOrders
+      tags: [Neighbours]
+      summary: 'List orders'
+      description: 'What you ordered, or what others ordered from your shop.'
+      x-access: permitted
+      x-permission: community.advert.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - {name: list, in: query, schema: {type: string, enum: [mine, shop], default: mine}}
+        - {name: open, in: query, schema: {type: boolean}, description: Only those that are not finished}
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ShopOrderItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /shop-orders/{shopOrderId}:
+    parameters:
+      - {name: shopOrderId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getShopOrder
+      tags: [Neighbours]
+      summary: 'Show an order'
+      description: 'Only for the two people whom it concerns.'
+      x-access: permitted
+      x-permission: community.advert.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/ShopOrder'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /shop-orders/{shopOrderId}/status:
+    parameters:
+      - {name: shopOrderId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: moveShopOrder
+      tags: [Neighbours]
+      summary: 'Move an order on'
+      description: '`can` of the order says what is possible. Turning it down needs a reason.'
+      x-access: permitted
+      x-permission: community.advert.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShopOrderMove'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
   /societies/{societyId}/house-rules:
     parameters:
       - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -7959,6 +8612,79 @@ paths:
       operationId: declinePlaceBooking
       tags: [Shared places]
       summary: Turn a booking down
+      x-access: permitted
+      x-permission: amenity.booking.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaceBookingReason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /place-bookings/{placeBookingId}/attendance:
+    parameters:
+      - {name: placeBookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: markPlaceAttendance
+      tags: [Shared places]
+      summary: 'Say whether a home came to its booking'
+      description: 'Only for places with `check_in`, from an hour before the start until a week after the end. It can be corrected.'
+      x-access: permitted
+      x-permission: amenity.booking.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaceAttendance'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/place-pauses:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listPlacePauses
+      tags: [Shared places]
+      summary: 'List homes that cannot book now'
+      description: 'Everyone sees their own homes, and the office all.'
+      x-access: permitted
+      x-permission: amenity.booking.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PlacePause'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /place-pauses/{placePauseId}/lift:
+    parameters:
+      - {name: placePauseId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: liftPlacePause
+      tags: [Shared places]
+      summary: 'Let a home book again'
+      description: 'Not for the own home.'
       x-access: permitted
       x-permission: amenity.booking.approve
       requestBody:
@@ -11123,6 +11849,22 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /payments/{paymentId}/free:
+    parameters:
+      - {name: paymentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: freePayment
+      tags: [Bills]
+      summary: 'Let money kept for one purpose count for all bills'
+      description: 'What it paid stays as it is. The owners hear of it.'
+      x-access: permitted
+      x-permission: finance.payment.record
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /books/{bookId}/bill-settings:
     parameters:
       - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -11223,6 +11965,181 @@ paths:
       summary: Remove the logo
       x-access: permitted
       x-permission: finance.book.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /books/{bookId}/fixed-deposits:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listFixedDeposits
+      tags: [Accounts]
+      summary: 'List fixed deposits'
+      description: 'Those that still run come first, by their last day.'
+      x-access: permitted
+      x-permission: finance.journal.view
+      x-club-permission: club.accounting.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/FixedDepositItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addFixedDeposit
+      tags: [Accounts]
+      summary: 'Enter a fixed deposit'
+      description: 'Makes the entry in the books. Above the limit of the books it waits until someone else posts it. Without `money_account_id` the money is in the books already and no entry is made.'
+      x-access: permitted
+      x-permission: finance.journal.create
+      x-club-permission: club.accounting.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewFixedDeposit'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /fixed-deposits/{fixedDepositId}:
+    parameters:
+      - {name: fixedDepositId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getFixedDeposit
+      tags: [Accounts]
+      summary: 'Show a fixed deposit'
+      x-access: permitted
+      x-permission: finance.journal.view
+      x-club-permission: club.accounting.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/FixedDeposit'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /fixed-deposits/{fixedDepositId}/interest:
+    parameters:
+      - {name: fixedDepositId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addDepositInterest
+      tags: [Accounts]
+      summary: 'Enter interest that the bank paid'
+      description: 'While the deposit goes on.'
+      x-access: permitted
+      x-permission: finance.journal.create
+      x-club-permission: club.accounting.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BankPaid'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /fixed-deposits/{fixedDepositId}/end:
+    parameters:
+      - {name: fixedDepositId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endFixedDeposit
+      tags: [Accounts]
+      summary: 'Enter that the bank paid the money back'
+      description: 'The difference to what was placed is interest. It is below zero when the bank took back interest.'
+      x-access: permitted
+      x-permission: finance.journal.create
+      x-club-permission: club.accounting.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BankPaid'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /fixed-deposits/{fixedDepositId}/remove:
+    parameters:
+      - {name: fixedDepositId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: removeFixedDeposit
+      tags: [Accounts]
+      summary: 'Take a wrong one off the list'
+      description: 'Only for one that was in the books already and has no entries of its own. Undo the entry of any other.'
+      x-access: permitted
+      x-permission: finance.journal.create
+      x-club-permission: club.accounting.manage
       responses:
         '204': {description: Done}
         '401': {$ref: '#/components/responses/Unauthenticated'}
@@ -13799,6 +14716,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
     post:
       operationId: addVendor
       tags: [Purchasing]
@@ -17150,6 +18068,50 @@ paths:
       x-permission: resident.vehicle.manage
       parameters:
         - {name: save, in: query, schema: {type: boolean, default: false}, description: 'False only checks the file. True saves all of it, or nothing when there is a mistake.'}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 3,000 rows. It is not kept.'}
+      responses:
+        '200':
+          description: What is wrong with the file, or what it brings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/UploadReport'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /books/{bookId}/uploads/bills:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: uploadBills
+      tags: [Uploads]
+      summary: Bring in the bills of a month
+      description: 'For bills that were made in another program. Columns: Unit, For, Amount, with one row for each line of a bill. “For” is the name of a charge or an account. Prepares the bills of that month, which a second person approves like any other.'
+      x-access: permitted
+      x-permission: finance.invoice.create
+      parameters:
+        - {name: save, in: query, schema: {type: boolean, default: false}, description: 'False only checks the file. True saves all of it, or nothing when there is a mistake.'}
+        - {name: month, in: query, required: true, schema: {type: string, format: date}, description: The first day of the month}
+        - {name: due_on, in: query, schema: {type: string, format: date}, description: Follows from the rules of the books if absent}
+        - {name: issue_on, in: query, schema: {type: string, format: date}, description: 'The date of the bills. Today if absent.'}
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -20573,6 +21535,8 @@ components:
         advert_id: {type: [string, 'null'], format: uuid}
         talk_id: {type: [string, 'null'], format: uuid}
         notice_id: {type: [string, 'null'], format: uuid}
+        shop_id: {type: [string, 'null'], format: uuid}
+        shop_order_id: {type: [string, 'null'], format: uuid}
     NewPostReport:
       type: object
       additionalProperties: false
@@ -20634,6 +21598,183 @@ components:
       properties:
         remove: {type: boolean}
         reason: {type: string, description: 'For whoever wrote it. Needed to remove something'}
+    ShopListItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, about, owner, mine, takes_orders, status, items, photo_item_id, reports]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        about: {type: string}
+        owner: {type: string}
+        mine: {type: boolean}
+        takes_orders: {type: boolean}
+        status: {type: string, enum: [open, removed, closed, unseen], description: 'Unseen: shops are off, or the owner no longer lives here'}
+        items: {type: integer, description: 'How many things can be ordered now'}
+        photo_item_id: {type: [string, 'null'], format: uuid, description: 'Something with a photo'}
+        reports: {type: [integer, 'null'], description: 'Only for the office'}
+    Shops:
+      type: object
+      additionalProperties: false
+      required: [items, can_open]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ShopListItem'}}
+        can_open: {type: boolean}
+    ShopItemDetails:
+      type: object
+      additionalProperties: false
+      required: [name, price_minor, unit, available]
+      properties:
+        name: {type: string}
+        about: {type: [string, 'null']}
+        price_minor: {type: integer, format: int64}
+        unit: {type: string, description: 'What the price is for, such as a box of 6'}
+        available: {type: boolean}
+    ShopItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, about, price_minor, unit, available, has_photo]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        about: {type: [string, 'null']}
+        price_minor: {type: integer, format: int64}
+        unit: {type: string, description: 'What the price is for, such as a box of 6'}
+        available: {type: boolean}
+        has_photo: {type: boolean}
+    ShopHome:
+      type: object
+      additionalProperties: false
+      required: [id, code]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+    ShopReport:
+      type: object
+      additionalProperties: false
+      required: [reason, words, created_at, name, decided]
+      properties:
+        reason: {$ref: '#/components/schemas/AdvertReportReason'}
+        words: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        name: {type: string}
+        decided: {type: boolean}
+    Shop:
+      type: object
+      additionalProperties: false
+      required: [id, name, about, owner, mine, takes_orders, status, items, photo_item_id, reports, currency, terms, removed_reason, version, goods, homes, report_list, reported, can]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        about: {type: string}
+        owner: {type: string}
+        mine: {type: boolean}
+        takes_orders: {type: boolean}
+        status: {type: string, enum: [open, removed, closed, unseen], description: 'Unseen: shops are off, or the owner no longer lives here'}
+        items: {type: integer, description: 'How many things can be ordered now'}
+        photo_item_id: {type: [string, 'null'], format: uuid, description: 'Something with a photo'}
+        reports: {type: [integer, 'null'], description: 'Only for the office'}
+        currency: {type: string}
+        terms: {type: [string, 'null'], description: 'How people pay and get what they ordered'}
+        removed_reason: {type: [string, 'null']}
+        version: {type: integer}
+        goods: {type: array, items: {$ref: '#/components/schemas/ShopItem'}}
+        homes: {type: array, items: {$ref: '#/components/schemas/ShopHome'}, description: 'Where the reader can have something brought'}
+        report_list: {type: array, items: {$ref: '#/components/schemas/ShopReport'}}
+        reported: {type: boolean}
+        can: {type: array, items: {type: string, enum: [edit, close, order, block, report, remove, keep]}}
+    ShopDetails:
+      type: object
+      additionalProperties: false
+      required: [name, about]
+      properties:
+        name: {type: string}
+        about: {type: string}
+        terms: {type: [string, 'null'], description: 'How people pay and get what they ordered'}
+    ShopChange:
+      type: object
+      additionalProperties: false
+      required: [name, about, takes_orders, version]
+      properties:
+        name: {type: string}
+        about: {type: string}
+        terms: {type: [string, 'null'], description: 'How people pay and get what they ordered'}
+        takes_orders: {type: boolean}
+        version: {type: integer}
+    WantedItem:
+      type: object
+      additionalProperties: false
+      required: [item_id, quantity]
+      properties:
+        item_id: {type: string, format: uuid}
+        quantity: {type: integer, minimum: 1, maximum: 100}
+    NewShopOrder:
+      type: object
+      additionalProperties: false
+      required: [items, unit_id, total_minor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/WantedItem'}}
+        unit_id: {type: string, format: uuid, description: 'Where to bring it'}
+        note: {type: [string, 'null']}
+        wanted_on: {type: [string, 'null'], format: date}
+        total_minor: {type: integer, format: int64, description: 'What the buyer was told that it costs'}
+    ShopOrderStatus: {type: string, enum: [placed, accepted, ready, done, declined, cancelled]}
+    ShopOrderItem:
+      type: object
+      additionalProperties: false
+      required: [id, number, status, total_minor, wanted_on, created_at, shop_name, buyer_name, unit_code, what, currency]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        status: {$ref: '#/components/schemas/ShopOrderStatus'}
+        total_minor: {type: integer, format: int64}
+        wanted_on: {type: [string, 'null'], format: date}
+        created_at: {type: string, format: date-time}
+        shop_name: {type: string}
+        buyer_name: {type: string}
+        unit_code: {type: string}
+        what: {type: string, description: 'Everything in one line'}
+        currency: {type: string}
+    ShopOrderLine:
+      type: object
+      additionalProperties: false
+      required: [name, unit, price_minor, quantity]
+      properties:
+        name: {type: string}
+        unit: {type: string}
+        price_minor: {type: integer, format: int64}
+        quantity: {type: integer}
+    ShopOrder:
+      type: object
+      additionalProperties: false
+      required: [id, number, status, total_minor, wanted_on, created_at, shop_name, buyer_name, unit_code, what, currency, shop_id, owner_name, note, reason, changed_at, lines, sells, can]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        status: {$ref: '#/components/schemas/ShopOrderStatus'}
+        total_minor: {type: integer, format: int64}
+        wanted_on: {type: [string, 'null'], format: date}
+        created_at: {type: string, format: date-time}
+        shop_name: {type: string}
+        buyer_name: {type: string}
+        unit_code: {type: string}
+        what: {type: string, description: 'Everything in one line'}
+        currency: {type: string}
+        shop_id: {type: string, format: uuid}
+        owner_name: {type: string}
+        note: {type: [string, 'null']}
+        reason: {type: [string, 'null'], description: 'Why it was turned down'}
+        changed_at: {type: string, format: date-time}
+        lines: {type: array, items: {$ref: '#/components/schemas/ShopOrderLine'}}
+        sells: {type: boolean, description: 'The reader has the shop'}
+        can: {type: array, items: {type: string, enum: [accepted, ready, done, declined, cancelled, block]}}
+    ShopOrderMove:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: {type: string, enum: [accepted, ready, done, declined, cancelled]}
+        reason: {type: [string, 'null']}
     CommunitySettings:
       type: object
       additionalProperties: false
@@ -20642,15 +21783,17 @@ components:
         adverts_on: {type: boolean}
         rules: {type: [string, 'null'], description: 'What the society does not want to see'}
         own_words: {type: [array, 'null'], items: {type: string}, description: 'Words that are not allowed besides ours. Left out, they stay'}
+        shops_on: {type: [boolean, 'null'], description: 'Residents can open small shops. Left out, it stays'}
     ShownCommunitySettings:
       type: object
       additionalProperties: false
-      required: [adverts_on, rules, own_words, currency]
+      required: [adverts_on, rules, own_words, currency, shops_on]
       properties:
         adverts_on: {type: boolean}
         rules: {type: [string, 'null']}
         own_words: {type: array, items: {type: string}, description: 'Empty for everyone but the office'}
         currency: {type: string}
+        shops_on: {type: boolean}
     AdvertListItem:
       type: object
       additionalProperties: false
@@ -22081,7 +23224,7 @@ components:
     VisitorPass:
       type: object
       additionalProperties: false
-      required: [id, unit_id, unit_code, visitor_name, purpose, party_size, registration, single_use, first_day, last_day, weekdays, from_minute, until_minute, status, created_by_name, created_at, overnight]
+      required: [id, unit_id, unit_code, visitor_name, purpose, party_size, registration, single_use, first_day, last_day, weekdays, from_minute, until_minute, status, created_by_name, created_at, overnight, daily_code]
       properties:
         id: {type: string, format: uuid}
         unit_id: {type: string, format: uuid}
@@ -22100,10 +23243,11 @@ components:
         created_by_name: {type: string}
         created_at: {type: string, format: date-time}
         overnight: {type: boolean}
+        daily_code: {type: boolean, description: 'The visitor gets a new code each day'}
     VisitorPassDetail:
       type: object
       additionalProperties: false
-      required: [id, unit_id, unit_code, visitor_name, purpose, party_size, registration, single_use, first_day, last_day, weekdays, from_minute, until_minute, status, created_by_name, created_at, phone, can_change, overnight]
+      required: [id, unit_id, unit_code, visitor_name, purpose, party_size, registration, single_use, first_day, last_day, weekdays, from_minute, until_minute, status, created_by_name, created_at, phone, can_change, overnight, daily_code]
       properties:
         id: {type: string, format: uuid}
         unit_id: {type: string, format: uuid}
@@ -22124,6 +23268,7 @@ components:
         phone: {type: [string, 'null'], description: Null for someone who may not see it}
         can_change: {type: boolean}
         overnight: {type: boolean}
+        daily_code: {type: boolean, description: 'The visitor gets a new code each day'}
     NewVisitorPass:
       type: object
       additionalProperties: false
@@ -22141,21 +23286,125 @@ components:
         from_minute: {type: integer, minimum: 0, maximum: 1439, description: Minutes after midnight}
         until_minute: {type: integer, minimum: 1, maximum: 1440, description: 'Minutes after midnight. If it is not after the start, it is on the next day'}
         overnight: {type: boolean, description: The visitor stays the night}
+        daily_code: {type: boolean, description: 'The visitor opens a link to see the code of the day. Only for a pass for several visits'}
+    DayCodeQuestion:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: {type: string}
+    DayCode:
+      type: object
+      additionalProperties: false
+      required: [society_name, visitor_name, inside, code, from, until, changes_at, timezone]
+      properties:
+        society_name: {type: string}
+        visitor_name: {type: string}
+        inside: {type: boolean, description: They came in and need the code to leave}
+        code: {oneOf: [{$ref: '#/components/schemas/GateCode'}, {type: 'null'}], description: Empty on a day without a visit}
+        from: {type: string, format: date-time, description: 'The time of the visit today, or of the next one'}
+        until: {type: string, format: date-time}
+        changes_at: {type: string, format: date-time, description: 'When to ask again'}
+        timezone: {type: string}
+    HelperWage:
+      type: object
+      additionalProperties: false
+      required: [per, amount_minor, first_month]
+      properties:
+        per: {type: string, enum: [month, day]}
+        amount_minor: {type: integer, format: int64, description: Zero takes the wage from that month back}
+        first_month: {type: string, format: date, description: 'The first day of the month from which it counts'}
+    HelperDayChange:
+      type: object
+      additionalProperties: false
+      required: [day, worked]
+      properties:
+        day: {type: string, format: date}
+        worked: {type: [boolean, 'null'], description: 'Null goes back to what the gate saw'}
+    HelperPayChange:
+      type: object
+      additionalProperties: false
+      required: [month, amount_minor]
+      properties:
+        month: {type: string, format: date, description: 'The first day of the month'}
+        amount_minor: {type: integer, format: int64, description: 'Below zero takes it off. Zero removes the entry'}
+        note: {type: [string, 'null']}
+    NewHelperPayment:
+      type: object
+      additionalProperties: false
+      required: [month, paid_on, amount_minor]
+      properties:
+        month: {type: string, format: date, description: 'The first day of the month for which it is'}
+        paid_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+        note: {type: [string, 'null']}
+    HelperDay:
+      type: object
+      additionalProperties: false
+      required: [day, came, worked]
+      properties:
+        day: {type: string, format: date}
+        came: {type: boolean, description: 'The gate saw the helper on this day'}
+        worked: {type: boolean}
+    HelperPayment:
+      type: object
+      additionalProperties: false
+      required: [id, paid_on, amount_minor, note, entered_by]
+      properties:
+        id: {type: string, format: uuid}
+        paid_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64}
+        note: {type: [string, 'null']}
+        entered_by: {type: string}
+    EarlierHelper:
+      type: object
+      additionalProperties: false
+      required: [id, helper_name, helper_kind, unit_code, ended_at]
+      properties:
+        id: {type: string, format: uuid, description: 'Of the work, for what was noted about the pay'}
+        helper_name: {type: string}
+        helper_kind: {$ref: '#/components/schemas/HelperKind'}
+        unit_code: {type: string}
+        ended_at: {type: string, format: date-time}
+    HelperPay:
+      type: object
+      additionalProperties: false
+      required: [helper_id, helper_name, unit_code, currency, month, first_month, last_month, ended, wage, days, days_worked, change, earned_minor, payments, paid_minor, before_minor, due_minor]
+      properties:
+        helper_id: {type: string, format: uuid}
+        helper_name: {type: string}
+        unit_code: {type: string}
+        currency: {type: string}
+        month: {type: string, format: date}
+        first_month: {type: string, format: date}
+        last_month: {type: string, format: date}
+        ended: {type: boolean, description: They no longer work for this home}
+        wage: {oneOf: [{$ref: '#/components/schemas/HelperWage'}, {type: 'null'}]}
+        days: {type: array, items: {$ref: '#/components/schemas/HelperDay'}}
+        days_worked: {type: integer}
+        change: {$ref: '#/components/schemas/HelperPayChange'}
+        earned_minor: {type: integer, format: int64}
+        payments: {type: array, items: {$ref: '#/components/schemas/HelperPayment'}}
+        paid_minor: {type: integer, format: int64}
+        before_minor: {type: integer, format: int64, description: 'Still due from the months before, or below zero when they were paid ahead'}
+        due_minor: {type: integer, format: int64}
     GateCode:
       type: object
       additionalProperties: false
-      required: [token, digits]
+      required: [token, digits, daily]
       properties:
         token: {type: string, description: For the QR code}
-        digits: {type: string, description: To say or type instead}
+        digits: {type: string, description: 'To say or type instead. Empty when `daily` is true'}
+        daily: {type: boolean, description: 'The token opens the page with the code of the day, and no gate'}
     NewGateCode:
       type: object
       additionalProperties: false
-      required: [id, token, digits]
+      required: [id, token, digits, daily]
       properties:
         id: {type: string, format: uuid}
         token: {type: string}
         digits: {type: string}
+        daily: {type: boolean, description: 'The token opens the page with the code of the day, and no gate'}
     VisitListItem:
       type: object
       additionalProperties: false
@@ -22750,10 +23999,12 @@ components:
     OfflineVisit:
       type: object
       additionalProperties: false
-      required: [visit_id, token_hash, name, units, party_size, registration, entered_at]
+      required: [visit_id, token_hash, credential_id, old_hashes, name, units, party_size, registration, entered_at]
       properties:
         visit_id: {type: string, format: uuid}
         token_hash: {type: [string, 'null']}
+        credential_id: {type: [string, 'null'], format: uuid}
+        old_hashes: {type: array, items: {type: string}, description: 'Codes of earlier days, which still count to leave'}
         name: {type: string}
         units: {type: string}
         party_size: {type: integer}
@@ -22869,21 +24120,29 @@ components:
     PlaceSettings:
       type: object
       additionalProperties: false
-      required: [block_late_dues, block_after_days, version, income, holidays]
+      required: [block_late_dues, block_after_days, version, income, holidays, pause_on, pause_after, pause_within_days, pause_days]
       properties:
         block_late_dues: {type: boolean}
         block_after_days: {type: integer}
         version: {type: integer}
         income: {type: array, items: {$ref: '#/components/schemas/PlaceIncome'}}
         holidays: {type: array, items: {$ref: '#/components/schemas/PlaceHoliday'}, description: Those of the helpdesk that are still to come}
+        pause_on: {type: boolean, description: 'A home that often cancels late or stays away cannot book for some days'}
+        pause_after: {type: integer, minimum: 2, maximum: 20}
+        pause_within_days: {type: integer, minimum: 7, maximum: 365}
+        pause_days: {type: integer, minimum: 1, maximum: 90}
     PlaceSettingsChange:
       type: object
       additionalProperties: false
-      required: [block_late_dues, block_after_days, version]
+      required: [block_late_dues, block_after_days, version, pause_on, pause_after, pause_within_days, pause_days]
       properties:
         block_late_dues: {type: boolean}
         block_after_days: {type: integer}
         version: {type: integer}
+        pause_on: {type: boolean, description: 'A home that often cancels late or stays away cannot book for some days'}
+        pause_after: {type: integer, minimum: 2, maximum: 20}
+        pause_within_days: {type: integer, minimum: 7, maximum: 365}
+        pause_days: {type: integer, minimum: 1, maximum: 90}
     PlaceIncome:
       type: object
       additionalProperties: false
@@ -22971,6 +24230,7 @@ components:
         extras: {type: array, items: {$ref: '#/components/schemas/PlaceExtra'}}
         status: {type: string, enum: [active, closed]}
         version: {type: integer}
+        check_in: {type: boolean, description: 'Somebody marks who comes'}
     PlaceClosure:
       type: object
       additionalProperties: false
@@ -22983,7 +24243,7 @@ components:
     Place:
       type: object
       additionalProperties: false
-      required: [id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, group_id, can_repeat, free_cancel_hours, keep_percent, hours, prices, extras, closures, status, version]
+      required: [id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, group_id, can_repeat, free_cancel_hours, keep_percent, hours, prices, extras, closures, status, version, check_in]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -23010,6 +24270,7 @@ components:
         closures: {type: array, items: {$ref: '#/components/schemas/PlaceClosure'}}
         status: {type: string, enum: [active, closed]}
         version: {type: integer}
+        check_in: {type: boolean, description: 'Somebody marks who comes'}
     Places:
       type: object
       additionalProperties: false
@@ -23134,7 +24395,7 @@ components:
     PlaceBookingItem:
       type: object
       additionalProperties: false
-      required: [id, place_id, place_name, unit_code, starts_at, ends_at, people, status, price_minor, charge_minor, deposit_minor, deposit_held_minor, repeats, billed]
+      required: [id, place_id, place_name, unit_code, starts_at, ends_at, people, status, price_minor, charge_minor, deposit_minor, deposit_held_minor, repeats, billed, came]
       properties:
         id: {type: string, format: uuid}
         place_id: {type: string, format: uuid}
@@ -23150,6 +24411,7 @@ components:
         deposit_held_minor: {type: [integer, 'null'], format: int64, description: Empty until the office has taken it}
         repeats: {type: boolean}
         billed: {type: boolean}
+        came: {type: [boolean, 'null'], description: 'Empty until somebody marked it'}
     PlaceBookings:
       type: object
       additionalProperties: false
@@ -23172,7 +24434,7 @@ components:
       additionalProperties: false
       required: [kind, reason, kept_minor, at, by]
       properties:
-        kind: {type: string, enum: [requested, booked, approved, declined, cancelled, lowered]}
+        kind: {type: string, enum: [requested, booked, approved, declined, cancelled, lowered, came, stayed_away]}
         reason: {type: [string, 'null']}
         kept_minor: {type: [integer, 'null'], format: int64}
         at: {type: string, format: date-time}
@@ -23188,7 +24450,7 @@ components:
     PlaceBooking:
       type: object
       additionalProperties: false
-      required: [id, place_id, place_name, unit_code, starts_at, ends_at, people, status, price_minor, charge_minor, deposit_minor, deposit_held_minor, repeats, billed, currency, purpose, place_rules, free_cancel_hours, keep_percent, booked_by, items, steps, series, cancel_costs_minor, series_cancel_costs_minor, invoice_id, invoice_number, deposit_id, deposit_number, unit_id, can, invoice_label]
+      required: [id, place_id, place_name, unit_code, starts_at, ends_at, people, status, price_minor, charge_minor, deposit_minor, deposit_held_minor, repeats, billed, currency, purpose, place_rules, free_cancel_hours, keep_percent, booked_by, items, steps, series, cancel_costs_minor, series_cancel_costs_minor, invoice_id, invoice_number, deposit_id, deposit_number, unit_id, can, invoice_label, came, cancel_counts]
       properties:
         id: {type: string, format: uuid}
         place_id: {type: string, format: uuid}
@@ -23220,8 +24482,54 @@ components:
         deposit_id: {type: [string, 'null'], format: uuid}
         deposit_number: {type: [integer, 'null']}
         unit_id: {type: string, format: uuid}
-        can: {type: array, items: {type: string, enum: [approve, decline, cancel, cancel_for_home, lower_costs]}}
+        can: {type: array, items: {type: string, enum: [approve, decline, cancel, cancel_for_home, lower_costs, mark_came, mark_stayed_away]}}
         invoice_label: {type: [string, 'null'], description: 'The number as it stands on the bill, such as LV/12'}
+        came: {type: [boolean, 'null'], description: 'Empty until somebody marked it'}
+        cancel_counts: {oneOf: [{$ref: '#/components/schemas/PlaceMisses'}, {type: 'null'}], description: Set when cancelling now counts towards a pause}
+    PlaceAttendance:
+      type: object
+      additionalProperties: false
+      required: [came]
+      properties:
+        came: {type: boolean}
+    GatePlaceAttendance:
+      type: object
+      additionalProperties: false
+      required: [booking_id, came]
+      properties:
+        booking_id: {type: string, format: uuid}
+        came: {type: boolean}
+    ExpectedAtPlace:
+      type: object
+      additionalProperties: false
+      required: [id, place_name, unit_code, starts_at, ends_at, people, came]
+      properties:
+        id: {type: string, format: uuid}
+        place_name: {type: string}
+        unit_code: {type: string}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        people: {type: integer}
+        came: {type: [boolean, 'null'], description: 'Empty until somebody marked it'}
+    PlacePause:
+      type: object
+      additionalProperties: false
+      required: [id, unit_id, unit_code, starts_at, ends_at, times]
+      properties:
+        id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        times: {type: integer, description: 'After how many late cancellations or missed bookings it began'}
+    PlaceMisses:
+      type: object
+      additionalProperties: false
+      required: [so_far, pause_after, pause_days]
+      properties:
+        so_far: {type: integer, description: 'Late cancellations and missed bookings that count now'}
+        pause_after: {type: integer}
+        pause_days: {type: integer}
     PlaceBookingReason:
       type: object
       additionalProperties: false
@@ -23920,7 +25228,7 @@ components:
         code: {type: string}
         name: {type: string}
         type: {type: string, enum: [asset, liability, equity, income, expense]}
-        purpose: {type: [string, 'null'], enum: [dues, credit, opening, vendors, late_fee, money, membership, booking, event, restaurant, null, deposits, payers], description: What the application uses it for}
+        purpose: {type: [string, 'null'], enum: [dues, credit, opening, vendors, late_fee, money, membership, booking, event, restaurant, null, deposits, payers, fixed_deposits], description: What the application uses it for}
         status: {type: string, enum: [active, closed]}
         balance_minor: {type: integer, format: int64, description: Above zero for more debits than credits}
         version: {type: integer}
@@ -23985,7 +25293,7 @@ components:
         posted_on: {type: string, format: date}
         narration: {type: string}
         status: {type: string, enum: [draft, posted, discarded]}
-        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry, vendor_bill, vendor_bill_cancelled, vendor_payment, deposit, payer_bill, payer_payment], description: What it came from}
+        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry, vendor_bill, vendor_bill_cancelled, vendor_payment, deposit, payer_bill, payer_payment, fixed_deposit], description: What it came from}
         total_minor: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
     NewEntryLine:
@@ -24026,7 +25334,7 @@ components:
         posted_on: {type: string, format: date}
         narration: {type: string}
         status: {type: string, enum: [draft, posted, discarded]}
-        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry, vendor_bill, vendor_bill_cancelled, vendor_payment, deposit, payer_bill, payer_payment], description: What it came from}
+        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry, vendor_bill, vendor_bill_cancelled, vendor_payment, deposit, payer_bill, payer_payment, fixed_deposit], description: What it came from}
         total_minor: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
         source_id: {type: [string, 'null'], format: uuid}
@@ -24344,7 +25652,7 @@ components:
     BillingRun:
       type: object
       additionalProperties: false
-      required: [id, month, title, issue_on, due_on, status, bills, total_minor, paid_minor, created_at, currency, problems, created_by, published_at, decisions, credited_minor]
+      required: [id, month, title, issue_on, due_on, status, bills, total_minor, paid_minor, created_at, currency, problems, created_by, published_at, decisions, credited_minor, from_file]
       properties:
         id: {type: string, format: uuid}
         month: {type: [string, 'null'], format: date, description: Null for extra bills}
@@ -24362,6 +25670,7 @@ components:
         published_at: {type: [string, 'null'], format: date-time}
         decisions: {type: array, items: {$ref: '#/components/schemas/Decision'}}
         credited_minor: {type: integer, format: int64}
+        from_file: {type: boolean, description: 'The bills were made in another program'}
     RunBill:
       type: object
       additionalProperties: false
@@ -24398,7 +25707,7 @@ components:
     UnitBalance:
       type: object
       additionalProperties: false
-      required: [unit_id, unit_code, due_minor, overdue_minor, credit_minor, oldest_due_on]
+      required: [unit_id, unit_code, due_minor, overdue_minor, credit_minor, oldest_due_on, reserved_minor]
       properties:
         unit_id: {type: string, format: uuid}
         unit_code: {type: string}
@@ -24406,10 +25715,11 @@ components:
         overdue_minor: {type: integer, format: int64}
         credit_minor: {type: integer, format: int64, description: Paid ahead}
         oldest_due_on: {type: [string, 'null'], format: date}
+        reserved_minor: {type: integer, format: int64, description: 'The part of what was paid ahead that is kept for one purpose'}
     Dues:
       type: object
       additionalProperties: false
-      required: [book_id, currency, payment_details, due_minor, overdue_minor, credit_minor, units]
+      required: [book_id, currency, payment_details, due_minor, overdue_minor, credit_minor, units, reserved_minor]
       properties:
         book_id: {type: [string, 'null'], format: uuid, description: Null as long as the society keeps no books here}
         currency: {type: string}
@@ -24418,6 +25728,7 @@ components:
         overdue_minor: {type: integer, format: int64}
         credit_minor: {type: integer, format: int64}
         units: {type: array, items: {$ref: '#/components/schemas/UnitBalance'}}
+        reserved_minor: {type: integer, format: int64, description: 'The part of what was paid ahead that is kept for one purpose'}
     BillListItem:
       type: object
       additionalProperties: false
@@ -24498,7 +25809,7 @@ components:
     PaymentListItem:
       type: object
       additionalProperties: false
-      required: [id, number, unit_id, unit_code, payer, method, reference, received_on, amount_minor, left_minor, refunded_minor, status]
+      required: [id, number, unit_id, unit_code, payer, method, reference, received_on, amount_minor, left_minor, refunded_minor, status, purpose]
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
@@ -24512,10 +25823,11 @@ components:
         left_minor: {type: integer, format: int64, description: Counts for the next bills or can be paid back}
         refunded_minor: {type: integer, format: int64}
         status: {type: string, enum: [received, reversed]}
+        purpose: {type: [string, 'null'], description: 'The only thing that it pays for. Null counts for every bill'}
     Payment:
       type: object
       additionalProperties: false
-      required: [id, number, unit_id, unit_code, payer, method, reference, received_on, amount_minor, left_minor, refunded_minor, status, book_id, currency, issuer, allocations, money_account, note, recorded_by, entry_id, correction_id]
+      required: [id, number, unit_id, unit_code, payer, method, reference, received_on, amount_minor, left_minor, refunded_minor, status, book_id, currency, issuer, allocations, money_account, note, recorded_by, entry_id, correction_id, purpose]
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
@@ -24538,6 +25850,7 @@ components:
         recorded_by: {type: [string, 'null'], description: For the office}
         entry_id: {type: [string, 'null'], format: uuid, description: For the office}
         correction_id: {type: [string, 'null'], format: uuid, description: For the office}
+        purpose: {type: [string, 'null'], description: 'The only thing that it pays for. Null counts for every bill'}
     NewPayment:
       type: object
       additionalProperties: false
@@ -24552,6 +25865,7 @@ components:
         amount_minor: {type: integer, format: int64}
         note: {type: [string, 'null']}
         invoice_id: {type: [string, 'null'], format: uuid, description: A bill that the payer named}
+        purpose_account_id: {type: [string, 'null'], format: uuid, description: 'Keeps it for one thing: the account that those lines of the bills go to. Not together with a bill'}
     ExpenseListItem:
       type: object
       additionalProperties: false
@@ -24729,6 +26043,77 @@ components:
         method: {type: [string, 'null'], enum: [transfer, upi, cheque, cash, other, null]}
         reference: {type: [string, 'null']}
         at: {type: string, format: date-time}
+    FixedDepositItem:
+      type: object
+      additionalProperties: false
+      required: [id, bank, reference, starts_on, ends_on, account, amount_minor, expected_interest_minor, interest_minor, status, past_end]
+      properties:
+        id: {type: string, format: uuid}
+        bank: {type: string}
+        reference: {type: [string, 'null']}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date}
+        account: {type: string, description: 'Where it stands in the books'}
+        amount_minor: {type: integer, format: int64}
+        expected_interest_minor: {type: integer, format: int64}
+        interest_minor: {type: integer, format: int64, description: 'What the bank paid so far'}
+        status: {type: string, enum: [waiting, running, ending, ended, removed], description: 'Waiting until someone posts that the money was placed, and ending while its end waits for that. Removed when it was undone'}
+        past_end: {type: boolean, description: 'It should have been paid back by now'}
+    FixedDeposit:
+      type: object
+      additionalProperties: false
+      required: [id, bank, reference, starts_on, ends_on, account, amount_minor, expected_interest_minor, interest_minor, status, past_end, book_id, currency, note, created_by, steps]
+      properties:
+        id: {type: string, format: uuid}
+        bank: {type: string}
+        reference: {type: [string, 'null']}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date}
+        account: {type: string, description: 'Where it stands in the books'}
+        amount_minor: {type: integer, format: int64}
+        expected_interest_minor: {type: integer, format: int64}
+        interest_minor: {type: integer, format: int64, description: 'What the bank paid so far'}
+        status: {type: string, enum: [waiting, running, ending, ended, removed], description: 'Waiting until someone posts that the money was placed, and ending while its end waits for that. Removed when it was undone'}
+        past_end: {type: boolean, description: 'It should have been paid back by now'}
+        book_id: {type: string, format: uuid}
+        currency: {type: string}
+        note: {type: [string, 'null']}
+        created_by: {type: string}
+        steps: {type: array, items: {$ref: '#/components/schemas/FixedDepositStep'}}
+    FixedDepositStep:
+      type: object
+      additionalProperties: false
+      required: [kind, happened_on, interest_minor, entry_id, waiting, correction_id]
+      properties:
+        kind: {type: string, enum: [placed, interest, ended, removed]}
+        happened_on: {type: string, format: date}
+        interest_minor: {type: integer, format: int64, description: 'Below zero when the bank paid back less than it got'}
+        entry_id: {type: [string, 'null'], format: uuid, description: 'Null for one that was in the books already'}
+        waiting: {type: boolean, description: 'Until someone posts the entry'}
+        correction_id: {type: [string, 'null'], format: uuid, description: 'A request to undo it that waits for a decision'}
+    NewFixedDeposit:
+      type: object
+      additionalProperties: false
+      required: [bank, amount_minor, starts_on, ends_on, expected_interest_minor]
+      properties:
+        bank: {type: string}
+        reference: {type: [string, 'null']}
+        amount_minor: {type: integer, format: int64}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date}
+        expected_interest_minor: {type: integer, format: int64}
+        note: {type: [string, 'null']}
+        money_account_id: {type: [string, 'null'], format: uuid, description: 'Where the money came from. Leave it out when the deposit is in the books already'}
+        account_id: {type: [string, 'null'], format: uuid, description: 'The account in which it is already. The one for fixed deposits if absent'}
+    BankPaid:
+      type: object
+      additionalProperties: false
+      required: [happened_on, amount_minor, money_account_id]
+      properties:
+        happened_on: {type: string, format: date}
+        amount_minor: {type: integer, format: int64, description: 'All that came in'}
+        money_account_id: {type: string, format: uuid}
+        account_id: {type: [string, 'null'], format: uuid, description: 'The income that the interest is. At the end only needed when the amount differs from what was placed'}
     NewDeposit:
       type: object
       additionalProperties: false

@@ -92,6 +92,9 @@ const DueSums = ({ dues }: { dues: DuesSummary }) => (
       [t("To pay"), dues.due_minor],
       [t("Of this, late"), dues.overdue_minor, true],
       ...(dues.credit_minor > 0 ? [[t("Paid ahead"), dues.credit_minor] as [string, number]] : []),
+      ...(dues.reserved_minor > 0
+        ? [[t("Of this, kept for one purpose"), dues.reserved_minor] as [string, number]]
+        : []),
     ]}
   />
 );

@@ -100,6 +100,22 @@ test("a society begins with its lists", async ({ page, browser }) => {
   await inspect(treasurer, "bring-in-payments");
   await treasurer.getByRole("button", { name: "Save all of it" }).click();
   await expect(treasurer.getByText(/^Saved: 1 payment/)).toBeVisible();
+
+  // The bills of a month that another program made.
+  await treasurer.getByRole("link", { name: "Bring in lists" }).click();
+  await treasurer.getByRole("radio", { name: "Bills of a month" }).check();
+  await treasurer
+    .getByLabel("Your file", { exact: true })
+    .setInputFiles(
+      csv("bills.csv", "Unit,For,Amount", "E-1,Other income,100", "E-2,Other income,120.50"),
+    );
+  await inspect(treasurer, "bring-in-bills");
+  await treasurer.getByRole("button", { name: "Save all of it" }).click();
+  await treasurer.getByRole("link", { name: "Look at the bills" }).click();
+  await expect(treasurer.getByRole("heading", { level: 1, name: /^Bills for/ })).toBeVisible();
+  await expect(treasurer.getByRole("button", { name: "Prepare again" })).toHaveCount(0);
+  await expect(treasurer.getByRole("button", { name: "Ask for approval" })).toBeVisible();
+  await inspect(treasurer, "billing-run-file");
 });
 
 test("a society makes a role of its own", async ({ page }) => {

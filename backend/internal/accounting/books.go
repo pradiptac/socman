@@ -195,6 +195,8 @@ const (
 	Deposits = "deposits"
 	// Payers owe the society although they own no home, such as a shop. A club has none.
 	Payers = "payers"
+	// FixedDeposits is money that lies at a bank until a day.
+	FixedDeposits = "fixed_deposits"
 )
 
 type starting struct{ code, name, kind, purpose string }
@@ -203,6 +205,7 @@ type starting struct{ code, name, kind, purpose string }
 var clubChart = []starting{
 	{"1100", "Owed by members", "asset", Dues},
 	{"1200", "Deposits paid", "asset", ""},
+	{"1300", "Fixed deposits", "asset", FixedDeposits},
 	{"2100", "Owed to members", "liability", Credit},
 	{"2200", "Bills to pay", "liability", ""},
 	{"2250", "Owed to vendors", "liability", Vendors},
@@ -231,6 +234,7 @@ var chart = []starting{
 	{"1100", "Dues from units", "asset", Dues},
 	{"1150", "Owed by others", "asset", Payers},
 	{"1200", "Deposits paid", "asset", ""},
+	{"1300", "Fixed deposits", "asset", FixedDeposits},
 	{"2100", "Paid ahead by units", "liability", Credit},
 	{"2200", "Bills to pay", "liability", ""},
 	{"2250", "Owed to vendors", "liability", Vendors},

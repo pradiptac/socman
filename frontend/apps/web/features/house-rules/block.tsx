@@ -11,7 +11,7 @@ import { optionalText } from "@/lib/forms";
 import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
-/** Blocks whoever wrote something. Exactly one of the three is given. */
+/** Blocks whoever wrote something. Exactly one of these is given. */
 export function BlockDialog({
   name,
   of,
@@ -19,7 +19,12 @@ export function BlockDialog({
   onDone,
 }: {
   name: string;
-  of: { advert_id: string } | { talk_id: string } | { notice_id: string };
+  of:
+    | { advert_id: string }
+    | { talk_id: string }
+    | { notice_id: string }
+    | { shop_id: string }
+    | { shop_order_id: string };
   onClose: () => void;
   onDone: () => unknown;
 }) {

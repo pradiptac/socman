@@ -155,6 +155,9 @@ func (s *Service) recognise(ctx context.Context, q *dbgen.Queries, p *authorizat
 	} else {
 		find.CodeHash = s.codeHash(g.SocietyID, strings.TrimSpace(*in.Code))
 	}
+	if find.Today, err = q.SocietyToday(ctx, g.SocietyID); err != nil {
+		return admission{}, err
+	}
 	c, err := q.FindCredential(ctx, find)
 	if database.IsNoRows(err) {
 		return admission{}, &refusal{"unknown", apperr.Conflict("CODE_UNKNOWN", "This code is not known here. It may have been replaced by a new one.")}
@@ -162,7 +165,12 @@ func (s *Service) recognise(ctx context.Context, q *dbgen.Queries, p *authorizat
 	if err != nil {
 		return admission{}, err
 	}
-	return describe(ctx, q, c)
+	a, err := describe(ctx, q, c.SecurityCredential)
+	// Somebody who came yesterday can leave with the code of yesterday.
+	if err == nil && c.Old && a.visit == nil {
+		err = &refusal{"old", apperr.Conflict("CODE_OLD", "This code was for another day. The visitor opens their link again to see the one of today.")}
+	}
+	return a, err
 }
 
 func describe(ctx context.Context, q *dbgen.Queries, c dbgen.SecurityCredential) (a admission, err error) {

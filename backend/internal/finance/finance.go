@@ -39,6 +39,7 @@ func (s *Service) Routes() []httpx.Route {
 	invoice := endpoint.Record{Param: "invoiceId", What: "bill"}
 	payment := endpoint.Record{Param: "paymentId", What: "payment"}
 	deposit := endpoint.Record{Param: "depositId", What: "deposit"}
+	fixed := endpoint.Record{Param: "fixedDepositId", What: "fixed deposit"}
 	payer := endpoint.Record{Param: "payerId", What: "payer"}
 	payerDue := endpoint.Record{Param: "payerDueId", What: "monthly amount"}
 	payerRun := endpoint.Record{Param: "payerRunId", What: "set of bills"}
@@ -89,6 +90,8 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/books/{bookId}/payments", authorization.PaymentRecord, endpoint.CreateOnce(book, s.RecordPayment)),
 		route("GET", "/payments/{paymentId}", view, endpoint.Get(payment, s.Payment)),
 
+		route("POST", "/payments/{paymentId}/free", authorization.PaymentRecord, endpoint.Do(payment, s.FreePayment)),
+
 		route("GET", "/books/{bookId}/bill-settings", authorization.BookManage, endpoint.Get(book, s.BillSettings)),
 		route("PUT", "/books/{bookId}/bill-settings", authorization.BookManage, endpoint.Act(book, s.SetBillSettings)),
 		route("PUT", "/books/{bookId}/logo", authorization.BookManage, s.putLogo(book)),
@@ -98,6 +101,13 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/books/{bookId}/deposits", view, s.getDeposits(book)),
 		route("POST", "/books/{bookId}/deposits", authorization.PaymentRecord, endpoint.CreateOnce(book, s.TakeDeposit)),
 		route("GET", "/deposits/{depositId}", view, endpoint.Get(deposit, s.Deposit)),
+
+		shared("GET", "/books/{bookId}/fixed-deposits", authorization.JournalView, endpoint.Get(book, s.FixedDeposits)),
+		shared("POST", "/books/{bookId}/fixed-deposits", authorization.JournalCreate, endpoint.CreateOnce(book, s.AddFixedDeposit)),
+		shared("GET", "/fixed-deposits/{fixedDepositId}", authorization.JournalView, endpoint.Get(fixed, s.FixedDeposit)),
+		shared("POST", "/fixed-deposits/{fixedDepositId}/interest", authorization.JournalCreate, endpoint.CreateOnce(fixed, s.AddInterest)),
+		shared("POST", "/fixed-deposits/{fixedDepositId}/end", authorization.JournalCreate, endpoint.CreateOnce(fixed, s.EndFixedDeposit)),
+		shared("POST", "/fixed-deposits/{fixedDepositId}/remove", authorization.JournalCreate, endpoint.Do(fixed, s.RemoveFixedDeposit)),
 
 		// Whoever owns a home may read its bills, but not these, which the service checks.
 		route("GET", "/books/{bookId}/payers", view, endpoint.Get(book, s.Payers)),

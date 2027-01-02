@@ -41,6 +41,9 @@ type AmenityBooking struct {
 	SeriesID        *uuid.UUID
 	CreatedBy       uuid.UUID
 	CreatedAt       time.Time
+	Came            *bool
+	CameBy          *uuid.UUID
+	MissedAt        *time.Time
 }
 
 type AmenityBookingEvent struct {
@@ -116,6 +119,20 @@ type AmenityHour struct {
 	Closes    int16
 }
 
+type AmenityPause struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	Times          int16
+	StartsAt       time.Time
+	EndsAt         time.Time
+	LiftedAt       *time.Time
+	LiftedBy       *uuid.UUID
+	Reason         *string
+}
+
 type AmenityPlace struct {
 	ID              uuid.UUID
 	TenantID        uuid.UUID
@@ -142,6 +159,7 @@ type AmenityPlace struct {
 	Version         int32
 	CreatedAt       time.Time
 	GroupID         *uuid.UUID
+	CheckIn         bool
 }
 
 type AmenityPlaceGroup struct {
@@ -167,11 +185,15 @@ type AmenityPrice struct {
 }
 
 type AmenitySetting struct {
-	SocietyID      uuid.UUID
-	TenantID       uuid.UUID
-	BlockLateDues  bool
-	BlockAfterDays int16
-	Version        int32
+	SocietyID       uuid.UUID
+	TenantID        uuid.UUID
+	BlockLateDues   bool
+	BlockAfterDays  int16
+	Version         int32
+	PauseSince      *time.Time
+	PauseAfter      int16
+	PauseWithinDays int16
+	PauseDays       int16
 }
 
 type AmenityWaiting struct {
@@ -803,9 +825,85 @@ type CommunitySetting struct {
 	AdvertsOn bool
 	Rules     *string
 	OwnWords  []string
+	ShopsOn   bool
+}
+
+type CommunityShop struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	OwnerID       uuid.UUID
+	Name          string
+	About         string
+	Terms         *string
+	TakesOrders   bool
+	Status        string
+	RemovedReason *string
+	Version       int32
+	CreatedAt     time.Time
+}
+
+type CommunityShopItem struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	ShopID      uuid.UUID
+	Name        string
+	About       *string
+	PriceMinor  int64
+	Unit        string
+	Available   bool
+	PhotoFileID *uuid.UUID
+	RemovedAt   *time.Time
+	CreatedAt   time.Time
+}
+
+type CommunityShopOrder struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ShopID     uuid.UUID
+	Number     int32
+	BuyerID    uuid.UUID
+	UnitID     uuid.UUID
+	Note       *string
+	WantedOn   pgtype.Date
+	TotalMinor int64
+	Status     string
+	Reason     *string
+	CreatedAt  time.Time
+	ChangedAt  time.Time
+}
+
+type CommunityShopOrderLine struct {
+	OrderID    uuid.UUID
+	ItemID     uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ShopID     uuid.UUID
+	Name       string
+	Unit       string
+	PriceMinor int64
+	Quantity   int16
+}
+
+type CommunityShopReport struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	ShopID    uuid.UUID
+	UserID    uuid.UUID
+	Reason    string
+	Words     *string
+	CreatedAt time.Time
+	DecidedAt *time.Time
 }
 
 type CommunityShownAdvert struct {
+	ID uuid.UUID
+}
+
+type CommunityShownShop struct {
 	ID uuid.UUID
 }
 
@@ -959,6 +1057,7 @@ type FinanceBillingRun struct {
 	PublishedAt *time.Time
 	OccupancyID *uuid.UUID
 	Moved       *string
+	FromFile    bool
 }
 
 type FinanceBook struct {
@@ -1113,6 +1212,17 @@ type FinanceCorrectionLine struct {
 	AmountMinor   int64
 }
 
+type FinanceCountedDepositStep struct {
+	ID             uuid.UUID
+	FixedDepositID uuid.UUID
+	Kind           string
+	HappenedOn     pgtype.Date
+	InterestMinor  int64
+	JournalID      *uuid.UUID
+	CreatedAt      time.Time
+	Waiting        any
+}
+
 type FinanceCounter struct {
 	BookID    uuid.UUID
 	Kind      string
@@ -1177,6 +1287,36 @@ type FinanceFiscalYear struct {
 	StartsOn  pgtype.Date
 	EndsOn    pgtype.Date
 	CreatedAt time.Time
+}
+
+type FinanceFixedDeposit struct {
+	ID                    uuid.UUID
+	TenantID              uuid.UUID
+	SocietyID             uuid.UUID
+	BookID                uuid.UUID
+	Bank                  string
+	Reference             *string
+	AccountID             uuid.UUID
+	AmountMinor           int64
+	StartsOn              pgtype.Date
+	EndsOn                pgtype.Date
+	ExpectedInterestMinor int64
+	Note                  *string
+	CreatedBy             uuid.UUID
+	CreatedAt             time.Time
+}
+
+type FinanceFixedDepositStep struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	FixedDepositID uuid.UUID
+	Kind           string
+	HappenedOn     pgtype.Date
+	InterestMinor  int64
+	JournalID      *uuid.UUID
+	CreatedAt      time.Time
 }
 
 type FinanceInvoice struct {
@@ -1433,24 +1573,25 @@ type FinancePayerRun struct {
 }
 
 type FinancePayment struct {
-	ID             uuid.UUID
-	TenantID       uuid.UUID
-	SocietyID      uuid.UUID
-	BookID         uuid.UUID
-	Number         int32
-	UnitID         uuid.UUID
-	Payer          string
-	MoneyAccountID uuid.UUID
-	Method         string
-	Reference      *string
-	ReceivedOn     pgtype.Date
-	AmountMinor    int64
-	AllocatedMinor int64
-	RefundedMinor  int64
-	Note           *string
-	Status         string
-	CreatedBy      uuid.UUID
-	CreatedAt      time.Time
+	ID               uuid.UUID
+	TenantID         uuid.UUID
+	SocietyID        uuid.UUID
+	BookID           uuid.UUID
+	Number           int32
+	UnitID           uuid.UUID
+	Payer            string
+	MoneyAccountID   uuid.UUID
+	Method           string
+	Reference        *string
+	ReceivedOn       pgtype.Date
+	AmountMinor      int64
+	AllocatedMinor   int64
+	RefundedMinor    int64
+	Note             *string
+	Status           string
+	CreatedBy        uuid.UUID
+	CreatedAt        time.Time
+	PurposeAccountID *uuid.UUID
 }
 
 type FinancePaymentClaim struct {
@@ -3642,6 +3783,7 @@ type SecurityCredential struct {
 	CodeHash   []byte
 	CreatedAt  time.Time
 	ReplacedAt *time.Time
+	Daily      bool
 }
 
 type SecurityCurrentEngagement struct {
@@ -3654,6 +3796,16 @@ type SecurityCurrentEngagement struct {
 	CreatedBy      uuid.UUID
 	CreatedAt      time.Time
 	EndedAt        *time.Time
+}
+
+type SecurityDayCode struct {
+	CredentialID uuid.UUID
+	Day          pgtype.Date
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	Attempt      int16
+	TokenHash    []byte
+	CodeHash     []byte
 }
 
 type SecurityDevice struct {
@@ -3775,6 +3927,23 @@ type SecurityHelper struct {
 	FreeTimes     *string
 }
 
+type SecurityHelperChange struct {
+	EngagementID uuid.UUID
+	Month        pgtype.Date
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	AmountMinor  int64
+	Note         *string
+}
+
+type SecurityHelperDay struct {
+	EngagementID uuid.UUID
+	Day          pgtype.Date
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	Worked       bool
+}
+
 type SecurityHelperEngagement struct {
 	ID             uuid.UUID
 	TenantID       uuid.UUID
@@ -3787,6 +3956,19 @@ type SecurityHelperEngagement struct {
 	EndedAt        *time.Time
 }
 
+type SecurityHelperPayment struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	EngagementID uuid.UUID
+	Month        pgtype.Date
+	PaidOn       pgtype.Date
+	AmountMinor  int64
+	Note         *string
+	EnteredBy    uuid.UUID
+	CreatedAt    time.Time
+}
+
 type SecurityHelperRating struct {
 	ID             uuid.UUID
 	TenantID       uuid.UUID
@@ -3796,6 +3978,17 @@ type SecurityHelperRating struct {
 	HouseholdSince pgtype.Date
 	UserID         uuid.UUID
 	Stars          int16
+}
+
+type SecurityHelperWage struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	EngagementID uuid.UUID
+	FirstMonth   pgtype.Date
+	Per          string
+	AmountMinor  int64
+	SetBy        uuid.UUID
 }
 
 type SecurityIncident struct {
@@ -3913,6 +4106,7 @@ type SecurityPass struct {
 	RevokedAt      *time.Time
 	RevokedBy      *uuid.UUID
 	Overnight      bool
+	DailyCode      bool
 }
 
 type SecurityPatrolMiss struct {

@@ -90,7 +90,7 @@ func (h *till) agrees() {
 			<> (SELECT COALESCE(sum(amount_minor - allocated_minor - refunded_minor), 0) FROM finance.payments p WHERE p.unit_id = u.id AND p.status = 'received')`,
 		"dues and credit without a unit": `SELECT count(*) FROM finance.ledger l JOIN finance.accounts a ON a.id = l.account_id AND a.purpose IN ('dues', 'credit') WHERE l.unit_id IS NULL`,
 		"units with credit and open bills": `SELECT count(*) FROM finance.payments p JOIN finance.invoices i USING (unit_id) WHERE p.status = 'received' AND i.status = 'published'
-			AND p.amount_minor > p.allocated_minor + p.refunded_minor AND i.open_minor > 0
+			AND p.amount_minor > p.allocated_minor + p.refunded_minor AND i.open_minor > 0 AND p.purpose_account_id IS NULL
 			AND NOT EXISTS (SELECT 1 FROM finance.corrections c WHERE c.payment_id = p.id AND c.status = 'pending')`,
 		"sums that differ from the allocations": `SELECT (SELECT count(*) FROM finance.payments p WHERE allocated_minor <> (SELECT COALESCE(sum(amount_minor), 0) FROM finance.allocations WHERE payment_id = p.id))
 			+ (SELECT count(*) FROM finance.invoices i WHERE paid_minor <> (SELECT COALESCE(sum(amount_minor), 0) FROM finance.allocations WHERE invoice_id = i.id))`,

@@ -389,3 +389,15 @@ No new permissions.
 - Months of a budget need `finance.budget.manage`. Limits and holidays of places need `amenity.place.manage`. Who knows which work needs `maintenance.settings.manage`.
 - Waiting for a time needs `amenity.booking.create`, for the own home or as the office for any.
 - The code for visitors needs `security.gate.manage`. Whoever scans it has no account and no permission: they can ask, and read the name of the society and the gate.
+
+## Added in Phase 24
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `amenity.booking.check_in` | See at the gate who is expected at a shared place today, and mark who came | Gate guard, security supervisor, on a shift at that gate |
+
+- In the office, marking who came and ending a pause need `amenity.booking.approve`, the rule itself `amenity.place.manage`. Nobody marks or helps the home that they live in or own.
+- Pay of household help needs `resident.helper.manage` and living in that home. No other role opens it.
+- A shop and an order need `community.advert.create`; removing a shop `community.advert.moderate`, which shows no orders.
+- Fixed deposits need `finance.journal.view` and `finance.journal.create`; above the limit a second person posts with `finance.journal.post`. Payments for one purpose need `finance.payment.record`, bills from a file `finance.invoice.create` and, by somebody else, `finance.invoice.approve`.
+- The page with the code of today needs no account: whoever has the link sees it.

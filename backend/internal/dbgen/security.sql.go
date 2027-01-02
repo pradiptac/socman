@@ -47,8 +47,8 @@ func (q *Queries) AddBlocklistEntry(ctx context.Context, arg AddBlocklistEntryPa
 }
 
 const addCredential = `-- name: AddCredential :exec
-INSERT INTO security.credentials (tenant_id, society_id, pass_id, helper_id, token_hash, code_hash)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO security.credentials (tenant_id, society_id, pass_id, helper_id, token_hash, code_hash, daily)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type AddCredentialParams struct {
@@ -58,6 +58,7 @@ type AddCredentialParams struct {
 	HelperID  *uuid.UUID
 	TokenHash []byte
 	CodeHash  []byte
+	Daily     bool
 }
 
 func (q *Queries) AddCredential(ctx context.Context, arg AddCredentialParams) error {
@@ -68,8 +69,40 @@ func (q *Queries) AddCredential(ctx context.Context, arg AddCredentialParams) er
 		arg.HelperID,
 		arg.TokenHash,
 		arg.CodeHash,
+		arg.Daily,
 	)
 	return err
+}
+
+const addDayCode = `-- name: AddDayCode :execrows
+INSERT INTO security.day_codes (credential_id, day, tenant_id, society_id, attempt, token_hash, code_hash)
+VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING
+`
+
+type AddDayCodeParams struct {
+	CredentialID uuid.UUID
+	Day          pgtype.Date
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	Attempt      int16
+	TokenHash    []byte
+	CodeHash     []byte
+}
+
+func (q *Queries) AddDayCode(ctx context.Context, arg AddDayCodeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addDayCode,
+		arg.CredentialID,
+		arg.Day,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.Attempt,
+		arg.TokenHash,
+		arg.CodeHash,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const addGateEvent = `-- name: AddGateEvent :one
@@ -111,6 +144,38 @@ func (q *Queries) AddGateEvent(ctx context.Context, arg AddGateEventParams) (uui
 		arg.DeviceID,
 		arg.DeviceEventID,
 		arg.DeviceTime,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const addHelperPayment = `-- name: AddHelperPayment :one
+INSERT INTO security.helper_payments (tenant_id, society_id, engagement_id, month, paid_on, amount_minor, note, entered_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
+`
+
+type AddHelperPaymentParams struct {
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	EngagementID uuid.UUID
+	Month        pgtype.Date
+	PaidOn       pgtype.Date
+	AmountMinor  int64
+	Note         *string
+	EnteredBy    uuid.UUID
+}
+
+func (q *Queries) AddHelperPayment(ctx context.Context, arg AddHelperPaymentParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addHelperPayment,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.EngagementID,
+		arg.Month,
+		arg.PaidOn,
+		arg.AmountMinor,
+		arg.Note,
+		arg.EnteredBy,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -264,20 +329,23 @@ func (q *Queries) CloseParcel(ctx context.Context, arg CloseParcelParams) (int64
 }
 
 const codeInUse = `-- name: CodeInUse :one
-SELECT EXISTS (SELECT 1 FROM security.credentials
-    WHERE society_id = $1 AND code_hash = $2 AND replaced_at IS NULL)
+SELECT (EXISTS (SELECT 1 FROM security.credentials c
+    WHERE c.society_id = $1 AND c.code_hash = $2 AND c.replaced_at IS NULL)
+    OR EXISTS (SELECT 1 FROM security.day_codes d WHERE d.society_id = $1 AND d.code_hash = $2 AND d.day >= $3::date))::boolean
 `
 
 type CodeInUseParams struct {
 	SocietyID uuid.UUID
 	CodeHash  []byte
+	Today     pgtype.Date
 }
 
+// Counts the codes of today and later too, from passes with a new code each day.
 func (q *Queries) CodeInUse(ctx context.Context, arg CodeInUseParams) (bool, error) {
-	row := q.db.QueryRow(ctx, codeInUse, arg.SocietyID, arg.CodeHash)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+	row := q.db.QueryRow(ctx, codeInUse, arg.SocietyID, arg.CodeHash, arg.Today)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const countOpenShifts = `-- name: CountOpenShifts :one
@@ -304,7 +372,7 @@ func (q *Queries) CountSelfAsked(ctx context.Context, unitID uuid.UUID) (int64, 
 
 const countUnknownCodes = `-- name: CountUnknownCodes :one
 SELECT count(*) FROM security.gate_events
-WHERE actor_id = $1 AND kind = 'refused' AND reason = 'unknown' AND occurred_at > $2::timestamptz
+WHERE actor_id = $1 AND kind = 'refused' AND reason IN ('unknown', 'old') AND occurred_at > $2::timestamptz
 `
 
 type CountUnknownCodesParams struct {
@@ -450,9 +518,9 @@ func (q *Queries) CreateParcel(ctx context.Context, arg CreateParcelParams) (uui
 
 const createPass = `-- name: CreatePass :one
 INSERT INTO security.passes (tenant_id, society_id, unit_id, household_since, visitor_name, purpose, party_size,
-    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, overnight, created_by)
+    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, overnight, daily_code, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
-    $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+    $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
 RETURNING id
 `
 
@@ -474,6 +542,7 @@ type CreatePassParams struct {
 	FromMinute     int16
 	UntilMinute    int16
 	Overnight      bool
+	DailyCode      bool
 	CreatedBy      uuid.UUID
 }
 
@@ -496,6 +565,7 @@ func (q *Queries) CreatePass(ctx context.Context, arg CreatePassParams) (uuid.UU
 		arg.FromMinute,
 		arg.UntilMinute,
 		arg.Overnight,
+		arg.DailyCode,
 		arg.CreatedBy,
 	)
 	var id uuid.UUID
@@ -561,6 +631,16 @@ func (q *Queries) CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const dropOldDayCodes = `-- name: DropOldDayCodes :exec
+DELETE FROM security.day_codes WHERE day < current_date - 7
+`
+
+// Runs across all customers. Nobody can come in or leave with them any more.
+func (q *Queries) DropOldDayCodes(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, dropOldDayCodes)
+	return err
 }
 
 const endEngagement = `-- name: EndEngagement :exec
@@ -678,30 +758,79 @@ func (q *Queries) FindCard(ctx context.Context, arg FindCardParams) (SecurityAcc
 }
 
 const findCredential = `-- name: FindCredential :one
-SELECT id, tenant_id, society_id, pass_id, helper_id, token_hash, code_hash, created_at, replaced_at FROM security.credentials
-WHERE society_id = $1 AND replaced_at IS NULL AND (token_hash = $2 OR code_hash = $3)
-LIMIT 1
+SELECT c.id, c.tenant_id, c.society_id, c.pass_id, c.helper_id, c.token_hash, c.code_hash, c.created_at, c.replaced_at, c.daily, false::boolean AS old FROM security.credentials c
+WHERE c.society_id = $1 AND c.replaced_at IS NULL AND NOT c.daily AND (c.token_hash = $2 OR c.code_hash = $3)
+UNION ALL
+SELECT c.id, c.tenant_id, c.society_id, c.pass_id, c.helper_id, c.token_hash, c.code_hash, c.created_at, c.replaced_at, c.daily, (d.day <> $4::date)::boolean AS old FROM security.day_codes d JOIN security.credentials c ON c.id = d.credential_id AND c.replaced_at IS NULL
+WHERE d.society_id = $1 AND (d.token_hash = $2 OR d.code_hash = $3 AND d.day BETWEEN $4::date - 1 AND $4::date)
+ORDER BY old LIMIT 1
 `
 
 type FindCredentialParams struct {
 	SocietyID uuid.UUID
 	TokenHash []byte
 	CodeHash  []byte
+	Today     pgtype.Date
 }
 
-func (q *Queries) FindCredential(ctx context.Context, arg FindCredentialParams) (SecurityCredential, error) {
-	row := q.db.QueryRow(ctx, findCredential, arg.SocietyID, arg.TokenHash, arg.CodeHash)
-	var i SecurityCredential
+type FindCredentialRow struct {
+	SecurityCredential SecurityCredential
+	Old                bool
+}
+
+// What a code stands for. The code of another day is old: it can still be used to leave. The link to the codes of a pass is no code.
+func (q *Queries) FindCredential(ctx context.Context, arg FindCredentialParams) (FindCredentialRow, error) {
+	row := q.db.QueryRow(ctx, findCredential,
+		arg.SocietyID,
+		arg.TokenHash,
+		arg.CodeHash,
+		arg.Today,
+	)
+	var i FindCredentialRow
 	err := row.Scan(
-		&i.ID,
+		&i.SecurityCredential.ID,
+		&i.SecurityCredential.TenantID,
+		&i.SecurityCredential.SocietyID,
+		&i.SecurityCredential.PassID,
+		&i.SecurityCredential.HelperID,
+		&i.SecurityCredential.TokenHash,
+		&i.SecurityCredential.CodeHash,
+		&i.SecurityCredential.CreatedAt,
+		&i.SecurityCredential.ReplacedAt,
+		&i.SecurityCredential.Daily,
+		&i.Old,
+	)
+	return i, err
+}
+
+const findDailyPass = `-- name: FindDailyPass :one
+SELECT c.id AS credential_id, c.pass_id::uuid AS pass_id, c.tenant_id, c.society_id, s.name AS society_name, s.timezone FROM security.credentials c
+JOIN platform.societies s ON s.id = c.society_id AND s.status IN ('onboarding', 'active')
+JOIN platform.tenants t ON t.id = c.tenant_id AND t.status = 'active'
+JOIN platform.subscription_entitlements e ON e.tenant_id = c.tenant_id AND e.module = 'gate' AND e.access = 'full'
+WHERE c.token_hash = $1::bytea AND c.daily AND c.replaced_at IS NULL
+`
+
+type FindDailyPassRow struct {
+	CredentialID uuid.UUID
+	PassID       uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	SocietyName  string
+	Timezone     string
+}
+
+// Only for a society that is in use and has the gate.
+func (q *Queries) FindDailyPass(ctx context.Context, tokenHash []byte) (FindDailyPassRow, error) {
+	row := q.db.QueryRow(ctx, findDailyPass, tokenHash)
+	var i FindDailyPassRow
+	err := row.Scan(
+		&i.CredentialID,
+		&i.PassID,
 		&i.TenantID,
 		&i.SocietyID,
-		&i.PassID,
-		&i.HelperID,
-		&i.TokenHash,
-		&i.CodeHash,
-		&i.CreatedAt,
-		&i.ReplacedAt,
+		&i.SocietyName,
+		&i.Timezone,
 	)
 	return i, err
 }
@@ -982,6 +1111,52 @@ func (q *Queries) FindOpenVisit(ctx context.Context, arg FindOpenVisitParams) (F
 	return i, err
 }
 
+const findOwnEngagement = `-- name: FindOwnEngagement :one
+SELECT e.id, e.tenant_id, e.society_id, e.helper_id, e.unit_id, e.created_at, e.ended_at, h.name AS helper_name, u.code AS unit_code, s.currency, s.timezone
+FROM security.helper_engagements e JOIN security.helpers h ON h.id = e.helper_id JOIN property.units u ON u.id = e.unit_id JOIN platform.societies s ON s.id = e.society_id
+JOIN property.homes_of($1::uuid) m ON m.unit_id = e.unit_id AND m.since = e.household_since
+WHERE e.id = $2
+`
+
+type FindOwnEngagementParams struct {
+	UserID uuid.UUID
+	ID     uuid.UUID
+}
+
+type FindOwnEngagementRow struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	HelperID   uuid.UUID
+	UnitID     uuid.UUID
+	CreatedAt  time.Time
+	EndedAt    *time.Time
+	HelperName string
+	UnitCode   string
+	Currency   string
+	Timezone   string
+}
+
+// Work for a home, for somebody who belongs to that household today. For everybody else it is not there.
+func (q *Queries) FindOwnEngagement(ctx context.Context, arg FindOwnEngagementParams) (FindOwnEngagementRow, error) {
+	row := q.db.QueryRow(ctx, findOwnEngagement, arg.UserID, arg.ID)
+	var i FindOwnEngagementRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.HelperID,
+		&i.UnitID,
+		&i.CreatedAt,
+		&i.EndedAt,
+		&i.HelperName,
+		&i.UnitCode,
+		&i.Currency,
+		&i.Timezone,
+	)
+	return i, err
+}
+
 const findUnitsTyped = `-- name: FindUnitsTyped :many
 SELECT id FROM property.units WHERE society_id = $1 AND status = 'active'
     AND regexp_replace(lower(code), '[^[:alnum:]]', '', 'g') = $2::text LIMIT 2
@@ -1027,6 +1202,63 @@ func (q *Queries) FindVehicleByPlate(ctx context.Context, arg FindVehicleByPlate
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const firstPayMonth = `-- name: FirstPayMonth :one
+SELECT min(x.month)::date FROM (SELECT first_month AS month FROM security.helper_wages w WHERE w.engagement_id = $1
+    UNION ALL SELECT c.month FROM security.helper_changes c WHERE c.engagement_id = $1
+    UNION ALL SELECT p.month FROM security.helper_payments p WHERE p.engagement_id = $1
+    UNION ALL SELECT date_trunc('month', d.day)::date FROM security.helper_days d WHERE d.engagement_id = $1) x
+`
+
+// The earliest month for which a home noted something. Empty is none.
+func (q *Queries) FirstPayMonth(ctx context.Context, engagementID uuid.UUID) (pgtype.Date, error) {
+	row := q.db.QueryRow(ctx, firstPayMonth, engagementID)
+	var column_1 pgtype.Date
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const forgetHelperChange = `-- name: ForgetHelperChange :exec
+DELETE FROM security.helper_changes WHERE engagement_id = $1 AND month = $2
+`
+
+type ForgetHelperChangeParams struct {
+	EngagementID uuid.UUID
+	Month        pgtype.Date
+}
+
+func (q *Queries) ForgetHelperChange(ctx context.Context, arg ForgetHelperChangeParams) error {
+	_, err := q.db.Exec(ctx, forgetHelperChange, arg.EngagementID, arg.Month)
+	return err
+}
+
+const forgetHelperDay = `-- name: ForgetHelperDay :exec
+DELETE FROM security.helper_days WHERE engagement_id = $1 AND day = $2
+`
+
+type ForgetHelperDayParams struct {
+	EngagementID uuid.UUID
+	Day          pgtype.Date
+}
+
+func (q *Queries) ForgetHelperDay(ctx context.Context, arg ForgetHelperDayParams) error {
+	_, err := q.db.Exec(ctx, forgetHelperDay, arg.EngagementID, arg.Day)
+	return err
+}
+
+const forgetHelperWage = `-- name: ForgetHelperWage :exec
+DELETE FROM security.helper_wages WHERE engagement_id = $1 AND first_month = $2
+`
+
+type ForgetHelperWageParams struct {
+	EngagementID uuid.UUID
+	FirstMonth   pgtype.Date
+}
+
+func (q *Queries) ForgetHelperWage(ctx context.Context, arg ForgetHelperWageParams) error {
+	_, err := q.db.Exec(ctx, forgetHelperWage, arg.EngagementID, arg.FirstMonth)
+	return err
 }
 
 const getBlocklistEntry = `-- name: GetBlocklistEntry :one
@@ -1114,7 +1346,7 @@ func (q *Queries) GetCard(ctx context.Context, id uuid.UUID) (GetCardRow, error)
 }
 
 const getCredential = `-- name: GetCredential :one
-SELECT id, tenant_id, society_id, pass_id, helper_id, token_hash, code_hash, created_at, replaced_at FROM security.credentials WHERE id = $1
+SELECT id, tenant_id, society_id, pass_id, helper_id, token_hash, code_hash, created_at, replaced_at, daily FROM security.credentials WHERE id = $1
 `
 
 func (q *Queries) GetCredential(ctx context.Context, id uuid.UUID) (SecurityCredential, error) {
@@ -1130,6 +1362,7 @@ func (q *Queries) GetCredential(ctx context.Context, id uuid.UUID) (SecurityCred
 		&i.CodeHash,
 		&i.CreatedAt,
 		&i.ReplacedAt,
+		&i.Daily,
 	)
 	return i, err
 }
@@ -1285,6 +1518,28 @@ func (q *Queries) GetHelper(ctx context.Context, id uuid.UUID) (SecurityHelper, 
 	return i, err
 }
 
+const getHelperPayment = `-- name: GetHelperPayment :one
+SELECT id, tenant_id, society_id, engagement_id, month, paid_on, amount_minor, note, entered_by, created_at FROM security.helper_payments WHERE id = $1
+`
+
+func (q *Queries) GetHelperPayment(ctx context.Context, id uuid.UUID) (SecurityHelperPayment, error) {
+	row := q.db.QueryRow(ctx, getHelperPayment, id)
+	var i SecurityHelperPayment
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.EngagementID,
+		&i.Month,
+		&i.PaidOn,
+		&i.AmountMinor,
+		&i.Note,
+		&i.EnteredBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getHostPhone = `-- name: GetHostPhone :one
 SELECT h.resident_id, h.display_name, r.phone::text AS phone
 FROM property.unit_hosts h JOIN resident.residents r ON r.id = h.resident_id
@@ -1423,7 +1678,7 @@ func (q *Queries) GetParcel(ctx context.Context, id uuid.UUID) (SecurityParcel, 
 }
 
 const getPass = `-- name: GetPass :one
-SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, ps.overnight, u.code AS unit_code, c.display_name AS created_by_name,
+SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, ps.overnight, ps.daily_code, u.code AS unit_code, c.display_name AS created_by_name,
     EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
     COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
 FROM security.passes ps
@@ -1455,6 +1710,7 @@ type GetPassRow struct {
 	RevokedAt      *time.Time
 	RevokedBy      *uuid.UUID
 	Overnight      bool
+	DailyCode      bool
 	UnitCode       string
 	CreatedByName  string
 	Used           bool
@@ -1487,6 +1743,7 @@ func (q *Queries) GetPass(ctx context.Context, id uuid.UUID) (GetPassRow, error)
 		&i.RevokedAt,
 		&i.RevokedBy,
 		&i.Overnight,
+		&i.DailyCode,
 		&i.UnitCode,
 		&i.CreatedByName,
 		&i.Used,
@@ -1831,7 +2088,7 @@ func (q *Queries) ListBundleHelpers(ctx context.Context, societyID uuid.UUID) ([
 }
 
 const listBundlePasses = `-- name: ListBundlePasses :many
-SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, ps.overnight, c.id AS credential_id, c.token_hash, u.code AS unit_code,
+SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, ps.overnight, ps.daily_code, c.id AS credential_id, c.token_hash, u.code AS unit_code,
     COALESCE((SELECT string_agg(h.display_name, ', ' ORDER BY h.display_name) FROM property.unit_hosts h
         WHERE h.unit_id = ps.unit_id), '')::text AS host_names
 FROM security.passes ps
@@ -1874,6 +2131,7 @@ type ListBundlePassesRow struct {
 	RevokedAt      *time.Time
 	RevokedBy      *uuid.UUID
 	Overnight      bool
+	DailyCode      bool
 	CredentialID   uuid.UUID
 	TokenHash      []byte
 	UnitCode       string
@@ -1913,6 +2171,7 @@ func (q *Queries) ListBundlePasses(ctx context.Context, arg ListBundlePassesPara
 			&i.RevokedAt,
 			&i.RevokedBy,
 			&i.Overnight,
+			&i.DailyCode,
 			&i.CredentialID,
 			&i.TokenHash,
 			&i.UnitCode,
@@ -2020,6 +2279,43 @@ func (q *Queries) ListCards(ctx context.Context, arg ListCardsParams) ([]ListCar
 			&i.BlockedReason,
 			&i.Valid,
 			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDayCodes = `-- name: ListDayCodes :many
+SELECT credential_id, day, tenant_id, society_id, attempt, token_hash, code_hash FROM security.day_codes WHERE credential_id = ANY($1::uuid[]) AND day = ANY($2::date[])
+`
+
+type ListDayCodesParams struct {
+	CredentialIds []uuid.UUID
+	Days          []pgtype.Date
+}
+
+func (q *Queries) ListDayCodes(ctx context.Context, arg ListDayCodesParams) ([]SecurityDayCode, error) {
+	rows, err := q.db.Query(ctx, listDayCodes, arg.CredentialIds, arg.Days)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SecurityDayCode{}
+	for rows.Next() {
+		var i SecurityDayCode
+		if err := rows.Scan(
+			&i.CredentialID,
+			&i.Day,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.Attempt,
+			&i.TokenHash,
+			&i.CodeHash,
 		); err != nil {
 			return nil, err
 		}
@@ -2145,6 +2441,53 @@ func (q *Queries) ListDevices(ctx context.Context, societyID uuid.UUID) ([]ListD
 			&i.RegisteredAt,
 			&i.LastSeenAt,
 			&i.RegisteredByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEarlierWork = `-- name: ListEarlierWork :many
+SELECT e.id, h.name AS helper_name, h.kind AS helper_kind, u.code AS unit_code, e.ended_at::timestamptz AS ended_at
+FROM security.helper_engagements e JOIN security.helpers h ON h.id = e.helper_id JOIN property.units u ON u.id = e.unit_id
+JOIN property.homes_of($1::uuid) m ON m.unit_id = e.unit_id AND m.since = e.household_since
+WHERE e.society_id = $2 AND e.ended_at IS NOT NULL ORDER BY e.ended_at DESC LIMIT 100
+`
+
+type ListEarlierWorkParams struct {
+	UserID    uuid.UUID
+	SocietyID uuid.UUID
+}
+
+type ListEarlierWorkRow struct {
+	ID         uuid.UUID
+	HelperName string
+	HelperKind string
+	UnitCode   string
+	EndedAt    time.Time
+}
+
+// Work for the home of a person that has ended, so that they can still look up what they paid.
+func (q *Queries) ListEarlierWork(ctx context.Context, arg ListEarlierWorkParams) ([]ListEarlierWorkRow, error) {
+	rows, err := q.db.Query(ctx, listEarlierWork, arg.UserID, arg.SocietyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEarlierWorkRow{}
+	for rows.Next() {
+		var i ListEarlierWorkRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.HelperName,
+			&i.HelperKind,
+			&i.UnitCode,
+			&i.EndedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -2359,6 +2702,131 @@ func (q *Queries) ListHelper(ctx context.Context, arg ListHelperParams) error {
 	return err
 }
 
+const listHelperChanges = `-- name: ListHelperChanges :many
+SELECT month, amount_minor, note FROM security.helper_changes WHERE engagement_id = $1 AND month <= $2::date
+`
+
+type ListHelperChangesParams struct {
+	EngagementID uuid.UUID
+	UntilMonth   pgtype.Date
+}
+
+type ListHelperChangesRow struct {
+	Month       pgtype.Date
+	AmountMinor int64
+	Note        *string
+}
+
+func (q *Queries) ListHelperChanges(ctx context.Context, arg ListHelperChangesParams) ([]ListHelperChangesRow, error) {
+	rows, err := q.db.Query(ctx, listHelperChanges, arg.EngagementID, arg.UntilMonth)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListHelperChangesRow{}
+	for rows.Next() {
+		var i ListHelperChangesRow
+		if err := rows.Scan(&i.Month, &i.AmountMinor, &i.Note); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHelperDays = `-- name: ListHelperDays :many
+SELECT COALESCE(g.day, d.day)::date AS day, (g.day IS NOT NULL)::boolean AS came, COALESCE(d.worked, true)::boolean AS worked
+FROM (SELECT DISTINCT (v.entered_at AT TIME ZONE s.timezone)::date AS day
+    FROM security.helper_engagements e JOIN security.visits v ON v.helper_id = e.helper_id JOIN platform.societies s ON s.id = e.society_id
+    WHERE e.id = $1 AND v.entered_at >= e.created_at AND v.entered_at < COALESCE(e.ended_at, 'infinity')
+        AND (v.entered_at AT TIME ZONE s.timezone)::date BETWEEN $2::date AND $3::date) g
+FULL JOIN (SELECT x.day, x.worked FROM security.helper_days x WHERE x.engagement_id = $1 AND x.day BETWEEN $2::date AND $3::date) d ON d.day = g.day
+ORDER BY 1
+`
+
+type ListHelperDaysParams struct {
+	EngagementID uuid.UUID
+	FromDay      pgtype.Date
+	UntilDay     pgtype.Date
+}
+
+type ListHelperDaysRow struct {
+	Day    pgtype.Date
+	Came   bool
+	Worked bool
+}
+
+// The days on which the gate let them in while they worked for this home, and what the home says about a day.
+func (q *Queries) ListHelperDays(ctx context.Context, arg ListHelperDaysParams) ([]ListHelperDaysRow, error) {
+	rows, err := q.db.Query(ctx, listHelperDays, arg.EngagementID, arg.FromDay, arg.UntilDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListHelperDaysRow{}
+	for rows.Next() {
+		var i ListHelperDaysRow
+		if err := rows.Scan(&i.Day, &i.Came, &i.Worked); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHelperPayments = `-- name: ListHelperPayments :many
+SELECT p.id, p.month, p.paid_on, p.amount_minor, p.note, u.display_name AS entered_by_name
+FROM security.helper_payments p JOIN identity.users u ON u.id = p.entered_by
+WHERE p.engagement_id = $1 AND p.month <= $2::date ORDER BY p.paid_on, p.created_at
+`
+
+type ListHelperPaymentsParams struct {
+	EngagementID uuid.UUID
+	UntilMonth   pgtype.Date
+}
+
+type ListHelperPaymentsRow struct {
+	ID            uuid.UUID
+	Month         pgtype.Date
+	PaidOn        pgtype.Date
+	AmountMinor   int64
+	Note          *string
+	EnteredByName string
+}
+
+func (q *Queries) ListHelperPayments(ctx context.Context, arg ListHelperPaymentsParams) ([]ListHelperPaymentsRow, error) {
+	rows, err := q.db.Query(ctx, listHelperPayments, arg.EngagementID, arg.UntilMonth)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListHelperPaymentsRow{}
+	for rows.Next() {
+		var i ListHelperPaymentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Month,
+			&i.PaidOn,
+			&i.AmountMinor,
+			&i.Note,
+			&i.EnteredByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listHelperVisits = `-- name: ListHelperVisits :many
 SELECT v.id, v.entered_at::timestamptz AS entered_at, v.left_at FROM security.visits v
 WHERE v.helper_id = $1::uuid AND v.entered_at >= $2::timestamptz
@@ -2386,6 +2854,36 @@ func (q *Queries) ListHelperVisits(ctx context.Context, arg ListHelperVisitsPara
 	for rows.Next() {
 		var i ListHelperVisitsRow
 		if err := rows.Scan(&i.ID, &i.EnteredAt, &i.LeftAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHelperWages = `-- name: ListHelperWages :many
+SELECT first_month, per, amount_minor FROM security.helper_wages WHERE engagement_id = $1 ORDER BY first_month
+`
+
+type ListHelperWagesRow struct {
+	FirstMonth  pgtype.Date
+	Per         string
+	AmountMinor int64
+}
+
+func (q *Queries) ListHelperWages(ctx context.Context, engagementID uuid.UUID) ([]ListHelperWagesRow, error) {
+	rows, err := q.db.Query(ctx, listHelperWages, engagementID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListHelperWagesRow{}
+	for rows.Next() {
+		var i ListHelperWagesRow
+		if err := rows.Scan(&i.FirstMonth, &i.Per, &i.AmountMinor); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -2652,16 +3150,23 @@ func (q *Queries) ListIncidents(ctx context.Context, arg ListIncidentsParams) ([
 }
 
 const listInside = `-- name: ListInside :many
-SELECT v.id, v.visitor_name, v.party_size, v.registration, v.entered_at::timestamptz AS entered_at, c.token_hash,
+SELECT v.id, v.visitor_name, v.party_size, v.registration, v.entered_at::timestamptz AS entered_at,
+    CASE WHEN c.daily THEN (SELECT d.token_hash FROM security.day_codes d WHERE d.credential_id = c.id AND d.day = $1::date) ELSE c.token_hash END::bytea AS token_hash, c.id AS credential_id,
+    ARRAY(SELECT d.token_hash FROM security.day_codes d WHERE d.credential_id = c.id AND d.day < $1::date)::bytea[] AS old_hashes,
     COALESCE(u.code::text, (SELECT string_agg(DISTINCT eu.code::text, ', ') FROM security.current_engagements e
         JOIN property.units eu ON eu.id = e.unit_id WHERE e.helper_id = v.helper_id), '')::text AS unit_code
 FROM security.visits v
 LEFT JOIN property.units u ON u.id = v.unit_id
 LEFT JOIN security.credentials c ON c.replaced_at IS NULL AND (c.pass_id = v.pass_id OR c.helper_id = v.helper_id)
-WHERE v.society_id = $1 AND v.status = 'inside'
+WHERE v.society_id = $2 AND v.status = 'inside'
 ORDER BY v.entered_at DESC
 LIMIT 500
 `
+
+type ListInsideParams struct {
+	Today     pgtype.Date
+	SocietyID uuid.UUID
+}
 
 type ListInsideRow struct {
 	ID           uuid.UUID
@@ -2670,12 +3175,14 @@ type ListInsideRow struct {
 	Registration *string
 	EnteredAt    time.Time
 	TokenHash    []byte
+	CredentialID *uuid.UUID
+	OldHashes    [][]byte
 	UnitCode     string
 }
 
 // With the code that each came in with, so that a device can recognise it when they leave.
-func (q *Queries) ListInside(ctx context.Context, societyID uuid.UUID) ([]ListInsideRow, error) {
-	rows, err := q.db.Query(ctx, listInside, societyID)
+func (q *Queries) ListInside(ctx context.Context, arg ListInsideParams) ([]ListInsideRow, error) {
+	rows, err := q.db.Query(ctx, listInside, arg.Today, arg.SocietyID)
 	if err != nil {
 		return nil, err
 	}
@@ -2690,6 +3197,8 @@ func (q *Queries) ListInside(ctx context.Context, societyID uuid.UUID) ([]ListIn
 			&i.Registration,
 			&i.EnteredAt,
 			&i.TokenHash,
+			&i.CredentialID,
+			&i.OldHashes,
 			&i.UnitCode,
 		); err != nil {
 			return nil, err
@@ -2784,7 +3293,7 @@ func (q *Queries) ListParcels(ctx context.Context, arg ListParcelsParams) ([]Lis
 
 const listPasses = `-- name: ListPasses :many
 SELECT ps.id, ps.unit_id, u.code AS unit_code, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.single_use,
-    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.created_at, ps.revoked_at,
+    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.daily_code, ps.created_at, ps.revoked_at,
     c.display_name AS created_by_name,
     EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
     COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
@@ -2823,6 +3332,7 @@ type ListPassesRow struct {
 	FromMinute    int16
 	UntilMinute   int16
 	Overnight     bool
+	DailyCode     bool
 	CreatedAt     time.Time
 	RevokedAt     *time.Time
 	CreatedByName string
@@ -2861,6 +3371,7 @@ func (q *Queries) ListPasses(ctx context.Context, arg ListPassesParams) ([]ListP
 			&i.FromMinute,
 			&i.UntilMinute,
 			&i.Overnight,
+			&i.DailyCode,
 			&i.CreatedAt,
 			&i.RevokedAt,
 			&i.CreatedByName,
@@ -3222,6 +3733,15 @@ func (q *Queries) LockDevice(ctx context.Context, id uuid.UUID) (SecurityDevice,
 	return i, err
 }
 
+const lockEngagement = `-- name: LockEngagement :exec
+SELECT id FROM security.helper_engagements WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockEngagement(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockEngagement, id)
+	return err
+}
+
 const lockGate = `-- name: LockGate :one
 SELECT id, tenant_id, society_id, name, status, version, created_at, building_id, ask_hash FROM security.gates WHERE id = $1 FOR UPDATE
 `
@@ -3427,6 +3947,15 @@ func (q *Queries) RemoveBlocklistEntry(ctx context.Context, id uuid.UUID) error 
 	return err
 }
 
+const removeHelperPayment = `-- name: RemoveHelperPayment :exec
+DELETE FROM security.helper_payments WHERE id = $1
+`
+
+func (q *Queries) RemoveHelperPayment(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, removeHelperPayment, id)
+	return err
+}
+
 const replaceCredentials = `-- name: ReplaceCredentials :exec
 UPDATE security.credentials SET replaced_at = now()
 WHERE replaced_at IS NULL AND (pass_id = $1::uuid OR helper_id = $2::uuid)
@@ -3522,6 +4051,86 @@ type SetGateAskCodeParams struct {
 // Null turns off that visitors can ask by themselves at this gate.
 func (q *Queries) SetGateAskCode(ctx context.Context, arg SetGateAskCodeParams) error {
 	_, err := q.db.Exec(ctx, setGateAskCode, arg.AskHash, arg.ID)
+	return err
+}
+
+const setHelperChange = `-- name: SetHelperChange :exec
+INSERT INTO security.helper_changes (engagement_id, month, tenant_id, society_id, amount_minor, note)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (engagement_id, month) DO UPDATE SET amount_minor = EXCLUDED.amount_minor, note = EXCLUDED.note
+`
+
+type SetHelperChangeParams struct {
+	EngagementID uuid.UUID
+	Month        pgtype.Date
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	AmountMinor  int64
+	Note         *string
+}
+
+func (q *Queries) SetHelperChange(ctx context.Context, arg SetHelperChangeParams) error {
+	_, err := q.db.Exec(ctx, setHelperChange,
+		arg.EngagementID,
+		arg.Month,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.AmountMinor,
+		arg.Note,
+	)
+	return err
+}
+
+const setHelperDay = `-- name: SetHelperDay :exec
+INSERT INTO security.helper_days (engagement_id, day, tenant_id, society_id, worked) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (engagement_id, day) DO UPDATE SET worked = EXCLUDED.worked
+`
+
+type SetHelperDayParams struct {
+	EngagementID uuid.UUID
+	Day          pgtype.Date
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	Worked       bool
+}
+
+func (q *Queries) SetHelperDay(ctx context.Context, arg SetHelperDayParams) error {
+	_, err := q.db.Exec(ctx, setHelperDay,
+		arg.EngagementID,
+		arg.Day,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.Worked,
+	)
+	return err
+}
+
+const setHelperWage = `-- name: SetHelperWage :exec
+INSERT INTO security.helper_wages (tenant_id, society_id, engagement_id, first_month, per, amount_minor, set_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (engagement_id, first_month) DO UPDATE SET per = EXCLUDED.per, amount_minor = EXCLUDED.amount_minor, set_by = EXCLUDED.set_by
+`
+
+type SetHelperWageParams struct {
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	EngagementID uuid.UUID
+	FirstMonth   pgtype.Date
+	Per          string
+	AmountMinor  int64
+	SetBy        uuid.UUID
+}
+
+func (q *Queries) SetHelperWage(ctx context.Context, arg SetHelperWageParams) error {
+	_, err := q.db.Exec(ctx, setHelperWage,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.EngagementID,
+		arg.FirstMonth,
+		arg.Per,
+		arg.AmountMinor,
+		arg.SetBy,
+	)
 	return err
 }
 

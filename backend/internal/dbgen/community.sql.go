@@ -185,6 +185,136 @@ func (q *Queries) AddReport(ctx context.Context, arg AddReportParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const addShop = `-- name: AddShop :one
+INSERT INTO community.shops (tenant_id, society_id, owner_id, name, about, terms) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id
+`
+
+type AddShopParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	OwnerID   uuid.UUID
+	Name      string
+	About     string
+	Terms     *string
+}
+
+func (q *Queries) AddShop(ctx context.Context, arg AddShopParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addShop,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.OwnerID,
+		arg.Name,
+		arg.About,
+		arg.Terms,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const addShopItem = `-- name: AddShopItem :one
+INSERT INTO community.shop_items (tenant_id, society_id, shop_id, name, about, price_minor, unit, available)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
+`
+
+type AddShopItemParams struct {
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ShopID     uuid.UUID
+	Name       string
+	About      *string
+	PriceMinor int64
+	Unit       string
+	Available  bool
+}
+
+func (q *Queries) AddShopItem(ctx context.Context, arg AddShopItemParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addShopItem,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.ShopID,
+		arg.Name,
+		arg.About,
+		arg.PriceMinor,
+		arg.Unit,
+		arg.Available,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const addShopOrder = `-- name: AddShopOrder :one
+INSERT INTO community.shop_orders (tenant_id, society_id, shop_id, number, buyer_id, unit_id, note, wanted_on, total_minor)
+SELECT $1, $2, $3, COALESCE(max(o.number), 0) + 1, $4, $5, $6, $7, $8
+FROM community.shop_orders o WHERE o.shop_id = $3 RETURNING id, number
+`
+
+type AddShopOrderParams struct {
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ShopID     uuid.UUID
+	BuyerID    uuid.UUID
+	UnitID     uuid.UUID
+	Note       *string
+	WantedOn   pgtype.Date
+	TotalMinor int64
+}
+
+type AddShopOrderRow struct {
+	ID     uuid.UUID
+	Number int32
+}
+
+// The caller holds the row of the shop, so no number is given twice.
+func (q *Queries) AddShopOrder(ctx context.Context, arg AddShopOrderParams) (AddShopOrderRow, error) {
+	row := q.db.QueryRow(ctx, addShopOrder,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.ShopID,
+		arg.BuyerID,
+		arg.UnitID,
+		arg.Note,
+		arg.WantedOn,
+		arg.TotalMinor,
+	)
+	var i AddShopOrderRow
+	err := row.Scan(&i.ID, &i.Number)
+	return i, err
+}
+
+const addShopOrderLine = `-- name: AddShopOrderLine :exec
+INSERT INTO community.shop_order_lines (order_id, item_id, tenant_id, society_id, shop_id, name, unit, price_minor, quantity)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+`
+
+type AddShopOrderLineParams struct {
+	OrderID    uuid.UUID
+	ItemID     uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	ShopID     uuid.UUID
+	Name       string
+	Unit       string
+	PriceMinor int64
+	Quantity   int16
+}
+
+func (q *Queries) AddShopOrderLine(ctx context.Context, arg AddShopOrderLineParams) error {
+	_, err := q.db.Exec(ctx, addShopOrderLine,
+		arg.OrderID,
+		arg.ItemID,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.ShopID,
+		arg.Name,
+		arg.Unit,
+		arg.PriceMinor,
+		arg.Quantity,
+	)
+	return err
+}
+
 const blockPerson = `-- name: BlockPerson :execrows
 INSERT INTO community.blocks (tenant_id, society_id, user_id, blocked_id) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING
 `
@@ -260,6 +390,22 @@ func (q *Queries) CountOpenAdverts(ctx context.Context, arg CountOpenAdvertsPara
 	return count, err
 }
 
+const countOpenOrders = `-- name: CountOpenOrders :one
+SELECT count(*) FROM community.shop_orders WHERE shop_id = $1 AND buyer_id = $2 AND status IN ('placed', 'accepted', 'ready')
+`
+
+type CountOpenOrdersParams struct {
+	ShopID  uuid.UUID
+	BuyerID uuid.UUID
+}
+
+func (q *Queries) CountOpenOrders(ctx context.Context, arg CountOpenOrdersParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countOpenOrders, arg.ShopID, arg.BuyerID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countPets = `-- name: CountPets :one
 SELECT count(*) FROM community.current_pets WHERE unit_id = $1
 `
@@ -321,6 +467,15 @@ func (q *Queries) DecideReports(ctx context.Context, arg DecideReportsParams) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const decideShopReports = `-- name: DecideShopReports :exec
+UPDATE community.shop_reports SET decided_at = now() WHERE shop_id = $1 AND decided_at IS NULL
+`
+
+func (q *Queries) DecideShopReports(ctx context.Context, shopID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, decideShopReports, shopID)
+	return err
 }
 
 const dropAdvertPhoto = `-- name: DropAdvertPhoto :exec
@@ -466,7 +621,7 @@ func (q *Queries) GetBlock(ctx context.Context, id uuid.UUID) (CommunityBlock, e
 }
 
 const getCommunitySettings = `-- name: GetCommunitySettings :one
-SELECT society_id, tenant_id, adverts_on, rules, own_words FROM community.settings WHERE society_id = $1
+SELECT society_id, tenant_id, adverts_on, rules, own_words, shops_on FROM community.settings WHERE society_id = $1
 `
 
 func (q *Queries) GetCommunitySettings(ctx context.Context, societyID uuid.UUID) (CommunitySetting, error) {
@@ -478,6 +633,7 @@ func (q *Queries) GetCommunitySettings(ctx context.Context, societyID uuid.UUID)
 		&i.AdvertsOn,
 		&i.Rules,
 		&i.OwnWords,
+		&i.ShopsOn,
 	)
 	return i, err
 }
@@ -566,6 +722,124 @@ func (q *Queries) GetReport(ctx context.Context, id uuid.UUID) (GetReportRow, er
 	return i, err
 }
 
+const getShop = `-- name: GetShop :one
+SELECT x.id, x.tenant_id, x.society_id, x.owner_id, x.name, x.about, x.terms, x.takes_orders, x.status, x.removed_reason, x.version, x.created_at, w.display_name AS owner_name, s.currency, (now() AT TIME ZONE s.timezone)::date AS today,
+    EXISTS (SELECT 1 FROM community.blocks b
+        WHERE b.society_id = x.society_id AND (b.user_id = $1 AND b.blocked_id = x.owner_id OR b.user_id = x.owner_id AND b.blocked_id = $1))::boolean AS apart,
+    EXISTS (SELECT 1 FROM community.shown_shops v WHERE v.id = x.id)::boolean AS shown
+FROM community.shops x JOIN identity.users w ON w.id = x.owner_id JOIN platform.societies s ON s.id = x.society_id WHERE x.id = $2
+`
+
+type GetShopParams struct {
+	ReaderID uuid.UUID
+	ID       uuid.UUID
+}
+
+type GetShopRow struct {
+	CommunityShop CommunityShop
+	OwnerName     string
+	Currency      string
+	Today         pgtype.Date
+	Apart         bool
+	Shown         bool
+}
+
+func (q *Queries) GetShop(ctx context.Context, arg GetShopParams) (GetShopRow, error) {
+	row := q.db.QueryRow(ctx, getShop, arg.ReaderID, arg.ID)
+	var i GetShopRow
+	err := row.Scan(
+		&i.CommunityShop.ID,
+		&i.CommunityShop.TenantID,
+		&i.CommunityShop.SocietyID,
+		&i.CommunityShop.OwnerID,
+		&i.CommunityShop.Name,
+		&i.CommunityShop.About,
+		&i.CommunityShop.Terms,
+		&i.CommunityShop.TakesOrders,
+		&i.CommunityShop.Status,
+		&i.CommunityShop.RemovedReason,
+		&i.CommunityShop.Version,
+		&i.CommunityShop.CreatedAt,
+		&i.OwnerName,
+		&i.Currency,
+		&i.Today,
+		&i.Apart,
+		&i.Shown,
+	)
+	return i, err
+}
+
+const getShopItem = `-- name: GetShopItem :one
+SELECT id, tenant_id, society_id, shop_id, name, about, price_minor, unit, available, photo_file_id, removed_at, created_at FROM community.shop_items WHERE id = $1 AND removed_at IS NULL
+`
+
+func (q *Queries) GetShopItem(ctx context.Context, id uuid.UUID) (CommunityShopItem, error) {
+	row := q.db.QueryRow(ctx, getShopItem, id)
+	var i CommunityShopItem
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.ShopID,
+		&i.Name,
+		&i.About,
+		&i.PriceMinor,
+		&i.Unit,
+		&i.Available,
+		&i.PhotoFileID,
+		&i.RemovedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getShopOrder = `-- name: GetShopOrder :one
+SELECT o.id, o.tenant_id, o.society_id, o.shop_id, o.number, o.buyer_id, o.unit_id, o.note, o.wanted_on, o.total_minor, o.status, o.reason, o.created_at, o.changed_at, x.owner_id, x.name AS shop_name, w.display_name AS owner_name, b.display_name AS buyer_name, u.code AS unit_code, s.currency,
+    EXISTS (SELECT 1 FROM community.shown_shops v WHERE v.id = x.id)::boolean AS shown
+FROM community.shop_orders o JOIN community.shops x ON x.id = o.shop_id JOIN identity.users w ON w.id = x.owner_id JOIN identity.users b ON b.id = o.buyer_id
+JOIN property.units u ON u.id = o.unit_id JOIN platform.societies s ON s.id = o.society_id WHERE o.id = $1
+`
+
+type GetShopOrderRow struct {
+	CommunityShopOrder CommunityShopOrder
+	OwnerID            uuid.UUID
+	ShopName           string
+	OwnerName          string
+	BuyerName          string
+	UnitCode           string
+	Currency           string
+	Shown              bool
+}
+
+func (q *Queries) GetShopOrder(ctx context.Context, id uuid.UUID) (GetShopOrderRow, error) {
+	row := q.db.QueryRow(ctx, getShopOrder, id)
+	var i GetShopOrderRow
+	err := row.Scan(
+		&i.CommunityShopOrder.ID,
+		&i.CommunityShopOrder.TenantID,
+		&i.CommunityShopOrder.SocietyID,
+		&i.CommunityShopOrder.ShopID,
+		&i.CommunityShopOrder.Number,
+		&i.CommunityShopOrder.BuyerID,
+		&i.CommunityShopOrder.UnitID,
+		&i.CommunityShopOrder.Note,
+		&i.CommunityShopOrder.WantedOn,
+		&i.CommunityShopOrder.TotalMinor,
+		&i.CommunityShopOrder.Status,
+		&i.CommunityShopOrder.Reason,
+		&i.CommunityShopOrder.CreatedAt,
+		&i.CommunityShopOrder.ChangedAt,
+		&i.OwnerID,
+		&i.ShopName,
+		&i.OwnerName,
+		&i.BuyerName,
+		&i.UnitCode,
+		&i.Currency,
+		&i.Shown,
+	)
+	return i, err
+}
+
 const getTalk = `-- name: GetTalk :one
 SELECT t.id, t.tenant_id, t.society_id, t.advert_id, t.user_id, t.created_at, t.stopped_by, a.author_id, a.title, a.status AS advert_status, w.display_name AS with_name, o.display_name AS author_name,
     EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = t.society_id
@@ -634,6 +908,38 @@ type HasReportedParams struct {
 
 func (q *Queries) HasReported(ctx context.Context, arg HasReportedParams) (bool, error) {
 	row := q.db.QueryRow(ctx, hasReported, arg.UserID, arg.TalkID, arg.NoticeID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const hasReportedShop = `-- name: HasReportedShop :one
+SELECT EXISTS (SELECT 1 FROM community.shop_reports WHERE shop_id = $1 AND user_id = $2 AND decided_at IS NULL)
+`
+
+type HasReportedShopParams struct {
+	ShopID uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) HasReportedShop(ctx context.Context, arg HasReportedShopParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasReportedShop, arg.ShopID, arg.UserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const hasShop = `-- name: HasShop :one
+SELECT EXISTS (SELECT 1 FROM community.shops WHERE society_id = $1 AND owner_id = $2 AND status <> 'closed')
+`
+
+type HasShopParams struct {
+	SocietyID uuid.UUID
+	OwnerID   uuid.UUID
+}
+
+func (q *Queries) HasShop(ctx context.Context, arg HasShopParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasShop, arg.SocietyID, arg.OwnerID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -1103,6 +1409,265 @@ func (q *Queries) ListReports(ctx context.Context, arg ListReportsParams) ([]Lis
 	return items, nil
 }
 
+const listShopItems = `-- name: ListShopItems :many
+SELECT id, name, about, price_minor, unit, available, photo_file_id FROM community.shop_items WHERE shop_id = $1 AND removed_at IS NULL ORDER BY created_at, id
+`
+
+type ListShopItemsRow struct {
+	ID          uuid.UUID
+	Name        string
+	About       *string
+	PriceMinor  int64
+	Unit        string
+	Available   bool
+	PhotoFileID *uuid.UUID
+}
+
+func (q *Queries) ListShopItems(ctx context.Context, shopID uuid.UUID) ([]ListShopItemsRow, error) {
+	rows, err := q.db.Query(ctx, listShopItems, shopID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListShopItemsRow{}
+	for rows.Next() {
+		var i ListShopItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.About,
+			&i.PriceMinor,
+			&i.Unit,
+			&i.Available,
+			&i.PhotoFileID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listShopOrderLines = `-- name: ListShopOrderLines :many
+SELECT name, unit, price_minor, quantity FROM community.shop_order_lines WHERE order_id = $1 ORDER BY name, item_id
+`
+
+type ListShopOrderLinesRow struct {
+	Name       string
+	Unit       string
+	PriceMinor int64
+	Quantity   int16
+}
+
+func (q *Queries) ListShopOrderLines(ctx context.Context, orderID uuid.UUID) ([]ListShopOrderLinesRow, error) {
+	rows, err := q.db.Query(ctx, listShopOrderLines, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListShopOrderLinesRow{}
+	for rows.Next() {
+		var i ListShopOrderLinesRow
+		if err := rows.Scan(
+			&i.Name,
+			&i.Unit,
+			&i.PriceMinor,
+			&i.Quantity,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listShopOrders = `-- name: ListShopOrders :many
+SELECT o.id, o.number, o.status, o.total_minor, o.wanted_on, o.created_at, x.name AS shop_name, b.display_name AS buyer_name, u.code AS unit_code,
+    (SELECT string_agg(l.quantity || ' × ' || l.name, ', ' ORDER BY l.name) FROM community.shop_order_lines l WHERE l.order_id = o.id)::text AS what
+FROM community.shop_orders o JOIN community.shops x ON x.id = o.shop_id JOIN identity.users b ON b.id = o.buyer_id JOIN property.units u ON u.id = o.unit_id
+WHERE o.society_id = $1 AND CASE WHEN $2::boolean THEN x.owner_id = $3::uuid ELSE o.buyer_id = $3::uuid END
+    AND (NOT $4::boolean OR o.status IN ('placed', 'accepted', 'ready'))
+    AND (o.created_at, o.id) < ($5::timestamptz, $6::uuid)
+ORDER BY o.created_at DESC, o.id DESC LIMIT $7
+`
+
+type ListShopOrdersParams struct {
+	SocietyID uuid.UUID
+	OfShop    bool
+	ReaderID  uuid.UUID
+	OnlyOpen  bool
+	BeforeAt  time.Time
+	BeforeID  uuid.UUID
+	RowLimit  int32
+}
+
+type ListShopOrdersRow struct {
+	ID         uuid.UUID
+	Number     int32
+	Status     string
+	TotalMinor int64
+	WantedOn   pgtype.Date
+	CreatedAt  time.Time
+	ShopName   string
+	BuyerName  string
+	UnitCode   string
+	What       string
+}
+
+// What somebody ordered, or with of_shop what others ordered from them. Nobody else sees an order, not even the office.
+func (q *Queries) ListShopOrders(ctx context.Context, arg ListShopOrdersParams) ([]ListShopOrdersRow, error) {
+	rows, err := q.db.Query(ctx, listShopOrders,
+		arg.SocietyID,
+		arg.OfShop,
+		arg.ReaderID,
+		arg.OnlyOpen,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListShopOrdersRow{}
+	for rows.Next() {
+		var i ListShopOrdersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Status,
+			&i.TotalMinor,
+			&i.WantedOn,
+			&i.CreatedAt,
+			&i.ShopName,
+			&i.BuyerName,
+			&i.UnitCode,
+			&i.What,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listShopReports = `-- name: ListShopReports :many
+SELECT r.reason, r.words, r.created_at, w.display_name, (r.decided_at IS NOT NULL)::boolean AS decided
+FROM community.shop_reports r JOIN identity.users w ON w.id = r.user_id WHERE r.shop_id = $1 ORDER BY r.created_at, r.id
+`
+
+type ListShopReportsRow struct {
+	Reason      string
+	Words       *string
+	CreatedAt   time.Time
+	DisplayName string
+	Decided     bool
+}
+
+func (q *Queries) ListShopReports(ctx context.Context, shopID uuid.UUID) ([]ListShopReportsRow, error) {
+	rows, err := q.db.Query(ctx, listShopReports, shopID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListShopReportsRow{}
+	for rows.Next() {
+		var i ListShopReportsRow
+		if err := rows.Scan(
+			&i.Reason,
+			&i.Words,
+			&i.CreatedAt,
+			&i.DisplayName,
+			&i.Decided,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listShops = `-- name: ListShops :many
+SELECT x.id, x.tenant_id, x.society_id, x.owner_id, x.name, x.about, x.terms, x.takes_orders, x.status, x.removed_reason, x.version, x.created_at, w.display_name AS owner_name,
+    EXISTS (SELECT 1 FROM community.shown_shops v WHERE v.id = x.id)::boolean AS shown,
+    (SELECT count(*) FROM community.shop_items i WHERE i.shop_id = x.id AND i.removed_at IS NULL AND i.available) AS items,
+    (SELECT count(*) FROM community.shop_reports r WHERE r.shop_id = x.id AND r.decided_at IS NULL) AS reports,
+    ARRAY(SELECT i.id FROM community.shop_items i WHERE i.shop_id = x.id AND i.removed_at IS NULL AND i.photo_file_id IS NOT NULL ORDER BY i.created_at LIMIT 1)::uuid[] AS photos
+FROM community.shops x JOIN identity.users w ON w.id = x.owner_id
+WHERE x.society_id = $1 AND x.status <> 'closed'
+    AND (x.owner_id = $2::uuid OR $3::boolean OR x.id IN (SELECT v.id FROM community.shown_shops v)
+        AND NOT EXISTS (SELECT 1 FROM community.blocks b
+            WHERE b.society_id = x.society_id AND (b.user_id = $2 AND b.blocked_id = x.owner_id OR b.user_id = x.owner_id AND b.blocked_id = $2)))
+ORDER BY (x.owner_id = $2) DESC, CASE WHEN $3::boolean THEN (SELECT count(*) FROM community.shop_reports r WHERE r.shop_id = x.id AND r.decided_at IS NULL) ELSE 0 END DESC,
+    lower(x.name), x.id LIMIT 500
+`
+
+type ListShopsParams struct {
+	SocietyID uuid.UUID
+	ReaderID  uuid.UUID
+	Moderates bool
+}
+
+type ListShopsRow struct {
+	CommunityShop CommunityShop
+	OwnerName     string
+	Shown         bool
+	Items         int64
+	Reports       int64
+	Photos        []uuid.UUID
+}
+
+// What neighbours see and the reader's own one. For the office also the removed ones, those that people reported first.
+func (q *Queries) ListShops(ctx context.Context, arg ListShopsParams) ([]ListShopsRow, error) {
+	rows, err := q.db.Query(ctx, listShops, arg.SocietyID, arg.ReaderID, arg.Moderates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListShopsRow{}
+	for rows.Next() {
+		var i ListShopsRow
+		if err := rows.Scan(
+			&i.CommunityShop.ID,
+			&i.CommunityShop.TenantID,
+			&i.CommunityShop.SocietyID,
+			&i.CommunityShop.OwnerID,
+			&i.CommunityShop.Name,
+			&i.CommunityShop.About,
+			&i.CommunityShop.Terms,
+			&i.CommunityShop.TakesOrders,
+			&i.CommunityShop.Status,
+			&i.CommunityShop.RemovedReason,
+			&i.CommunityShop.Version,
+			&i.CommunityShop.CreatedAt,
+			&i.OwnerName,
+			&i.Shown,
+			&i.Items,
+			&i.Reports,
+			&i.Photos,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTalks = `-- name: ListTalks :many
 SELECT t.id, w.display_name AS with_name, (t.stopped_by IS NOT NULL OR EXISTS (SELECT 1 FROM community.blocks b WHERE b.society_id = t.society_id
         AND (b.user_id = t.user_id AND b.blocked_id = a.author_id OR b.user_id = a.author_id AND b.blocked_id = t.user_id)))::boolean AS stopped,
@@ -1149,6 +1714,41 @@ func (q *Queries) ListTalks(ctx context.Context, arg ListTalksParams) ([]ListTal
 	return items, nil
 }
 
+const listUnitsOfPerson = `-- name: ListUnitsOfPerson :many
+SELECT DISTINCT a.unit_id, u.code::text AS code FROM property.unit_people a JOIN property.units u ON u.id = a.unit_id
+WHERE a.society_id = $1 AND a.user_id = $2::uuid ORDER BY 2
+`
+
+type ListUnitsOfPersonParams struct {
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+}
+
+type ListUnitsOfPersonRow struct {
+	UnitID uuid.UUID
+	Code   string
+}
+
+func (q *Queries) ListUnitsOfPerson(ctx context.Context, arg ListUnitsOfPersonParams) ([]ListUnitsOfPersonRow, error) {
+	rows, err := q.db.Query(ctx, listUnitsOfPerson, arg.SocietyID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUnitsOfPersonRow{}
+	for rows.Next() {
+		var i ListUnitsOfPersonRow
+		if err := rows.Scan(&i.UnitID, &i.Code); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockAdvert = `-- name: LockAdvert :one
 SELECT id, tenant_id, society_id, author_id, by_office, kind, title, body, price_minor, price_per, unit_id, phone_sealed, status, removed_reason, ends_on, version, created_at FROM community.adverts WHERE id = $1 FOR UPDATE
 `
@@ -1178,6 +1778,26 @@ func (q *Queries) LockAdvert(ctx context.Context, id uuid.UUID) (CommunityAdvert
 	return i, err
 }
 
+const lockShop = `-- name: LockShop :exec
+SELECT id FROM community.shops WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockShop(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockShop, id)
+	return err
+}
+
+const lockShopOrder = `-- name: LockShopOrder :one
+SELECT status FROM community.shop_orders WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockShopOrder(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lockShopOrder, id)
+	var status string
+	err := row.Scan(&status)
+	return status, err
+}
+
 const lockTalk = `-- name: LockTalk :one
 SELECT id, tenant_id, society_id, advert_id, user_id, created_at, stopped_by FROM community.advert_talks WHERE id = $1 FOR UPDATE
 `
@@ -1195,6 +1815,21 @@ func (q *Queries) LockTalk(ctx context.Context, id uuid.UUID) (CommunityAdvertTa
 		&i.StoppedBy,
 	)
 	return i, err
+}
+
+const moveShopOrder = `-- name: MoveShopOrder :exec
+UPDATE community.shop_orders SET status = $1, reason = $2, changed_at = now() WHERE id = $3
+`
+
+type MoveShopOrderParams struct {
+	Status string
+	Reason *string
+	ID     uuid.UUID
+}
+
+func (q *Queries) MoveShopOrder(ctx context.Context, arg MoveShopOrderParams) error {
+	_, err := q.db.Exec(ctx, moveShopOrder, arg.Status, arg.Reason, arg.ID)
+	return err
 }
 
 const myReport = `-- name: MyReport :one
@@ -1289,6 +1924,15 @@ func (q *Queries) RemovePet(ctx context.Context, id uuid.UUID) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const removeShopItem = `-- name: RemoveShopItem :exec
+UPDATE community.shop_items SET removed_at = now() WHERE id = $1
+`
+
+func (q *Queries) RemoveShopItem(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, removeShopItem, id)
+	return err
+}
+
 const renewAdvert = `-- name: RenewAdvert :exec
 UPDATE community.adverts SET ends_on = $1, version = version + 1 WHERE id = $2
 `
@@ -1334,6 +1978,35 @@ func (q *Queries) ReportAdvert(ctx context.Context, arg ReportAdvertParams) (int
 	return result.RowsAffected(), nil
 }
 
+const reportShop = `-- name: ReportShop :execrows
+INSERT INTO community.shop_reports (tenant_id, society_id, shop_id, user_id, reason, words)
+VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING
+`
+
+type ReportShopParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	ShopID    uuid.UUID
+	UserID    uuid.UUID
+	Reason    string
+	Words     *string
+}
+
+func (q *Queries) ReportShop(ctx context.Context, arg ReportShopParams) (int64, error) {
+	result, err := q.db.Exec(ctx, reportShop,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.ShopID,
+		arg.UserID,
+		arg.Reason,
+		arg.Words,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const rulesAccepted = `-- name: RulesAccepted :one
 SELECT EXISTS (SELECT 1 FROM community.rule_acceptances WHERE society_id = $1 AND user_id = $2 AND version = $3)
 `
@@ -1352,8 +2025,8 @@ func (q *Queries) RulesAccepted(ctx context.Context, arg RulesAcceptedParams) (b
 }
 
 const saveCommunitySettings = `-- name: SaveCommunitySettings :exec
-INSERT INTO community.settings (society_id, tenant_id, adverts_on, rules, own_words) VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (society_id) DO UPDATE SET adverts_on = EXCLUDED.adverts_on, rules = EXCLUDED.rules, own_words = EXCLUDED.own_words
+INSERT INTO community.settings (society_id, tenant_id, adverts_on, rules, own_words, shops_on) VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (society_id) DO UPDATE SET adverts_on = EXCLUDED.adverts_on, rules = EXCLUDED.rules, own_words = EXCLUDED.own_words, shops_on = EXCLUDED.shops_on
 `
 
 type SaveCommunitySettingsParams struct {
@@ -1362,6 +2035,7 @@ type SaveCommunitySettingsParams struct {
 	AdvertsOn bool
 	Rules     *string
 	OwnWords  []string
+	ShopsOn   bool
 }
 
 func (q *Queries) SaveCommunitySettings(ctx context.Context, arg SaveCommunitySettingsParams) error {
@@ -1371,6 +2045,7 @@ func (q *Queries) SaveCommunitySettings(ctx context.Context, arg SaveCommunitySe
 		arg.AdvertsOn,
 		arg.Rules,
 		arg.OwnWords,
+		arg.ShopsOn,
 	)
 	return err
 }
@@ -1404,6 +2079,71 @@ type SetPetPhotoParams struct {
 func (q *Queries) SetPetPhoto(ctx context.Context, arg SetPetPhotoParams) error {
 	_, err := q.db.Exec(ctx, setPetPhoto, arg.PhotoID, arg.ID)
 	return err
+}
+
+const setShopItemPhoto = `-- name: SetShopItemPhoto :exec
+UPDATE community.shop_items SET photo_file_id = $1 WHERE id = $2
+`
+
+type SetShopItemPhotoParams struct {
+	PhotoFileID *uuid.UUID
+	ID          uuid.UUID
+}
+
+func (q *Queries) SetShopItemPhoto(ctx context.Context, arg SetShopItemPhotoParams) error {
+	_, err := q.db.Exec(ctx, setShopItemPhoto, arg.PhotoFileID, arg.ID)
+	return err
+}
+
+const setShopStatus = `-- name: SetShopStatus :exec
+UPDATE community.shops SET status = $1, removed_reason = $2, version = version + 1 WHERE id = $3
+`
+
+type SetShopStatusParams struct {
+	Status string
+	Reason *string
+	ID     uuid.UUID
+}
+
+func (q *Queries) SetShopStatus(ctx context.Context, arg SetShopStatusParams) error {
+	_, err := q.db.Exec(ctx, setShopStatus, arg.Status, arg.Reason, arg.ID)
+	return err
+}
+
+const stopShopOrders = `-- name: StopShopOrders :many
+UPDATE community.shop_orders SET status = 'declined', reason = $1, changed_at = now()
+WHERE shop_id = $2 AND status IN ('placed', 'accepted', 'ready') RETURNING id, buyer_id
+`
+
+type StopShopOrdersParams struct {
+	Reason *string
+	ShopID uuid.UUID
+}
+
+type StopShopOrdersRow struct {
+	ID      uuid.UUID
+	BuyerID uuid.UUID
+}
+
+// The open orders of a shop that is gone.
+func (q *Queries) StopShopOrders(ctx context.Context, arg StopShopOrdersParams) ([]StopShopOrdersRow, error) {
+	rows, err := q.db.Query(ctx, stopShopOrders, arg.Reason, arg.ShopID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StopShopOrdersRow{}
+	for rows.Next() {
+		var i StopShopOrdersRow
+		if err := rows.Scan(&i.ID, &i.BuyerID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const stopTalk = `-- name: StopTalk :execrows
@@ -1483,4 +2223,58 @@ func (q *Queries) UpdatePet(ctx context.Context, arg UpdatePetParams) (int64, er
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const updateShop = `-- name: UpdateShop :execrows
+UPDATE community.shops SET name = $1, about = $2, terms = $3, takes_orders = $4, version = version + 1
+WHERE id = $5 AND version = $6 AND status = 'open'
+`
+
+type UpdateShopParams struct {
+	Name        string
+	About       string
+	Terms       *string
+	TakesOrders bool
+	ID          uuid.UUID
+	Version     int32
+}
+
+func (q *Queries) UpdateShop(ctx context.Context, arg UpdateShopParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateShop,
+		arg.Name,
+		arg.About,
+		arg.Terms,
+		arg.TakesOrders,
+		arg.ID,
+		arg.Version,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateShopItem = `-- name: UpdateShopItem :exec
+UPDATE community.shop_items SET name = $1, about = $2, price_minor = $3, unit = $4, available = $5 WHERE id = $6
+`
+
+type UpdateShopItemParams struct {
+	Name       string
+	About      *string
+	PriceMinor int64
+	Unit       string
+	Available  bool
+	ID         uuid.UUID
+}
+
+func (q *Queries) UpdateShopItem(ctx context.Context, arg UpdateShopItemParams) error {
+	_, err := q.db.Exec(ctx, updateShopItem,
+		arg.Name,
+		arg.About,
+		arg.PriceMinor,
+		arg.Unit,
+		arg.Available,
+		arg.ID,
+	)
+	return err
 }

@@ -67,7 +67,7 @@ func (in *NewTax) check(ctx context.Context, q *dbgen.Queries, bookID uuid.UUID)
 // agree with the bills and payments.
 func postable(ctx context.Context, q *dbgen.Queries, bookID, id uuid.UUID, field string, types ...string) error {
 	a, err := accounting.Usable(ctx, q, bookID, id, field, types...)
-	if err == nil && a.Purpose != nil && slices.Contains([]string{accounting.Dues, accounting.Credit, accounting.Money, accounting.Vendors, accounting.Deposits, accounting.Payers}, *a.Purpose) {
+	if err == nil && a.Purpose != nil && slices.Contains([]string{accounting.Dues, accounting.Credit, accounting.Money, accounting.Vendors, accounting.Deposits, accounting.Payers, accounting.FixedDeposits}, *a.Purpose) {
 		err = accounting.Field(field, "Choose an account from the list.")
 	}
 	return err

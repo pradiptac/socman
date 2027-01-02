@@ -2,8 +2,8 @@
 SELECT * FROM community.settings WHERE society_id = @society_id;
 
 -- name: SaveCommunitySettings :exec
-INSERT INTO community.settings (society_id, tenant_id, adverts_on, rules, own_words) VALUES (@society_id, @tenant_id, @adverts_on, @rules, @own_words)
-ON CONFLICT (society_id) DO UPDATE SET adverts_on = EXCLUDED.adverts_on, rules = EXCLUDED.rules, own_words = EXCLUDED.own_words;
+INSERT INTO community.settings (society_id, tenant_id, adverts_on, rules, own_words, shops_on) VALUES (@society_id, @tenant_id, @adverts_on, @rules, @own_words, @shops_on)
+ON CONFLICT (society_id) DO UPDATE SET adverts_on = EXCLUDED.adverts_on, rules = EXCLUDED.rules, own_words = EXCLUDED.own_words, shops_on = EXCLUDED.shops_on;
 
 -- name: ListPets :many
 -- Those of the reader's homes, those that are shared, and with everything all of them.
@@ -237,3 +237,121 @@ WHERE decided_at IS NULL AND talk_id IS NOT DISTINCT FROM @talk_id AND notice_id
 -- What the office reads of a conversation that somebody reported: everything up to the report.
 SELECT m.id, w.display_name AS name, m.words, m.created_at FROM community.advert_messages m JOIN identity.users w ON w.id = m.user_id
 WHERE m.talk_id = @talk_id AND m.created_at <= @until ORDER BY m.created_at, m.id;
+
+-- name: ListShops :many
+-- What neighbours see and the reader's own one. For the office also the removed ones, those that people reported first.
+SELECT sqlc.embed(x), w.display_name AS owner_name,
+    EXISTS (SELECT 1 FROM community.shown_shops v WHERE v.id = x.id)::boolean AS shown,
+    (SELECT count(*) FROM community.shop_items i WHERE i.shop_id = x.id AND i.removed_at IS NULL AND i.available) AS items,
+    (SELECT count(*) FROM community.shop_reports r WHERE r.shop_id = x.id AND r.decided_at IS NULL) AS reports,
+    ARRAY(SELECT i.id FROM community.shop_items i WHERE i.shop_id = x.id AND i.removed_at IS NULL AND i.photo_file_id IS NOT NULL ORDER BY i.created_at LIMIT 1)::uuid[] AS photos
+FROM community.shops x JOIN identity.users w ON w.id = x.owner_id
+WHERE x.society_id = @society_id AND x.status <> 'closed'
+    AND (x.owner_id = @reader_id::uuid OR @moderates::boolean OR x.id IN (SELECT v.id FROM community.shown_shops v)
+        AND NOT EXISTS (SELECT 1 FROM community.blocks b
+            WHERE b.society_id = x.society_id AND (b.user_id = @reader_id AND b.blocked_id = x.owner_id OR b.user_id = x.owner_id AND b.blocked_id = @reader_id)))
+ORDER BY (x.owner_id = @reader_id) DESC, CASE WHEN @moderates::boolean THEN (SELECT count(*) FROM community.shop_reports r WHERE r.shop_id = x.id AND r.decided_at IS NULL) ELSE 0 END DESC,
+    lower(x.name), x.id LIMIT 500;
+
+-- name: GetShop :one
+SELECT sqlc.embed(x), w.display_name AS owner_name, s.currency, (now() AT TIME ZONE s.timezone)::date AS today,
+    EXISTS (SELECT 1 FROM community.blocks b
+        WHERE b.society_id = x.society_id AND (b.user_id = @reader_id AND b.blocked_id = x.owner_id OR b.user_id = x.owner_id AND b.blocked_id = @reader_id))::boolean AS apart,
+    EXISTS (SELECT 1 FROM community.shown_shops v WHERE v.id = x.id)::boolean AS shown
+FROM community.shops x JOIN identity.users w ON w.id = x.owner_id JOIN platform.societies s ON s.id = x.society_id WHERE x.id = @id;
+
+-- name: LockShop :exec
+SELECT id FROM community.shops WHERE id = @id FOR UPDATE;
+
+-- name: HasShop :one
+SELECT EXISTS (SELECT 1 FROM community.shops WHERE society_id = @society_id AND owner_id = @owner_id AND status <> 'closed');
+
+-- name: AddShop :one
+INSERT INTO community.shops (tenant_id, society_id, owner_id, name, about, terms) VALUES (@tenant_id, @society_id, @owner_id, @name, @about, @terms) RETURNING id;
+
+-- name: UpdateShop :execrows
+UPDATE community.shops SET name = @name, about = @about, terms = @terms, takes_orders = @takes_orders, version = version + 1
+WHERE id = @id AND version = @version AND status = 'open';
+
+-- name: SetShopStatus :exec
+UPDATE community.shops SET status = @status, removed_reason = sqlc.narg('reason'), version = version + 1 WHERE id = @id;
+
+-- name: ListShopItems :many
+SELECT id, name, about, price_minor, unit, available, photo_file_id FROM community.shop_items WHERE shop_id = @shop_id AND removed_at IS NULL ORDER BY created_at, id;
+
+-- name: GetShopItem :one
+SELECT * FROM community.shop_items WHERE id = @id AND removed_at IS NULL;
+
+-- name: AddShopItem :one
+INSERT INTO community.shop_items (tenant_id, society_id, shop_id, name, about, price_minor, unit, available)
+VALUES (@tenant_id, @society_id, @shop_id, @name, @about, @price_minor, @unit, @available) RETURNING id;
+
+-- name: UpdateShopItem :exec
+UPDATE community.shop_items SET name = @name, about = @about, price_minor = @price_minor, unit = @unit, available = @available WHERE id = @id;
+
+-- name: SetShopItemPhoto :exec
+UPDATE community.shop_items SET photo_file_id = @photo_file_id WHERE id = @id;
+
+-- name: RemoveShopItem :exec
+UPDATE community.shop_items SET removed_at = now() WHERE id = @id;
+
+-- name: ReportShop :execrows
+INSERT INTO community.shop_reports (tenant_id, society_id, shop_id, user_id, reason, words)
+VALUES (@tenant_id, @society_id, @shop_id, @user_id, @reason, @words) ON CONFLICT DO NOTHING;
+
+-- name: ListShopReports :many
+SELECT r.reason, r.words, r.created_at, w.display_name, (r.decided_at IS NOT NULL)::boolean AS decided
+FROM community.shop_reports r JOIN identity.users w ON w.id = r.user_id WHERE r.shop_id = @shop_id ORDER BY r.created_at, r.id;
+
+-- name: HasReportedShop :one
+SELECT EXISTS (SELECT 1 FROM community.shop_reports WHERE shop_id = @shop_id AND user_id = @user_id AND decided_at IS NULL);
+
+-- name: DecideShopReports :exec
+UPDATE community.shop_reports SET decided_at = now() WHERE shop_id = @shop_id AND decided_at IS NULL;
+
+-- name: ListUnitsOfPerson :many
+SELECT DISTINCT a.unit_id, u.code::text AS code FROM property.unit_people a JOIN property.units u ON u.id = a.unit_id
+WHERE a.society_id = @society_id AND a.user_id = @user_id::uuid ORDER BY 2;
+
+-- name: CountOpenOrders :one
+SELECT count(*) FROM community.shop_orders WHERE shop_id = @shop_id AND buyer_id = @buyer_id AND status IN ('placed', 'accepted', 'ready');
+
+-- name: AddShopOrder :one
+-- The caller holds the row of the shop, so no number is given twice.
+INSERT INTO community.shop_orders (tenant_id, society_id, shop_id, number, buyer_id, unit_id, note, wanted_on, total_minor)
+SELECT @tenant_id, @society_id, @shop_id, COALESCE(max(o.number), 0) + 1, @buyer_id, @unit_id, @note, @wanted_on, @total_minor
+FROM community.shop_orders o WHERE o.shop_id = @shop_id RETURNING id, number;
+
+-- name: AddShopOrderLine :exec
+INSERT INTO community.shop_order_lines (order_id, item_id, tenant_id, society_id, shop_id, name, unit, price_minor, quantity)
+VALUES (@order_id, @item_id, @tenant_id, @society_id, @shop_id, @name, @unit, @price_minor, @quantity);
+
+-- name: GetShopOrder :one
+SELECT sqlc.embed(o), x.owner_id, x.name AS shop_name, w.display_name AS owner_name, b.display_name AS buyer_name, u.code AS unit_code, s.currency,
+    EXISTS (SELECT 1 FROM community.shown_shops v WHERE v.id = x.id)::boolean AS shown
+FROM community.shop_orders o JOIN community.shops x ON x.id = o.shop_id JOIN identity.users w ON w.id = x.owner_id JOIN identity.users b ON b.id = o.buyer_id
+JOIN property.units u ON u.id = o.unit_id JOIN platform.societies s ON s.id = o.society_id WHERE o.id = @id;
+
+-- name: LockShopOrder :one
+SELECT status FROM community.shop_orders WHERE id = @id FOR UPDATE;
+
+-- name: ListShopOrderLines :many
+SELECT name, unit, price_minor, quantity FROM community.shop_order_lines WHERE order_id = @order_id ORDER BY name, item_id;
+
+-- name: MoveShopOrder :exec
+UPDATE community.shop_orders SET status = @status, reason = @reason, changed_at = now() WHERE id = @id;
+
+-- name: ListShopOrders :many
+-- What somebody ordered, or with of_shop what others ordered from them. Nobody else sees an order, not even the office.
+SELECT o.id, o.number, o.status, o.total_minor, o.wanted_on, o.created_at, x.name AS shop_name, b.display_name AS buyer_name, u.code AS unit_code,
+    (SELECT string_agg(l.quantity || ' × ' || l.name, ', ' ORDER BY l.name) FROM community.shop_order_lines l WHERE l.order_id = o.id)::text AS what
+FROM community.shop_orders o JOIN community.shops x ON x.id = o.shop_id JOIN identity.users b ON b.id = o.buyer_id JOIN property.units u ON u.id = o.unit_id
+WHERE o.society_id = @society_id AND CASE WHEN @of_shop::boolean THEN x.owner_id = @reader_id::uuid ELSE o.buyer_id = @reader_id::uuid END
+    AND (NOT @only_open::boolean OR o.status IN ('placed', 'accepted', 'ready'))
+    AND (o.created_at, o.id) < (@before_at::timestamptz, @before_id::uuid)
+ORDER BY o.created_at DESC, o.id DESC LIMIT @row_limit;
+
+-- name: StopShopOrders :many
+-- The open orders of a shop that is gone.
+UPDATE community.shop_orders SET status = 'declined', reason = @reason, changed_at = now()
+WHERE shop_id = @shop_id AND status IN ('placed', 'accepted', 'ready') RETURNING id, buyer_id;

@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { api, call, type Place } from "@/lib/api/client";
+import { api, call, type Place, type PlacePause } from "@/lib/api/client";
+import { formatDate } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 
 /** The places that can be booked, and what the reader may do with them. */
@@ -15,6 +16,25 @@ export function usePlaces() {
         .data,
   });
 }
+
+/** Homes that cannot book for some days: all of them for the office, and the own ones for everybody else. */
+export function usePauses() {
+  const { societyId, can } = useCurrent();
+  return useQuery({
+    queryKey: ["place-pauses", societyId],
+    enabled: can("amenity.booking.view"),
+    queryFn: async () =>
+      (
+        await call(
+          api.GET("/societies/{societyId}/place-pauses", { params: { path: { societyId } } }),
+        )
+      ).data,
+  });
+}
+
+/** A pause ends at midnight, and people think of the day before. */
+export const lastDayOf = (pause: PlacePause) =>
+  formatDate(new Date(Date.parse(pause.ends_at) - 1000).toISOString());
 
 /** The times of a place from a day on. */
 export function useTimes(place: Place, from: string) {

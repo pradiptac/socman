@@ -27,6 +27,7 @@ const invitation = z
     from: z.string(),
     until: z.string(),
     overnight: z.boolean(),
+    daily_code: z.boolean(),
     registration: optionalText(20),
     phone: optionalText(30),
   })
@@ -67,6 +68,7 @@ export function InviteDialog({
         from: "09:00",
         until: "18:00",
         overnight: false,
+        daily_code: false,
         registration: "",
         phone: "",
       }}
@@ -82,6 +84,7 @@ export function InviteDialog({
           phone: v.phone,
           single_use: !several,
           overnight: v.overnight,
+          daily_code: several && v.daily_code,
           first_day: v.first_day,
           last_day: several ? v.last_day : v.first_day,
           weekdays: several && v.weekdays.length > 0 ? v.weekdays.map(Number) : null,
@@ -98,7 +101,7 @@ export function InviteDialog({
           id: data.id,
           name: v.visitor_name,
           when: whenOf({ ...body, weekdays: body.weekdays ?? null }),
-          code: { token: data.token, digits: data.digits },
+          code: { token: data.token, digits: data.digits, daily: data.daily },
         });
       }}
     >
@@ -170,6 +173,16 @@ export function InviteDialog({
                   ))}
                 </div>
               </fieldset>
+            )}
+            {several && (
+              <Tick
+                form={form}
+                name="daily_code"
+                label={t("New code each day")}
+                hint={t(
+                  "The visitor opens a link to see the code of the day. They need a phone with internet.",
+                )}
+              />
             )}
             <Select
               form={form}

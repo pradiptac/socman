@@ -12,6 +12,7 @@ import { big, Board, EndShift, useDesk, Who, type Shift } from "./board";
 import { CodeField, type Code } from "./code-field";
 import { ParcelDialog, ParcelsHere, type ParcelOpen } from "./desk-parcels";
 import { VehicleCheck } from "./more";
+import { PlacesToday } from "./places-today";
 import { ReportIncident } from "./report-incident";
 import { atTime, people } from "./words";
 
@@ -115,6 +116,7 @@ export function TowerDesk({ shift }: { shift: Shift }) {
           }}
         </Loaded>
       </Section>
+      <PlacesToday gateId={gateId} />
       <ParcelsHere gateId={gateId} onShow={(name, parcel) => show({ name, parcel })} />
       {open?.name === "end" && <EndShift onClose={close} onDone={finish} />}
       {open?.name === "vehicle" && <VehicleCheck gateId={gateId} onClose={close} />}

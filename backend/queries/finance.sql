@@ -104,8 +104,8 @@ WHERE i.book_id = @book_id AND i.status = 'published' AND i.due_on < @before::da
 GROUP BY i.unit_id;
 
 -- name: CreateBillingRun :one
-INSERT INTO finance.billing_runs (tenant_id, society_id, book_id, month, title, issue_on, due_on, occupancy_id, moved, created_by)
-VALUES (@tenant_id, @society_id, @book_id, @month, @title, @issue_on, @due_on, @occupancy_id, @moved, @created_by) RETURNING *;
+INSERT INTO finance.billing_runs (tenant_id, society_id, book_id, month, title, issue_on, due_on, occupancy_id, moved, from_file, created_by)
+VALUES (@tenant_id, @society_id, @book_id, @month, @title, @issue_on, @due_on, @occupancy_id, @moved, @from_file, @created_by) RETURNING *;
 
 -- name: SetBillingProblems :exec
 UPDATE finance.billing_runs SET problems = @problems WHERE id = @id;
@@ -224,9 +224,39 @@ ORDER BY p.received_on, p.number;
 
 -- name: CreatePayment :one
 INSERT INTO finance.payments (tenant_id, society_id, book_id, number, unit_id, payer, money_account_id, method, reference,
-    received_on, amount_minor, note, created_by)
+    received_on, amount_minor, note, purpose_account_id, created_by)
 VALUES (@tenant_id, @society_id, @book_id, @number, @unit_id, @payer, @money_account_id, @method, @reference,
-    @received_on, @amount_minor, @note, @created_by) RETURNING *;
+    @received_on, @amount_minor, @note, @purpose_account_id, @created_by) RETURNING *;
+
+-- name: FreePurpose :execrows
+UPDATE finance.payments SET purpose_account_id = NULL WHERE id = @id AND status = 'received' AND purpose_account_id IS NOT NULL;
+
+-- name: ListPurposeShares :many
+-- How much of each bill a payment for one purpose may pay: the lines of that account with their part of the tax, less what
+-- was taken off, and what payments for the same purpose pay of it now. See ADR-0076.
+WITH lines AS (
+    SELECT l.invoice_id, l.account_id, l.charge_id, l.tax_id, l.amount_minor - COALESCE((SELECT sum(r.amount_minor) FROM finance.correction_lines r
+        JOIN finance.corrections c ON c.id = r.correction_id WHERE r.invoice_line_id = l.id AND c.status = 'approved'), 0) AS minor
+    FROM finance.invoice_lines l WHERE l.invoice_id = ANY(@invoice_ids::uuid[])
+), taxed AS (
+    SELECT t.invoice_id, t.tax_id, t.minor, b.account_id, sum(b.minor) AS of_account, sum(sum(b.minor)) OVER (PARTITION BY t.invoice_id, t.tax_id) AS of_all
+    FROM lines t JOIN lines b ON b.invoice_id = t.invoice_id AND b.charge_id IS NOT NULL
+        AND EXISTS (SELECT 1 FROM finance.charge_taxes x WHERE x.charge_id = b.charge_id AND x.tax_id = t.tax_id)
+    WHERE t.tax_id IS NOT NULL GROUP BY t.invoice_id, t.tax_id, t.minor, b.account_id
+), floors AS (
+    SELECT *, floor(minor * of_account / NULLIF(of_all, 0)) AS part FROM taxed
+), split AS (
+    -- What rounding leaves goes to the largest part, so that the parts are the whole tax.
+    SELECT invoice_id, account_id, part + CASE WHEN row_number() OVER (PARTITION BY invoice_id, tax_id ORDER BY of_account DESC, account_id) = 1
+        THEN minor - sum(part) OVER (PARTITION BY invoice_id, tax_id) ELSE 0 END AS minor FROM floors
+), parts AS (
+    SELECT invoice_id, account_id, sum(minor) AS minor FROM lines WHERE tax_id IS NULL GROUP BY invoice_id, account_id
+    UNION ALL
+    SELECT invoice_id, account_id, sum(minor) FROM split GROUP BY invoice_id, account_id
+)
+SELECT s.invoice_id, s.account_id, COALESCE(sum(s.minor), 0)::bigint AS share_minor, COALESCE((SELECT sum(a.amount_minor) FROM finance.allocations a
+    JOIN finance.payments p ON p.id = a.payment_id WHERE a.invoice_id = s.invoice_id AND p.purpose_account_id = s.account_id), 0)::bigint AS used_minor
+FROM parts s GROUP BY s.invoice_id, s.account_id;
 
 -- name: RefundPayment :exec
 UPDATE finance.payments SET refunded_minor = refunded_minor + @amount_minor WHERE id = @id;
@@ -241,7 +271,7 @@ VALUES (@tenant_id, @society_id, @book_id, @payment_id, @invoice_id, @journal_id
 -- name: ListAllocations :many
 -- What payments pay of bills now. What was taken back is not in it.
 SELECT a.payment_id, a.invoice_id, sum(a.amount_minor)::bigint AS amount_minor, p.number AS payment_number, p.received_on,
-    i.number::integer AS invoice_number, i.label::text AS invoice_label, r.title AS run_title, p.method
+    i.number::integer AS invoice_number, i.label::text AS invoice_label, r.title AS run_title, p.method, p.purpose_account_id
 FROM finance.allocations a
 JOIN finance.payments p ON p.id = a.payment_id JOIN finance.invoices i ON i.id = a.invoice_id JOIN finance.billing_runs r ON r.id = i.run_id
 WHERE (sqlc.narg('payment_id')::uuid IS NULL OR a.payment_id = sqlc.narg('payment_id')::uuid)
@@ -251,15 +281,16 @@ GROUP BY a.payment_id, a.invoice_id, p.id, i.id, r.id HAVING sum(a.amount_minor)
 ORDER BY p.received_on, p.number, i.number;
 
 -- name: GetPayment :one
-SELECT sqlc.embed(p), u.code AS unit_code, a.name AS money_account_name, c.display_name AS created_by_name,
+SELECT sqlc.embed(p), u.code AS unit_code, a.name AS money_account_name, c.display_name AS created_by_name, f.name AS purpose,
     ARRAY(SELECT x.user_id FROM finance.payment_readers x WHERE x.payment_id = p.id)::uuid[] AS readers
 FROM finance.payments p JOIN property.units u ON u.id = p.unit_id
 JOIN finance.money_accounts m ON m.id = p.money_account_id JOIN finance.accounts a ON a.id = m.account_id
-JOIN identity.users c ON c.id = p.created_by
+JOIN identity.users c ON c.id = p.created_by LEFT JOIN finance.accounts f ON f.id = p.purpose_account_id
 WHERE p.id = @id;
 
 -- name: ListPayments :many
-SELECT p.*, u.code AS unit_code FROM finance.payments p JOIN property.units u ON u.id = p.unit_id
+SELECT p.*, u.code AS unit_code, f.name AS purpose FROM finance.payments p JOIN property.units u ON u.id = p.unit_id
+LEFT JOIN finance.accounts f ON f.id = p.purpose_account_id
 WHERE p.book_id = @book_id AND (p.created_at, p.id) < (@before_at, @before_id::uuid)
     AND (sqlc.narg('unit_id')::uuid IS NULL OR p.unit_id = sqlc.narg('unit_id')::uuid)
     AND (@search::text = '' OR strpos(lower(u.code), lower(@search::text)) > 0 OR p.number::text = @search::text
@@ -271,13 +302,14 @@ ORDER BY p.created_at DESC, p.id DESC LIMIT @row_limit;
 
 -- name: ListUnitBalances :many
 -- What units owe and what they have paid ahead. With only_for, just the units this login owns.
-SELECT u.id, u.code, i.due_minor, i.overdue_minor, i.oldest_due_on, p.credit_minor
+SELECT u.id, u.code, i.due_minor, i.overdue_minor, i.oldest_due_on, p.credit_minor, p.reserved_minor
 FROM property.units u,
     LATERAL (SELECT COALESCE(sum(i.open_minor), 0)::bigint AS due_minor,
             COALESCE(sum(i.open_minor) FILTER (WHERE i.due_on < @today::date), 0)::bigint AS overdue_minor,
             min(i.due_on)::date AS oldest_due_on
         FROM finance.invoices i WHERE i.book_id = @book_id AND i.unit_id = u.id AND i.status = 'published' AND i.open_minor > 0) i,
-    LATERAL (SELECT COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor), 0)::bigint AS credit_minor
+    LATERAL (SELECT COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor), 0)::bigint AS credit_minor,
+            COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor) FILTER (WHERE p.purpose_account_id IS NOT NULL), 0)::bigint AS reserved_minor
         FROM finance.payments p WHERE p.book_id = @book_id AND p.unit_id = u.id AND p.status = 'received') p
 WHERE u.society_id = @society_id
     AND (sqlc.narg('only_for')::uuid IS NULL OR u.id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = sqlc.narg('only_for')::uuid)))
@@ -620,6 +652,15 @@ SELECT i.id, i.number::integer AS number, i.label::text AS label, i.unit_id, u.c
 FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id
 WHERE i.book_id = @book_id AND i.status = 'published' AND i.open_minor > 0 ORDER BY i.issue_on, i.number LIMIT 20000;
 
+-- name: ListBillLineNames :many
+-- What a line of an uploaded bill can be for: the name of a charge that still runs, or of an account that bills may go to.
+SELECT c.name, c.account_id, a.purpose, true AS charge FROM finance.charges c JOIN finance.accounts a ON a.id = c.account_id
+WHERE c.book_id = @book_id AND (c.last_month IS NULL OR c.last_month >= @month::date) AND a.status = 'active'
+UNION ALL
+SELECT a.name, a.id, a.purpose, false FROM finance.accounts a WHERE a.book_id = @book_id AND a.status = 'active' AND a.type IN ('income', 'equity', 'liability')
+    AND COALESCE(a.purpose, '') NOT IN ('credit', 'vendors', 'deposits')
+ORDER BY charge DESC;
+
 -- name: MonthHasRun :one
 SELECT EXISTS (SELECT 1 FROM finance.billing_runs WHERE book_id = @book_id AND month = @month::date AND status <> 'discarded');
 
@@ -647,11 +688,14 @@ WITH fees AS (
         FROM finance.allocations a JOIN finance.payments p ON p.id = a.payment_id WHERE a.invoice_id = x.id AND p.received_on < f.issue_on) paid ON true
 ), money AS (
     -- What had arrived, without what went to bills that were not late yet.
-    SELECT f.id AS fee_id, COALESCE(sum(p.amount_minor - p.refunded_minor - other.minor), 0) AS minor,
-        COALESCE(sum(p.amount_minor - p.refunded_minor - other.minor) FILTER (WHERE p.id = @payment_id::uuid), 0) AS here_minor
+    -- Money for one purpose counts only as far as it pays a late bill: it may not pay the rest of it.
+    SELECT f.id AS fee_id, COALESCE(sum(free.minor), 0) AS minor, COALESCE(sum(free.minor) FILTER (WHERE p.id = @payment_id::uuid), 0) AS here_minor
     FROM fees f LEFT JOIN finance.payments p ON p.book_id = f.book_id AND p.unit_id = f.unit_id AND p.status = 'received' AND p.received_on < f.issue_on
     LEFT JOIN LATERAL (SELECT COALESCE(sum(a.amount_minor), 0) AS minor FROM finance.allocations a JOIN finance.invoices x ON x.id = a.invoice_id
         WHERE a.payment_id = p.id AND x.id <> f.id AND x.issue_on < f.issue_on AND x.due_on >= f.issue_on - @grace_days::integer) other ON true
+    LEFT JOIN LATERAL (SELECT CASE WHEN p.purpose_account_id IS NULL THEN p.amount_minor - p.refunded_minor - other.minor
+        ELSE (SELECT COALESCE(sum(a.amount_minor), 0) FROM finance.allocations a JOIN finance.invoices x ON x.id = a.invoice_id
+            WHERE a.payment_id = p.id AND x.due_on < f.issue_on - @grace_days::integer) END AS minor) free ON true
     GROUP BY f.id
 )
 SELECT f.id AS invoice_id, f.line_id, COALESCE(f.label, '')::text AS label, f.fee_minor::bigint AS fee_minor,
@@ -811,3 +855,41 @@ WHERE p.bill_id = @bill_id ORDER BY p.number;
 
 -- name: ReversePayerPayment :execrows
 UPDATE finance.payer_payments SET status = 'reversed' WHERE id = @id AND status = 'received';
+
+-- Money of the society that lies at a bank until a day. See ADR-0076.
+
+-- name: CreateFixedDeposit :exec
+INSERT INTO finance.fixed_deposits (id, tenant_id, society_id, book_id, bank, reference, account_id, amount_minor, starts_on, ends_on, expected_interest_minor, note, created_by)
+VALUES (@id, @tenant_id, @society_id, @book_id, @bank, @reference, @account_id, @amount_minor, @starts_on, @ends_on, @expected_interest_minor, @note, @created_by);
+
+-- name: AddFixedDepositStep :exec
+INSERT INTO finance.fixed_deposit_steps (id, tenant_id, society_id, book_id, fixed_deposit_id, kind, happened_on, interest_minor, journal_id)
+SELECT @id, d.tenant_id, d.society_id, d.book_id, d.id, @kind, @happened_on, @interest_minor, sqlc.narg('journal_id')::uuid
+FROM finance.fixed_deposits d WHERE d.id = @fixed_deposit_id;
+
+-- name: ListFixedDeposits :many
+-- With an ID only that one, also when its entry was undone. The list leaves those out.
+SELECT sqlc.embed(d), a.name AS account_name, u.display_name AS created_by_name,
+    (CASE WHEN s.removed OR NOT s.placed THEN 'removed' WHEN s.placing THEN 'waiting' WHEN s.ending THEN 'ending' WHEN s.ended THEN 'ended' ELSE 'running' END)::text AS status,
+    s.interest_minor
+FROM finance.fixed_deposits d JOIN finance.accounts a ON a.id = d.account_id JOIN identity.users u ON u.id = d.created_by,
+    LATERAL (SELECT COALESCE(bool_or(c.kind = 'removed'), false) AS removed, COALESCE(bool_or(c.kind = 'placed'), false) AS placed,
+            COALESCE(bool_or(c.kind = 'placed' AND c.waiting), false) AS placing, COALESCE(bool_or(c.kind = 'ended' AND c.waiting), false) AS ending,
+            COALESCE(bool_or(c.kind = 'ended'), false) AS ended, COALESCE(sum(c.interest_minor) FILTER (WHERE NOT c.waiting), 0)::bigint AS interest_minor
+        FROM finance.counted_deposit_steps c WHERE c.fixed_deposit_id = d.id) s
+WHERE (sqlc.narg('id')::uuid IS NOT NULL AND d.id = sqlc.narg('id')::uuid
+    OR sqlc.narg('id')::uuid IS NULL AND d.book_id = sqlc.narg('book_id')::uuid AND s.placed AND NOT s.removed)
+ORDER BY (s.ended AND NOT s.ending), CASE WHEN s.ended AND NOT s.ending THEN NULL ELSE d.ends_on END, d.ends_on DESC, d.id;
+
+-- name: ListFixedDepositSteps :many
+SELECT c.id, c.kind, c.happened_on, c.interest_minor, c.journal_id, c.waiting::boolean AS waiting, x.id AS correction_id
+FROM finance.counted_deposit_steps c LEFT JOIN finance.corrections x ON x.journal_id = c.journal_id AND x.status = 'pending'
+WHERE c.fixed_deposit_id = @fixed_deposit_id ORDER BY c.created_at;
+
+-- name: FixedDepositOfStep :one
+SELECT fixed_deposit_id FROM finance.fixed_deposit_steps WHERE id = @id;
+
+-- name: StepHoldsOthers :one
+-- Whether later steps rest on the one that this entry is about. Only placing the money carries others.
+SELECT EXISTS (SELECT 1 FROM finance.fixed_deposit_steps s JOIN finance.counted_deposit_steps c ON c.fixed_deposit_id = s.fixed_deposit_id AND c.id <> s.id
+    WHERE s.journal_id = @journal_id AND s.kind = 'placed');

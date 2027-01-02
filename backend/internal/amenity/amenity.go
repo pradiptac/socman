@@ -33,6 +33,8 @@ func (s *Service) Routes() []httpx.Route {
 	group := endpoint.Record{Param: "placeGroupId", What: "group"}
 	wait := endpoint.Record{Param: "placeWaitingId", What: "entry"}
 	booking := endpoint.Record{Param: "placeBookingId", What: "booking"}
+	pause := endpoint.Record{Param: "placePauseId", What: "pause"}
+	gate := endpoint.Record{Param: "gateId", What: "gate"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
 	}
@@ -61,6 +63,11 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/place-bookings/{placeBookingId}", view, endpoint.Get(booking, s.Booking)),
 		route("POST", "/place-bookings/{placeBookingId}/approve", approve, endpoint.Do(booking, s.Approve)),
 		route("POST", "/place-bookings/{placeBookingId}/decline", approve, endpoint.Act(booking, s.Decline)),
+		route("POST", "/place-bookings/{placeBookingId}/attendance", approve, endpoint.Act(booking, s.MarkAttendance)),
+		route("GET", "/societies/{societyId}/place-pauses", view, endpoint.Get(society, s.Pauses)),
+		route("POST", "/place-pauses/{placePauseId}/lift", approve, endpoint.Act(pause, s.LiftPause)),
+		route("GET", "/gates/{gateId}/place-bookings", authorization.PlaceCheckIn, endpoint.Get(gate, s.ExpectedAtGate)),
+		route("POST", "/gates/{gateId}/place-attendance", authorization.PlaceCheckIn, endpoint.Act(gate, s.MarkAtGate)),
 		// Residents and the office may do this by different permissions, which the service checks.
 		route("POST", "/place-bookings/{placeBookingId}/cancel", view, endpoint.Act(booking, s.Cancel)),
 	}
@@ -149,7 +156,8 @@ func ptr[T any](v T) *T { return &v }
 type Settings struct {
 	BlockLateDues  bool  `json:"block_late_dues"`
 	BlockAfterDays int16 `json:"block_after_days"`
-	Version        int32 `json:"version"`
+	PauseRule
+	Version int32 `json:"version"`
 	// Income lists what the price of a place can count as. It is empty without a book.
 	Income []Income `json:"income"`
 	// Holidays are those of the helpdesk that are still to come, to close a place on the same days.
@@ -169,9 +177,9 @@ type Income struct {
 func loadSettings(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID) (Settings, error) {
 	r, err := q.GetPlaceSettings(ctx, societyID)
 	if database.IsNoRows(err) {
-		return Settings{BlockAfterDays: 15, Income: []Income{}, Holidays: []Holiday{}}, nil
+		return Settings{BlockAfterDays: 15, PauseRule: PauseRule{false, 3, 60, 14}, Income: []Income{}, Holidays: []Holiday{}}, nil
 	}
-	return Settings{r.BlockLateDues, r.BlockAfterDays, r.Version, []Income{}, []Holiday{}}, err
+	return Settings{r.BlockLateDues, r.BlockAfterDays, PauseRule{r.PauseSince != nil, r.PauseAfter, r.PauseWithinDays, r.PauseDays}, r.Version, []Income{}, []Holiday{}}, err
 }
 
 func (s *Service) Settings(ctx context.Context, p *authorization.Principal, societyID uuid.UUID) (out Settings, err error) {
@@ -202,22 +210,28 @@ func (s *Service) Settings(ctx context.Context, p *authorization.Principal, soci
 type SettingsChange struct {
 	BlockLateDues  bool  `json:"block_late_dues"`
 	BlockAfterDays int16 `json:"block_after_days"`
-	Version        int32 `json:"version"`
+	PauseRule
+	Version int32 `json:"version"`
 }
 
 func (s *Service) SetSettings(ctx context.Context, p *authorization.Principal, societyID uuid.UUID, in SettingsChange) error {
 	return s.inSociety(ctx, p, societyID, authorization.PlaceManage, func(q *dbgen.Queries, society dbgen.PlatformSociety) error {
 		var v validate.Validator
 		within(&v, "block_after_days", in.BlockAfterDays, 0, 365, "Enter a number from 0 to 365.")
+		in.check(&v)
 		if err := v.Err(); err != nil {
 			return err
 		}
 		if err := accounting.One(q.SavePlaceSettings(ctx, dbgen.SavePlaceSettingsParams{
-			TenantID: society.TenantID, SocietyID: societyID, BlockLateDues: in.BlockLateDues, BlockAfterDays: in.BlockAfterDays, Version: in.Version,
+			TenantID: society.TenantID, SocietyID: societyID, BlockLateDues: in.BlockLateDues, BlockAfterDays: in.BlockAfterDays,
+			PauseOn: in.PauseOn, PauseAfter: in.PauseAfter, PauseWithinDays: in.PauseWithinDays, PauseDays: in.PauseDays, Version: in.Version,
 		})); err != nil {
 			return err
 		}
 		return record(ctx, q, &p.UserID, society.TenantID, societyID, "settings.update", "society", societyID, society.Name,
-			map[string]any{"block_late_dues": in.BlockLateDues, "block_after_days": in.BlockAfterDays})
+			map[string]any{
+				"block_late_dues": in.BlockLateDues, "block_after_days": in.BlockAfterDays, "pause_on": in.PauseOn,
+				"pause_after": in.PauseAfter, "pause_within_days": in.PauseWithinDays, "pause_days": in.PauseDays,
+			})
 	})
 }

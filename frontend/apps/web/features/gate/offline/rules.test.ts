@@ -28,6 +28,8 @@ const bundle = {
     {
       visit_id: "v1",
       token_hash: "hash-early",
+      credential_id: "early",
+      old_hashes: ["hash-early-yesterday"],
       name: "Early",
       units: "B-201",
       party_size: 1,
@@ -51,6 +53,25 @@ describe("judge", () => {
       pass: { name: "Visitor one" },
     });
     expect(judge(bundle, [], "hash-other", noon)).toEqual({ kind: "refused", why: "unknown" });
+  });
+
+  it("lets somebody leave with the code of any day", () => {
+    // The pass has one code for today and one for tomorrow.
+    const two = {
+      ...bundle,
+      passes: [...bundle.passes, pass("daily", { token_hash: "hash-tomorrow" })],
+    };
+    const events = [entered("e1", "daily")];
+    for (const hash of ["hash-daily", "hash-tomorrow"]) {
+      expect(judge(two, events, hash, noon)).toMatchObject({
+        kind: "inside",
+        person: { key: "e1" },
+      });
+    }
+    expect(judge(two, [], "hash-early-yesterday", noon)).toMatchObject({
+      kind: "inside",
+      person: { key: "v1" },
+    });
   });
 
   it("keeps to the hours", () => {

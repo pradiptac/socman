@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 
-import { Done } from "@/components/forms";
+import { ActionDialog, Done } from "@/components/forms";
 import { Button, Loaded, LoadMore, Notice, PageHeader, Panel, Section } from "@/components/ui";
 import { api, call, type Payment } from "@/lib/api/client";
 import { formatDay, formatMoney } from "@/lib/format";
@@ -92,7 +92,7 @@ function Found({ bookId, currency, search }: { bookId: string; currency: string;
 export function Receipt({ id }: { id: string }) {
   const { can, may } = useCurrent();
   const { open, done, show, close, finish } = useDialogs<{
-    name: "undo" | "refund";
+    name: "undo" | "refund" | "free";
     payment: Payment;
   }>();
   const office = seesDues(can);
@@ -121,6 +121,14 @@ export function Receipt({ id }: { id: string }) {
                       Undo this payment
                     </Button>
                   )}
+                  {may("finance.payment.record") &&
+                    office &&
+                    payment.status === "received" &&
+                    payment.purpose && (
+                      <Button onClick={() => show({ name: "free", payment })}>
+                        Use it for every bill
+                      </Button>
+                    )}
                   {asks && payment.left_minor > 0 && (
                     <Button onClick={() => show({ name: "refund", payment })}>Pay back</Button>
                   )}
@@ -152,6 +160,9 @@ export function Receipt({ id }: { id: string }) {
                     t("Paid by"),
                     [methods[payment.method], payment.reference].filter(Boolean).join(", "),
                   ],
+                  ...(payment.purpose
+                    ? [[t("Only for"), payment.purpose] as [string, string]]
+                    : []),
                 ]}
               >
                 <Amounts
@@ -180,7 +191,9 @@ export function Receipt({ id }: { id: string }) {
                     ...(payment.left_minor > 0
                       ? [
                           {
-                            label: t("Paid ahead, counts for the next bills"),
+                            label: payment.purpose
+                              ? t("Paid ahead, kept for {purpose}", { purpose: payment.purpose })
+                              : t("Paid ahead, counts for the next bills"),
                             amount: money(payment.left_minor),
                           },
                         ]
@@ -233,6 +246,27 @@ export function Receipt({ id }: { id: string }) {
                     it settled are open again.
                   </p>
                 </AskToUndo>
+              )}
+              {open?.name === "free" && (
+                <ActionDialog
+                  title="Use this money for every bill?"
+                  confirm="Use it for every bill"
+                  tone="primary"
+                  onClose={close}
+                  onSave={async () => {
+                    await call(
+                      api.POST("/payments/{paymentId}/free", {
+                        params: { path: { paymentId: payment.id } },
+                      }),
+                    );
+                    await finish("It counts for every bill now.");
+                  }}
+                >
+                  <p>
+                    It was kept for “{payment.purpose}”. What is left pays the oldest open bills at
+                    once. The owners get a message.
+                  </p>
+                </ActionDialog>
               )}
               {open?.name === "refund" && (
                 <PayBack

@@ -89,23 +89,25 @@ func passStatus(cancelled, singleUse, used bool, when schedule, now time.Time, l
 }
 
 type Pass struct {
-	ID            uuid.UUID   `json:"id"`
-	UnitID        uuid.UUID   `json:"unit_id"`
-	UnitCode      string      `json:"unit_code"`
-	VisitorName   string      `json:"visitor_name"`
-	Purpose       string      `json:"purpose"`
-	PartySize     int32       `json:"party_size"`
-	Registration  *string     `json:"registration"`
-	SingleUse     bool        `json:"single_use"`
-	FirstDay      pgtype.Date `json:"first_day"`
-	LastDay       pgtype.Date `json:"last_day"`
-	Weekdays      []int16     `json:"weekdays"`
-	FromMinute    int16       `json:"from_minute"`
-	UntilMinute   int16       `json:"until_minute"`
-	Overnight     bool        `json:"overnight"`
-	Status        string      `json:"status"`
-	CreatedByName string      `json:"created_by_name"`
-	CreatedAt     time.Time   `json:"created_at"`
+	ID           uuid.UUID   `json:"id"`
+	UnitID       uuid.UUID   `json:"unit_id"`
+	UnitCode     string      `json:"unit_code"`
+	VisitorName  string      `json:"visitor_name"`
+	Purpose      string      `json:"purpose"`
+	PartySize    int32       `json:"party_size"`
+	Registration *string     `json:"registration"`
+	SingleUse    bool        `json:"single_use"`
+	FirstDay     pgtype.Date `json:"first_day"`
+	LastDay      pgtype.Date `json:"last_day"`
+	Weekdays     []int16     `json:"weekdays"`
+	FromMinute   int16       `json:"from_minute"`
+	UntilMinute  int16       `json:"until_minute"`
+	Overnight    bool        `json:"overnight"`
+	// DailyCode is whether the visitor gets a new code each day.
+	DailyCode     bool      `json:"daily_code"`
+	Status        string    `json:"status"`
+	CreatedByName string    `json:"created_by_name"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 // Passes lists passes, newest first. A resident gets those of their household.
@@ -130,7 +132,7 @@ func (s *Service) Passes(ctx context.Context, p *authorization.Principal, societ
 				when := schedule{r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute}
 				return Pass{
 					r.ID, r.UnitID, r.UnitCode, r.VisitorName, r.Purpose, r.PartySize, r.Registration, r.SingleUse,
-					r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute, r.Overnight,
+					r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute, r.Overnight, r.DailyCode,
 					passStatus(r.RevokedAt != nil || !r.HouseholdHere, r.SingleUse, r.Used, when, now, loc), r.CreatedByName, r.CreatedAt,
 				}
 			})
@@ -162,7 +164,7 @@ func (s *Service) Pass(ctx context.Context, p *authorization.Principal, id uuid.
 		}
 		out.Pass = Pass{
 			r.ID, r.UnitID, r.UnitCode, r.VisitorName, r.Purpose, r.PartySize, r.Registration, r.SingleUse,
-			r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute, r.Overnight,
+			r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute, r.Overnight, r.DailyCode,
 			passStatus(r.RevokedAt != nil || !r.HouseholdHere, r.SingleUse, r.Used, scheduleOf(r), now, loc), r.CreatedByName, r.CreatedAt,
 		}
 		out.CanChange = out.Status == passActive && p.Holds(authorization.PassCreate, at)
@@ -211,6 +213,8 @@ type NewPass struct {
 	UntilMinute int16       `json:"until_minute"`
 	// Overnight says that the visitor stays the night, so that nobody asks why they are still inside.
 	Overnight bool `json:"overnight"`
+	// DailyCode gives the visitor a link to a code that is new each day, so that an old picture of it is of no use.
+	DailyCode bool `json:"daily_code"`
 }
 
 const (
@@ -234,6 +238,7 @@ func (in *NewPass) check(now time.Time, loc *time.Location) error {
 		in.Weekdays = nil
 	}
 	v.Check(in.FromMinute >= 0 && in.FromMinute < 24*60, "from_minute", "Choose a time.")
+	v.Check(!in.DailyCode || !in.SingleUse, "daily_code", "Only a pass for several visits can have a new code each day.")
 	v.Check(in.UntilMinute > 0 && in.UntilMinute <= 24*60, "until_minute", "Choose a time.")
 	if err := v.Err(); err != nil {
 		return err
@@ -258,6 +263,8 @@ type Code struct {
 	Token string `json:"token"`
 	// Digits are for someone who cannot show the QR code.
 	Digits string `json:"digits"`
+	// Daily means that the token only opens the page with the code of the day. Then there are no digits.
+	Daily bool `json:"daily"`
 }
 
 type NewCode struct {
@@ -296,15 +303,15 @@ func (s *Service) CreatePass(ctx context.Context, p *authorization.Principal, un
 			TenantID: u.TenantID, SocietyID: u.SocietyID, UnitID: u.ID, HouseholdSince: people.since(),
 			VisitorName: in.VisitorName, Purpose: in.Purpose, PartySize: in.PartySize, Registration: in.Registration,
 			PhoneSealed: sealed, PhoneHash: hash, SingleUse: in.SingleUse, FirstDay: in.FirstDay, LastDay: in.LastDay,
-			Weekdays: in.Weekdays, FromMinute: in.FromMinute, UntilMinute: in.UntilMinute, Overnight: in.Overnight, CreatedBy: p.UserID,
+			Weekdays: in.Weekdays, FromMinute: in.FromMinute, UntilMinute: in.UntilMinute, Overnight: in.Overnight, DailyCode: in.DailyCode, CreatedBy: p.UserID,
 		})
 		if err != nil {
 			return err
 		}
-		if out.Code, err = s.newCode(ctx, q, dbgen.AddCredentialParams{TenantID: u.TenantID, SocietyID: u.SocietyID, PassID: &out.ID}); err != nil {
+		if out.Code, err = s.newCode(ctx, q, dbgen.AddCredentialParams{TenantID: u.TenantID, SocietyID: u.SocietyID, PassID: &out.ID, Daily: in.DailyCode}); err != nil {
 			return err
 		}
-		return record(ctx, q, p, "visitor.pass.create", "visitor_pass", u.SocietyID, out.ID, map[string]any{"unit_id": u.ID, "single_use": in.SingleUse})
+		return record(ctx, q, p, "visitor.pass.create", "visitor_pass", u.SocietyID, out.ID, map[string]any{"unit_id": u.ID, "single_use": in.SingleUse, "daily_code": in.DailyCode})
 	})
 	return out, err
 }
@@ -321,6 +328,16 @@ func (s *Service) newCode(ctx context.Context, q *dbgen.Queries, row dbgen.AddCr
 	}
 	var out Code
 	out.Token, row.TokenHash = secure.NewToken()
+	if row.Daily {
+		out.Daily = true
+		// No six digits open this, whatever somebody types.
+		_, row.CodeHash = secure.NewToken()
+		return out, q.AddCredential(ctx, row)
+	}
+	today, err := q.SocietyToday(ctx, row.SocietyID)
+	if err != nil {
+		return out, err
+	}
 	for range 20 {
 		n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
 		if err != nil {
@@ -328,7 +345,7 @@ func (s *Service) newCode(ctx context.Context, q *dbgen.Queries, row dbgen.AddCr
 		}
 		out.Digits = fmt.Sprintf("%06d", n)
 		row.CodeHash = s.codeHash(row.SocietyID, out.Digits)
-		if taken, err := q.CodeInUse(ctx, dbgen.CodeInUseParams{SocietyID: row.SocietyID, CodeHash: row.CodeHash}); err != nil {
+		if taken, err := q.CodeInUse(ctx, dbgen.CodeInUseParams{SocietyID: row.SocietyID, CodeHash: row.CodeHash, Today: today}); err != nil {
 			return out, err
 		} else if !taken {
 			return out, q.AddCredential(ctx, row)
@@ -346,7 +363,7 @@ func (s *Service) RenewPassCode(ctx context.Context, p *authorization.Principal,
 		if r.RevokedAt != nil || !r.HouseholdHere {
 			return apperr.Conflict("PASS_CANCELLED", "This pass was cancelled.")
 		}
-		if out, err = s.newCode(ctx, q, dbgen.AddCredentialParams{TenantID: r.TenantID, SocietyID: r.SocietyID, PassID: &id}); err != nil {
+		if out, err = s.newCode(ctx, q, dbgen.AddCredentialParams{TenantID: r.TenantID, SocietyID: r.SocietyID, PassID: &id, Daily: r.DailyCode}); err != nil {
 			return err
 		}
 		return record(ctx, q, p, "visitor.pass.renew_code", "visitor_pass", r.SocietyID, id, map[string]any{})

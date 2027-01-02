@@ -3543,6 +3543,209 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/gates/{gateId}/place-bookings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    /** List the bookings of today at places where the gate marks who comes */
+    get: operations["listPlaceBookingsAtGate"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/place-attendance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Say whether a home came to its booking
+     * @description Needs a shift at the gate.
+     */
+    post: operations["markPlaceAttendanceAtGate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/day-codes/look": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Show a visitor the code of today
+     * @description For whoever has the link of a pass with a new code each day.
+     */
+    post: operations["lookAtDayCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/earlier-helpers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List who worked for your home before
+     * @description At most the 100 newest. What you noted about their pay stays.
+     */
+    get: operations["listEarlierHelpers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helper-engagements/{engagementId}/pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show what a helper of your home earned in a month
+     * @description A private record of the home. The office does not see it. Without a month it is the newest one.
+     */
+    get: operations["getHelperPay"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helper-engagements/{engagementId}/wage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Enter the wage from a month on */
+    put: operations["setHelperWage"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helper-engagements/{engagementId}/pay-day": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Correct whether a helper worked on a day */
+    put: operations["setHelperDay"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helper-engagements/{engagementId}/pay-change": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Add to the pay of a month, or take something off */
+    put: operations["setHelperPayChange"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helper-engagements/{engagementId}/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Note that you paid
+     * @description No money moves.
+     */
+    post: operations["addHelperPayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/helper-payments/{helperPaymentId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperPaymentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a payment that was noted wrongly */
+    delete: operations["removeHelperPayment"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/helper-engagements/{engagementId}/end": {
     parameters: {
       query?: never;
@@ -4800,6 +5003,290 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/societies/{societyId}/shops": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List small shops
+     * @description For the office also those that it removed.
+     */
+    get: operations["listShops"];
+    put?: never;
+    /**
+     * Open a small shop
+     * @description One for each person who owns or lives in a home here.
+     */
+    post: operations["openShop"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/shops/{shopId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a shop */
+    get: operations["getShop"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change your shop */
+    patch: operations["updateShop"];
+    trace?: never;
+  };
+  "/shops/{shopId}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Close your shop
+     * @description Open orders are turned down.
+     */
+    post: operations["closeShop"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/shops/{shopId}/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Report a shop */
+    post: operations["reportShop"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/shops/{shopId}/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Remove a shop
+     * @description Open orders are turned down. The owner reads the reason.
+     */
+    post: operations["removeShop"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/shops/{shopId}/keep": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Say that nothing is wrong with a shop
+     * @description A removed one can be seen again.
+     */
+    post: operations["keepShop"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/shops/{shopId}/items": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add something to your shop
+     * @description At most 50.
+     */
+    post: operations["addShopItem"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/shop-items/{shopItemId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopItemId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Take something out of your shop */
+    delete: operations["removeShopItem"];
+    options?: never;
+    head?: never;
+    /** Change something in your shop */
+    patch: operations["updateShopItem"];
+    trace?: never;
+  };
+  "/shop-items/{shopItemId}/photo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopItemId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to a photo
+     * @description The link works for one minute.
+     */
+    get: operations["openShopItemPhoto"];
+    /** Set the photo of something in your shop */
+    put: operations["setShopItemPhoto"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/shops/{shopId}/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Order from a shop
+     * @description Send the total that the buyer saw: `PRICE_CHANGED` when it is another one now. The two of them settle the payment.
+     */
+    post: operations["orderFromShop"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/shop-orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List orders
+     * @description What you ordered, or what others ordered from your shop.
+     */
+    get: operations["listShopOrders"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/shop-orders/{shopOrderId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopOrderId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show an order
+     * @description Only for the two people whom it concerns.
+     */
+    get: operations["getShopOrder"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/shop-orders/{shopOrderId}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopOrderId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Move an order on
+     * @description `can` of the order says what is possible. Turning it down needs a reason.
+     */
+    post: operations["moveShopOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/societies/{societyId}/house-rules": {
     parameters: {
       query?: never;
@@ -5433,6 +5920,72 @@ export interface paths {
     put?: never;
     /** Turn a booking down */
     post: operations["declinePlaceBooking"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/place-bookings/{placeBookingId}/attendance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeBookingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Say whether a home came to its booking
+     * @description Only for places with `check_in`, from an hour before the start until a week after the end. It can be corrected.
+     */
+    post: operations["markPlaceAttendance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/place-pauses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List homes that cannot book now
+     * @description Everyone sees their own homes, and the office all.
+     */
+    get: operations["listPlacePauses"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/place-pauses/{placePauseId}/lift": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placePauseId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Let a home book again
+     * @description Not for the own home.
+     */
+    post: operations["liftPlacePause"];
     delete?: never;
     options?: never;
     head?: never;
@@ -7412,6 +7965,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/payments/{paymentId}/free": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Let money kept for one purpose count for all bills
+     * @description What it paid stays as it is. The owners hear of it.
+     */
+    post: operations["freePayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/books/{bookId}/bill-settings": {
     parameters: {
       query?: never;
@@ -7454,6 +8029,117 @@ export interface paths {
     post?: never;
     /** Remove the logo */
     delete: operations["removeBillLogo"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/fixed-deposits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List fixed deposits
+     * @description Those that still run come first, by their last day.
+     */
+    get: operations["listFixedDeposits"];
+    put?: never;
+    /**
+     * Enter a fixed deposit
+     * @description Makes the entry in the books. Above the limit of the books it waits until someone else posts it. Without `money_account_id` the money is in the books already and no entry is made.
+     */
+    post: operations["addFixedDeposit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/fixed-deposits/{fixedDepositId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        fixedDepositId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a fixed deposit */
+    get: operations["getFixedDeposit"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/fixed-deposits/{fixedDepositId}/interest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        fixedDepositId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enter interest that the bank paid
+     * @description While the deposit goes on.
+     */
+    post: operations["addDepositInterest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/fixed-deposits/{fixedDepositId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        fixedDepositId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enter that the bank paid the money back
+     * @description The difference to what was placed is interest. It is below zero when the bank took back interest.
+     */
+    post: operations["endFixedDeposit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/fixed-deposits/{fixedDepositId}/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        fixedDepositId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take a wrong one off the list
+     * @description Only for one that was in the books already and has no entries of its own. Undo the entry of any other.
+     */
+    post: operations["removeFixedDeposit"];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -11477,6 +12163,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/books/{bookId}/uploads/bills": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Bring in the bills of a month
+     * @description For bills that were made in another program. Columns: Unit, For, Amount, with one row for each line of a bill. “For” is the name of a charge or an account. Prepares the bills of that month, which a second person approves like any other.
+     */
+    post: operations["uploadBills"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/books/{bookId}/uploads/dues": {
     parameters: {
       query?: never;
@@ -14082,6 +14790,10 @@ export interface components {
       talk_id?: string | null;
       /** Format: uuid */
       notice_id?: string | null;
+      /** Format: uuid */
+      shop_id?: string | null;
+      /** Format: uuid */
+      shop_order_id?: string | null;
     };
     NewPostReport: {
       /** Format: uuid */
@@ -14150,12 +14862,206 @@ export interface components {
       /** @description For whoever wrote it. Needed to remove something */
       reason: string;
     };
+    ShopListItem: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      about: string;
+      owner: string;
+      mine: boolean;
+      takes_orders: boolean;
+      /**
+       * @description Unseen: shops are off, or the owner no longer lives here
+       * @enum {string}
+       */
+      status: "open" | "removed" | "closed" | "unseen";
+      /** @description How many things can be ordered now */
+      items: number;
+      /**
+       * Format: uuid
+       * @description Something with a photo
+       */
+      photo_item_id: string | null;
+      /** @description Only for the office */
+      reports: number | null;
+    };
+    Shops: {
+      items: components["schemas"]["ShopListItem"][];
+      can_open: boolean;
+    };
+    ShopItemDetails: {
+      name: string;
+      about?: string | null;
+      /** Format: int64 */
+      price_minor: number;
+      /** @description What the price is for, such as a box of 6 */
+      unit: string;
+      available: boolean;
+    };
+    ShopItem: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      about: string | null;
+      /** Format: int64 */
+      price_minor: number;
+      /** @description What the price is for, such as a box of 6 */
+      unit: string;
+      available: boolean;
+      has_photo: boolean;
+    };
+    ShopHome: {
+      /** Format: uuid */
+      id: string;
+      code: string;
+    };
+    ShopReport: {
+      reason: components["schemas"]["AdvertReportReason"];
+      words: string | null;
+      /** Format: date-time */
+      created_at: string;
+      name: string;
+      decided: boolean;
+    };
+    Shop: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      about: string;
+      owner: string;
+      mine: boolean;
+      takes_orders: boolean;
+      /**
+       * @description Unseen: shops are off, or the owner no longer lives here
+       * @enum {string}
+       */
+      status: "open" | "removed" | "closed" | "unseen";
+      /** @description How many things can be ordered now */
+      items: number;
+      /**
+       * Format: uuid
+       * @description Something with a photo
+       */
+      photo_item_id: string | null;
+      /** @description Only for the office */
+      reports: number | null;
+      currency: string;
+      /** @description How people pay and get what they ordered */
+      terms: string | null;
+      removed_reason: string | null;
+      version: number;
+      goods: components["schemas"]["ShopItem"][];
+      /** @description Where the reader can have something brought */
+      homes: components["schemas"]["ShopHome"][];
+      report_list: components["schemas"]["ShopReport"][];
+      reported: boolean;
+      can: ("edit" | "close" | "order" | "block" | "report" | "remove" | "keep")[];
+    };
+    ShopDetails: {
+      name: string;
+      about: string;
+      /** @description How people pay and get what they ordered */
+      terms?: string | null;
+    };
+    ShopChange: {
+      name: string;
+      about: string;
+      /** @description How people pay and get what they ordered */
+      terms?: string | null;
+      takes_orders: boolean;
+      version: number;
+    };
+    WantedItem: {
+      /** Format: uuid */
+      item_id: string;
+      quantity: number;
+    };
+    NewShopOrder: {
+      items: components["schemas"]["WantedItem"][];
+      /**
+       * Format: uuid
+       * @description Where to bring it
+       */
+      unit_id: string;
+      note?: string | null;
+      /** Format: date */
+      wanted_on?: string | null;
+      /**
+       * Format: int64
+       * @description What the buyer was told that it costs
+       */
+      total_minor: number;
+    };
+    /** @enum {string} */
+    ShopOrderStatus: "placed" | "accepted" | "ready" | "done" | "declined" | "cancelled";
+    ShopOrderItem: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      status: components["schemas"]["ShopOrderStatus"];
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: date */
+      wanted_on: string | null;
+      /** Format: date-time */
+      created_at: string;
+      shop_name: string;
+      buyer_name: string;
+      unit_code: string;
+      /** @description Everything in one line */
+      what: string;
+      currency: string;
+    };
+    ShopOrderLine: {
+      name: string;
+      unit: string;
+      /** Format: int64 */
+      price_minor: number;
+      quantity: number;
+    };
+    ShopOrder: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      status: components["schemas"]["ShopOrderStatus"];
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: date */
+      wanted_on: string | null;
+      /** Format: date-time */
+      created_at: string;
+      shop_name: string;
+      buyer_name: string;
+      unit_code: string;
+      /** @description Everything in one line */
+      what: string;
+      currency: string;
+      /** Format: uuid */
+      shop_id: string;
+      owner_name: string;
+      note: string | null;
+      /** @description Why it was turned down */
+      reason: string | null;
+      /** Format: date-time */
+      changed_at: string;
+      lines: components["schemas"]["ShopOrderLine"][];
+      /** @description The reader has the shop */
+      sells: boolean;
+      can: ("accepted" | "ready" | "done" | "declined" | "cancelled" | "block")[];
+    };
+    ShopOrderMove: {
+      /** @enum {string} */
+      status: "accepted" | "ready" | "done" | "declined" | "cancelled";
+      reason?: string | null;
+    };
     CommunitySettings: {
       adverts_on: boolean;
       /** @description What the society does not want to see */
       rules: string | null;
       /** @description Words that are not allowed besides ours. Left out, they stay */
       own_words?: string[] | null;
+      /** @description Residents can open small shops. Left out, it stays */
+      shops_on?: boolean | null;
     };
     ShownCommunitySettings: {
       adverts_on: boolean;
@@ -14163,6 +15069,7 @@ export interface components {
       /** @description Empty for everyone but the office */
       own_words: string[];
       currency: string;
+      shops_on: boolean;
     };
     AdvertListItem: {
       /** Format: uuid */
@@ -15644,6 +16551,8 @@ export interface components {
       /** Format: date-time */
       created_at: string;
       overnight: boolean;
+      /** @description The visitor gets a new code each day */
+      daily_code: boolean;
     };
     VisitorPassDetail: {
       /** Format: uuid */
@@ -15676,6 +16585,8 @@ export interface components {
       phone: string | null;
       can_change: boolean;
       overnight: boolean;
+      /** @description The visitor gets a new code each day */
+      daily_code: boolean;
     };
     NewVisitorPass: {
       visitor_name: string;
@@ -15697,18 +16608,153 @@ export interface components {
       until_minute: number;
       /** @description The visitor stays the night */
       overnight?: boolean;
+      /** @description The visitor opens a link to see the code of the day. Only for a pass for several visits */
+      daily_code?: boolean;
+    };
+    DayCodeQuestion: {
+      token: string;
+    };
+    DayCode: {
+      society_name: string;
+      visitor_name: string;
+      /** @description They came in and need the code to leave */
+      inside: boolean;
+      /** @description Empty on a day without a visit */
+      code: components["schemas"]["GateCode"] | null;
+      /**
+       * Format: date-time
+       * @description The time of the visit today, or of the next one
+       */
+      from: string;
+      /** Format: date-time */
+      until: string;
+      /**
+       * Format: date-time
+       * @description When to ask again
+       */
+      changes_at: string;
+      timezone: string;
+    };
+    HelperWage: {
+      /** @enum {string} */
+      per: "month" | "day";
+      /**
+       * Format: int64
+       * @description Zero takes the wage from that month back
+       */
+      amount_minor: number;
+      /**
+       * Format: date
+       * @description The first day of the month from which it counts
+       */
+      first_month: string;
+    };
+    HelperDayChange: {
+      /** Format: date */
+      day: string;
+      /** @description Null goes back to what the gate saw */
+      worked: boolean | null;
+    };
+    HelperPayChange: {
+      /**
+       * Format: date
+       * @description The first day of the month
+       */
+      month: string;
+      /**
+       * Format: int64
+       * @description Below zero takes it off. Zero removes the entry
+       */
+      amount_minor: number;
+      note?: string | null;
+    };
+    NewHelperPayment: {
+      /**
+       * Format: date
+       * @description The first day of the month for which it is
+       */
+      month: string;
+      /** Format: date */
+      paid_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      note?: string | null;
+    };
+    HelperDay: {
+      /** Format: date */
+      day: string;
+      /** @description The gate saw the helper on this day */
+      came: boolean;
+      worked: boolean;
+    };
+    HelperPayment: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date */
+      paid_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+      note: string | null;
+      entered_by: string;
+    };
+    EarlierHelper: {
+      /**
+       * Format: uuid
+       * @description Of the work, for what was noted about the pay
+       */
+      id: string;
+      helper_name: string;
+      helper_kind: components["schemas"]["HelperKind"];
+      unit_code: string;
+      /** Format: date-time */
+      ended_at: string;
+    };
+    HelperPay: {
+      /** Format: uuid */
+      helper_id: string;
+      helper_name: string;
+      unit_code: string;
+      currency: string;
+      /** Format: date */
+      month: string;
+      /** Format: date */
+      first_month: string;
+      /** Format: date */
+      last_month: string;
+      /** @description They no longer work for this home */
+      ended: boolean;
+      wage: components["schemas"]["HelperWage"] | null;
+      days: components["schemas"]["HelperDay"][];
+      days_worked: number;
+      change: components["schemas"]["HelperPayChange"];
+      /** Format: int64 */
+      earned_minor: number;
+      payments: components["schemas"]["HelperPayment"][];
+      /** Format: int64 */
+      paid_minor: number;
+      /**
+       * Format: int64
+       * @description Still due from the months before, or below zero when they were paid ahead
+       */
+      before_minor: number;
+      /** Format: int64 */
+      due_minor: number;
     };
     GateCode: {
       /** @description For the QR code */
       token: string;
-      /** @description To say or type instead */
+      /** @description To say or type instead. Empty when `daily` is true */
       digits: string;
+      /** @description The token opens the page with the code of the day, and no gate */
+      daily: boolean;
     };
     NewGateCode: {
       /** Format: uuid */
       id: string;
       token: string;
       digits: string;
+      /** @description The token opens the page with the code of the day, and no gate */
+      daily: boolean;
     };
     VisitListItem: {
       /** Format: uuid */
@@ -16480,6 +17526,10 @@ export interface components {
       /** Format: uuid */
       visit_id: string;
       token_hash: string | null;
+      /** Format: uuid */
+      credential_id: string | null;
+      /** @description Codes of earlier days, which still count to leave */
+      old_hashes: string[];
       name: string;
       units: string;
       party_size: number;
@@ -16612,11 +17662,21 @@ export interface components {
       income: components["schemas"]["PlaceIncome"][];
       /** @description Those of the helpdesk that are still to come */
       holidays: components["schemas"]["PlaceHoliday"][];
+      /** @description A home that often cancels late or stays away cannot book for some days */
+      pause_on: boolean;
+      pause_after: number;
+      pause_within_days: number;
+      pause_days: number;
     };
     PlaceSettingsChange: {
       block_late_dues: boolean;
       block_after_days: number;
       version: number;
+      /** @description A home that often cancels late or stays away cannot book for some days */
+      pause_on: boolean;
+      pause_after: number;
+      pause_within_days: number;
+      pause_days: number;
     };
     PlaceIncome: {
       /** Format: uuid */
@@ -16724,6 +17784,8 @@ export interface components {
       /** @enum {string} */
       status: "active" | "closed";
       version: number;
+      /** @description Somebody marks who comes */
+      check_in?: boolean;
     };
     PlaceClosure: {
       /** Format: uuid */
@@ -16778,6 +17840,8 @@ export interface components {
       /** @enum {string} */
       status: "active" | "closed";
       version: number;
+      /** @description Somebody marks who comes */
+      check_in: boolean;
     };
     Places: {
       currency: string;
@@ -16931,6 +17995,8 @@ export interface components {
       deposit_held_minor: number | null;
       repeats: boolean;
       billed: boolean;
+      /** @description Empty until somebody marked it */
+      came: boolean | null;
     };
     PlaceBookings: {
       currency: string;
@@ -16947,7 +18013,15 @@ export interface components {
     };
     PlaceBookingStep: {
       /** @enum {string} */
-      kind: "requested" | "booked" | "approved" | "declined" | "cancelled" | "lowered";
+      kind:
+        | "requested"
+        | "booked"
+        | "approved"
+        | "declined"
+        | "cancelled"
+        | "lowered"
+        | "came"
+        | "stayed_away";
       reason: string | null;
       /** Format: int64 */
       kept_minor: number | null;
@@ -17021,9 +18095,61 @@ export interface components {
       deposit_number: number | null;
       /** Format: uuid */
       unit_id: string;
-      can: ("approve" | "decline" | "cancel" | "cancel_for_home" | "lower_costs")[];
+      can: (
+        | "approve"
+        | "decline"
+        | "cancel"
+        | "cancel_for_home"
+        | "lower_costs"
+        | "mark_came"
+        | "mark_stayed_away"
+      )[];
       /** @description The number as it stands on the bill, such as LV/12 */
       invoice_label: string | null;
+      /** @description Empty until somebody marked it */
+      came: boolean | null;
+      /** @description Set when cancelling now counts towards a pause */
+      cancel_counts: components["schemas"]["PlaceMisses"] | null;
+    };
+    PlaceAttendance: {
+      came: boolean;
+    };
+    GatePlaceAttendance: {
+      /** Format: uuid */
+      booking_id: string;
+      came: boolean;
+    };
+    ExpectedAtPlace: {
+      /** Format: uuid */
+      id: string;
+      place_name: string;
+      unit_code: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      people: number;
+      /** @description Empty until somebody marked it */
+      came: boolean | null;
+    };
+    PlacePause: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      /** @description After how many late cancellations or missed bookings it began */
+      times: number;
+    };
+    PlaceMisses: {
+      /** @description Late cancellations and missed bookings that count now */
+      so_far: number;
+      pause_after: number;
+      pause_days: number;
     };
     PlaceBookingReason: {
       reason: string;
@@ -17875,7 +19001,8 @@ export interface components {
         | "restaurant"
         | null
         | "deposits"
-        | "payers";
+        | "payers"
+        | "fixed_deposits";
       /** @enum {string} */
       status: "active" | "closed";
       /**
@@ -17970,7 +19097,8 @@ export interface components {
         | "vendor_payment"
         | "deposit"
         | "payer_bill"
-        | "payer_payment";
+        | "payer_payment"
+        | "fixed_deposit";
       /** Format: int64 */
       total_minor: number;
       /** Format: date-time */
@@ -18029,7 +19157,8 @@ export interface components {
         | "vendor_payment"
         | "deposit"
         | "payer_bill"
-        | "payer_payment";
+        | "payer_payment"
+        | "fixed_deposit";
       /** Format: int64 */
       total_minor: number;
       /** Format: date-time */
@@ -18487,6 +19616,8 @@ export interface components {
       decisions: components["schemas"]["Decision"][];
       /** Format: int64 */
       credited_minor: number;
+      /** @description The bills were made in another program */
+      from_file: boolean;
     };
     RunBill: {
       /** Format: uuid */
@@ -18545,6 +19676,11 @@ export interface components {
       credit_minor: number;
       /** Format: date */
       oldest_due_on: string | null;
+      /**
+       * Format: int64
+       * @description The part of what was paid ahead that is kept for one purpose
+       */
+      reserved_minor: number;
     };
     Dues: {
       /**
@@ -18561,6 +19697,11 @@ export interface components {
       /** Format: int64 */
       credit_minor: number;
       units: components["schemas"]["UnitBalance"][];
+      /**
+       * Format: int64
+       * @description The part of what was paid ahead that is kept for one purpose
+       */
+      reserved_minor: number;
     };
     BillListItem: {
       /** Format: uuid */
@@ -18707,6 +19848,8 @@ export interface components {
       refunded_minor: number;
       /** @enum {string} */
       status: "received" | "reversed";
+      /** @description The only thing that it pays for. Null counts for every bill */
+      purpose: string | null;
     };
     Payment: {
       /** Format: uuid */
@@ -18753,6 +19896,8 @@ export interface components {
        * @description For the office
        */
       correction_id: string | null;
+      /** @description The only thing that it pays for. Null counts for every bill */
+      purpose: string | null;
     };
     NewPayment: {
       /** Format: uuid */
@@ -18774,6 +19919,11 @@ export interface components {
        * @description A bill that the payer named
        */
       invoice_id?: string | null;
+      /**
+       * Format: uuid
+       * @description Keeps it for one thing: the account that those lines of the bills go to. Not together with a bill
+       */
+      purpose_account_id?: string | null;
     };
     ExpenseListItem: {
       /** Format: uuid */
@@ -18997,6 +20147,130 @@ export interface components {
       reference: string | null;
       /** Format: date-time */
       at: string;
+    };
+    FixedDepositItem: {
+      /** Format: uuid */
+      id: string;
+      bank: string;
+      reference: string | null;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      /** @description Where it stands in the books */
+      account: string;
+      /** Format: int64 */
+      amount_minor: number;
+      /** Format: int64 */
+      expected_interest_minor: number;
+      /**
+       * Format: int64
+       * @description What the bank paid so far
+       */
+      interest_minor: number;
+      /**
+       * @description Waiting until someone posts that the money was placed, and ending while its end waits for that. Removed when it was undone
+       * @enum {string}
+       */
+      status: "waiting" | "running" | "ending" | "ended" | "removed";
+      /** @description It should have been paid back by now */
+      past_end: boolean;
+    };
+    FixedDeposit: {
+      /** Format: uuid */
+      id: string;
+      bank: string;
+      reference: string | null;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      /** @description Where it stands in the books */
+      account: string;
+      /** Format: int64 */
+      amount_minor: number;
+      /** Format: int64 */
+      expected_interest_minor: number;
+      /**
+       * Format: int64
+       * @description What the bank paid so far
+       */
+      interest_minor: number;
+      /**
+       * @description Waiting until someone posts that the money was placed, and ending while its end waits for that. Removed when it was undone
+       * @enum {string}
+       */
+      status: "waiting" | "running" | "ending" | "ended" | "removed";
+      /** @description It should have been paid back by now */
+      past_end: boolean;
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      note: string | null;
+      created_by: string;
+      steps: components["schemas"]["FixedDepositStep"][];
+    };
+    FixedDepositStep: {
+      /** @enum {string} */
+      kind: "placed" | "interest" | "ended" | "removed";
+      /** Format: date */
+      happened_on: string;
+      /**
+       * Format: int64
+       * @description Below zero when the bank paid back less than it got
+       */
+      interest_minor: number;
+      /**
+       * Format: uuid
+       * @description Null for one that was in the books already
+       */
+      entry_id: string | null;
+      /** @description Until someone posts the entry */
+      waiting: boolean;
+      /**
+       * Format: uuid
+       * @description A request to undo it that waits for a decision
+       */
+      correction_id: string | null;
+    };
+    NewFixedDeposit: {
+      bank: string;
+      reference?: string | null;
+      /** Format: int64 */
+      amount_minor: number;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      /** Format: int64 */
+      expected_interest_minor: number;
+      note?: string | null;
+      /**
+       * Format: uuid
+       * @description Where the money came from. Leave it out when the deposit is in the books already
+       */
+      money_account_id?: string | null;
+      /**
+       * Format: uuid
+       * @description The account in which it is already. The one for fixed deposits if absent
+       */
+      account_id?: string | null;
+    };
+    BankPaid: {
+      /** Format: date */
+      happened_on: string;
+      /**
+       * Format: int64
+       * @description All that came in
+       */
+      amount_minor: number;
+      /** Format: uuid */
+      money_account_id: string;
+      /**
+       * Format: uuid
+       * @description The income that the interest is. At the end only needed when the amount differs from what was placed
+       */
+      account_id?: string | null;
     };
     NewDeposit: {
       /** Format: uuid */
@@ -29352,6 +30626,303 @@ export interface operations {
       404: components["responses"]["NotFound"];
     };
   };
+  listPlaceBookingsAtGate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ExpectedAtPlace"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  markPlaceAttendanceAtGate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GatePlaceAttendance"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  lookAtDayCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DayCodeQuestion"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DayCode"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  listEarlierHelpers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["EarlierHelper"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getHelperPay: {
+    parameters: {
+      query?: {
+        month?: string;
+      };
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["HelperPay"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setHelperWage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HelperWage"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  setHelperDay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HelperDayChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  setHelperPayChange: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HelperPayChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addHelperPayment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        engagementId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewHelperPayment"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeHelperPayment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        helperPaymentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
   endEngagement: {
     parameters: {
       query?: never;
@@ -31681,6 +33252,522 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  listShops: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Shops"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  openShop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShopDetails"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getShop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Shop"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateShop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShopChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  closeShop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  reportShop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewAdvertReport"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeShop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdvertRemoval"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  keepShop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  addShopItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShopItemDetails"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeShopItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopItemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  updateShopItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopItemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShopItemDetails"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openShopItemPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopItemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setShopItemPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopItemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  orderFromShop: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        shopId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewShopOrder"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listShopOrders: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        list?: "mine" | "shop";
+        /** @description Only those that are not finished */
+        open?: boolean;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ShopOrderItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getShopOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopOrderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ShopOrder"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  moveShopOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shopOrderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShopOrderMove"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
   getHouseRules: {
     parameters: {
       query?: never;
@@ -32701,6 +34788,94 @@ export interface operations {
       header?: never;
       path: {
         placeBookingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaceBookingReason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  markPlaceAttendance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeBookingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaceAttendance"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listPlacePauses: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlacePause"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  liftPlacePause: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placePauseId: string;
       };
       cookie?: never;
     };
@@ -36530,6 +38705,30 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  freePayment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paymentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
   getBillSettings: {
     parameters: {
       query?: never;
@@ -36660,6 +38859,200 @@ export interface operations {
       header?: never;
       path: {
         bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listFixedDeposits: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FixedDepositItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addFixedDeposit: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewFixedDeposit"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getFixedDeposit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        fixedDepositId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FixedDeposit"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addDepositInterest: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        fixedDepositId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BankPaid"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  endFixedDeposit: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        fixedDepositId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BankPaid"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeFixedDeposit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        fixedDepositId: string;
       };
       cookie?: never;
     };
@@ -39796,6 +42189,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
     };
   };
   addVendor: {
@@ -43965,6 +46359,61 @@ export interface operations {
       };
       path: {
         societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 3,000 rows. It is not kept.
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description What is wrong with the file, or what it brings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UploadReport"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  uploadBills: {
+    parameters: {
+      query: {
+        /** @description False only checks the file. True saves all of it, or nothing when there is a mistake. */
+        save?: boolean;
+        /** @description The first day of the month */
+        month: string;
+        /** @description Follows from the rules of the books if absent */
+        due_on?: string;
+        /** @description The date of the bills. Today if absent. */
+        issue_on?: string;
+      };
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
       };
       cookie?: never;
     };

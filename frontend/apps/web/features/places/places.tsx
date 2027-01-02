@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 
-import { Empty, Loaded, PageHeader, Panel } from "@/components/ui";
+import { Empty, Loaded, Notice, PageHeader, Panel } from "@/components/ui";
 import { count, t } from "@/lib/language";
 
-import { usePlaces } from "./data";
+import { lastDayOf, usePauses, usePlaces } from "./data";
 import { PlaceTabs } from "./tabs";
 import { priceWords } from "./words";
 
 /** What can be booked in the society, for everyone. */
 export function Places() {
   const places = usePlaces();
+  const pauses = usePauses();
   return (
     <>
       <PlaceTabs />
@@ -19,6 +20,18 @@ export function Places() {
         title={t("Shared places")}
         intro={t("Book the hall, the guest room or another place of the society.")}
       />
+      {places.data && !places.data.can.includes("see_all") && !!pauses.data?.length && (
+        <div className="mb-6 space-y-3">
+          {pauses.data.map((pause) => (
+            <Notice key={pause.id} tone="warning">
+              {t(
+                "{unit} cannot book until {day}, because bookings were often cancelled late or not used. The office can help.",
+                { unit: pause.unit_code, day: lastDayOf(pause) },
+              )}
+            </Notice>
+          ))}
+        </div>
+      )}
       <Loaded query={places}>
         {({ items, currency }) => {
           const open = items.filter((place) => place.status === "active");

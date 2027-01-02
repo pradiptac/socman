@@ -188,6 +188,9 @@ func book(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, soc
 		if err := notLate(ctx, q, society.ID, in.UnitID, dayAt(now, d.loc)); err != nil {
 			return uuid.Nil, err
 		}
+		if err := notPaused(ctx, q, in.UnitID, who.since, d.loc); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	extras, err := extrasOf(ctx, q, x.ID, in.Extras)
 	if err != nil {
@@ -441,13 +444,14 @@ func tellPayers(ctx context.Context, q *dbgen.Queries, b dbgen.AmenityBooking, h
 }
 
 func tell(ctx context.Context, q *dbgen.Queries, b dbgen.AmenityBooking, people []uuid.UUID, except uuid.UUID, title string) error {
-	for _, id := range people {
-		if id == except {
-			continue
-		}
-		if err := notification.Announce(ctx, q, b.TenantID, notification.Announcement{
-			SocietyID: b.SocietyID, Topic: notification.Requests, UserID: &id, Path: "/place-bookings/" + b.ID.String(),
-			SubjectType: "place_booking", SubjectID: b.ID, Title: title,
+	people = slices.DeleteFunc(slices.Clone(people), func(id uuid.UUID) bool { return id == except })
+	return tellAbout(ctx, q, b.TenantID, b.SocietyID, "/place-bookings/"+b.ID.String(), "place_booking", b.ID, people, title)
+}
+
+func tellAbout(ctx context.Context, q *dbgen.Queries, tenantID, societyID uuid.UUID, path, kind string, id uuid.UUID, people []uuid.UUID, title string) error {
+	for _, person := range people {
+		if err := notification.Announce(ctx, q, tenantID, notification.Announcement{
+			SocietyID: societyID, Topic: notification.Requests, UserID: &person, Path: path, SubjectType: kind, SubjectID: id, Title: title,
 		}); err != nil {
 			return err
 		}
@@ -471,6 +475,8 @@ type BookingListItem struct {
 	DepositHeldMinor *int64 `json:"deposit_held_minor"`
 	Repeats          bool   `json:"repeats"`
 	Billed           bool   `json:"billed"`
+	// Came is empty until somebody marked it.
+	Came *bool `json:"came"`
 }
 
 type Bookings struct {
@@ -539,7 +545,7 @@ func (s *Service) getBookings(rec endpoint.Record) httpx.HandlerFunc {
 			out.Items = httpx.Convert(rows[:min(len(rows), most)], func(b dbgen.ListPlaceBookingsRow) BookingListItem {
 				return BookingListItem{
 					b.ID, b.PlaceID, b.PlaceName, b.UnitCode, b.StartsAt, b.EndsAt, b.People, b.Status, b.PriceMinor, b.ChargeMinor, b.DepositMinor,
-					b.HeldMinor, b.SeriesID != nil, b.InvoiceID != nil,
+					b.HeldMinor, b.SeriesID != nil, b.InvoiceID != nil, b.Came,
 				}
 			})
 			return nil
@@ -587,6 +593,8 @@ type Booking struct {
 	// CancelCostsMinor is what the home pays when it cancels now, and SeriesCancelCostsMinor for this and all later ones.
 	CancelCostsMinor       int64 `json:"cancel_costs_minor"`
 	SeriesCancelCostsMinor int64 `json:"series_cancel_costs_minor"`
+	// CancelCounts is set when cancelling now counts towards a pause of the home.
+	CancelCounts *Misses `json:"cancel_counts"`
 	// The bill and the deposit, for those who may open them.
 	InvoiceID     *uuid.UUID `json:"invoice_id"`
 	InvoiceNumber *int32     `json:"invoice_number"`
@@ -594,7 +602,7 @@ type Booking struct {
 	DepositID     *uuid.UUID `json:"deposit_id"`
 	DepositNumber *int32     `json:"deposit_number"`
 	UnitID        uuid.UUID  `json:"unit_id"`
-	// Can lists what the reader may do now: approve, decline, cancel, cancel_for_home, lower_costs.
+	// Can lists what the reader may do now: approve, decline, cancel, cancel_for_home, lower_costs, mark_came, mark_stayed_away.
 	Can []string `json:"can"`
 }
 
@@ -637,7 +645,7 @@ func (s *Service) Booking(ctx context.Context, p *authorization.Principal, id uu
 		out = Booking{
 			BookingListItem: BookingListItem{
 				b.ID, b.PlaceID, x.Name, r.UnitCode, b.StartsAt, b.EndsAt, b.People, b.Status, b.PriceMinor, b.ChargeMinor, b.DepositMinor,
-				r.HeldMinor, b.SeriesID != nil, r.InvoiceID != nil,
+				r.HeldMinor, b.SeriesID != nil, r.InvoiceID != nil, b.Came,
 			},
 			Currency: society.Currency, Purpose: b.Purpose, PlaceRules: x.Rules, FreeCancelHours: b.FreeCancelHours, KeepPercent: b.KeepPercent,
 			BookedBy: r.CreatedByName, UnitID: b.UnitID, Series: []Sibling{}, Can: []string{},
@@ -660,9 +668,17 @@ func (s *Service) Booking(ctx context.Context, p *authorization.Principal, id uu
 			if own && now.Before(b.StartsAt) && p.Holds(authorization.PlaceBookingCreate, at(b.TenantID, b.SocietyID, r.Owners...)) {
 				out.Can = append(out.Can, "cancel")
 				out.CancelCostsMinor = kept(b, now)
+				if late(b, now) {
+					if out.CancelCounts, err = missesOf(ctx, q, b.SocietyID, b.UnitID, b.HouseholdSince); err != nil {
+						return err
+					}
+				}
 			} else if staff && !own && b.Status == booked && r.InvoiceID == nil {
 				out.Can = append(out.Can, "cancel_for_home")
 			}
+		}
+		if staff && !own && x.CheckIn {
+			out.Can = append(out.Can, markable(b, now)...)
 		}
 		if b.Status == cancelled && b.ChargeMinor > 0 && staff && !own && r.InvoiceID == nil {
 			out.Can = append(out.Can, "lower_costs")
@@ -903,7 +919,13 @@ func cancelOwn(ctx context.Context, q *dbgen.Queries, p *authorization.Principal
 		return 0, errOver
 	}
 	keep := kept(b, now)
-	return keep, giveBack(ctx, q, p, society, b, keep, reason)
+	if err := giveBack(ctx, q, p, society, b, keep, reason); err != nil || !late(b, now) {
+		return keep, err
+	}
+	if err := q.MissBooking(ctx, id); err != nil {
+		return keep, err
+	}
+	return keep, pauseOften(ctx, q, society, b)
 }
 
 // cancelOne cancels for the office. Without an amount it costs nothing and takes no notice of what is over.
@@ -956,6 +978,11 @@ func giveBack(ctx context.Context, q *dbgen.Queries, p *authorization.Principal,
 	}
 	if err := remindDeposit(ctx, q, r); err != nil {
 		return err
+	}
+	if b.Came != nil && b.MissedAt != nil { // It no longer says that nobody came.
+		if err := endWrongPause(ctx, q, p, society, b); err != nil {
+			return err
+		}
 	}
 	return record(ctx, q, &p.UserID, b.TenantID, b.SocietyID, "booking.cancel", "place_booking", b.ID, title(r.AmenityPlace.Name, r.UnitCode, b.StartsAt, loc),
 		map[string]any{"kept_minor": keep})

@@ -225,11 +225,12 @@ WITH roles AS (
 ), contacts AS (UPDATE procurement.vendor_contacts c SET user_id = NULL WHERE c.user_id = $1
 ), groups AS (DELETE FROM organization.group_members g WHERE g.user_id = $1
 ), talks AS (UPDATE community.advert_talks t SET stopped_by = $1 FROM community.adverts a WHERE a.id = t.advert_id AND t.stopped_by IS NULL AND (t.user_id = $1 OR a.author_id = $1 AND NOT a.by_office)
+), shops AS (UPDATE community.shops x SET status = 'closed', removed_reason = NULL, version = x.version + 1 WHERE x.owner_id = $1 AND x.status <> 'closed'
 ), blocks AS (DELETE FROM community.blocks b WHERE b.user_id = $1 OR b.blocked_id = $1)
 UPDATE community.adverts a SET status = 'ended', phone_sealed = NULL, version = a.version + 1 WHERE a.author_id = $1 AND NOT a.by_office AND a.status IN ('open', 'hidden')
 `
 
-// Takes a person out of every society: roles, memberships, the login on their records, what neighbours see, groups, adverts, blocks.
+// Takes a person out of every society: roles, memberships, the login on their records, what neighbours see, groups, adverts, shops, blocks.
 func (q *Queries) EraseFromPlaces(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, eraseFromPlaces, userID)
 	return err
@@ -916,6 +917,52 @@ type StartMFAFactorParams struct {
 func (q *Queries) StartMFAFactor(ctx context.Context, arg StartMFAFactorParams) error {
 	_, err := q.db.Exec(ctx, startMFAFactor, arg.UserID, arg.PendingCiphertext)
 	return err
+}
+
+const stopOrdersOfUser = `-- name: StopOrdersOfUser :many
+UPDATE community.shop_orders o SET status = CASE WHEN o.buyer_id = $1 THEN 'cancelled' ELSE 'declined' END,
+    reason = CASE WHEN o.buyer_id <> $1 THEN 'The shop has closed.' END, changed_at = now()
+FROM community.shops x WHERE x.id = o.shop_id AND (x.owner_id = $1 OR o.buyer_id = $1) AND o.status IN ('placed', 'accepted', 'ready')
+RETURNING o.id, o.tenant_id, o.society_id, o.number, o.buyer_id, x.owner_id, x.name AS shop_name
+`
+
+type StopOrdersOfUserRow struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Number    int32
+	BuyerID   uuid.UUID
+	OwnerID   uuid.UUID
+	ShopName  string
+}
+
+// The open orders of a person who goes, as a buyer or as a shop, with the other one who should hear of it.
+func (q *Queries) StopOrdersOfUser(ctx context.Context, userID uuid.UUID) ([]StopOrdersOfUserRow, error) {
+	rows, err := q.db.Query(ctx, stopOrdersOfUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StopOrdersOfUserRow{}
+	for rows.Next() {
+		var i StopOrdersOfUserRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.Number,
+			&i.BuyerID,
+			&i.OwnerID,
+			&i.ShopName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const touchSession = `-- name: TouchSession :exec

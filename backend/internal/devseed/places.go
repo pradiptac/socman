@@ -71,6 +71,10 @@ func places(ctx context.Context, db *database.DB) error {
 	court := add(amenity.Rules{
 		Name: "Badminton court", SlotMinutes: 60, MaxSlots: 2, BookingsAtOnce: 1, MaxPeople: 8, BookAheadDays: 14, MaxPerMonth: ptr(int16(8)), CanRepeat: true, FreeCancelHours: 0, Hours: daily(6, 22),
 	})
+	reading := add(amenity.Rules{
+		Name: "Reading room", Description: ptr("Six quiet seats next to the office."), SlotMinutes: 60, MaxSlots: 3, BookingsAtOnce: 2, MaxPeople: 6,
+		BookAheadDays: 14, FreeCancelHours: 48, CheckIn: true, Hours: daily(0, 24),
+	})
 	if s.err != nil {
 		return s.err
 	}
@@ -81,6 +85,9 @@ func places(ctx context.Context, db *database.DB) error {
 	y, m, d := time.Now().In(loc).Date()
 	at := func(days, hour int) time.Time { return time.Date(y, m, d+days, hour, 0, 0, 0, loc) }
 	id, err := service.Book(ctx, rohan, court, amenity.NewBooking{UnitID: home["A-101"], StartsAt: at(1, 18), Slots: 1, People: 4, Weeks: 1}, "")
+	did(s, id, err)
+	// The guard expects somebody within the hour.
+	id, err = service.Book(ctx, rohan, reading, amenity.NewBooking{UnitID: home["A-101"], StartsAt: at(0, time.Now().In(loc).Hour()+1), Slots: 1, People: 2, Weeks: 1}, "")
 	did(s, id, err)
 	party := at(20, 16)
 	price := int64(400_000 + 50_000)

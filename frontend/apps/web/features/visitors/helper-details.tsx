@@ -1,10 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 
 import { ActionDialog, Done, ReasonDialog } from "@/components/forms";
 import { Button, Empty, Facts, Loaded, Notice, PageHeader, Panel, Section } from "@/components/ui";
 import { atTime, helperKinds } from "@/features/gate/words";
+import { relationTo, useMyRecord } from "@/features/residents/use-my-record";
 import { api, call, type GateCode, type Helper } from "@/lib/api/client";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/language";
@@ -26,6 +28,7 @@ export function HelperDetails({ id }: { id: string }) {
     queryFn: async () => (await call(api.GET("/helpers/{helperId}", path))).data,
   });
   const { open, done, show, close, finish } = useDialogs<Open>();
+  const mine = useMyRecord();
   const writes = gateGoesOn(me);
   return (
     <Loaded query={query}>
@@ -90,15 +93,26 @@ export function HelperDetails({ id }: { id: string }) {
                             {t("since {since}", { since: formatDate(work.since) })}
                           </span>
                         </span>
-                        {writes && helper.can_change && (
-                          <Button variant="quiet" onClick={() => show({ name: "end", work })}>
-                            {t("No longer works here")}
-                            <span className="sr-only">
-                              {" "}
-                              {t("in {unit_code}", { unit_code: work.unit_code })}
-                            </span>
-                          </Button>
-                        )}
+                        <span className="flex flex-wrap items-center gap-x-4">
+                          {helper.can_change && relationTo(mine.data, work.unit_id).livesHere && (
+                            <Link href={`/helper-pay/${work.id}`} className="link">
+                              {t("Days and pay")}
+                              <span className="sr-only">
+                                {" "}
+                                {t("in {unit_code}", { unit_code: work.unit_code })}
+                              </span>
+                            </Link>
+                          )}
+                          {writes && helper.can_change && (
+                            <Button variant="quiet" onClick={() => show({ name: "end", work })}>
+                              {t("No longer works here")}
+                              <span className="sr-only">
+                                {" "}
+                                {t("in {unit_code}", { unit_code: work.unit_code })}
+                              </span>
+                            </Button>
+                          )}
+                        </span>
                       </li>
                     ))}
                   </ul>

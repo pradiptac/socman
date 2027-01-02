@@ -62,7 +62,7 @@ func (s *Service) postPayments(w http.ResponseWriter, r *http.Request) error {
 	if err := inBook(func(*dbgen.Queries, dbgen.FinanceBook) error { return nil }); err != nil {
 		return err
 	}
-	_, table, err := receive(w, r, paymentColumns)
+	_, table, err := receive(w, r, paymentColumns, maxRows)
 	if err != nil {
 		return err
 	}

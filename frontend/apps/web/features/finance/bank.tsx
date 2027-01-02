@@ -29,7 +29,7 @@ import { InBook, Sums } from "./frame";
 import { moneyKinds } from "./words";
 
 export function Bank() {
-  const { may, place } = useBooks();
+  const { can, may, place } = useBooks();
   const { open, done, show, close, finish } = useDialogs<{ name: "add" }>();
   return (
     <InBook title="Bank and cash">
@@ -39,12 +39,19 @@ export function Bank() {
             title="Bank and cash"
             intro={`Where the money of the ${place} is, according to the books.`}
             action={
-              may("finance.account.manage") && (
-                <Button onClick={() => show({ name: "add" })}>
-                  <Plus aria-hidden />
-                  Add an account
-                </Button>
-              )
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                {can("finance.journal.view") && (
+                  <Link href="/fixed-deposits" className="link">
+                    Fixed deposits
+                  </Link>
+                )}
+                {may("finance.account.manage") && (
+                  <Button onClick={() => show({ name: "add" })}>
+                    <Plus aria-hidden />
+                    Add an account
+                  </Button>
+                )}
+              </div>
             }
           />
           <Done message={done} />

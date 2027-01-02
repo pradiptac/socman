@@ -61,6 +61,16 @@ func neighbours(ctx context.Context, db *database.DB) error {
 	write(hema, community.NewAdvert{Kind: "give", AdvertDetails: community.AdvertDetails{
 		Title: "Baby clothes, up to one year", Body: "Two bags, washed.", PricePer: "once",
 	}})
+	shop, err := service.OpenShop(ctx, hema, hema.SocietyID, community.ShopDetails{
+		Name: "Hema's kitchen", About: "Pickles and sweets from my own kitchen. I cook on Saturdays.", Terms: ptr("UPI or cash when you collect it from B-201."),
+	})
+	did(s, shop, err)
+	sell := func(name, about, unit string, rupees int64) {
+		id, err := service.AddShopItem(ctx, hema, shop, community.ShopItemDetails{Name: name, About: ptr(about), Unit: unit, PriceMinor: rupees * 100, Available: true})
+		did(s, id, err)
+	}
+	sell("Mango pickle", "Raw mango, chilli, mustard oil, salt.", "1 jar", 180)
+	sell("Coconut laddu", "Coconut, sugar, milk, cardamom.", "box of 6", 120)
 	loc, err := time.LoadLocation("Asia/Kolkata")
 	if err != nil {
 		return err

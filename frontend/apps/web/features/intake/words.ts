@@ -1,6 +1,6 @@
 import type { UploadReport } from "@/lib/api/client";
 
-export type Kind = "units" | "people" | "vehicles" | "dues" | "payments";
+export type Kind = "units" | "people" | "vehicles" | "dues" | "bills" | "payments";
 
 type Table = {
   title: string;
@@ -95,6 +95,21 @@ export const tables: Record<Kind, Table> = {
     examples: [
       ["A-101", "12500.00"],
       ["A-102", "0"],
+    ],
+  },
+  bills: {
+    title: "Bills of a month",
+    intro:
+      "For bills that were made in another program. One row for each line of a bill. They become the bills of that month, which a second person approves.",
+    columns: [
+      ["Unit", "As in the list of units.", true],
+      ["For", "The name of a charge, as under Monthly bills, or of an income account.", true],
+      ["Amount", "What this line comes to.", true],
+    ],
+    examples: [
+      ["A-101", "Maintenance charges", "4500.00"],
+      ["A-101", "Late fees", "50.00"],
+      ["A-102", "Maintenance charges", "4500.00"],
     ],
   },
   payments: {

@@ -5,17 +5,26 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
 
-import { ActionDialog, Done, FormDialog, Input, Tick } from "@/components/forms";
+import { ActionDialog, Done, FormDialog, Input, ReasonDialog, Tick } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, Notice, PageHeader, Panel, Section } from "@/components/ui";
 import { formatSpan } from "@/features/clubs/booking-list";
-import { api, ApiError, call, type Place, type PlaceGroup } from "@/lib/api/client";
+import {
+  api,
+  ApiError,
+  call,
+  type Place,
+  type PlaceGroup,
+  type PlacePause,
+  type PlaceSettings,
+  type PlaceSettingsChange,
+} from "@/lib/api/client";
 import { text, wholeNumber } from "@/lib/forms";
 import { formatMoney } from "@/lib/format";
 import { count } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
-import { usePlaces } from "./data";
+import { lastDayOf, usePauses, usePlaces } from "./data";
 import { GroupForm } from "./group-form";
 import { HolidaysOf } from "./holidays-of";
 import { PlaceForm } from "./place-form";
@@ -26,6 +35,7 @@ type Open =
   | { name: "place" | "close"; place?: Place }
   | { name: "reopen"; place: Place; closure: Place["closures"][0] }
   | { name: "late" }
+  | { name: "often" }
   | { name: "holidays"; place: Place }
   | { name: "group"; group?: PlaceGroup }
   | { name: "ungroup"; group: PlaceGroup };
@@ -88,6 +98,7 @@ export function Manage() {
                               place.needs_approval
                                 ? "the office confirms each booking"
                                 : "booked at once",
+                              place.check_in && "somebody marks who came",
                               place.max_per_month !== null &&
                                 `at most ${count(place.max_per_month, "booking", "bookings")} a month for each home`,
                               place.group_id &&
@@ -219,7 +230,84 @@ export function Manage() {
             </Section>
           )}
         </Loaded>
+        <Loaded query={settings}>
+          {(current) => (
+            <Section
+              title="Homes that often cancel late or do not come"
+              action={
+                manages && <Button onClick={() => show({ name: "often" })}>Change rule</Button>
+              }
+            >
+              <div className="space-y-4">
+                <Panel className="px-4 py-3 sm:px-6">
+                  <p>
+                    {current.pause_on
+                      ? `After ${current.pause_after} times within ${count(current.pause_within_days, "day", "days")}, a home cannot book for ${count(current.pause_days, "day", "days")}. A late cancelling counts, and a booking that was marked as not used. The office still can book for them.`
+                      : "Nothing happens to them. You can let them wait for some days before they book again."}
+                  </p>
+                </Panel>
+                <Pauses />
+              </div>
+            </Section>
+          )}
+        </Loaded>
       </div>
+      {open?.name === "often" && settings.data && (
+        <FormDialog
+          title="Homes that often cancel late or do not come"
+          schema={oftenForm}
+          defaults={{
+            pause_on: settings.data.pause_on,
+            pause_after: String(settings.data.pause_after),
+            pause_within_days: String(settings.data.pause_within_days),
+            pause_days: String(settings.data.pause_days),
+          }}
+          save="Save changes"
+          onClose={close}
+          onSave={async (values) => {
+            await call(
+              api.PUT("/societies/{societyId}/place-settings", {
+                params: { path: { societyId } },
+                body: { ...rulesNow(settings.data), ...values },
+              }),
+            );
+            await finish("The changes were saved.");
+          }}
+        >
+          {(form) => (
+            <>
+              <Tick
+                form={form}
+                name="pause_on"
+                label="They cannot book for some days"
+                hint="What happened before you turn this on does not count. Nobody has to pay for it."
+              />
+              {form.watch("pause_on") && (
+                <div className="grid items-end gap-4 sm:grid-cols-3">
+                  <Input
+                    form={form}
+                    name="pause_after"
+                    inputMode="numeric"
+                    label="After how many times"
+                  />
+                  <Input
+                    form={form}
+                    name="pause_within_days"
+                    inputMode="numeric"
+                    label="Within days"
+                  />
+                  <Input
+                    form={form}
+                    name="pause_days"
+                    inputMode="numeric"
+                    label="Cannot book for days"
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </FormDialog>
+      )}
       {open?.name === "place" && places.data && settings.data && (
         <PlaceForm
           place={open.place}
@@ -310,7 +398,7 @@ export function Manage() {
             await call(
               api.PUT("/societies/{societyId}/place-settings", {
                 params: { path: { societyId } },
-                body: { ...values, version: settings.data.version },
+                body: { ...rulesNow(settings.data), ...values },
               }),
             );
             await finish("The changes were saved.");
@@ -335,6 +423,77 @@ export function Manage() {
             </>
           )}
         </FormDialog>
+      )}
+    </>
+  );
+}
+
+/** The two rules are saved together, and each dialog changes one of them. */
+const rulesNow = (now: PlaceSettings): PlaceSettingsChange => ({
+  block_late_dues: now.block_late_dues,
+  block_after_days: now.block_after_days,
+  pause_on: now.pause_on,
+  pause_after: now.pause_after,
+  pause_within_days: now.pause_within_days,
+  pause_days: now.pause_days,
+  version: now.version,
+});
+
+const oftenForm = z.object({
+  pause_on: z.boolean(),
+  pause_after: wholeNumber(20),
+  pause_within_days: wholeNumber(365),
+  pause_days: wholeNumber(90),
+});
+
+/** The homes that cannot book now. */
+function Pauses() {
+  const { may } = useCurrent();
+  const pauses = usePauses();
+  const { open, done, show, close, finish } = useDialogs<{ name: "lift"; pause: PlacePause }>();
+  if (!pauses.data?.length && !done) return null;
+  return (
+    <>
+      <Done message={done} />
+      {!!pauses.data?.length && (
+        <Panel>
+          <ul className="divide-y divide-border">
+            {pauses.data.map((pause) => (
+              <li
+                key={pause.id}
+                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-6"
+              >
+                <span>
+                  <span className="font-semibold">{pause.unit_code}</span> cannot book until{" "}
+                  {lastDayOf(pause)}
+                </span>
+                {may("amenity.booking.approve") && (
+                  <Button variant="quiet" onClick={() => show({ name: "lift", pause })}>
+                    Let them book again<span className="sr-only">: {pause.unit_code}</span>
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      {open && (
+        <ReasonDialog
+          title={`Let ${open.pause.unit_code} book again?`}
+          confirm="Let them book again"
+          onClose={close}
+          onSave={async (reason) => {
+            await call(
+              api.POST("/place-pauses/{placePauseId}/lift", {
+                params: { path: { placePauseId: open.pause.id } },
+                body: { reason },
+              }),
+            );
+            await finish(`${open.pause.unit_code} can book again.`);
+          }}
+        >
+          <p>What counted so far no longer counts for this home.</p>
+        </ReasonDialog>
       )}
     </>
   );

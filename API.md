@@ -29,7 +29,7 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 
 ## Areas
 
-783 calls.
+821 calls.
 
 | Area | What it holds | Calls |
 |---|---|---|
@@ -44,23 +44,23 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 | [Societies](#societies) | Societies of a customer account | 17 |
 | [Property](#property) | Buildings, units, and who owns and lives in them | 38 |
 | [Residents](#residents) | The register of people and organisations | 16 |
-| [Uploads](#uploads) | Bringing in what a society has in a table | 5 |
+| [Uploads](#uploads) | Bringing in what a society has in a table | 6 |
 | [Governance](#governance) | Committees, meetings, resolutions, notices and approvals | 33 |
 | [Notifications](#notifications) | What the signed-in person is told | 14 |
 | [Messages](#messages) | How a society sends messages: wording, channels and delivery | 8 |
 | [Documents](#documents) | Documents that a society shares, and how long records are kept | 10 |
 | [Reports](#reports) | Reports, files of them, and monthly reminders | 6 |
-| [Visitors](#visitors) | Passes, visits and household help | 21 |
-| [Gate](#gate) | Gates, guards, parcels, incidents and work without a connection | 53 |
+| [Visitors](#visitors) | Passes, visits and household help | 29 |
+| [Gate](#gate) | Gates, guards, parcels, incidents and work without a connection | 55 |
 | [Safety](#safety) | Alarms, children who leave alone and things that leave | 18 |
 | [Patrols](#patrols) | Patrols of guards, their points and rounds | 14 |
 | [Devices](#devices) | Readers, barriers, attendance machines and cards | 16 |
 | [Maintenance](#maintenance) | Requests, equipment, regular work and spare parts | 50 |
-| [Accounts](#accounts) | Books, entries, bank accounts and reports | 44 |
-| [Bills](#bills) | Charges, bills, payments, expenses and corrections | 72 |
-| [Shared places](#shared-places) | The hall, the guest room and other places that residents can book | 21 |
+| [Accounts](#accounts) | Books, entries, bank accounts and reports | 50 |
+| [Bills](#bills) | Charges, bills, payments, expenses and corrections | 73 |
+| [Shared places](#shared-places) | The hall, the guest room and other places that residents can book | 24 |
 | [Polls](#polls) | Polls and surveys. They show opinions and are no legal vote | 9 |
-| [Neighbours](#neighbours) | Adverts between neighbours, conversations about them, and pets | 33 |
+| [Neighbours](#neighbours) | Adverts between neighbours, conversations about them, and pets | 50 |
 | [Groups](#groups) | Groups of residents with notices and polls of their own | 12 |
 | [Clubs](#clubs) | Clubs with their members, bookings, events, restaurant and bills | 61 |
 | [Purchasing](#purchasing) | Vendors, contracts, requests, quotations, orders and bills of vendors | 67 |
@@ -297,6 +297,7 @@ Bringing in what a society has in a table.
 | `POST /societies/{societyId}/uploads/units` | Bring in units from a table. Columns: Building, Unit, Floor, Type, and Area sq m or Area sq ft. Buildings and floors that are not there yet are added | file ?(save) | UploadReport | `property.unit.manage` |
 | `POST /societies/{societyId}/uploads/people` | Bring in owners and residents from a table. Columns: Unit, Name, Email, Phone, Owner, Lives here, Relationship, Share %, Since, Company. Also needs the rights to manage units and to check owners | file ?(save), (owners_checked) | UploadReport | `resident.profile.manage` |
 | `POST /societies/{societyId}/uploads/vehicles` | Bring in vehicles from a table. Columns: Unit, Registration, Kind, Person, Description. Without a name the vehicle belongs to the main contact of the unit | file ?(save) | UploadReport | `resident.vehicle.manage` |
+| `POST /books/{bookId}/uploads/bills` | Bring in the bills of a month. For bills that were made in another program. Columns: Unit, For, Amount, with one row for each line of a bill. “For” is the name of a charge or an account. Prepares the bills of that month, which a second person approves like any other | file ?(save), month, (due_on), (issue_on) | UploadReport | `finance.invoice.create` |
 | `POST /books/{bookId}/uploads/dues` | Bring in what units owed before. Columns: Unit, To pay. Prepares one set of bills, which a second person approves like any other | file ?(save), (issue_on) | UploadReport | `finance.invoice.create` |
 | `POST /books/{bookId}/uploads/payments` | Bring in many payments at once. Columns: Unit, Amount, Date, and if you like Method, Reference and Payer. Each payment counts at once and goes through the same checks as a typed one. At most 1,000 rows | file ?(save), money_account_id | UploadReport | `finance.payment.record` |
 
@@ -413,7 +414,7 @@ Passes, visits and household help.
 | Call | What it does | Send | Answer | Who |
 |---|---|---|---|---|
 | `GET /societies/{societyId}/visitor-passes` | List visitor passes. Residents get those of their household | ?(cursor), (limit) | VisitorPass list | `visitor.pass.view` |
-| `POST /units/{unitId}/visitor-passes` | Invite a visitor. The code is in this answer only. Nobody can look it up later | visitor_name, purpose, (party_size), (phone), (registration), single_use, first_day, last_day, (weekdays), from_minute, until_minute, (overnight) | NewGateCode | `visitor.pass.create` |
+| `POST /units/{unitId}/visitor-passes` | Invite a visitor. The code is in this answer only. Nobody can look it up later | visitor_name, purpose, (party_size), (phone), (registration), single_use, first_day, last_day, (weekdays), from_minute, until_minute, (overnight), (daily_code) | NewGateCode | `visitor.pass.create` |
 | `GET /visitor-passes/{passId}` | Show a visitor pass |  | VisitorPassDetail | `visitor.pass.view` |
 | `POST /visitor-passes/{passId}/code` | Replace the code of a pass. The old code stops working at once |  | GateCode | `visitor.pass.create` |
 | `POST /visitor-passes/{passId}/revoke` | Cancel a pass |  |  | `visitor.pass.create` |
@@ -431,6 +432,14 @@ Passes, visits and household help.
 | `POST /helpers/{helperId}/code` | Replace the code of a helper. The old code stops working at once |  | GateCode | `resident.helper.manage` |
 | `POST /helpers/{helperId}/block` | Keep a helper out | reason |  | `security.blocklist.manage` |
 | `POST /helpers/{helperId}/unblock` | Let a helper in again |  |  | `security.blocklist.manage` |
+| `POST /day-codes/look` | Show a visitor the code of today. For whoever has the link of a pass with a new code each day | token | DayCode | Everybody |
+| `GET /societies/{societyId}/earlier-helpers` | List who worked for your home before. At most the 100 newest. What you noted about their pay stays |  | EarlierHelper list | `resident.helper.manage` |
+| `GET /helper-engagements/{engagementId}/pay` | Show what a helper of your home earned in a month. A private record of the home. The office does not see it. Without a month it is the newest one | ?(month) | HelperPay | `resident.helper.manage` |
+| `PUT /helper-engagements/{engagementId}/wage` | Enter the wage from a month on | per, amount_minor, first_month |  | `resident.helper.manage` |
+| `PUT /helper-engagements/{engagementId}/pay-day` | Correct whether a helper worked on a day | day, worked |  | `resident.helper.manage` |
+| `PUT /helper-engagements/{engagementId}/pay-change` | Add to the pay of a month, or take something off | month, amount_minor, (note) |  | `resident.helper.manage` |
+| `POST /helper-engagements/{engagementId}/payments` | Note that you paid. No money moves | month, paid_on, amount_minor, (note) | Created | `resident.helper.manage` |
+| `DELETE /helper-payments/{helperPaymentId}` | Remove a payment that was noted wrongly |  |  | `resident.helper.manage` |
 | `POST /helper-engagements/{engagementId}/end` | Record that a helper no longer works for a household |  |  | `resident.helper.manage` |
 | `POST /visits/{visitId}/overnight` | Say that a visitor stays the night |  |  | `visitor.pass.approve` |
 
@@ -463,6 +472,8 @@ Gates, guards, parcels, incidents and work without a connection.
 | `POST /gates/{gateId}/refusals` | Record that a visitor did not come in | visit_id, (reason) |  | `visitor.entry.record` |
 | `GET /societies/{societyId}/gate-events` | List what happened at the gates. Nobody can change or remove these events | ?(to_review), (cursor), (limit) | GateEvent list | `visitor.event.view` |
 | `POST /gate-events/{eventId}/review` | Review an exception. Not by the person who caused it | note |  | `security.override.review` |
+| `GET /gates/{gateId}/place-bookings` | List the bookings of today at places where the gate marks who comes |  | ExpectedAtPlace list | `amenity.booking.check_in` |
+| `POST /gates/{gateId}/place-attendance` | Say whether a home came to its booking. Needs a shift at the gate | booking_id, came |  | `amenity.booking.check_in` |
 | `GET /societies/{societyId}/blocklist` | List people and vehicles that are not let in |  | BlocklistEntry list | `security.blocklist.manage` |
 | `POST /societies/{societyId}/blocklist` | Stop letting someone in. Needs a phone number or a vehicle | name, (phone), (registration), reason | Created | `security.blocklist.manage` |
 | `DELETE /blocklist/{blocklistEntryId}` | Let someone in again |  |  | `security.blocklist.manage` |
@@ -655,6 +666,12 @@ Books, entries, bank accounts and reports.
 | `GET /books/{bookId}/profit-and-loss` | Show income and expenses | ?(from), until | ProfitAndLoss | `finance.report.view`, in a club `club.accounting.view` |
 | `GET /books/{bookId}/balance-sheet` | Show what the society has and owes on a day | ?until | BalanceSheet | `finance.report.view`, in a club `club.accounting.view` |
 | `GET /books/{bookId}/export` | Download all postings of some days as a table. The download is recorded in the activity log | ?from, until | text/csv | `finance.report.export`, in a club `club.accounting.view` |
+| `GET /books/{bookId}/fixed-deposits` | List fixed deposits. Those that still run come first, by their last day |  | FixedDepositItem list | `finance.journal.view`, in a club `club.accounting.view` |
+| `POST /books/{bookId}/fixed-deposits` | Enter a fixed deposit. Makes the entry in the books. Above the limit of the books it waits until someone else posts it. Without `money_account_id` the money is in the books already and no entry is made | bank, (reference), amount_minor, starts_on, ends_on, expected_interest_minor, (note), (money_account_id), (account_id) | Created | `finance.journal.create`, in a club `club.accounting.manage` |
+| `GET /fixed-deposits/{fixedDepositId}` | Show a fixed deposit |  | FixedDeposit | `finance.journal.view`, in a club `club.accounting.view` |
+| `POST /fixed-deposits/{fixedDepositId}/interest` | Enter interest that the bank paid. While the deposit goes on | happened_on, amount_minor, money_account_id, (account_id) | Created | `finance.journal.create`, in a club `club.accounting.manage` |
+| `POST /fixed-deposits/{fixedDepositId}/end` | Enter that the bank paid the money back. The difference to what was placed is interest. It is below zero when the bank took back interest | happened_on, amount_minor, money_account_id, (account_id) | Created | `finance.journal.create`, in a club `club.accounting.manage` |
+| `POST /fixed-deposits/{fixedDepositId}/remove` | Take a wrong one off the list. Only for one that was in the books already and has no entries of its own. Undo the entry of any other |  |  | `finance.journal.create`, in a club `club.accounting.manage` |
 | `GET /money-accounts/{moneyAccountId}/bank-statements` | List the statements of a bank account |  | BankStatement list | `finance.report.view`, in a club `club.accounting.view` |
 | `POST /money-accounts/{moneyAccountId}/bank-statements` | Read a statement from Excel or CSV. Lines that are here already are left out | file | BankStatementRead | `finance.bank.reconcile`, in a club `club.accounting.manage` |
 | `DELETE /bank-statements/{bankStatementId}` | Remove a statement. Only while nobody has dealt with one of its lines |  |  | `finance.bank.reconcile`, in a club `club.accounting.manage` |
@@ -697,7 +714,7 @@ Charges, bills, payments, expenses and corrections.
 | `GET /books/{bookId}/invoices` | List bills. Newest first. Owners get those of their units | ?(unit_id), (state), (search), (mine), (cursor), (limit) | BillListItem list | `finance.invoice.view` |
 | `GET /invoices/{invoiceId}` | Show a bill |  | Bill | `finance.invoice.view` |
 | `GET /books/{bookId}/payments` | List payments. Newest first. Owners get those of their units | ?(unit_id), (search), (mine), (cursor), (limit) | PaymentListItem list | `finance.invoice.view` |
-| `POST /books/{bookId}/payments` | Record money that came in. It pays the bill that was named, then the oldest one. What is left counts for the next bills | unit_id, payer, money_account_id, method, (reference), received_on, amount_minor, (note), (invoice_id) | Created | `finance.payment.record` |
+| `POST /books/{bookId}/payments` | Record money that came in. It pays the bill that was named, then the oldest one. What is left counts for the next bills | unit_id, payer, money_account_id, method, (reference), received_on, amount_minor, (note), (invoice_id), (purpose_account_id) | Created | `finance.payment.record` |
 | `GET /payments/{paymentId}` | Show a payment and its receipt |  | Payment | `finance.invoice.view` |
 | `GET /books/{bookId}/expenses` | List expenses. Newest first | ?(search), (cursor), (limit) | ExpenseListItem list | `finance.report.view`, in a club `club.accounting.view` |
 | `POST /books/{bookId}/expenses` | Record money that was paid | paid_on, payee, description, account_id, money_account_id, method, (reference), amount_minor | Created | `finance.expense.record`, in a club `club.accounting.manage` |
@@ -721,6 +738,7 @@ Charges, bills, payments, expenses and corrections.
 | `POST /payer-bills/{payerBillId}/payments` | Enter money for a bill of a payer. Never more than is open on the bill | money_account_id, method, (reference), received_on, amount_minor | Created | `finance.payment.record` |
 | `GET /books/{bookId}/corrections` | List corrections and refunds. Newest first | ?(cursor), (limit) | CorrectionListItem list | `finance.correction.view`, in a club `club.accounting.view` |
 | `POST /books/{bookId}/corrections` | Ask to undo something or to pay money back. Nothing happens until someone else has approved it | kind, subject_id, reason, (amount_minor), (money_account_id), (method), (reference), (lines), (account_id) | Created | `finance.correction.request`, in a club `club.accounting.manage` |
+| `POST /payments/{paymentId}/free` | Let money kept for one purpose count for all bills. What it paid stays as it is. The owners hear of it |  |  | `finance.payment.record` |
 | `GET /books/{bookId}/bill-settings` | Show what the society decided about its bills |  | BillSettings | `finance.book.manage` |
 | `PUT /books/{bookId}/bill-settings` | Change what the society decided about its bills. A new UPI address is announced to everyone who approves money | (upi_id), (upi_name), (auto_bill_day), (move_in_minor), (move_out_minor), (move_account_id), (colour), (footer), version, (prefix) |  | `finance.book.manage` |
 | `PUT /books/{bookId}/logo` | Set the logo on the bills | file |  | `finance.book.manage` |
@@ -757,10 +775,10 @@ The hall, the guest room and other places that residents can book.
 | Call | What it does | Send | Answer | Who |
 |---|---|---|---|---|
 | `GET /societies/{societyId}/place-settings` | Show what holds for all shared places |  | PlaceSettings | `amenity.place.manage` |
-| `PUT /societies/{societyId}/place-settings` | Set what holds for all shared places | block_late_dues, block_after_days, version |  | `amenity.place.manage` |
+| `PUT /societies/{societyId}/place-settings` | Set what holds for all shared places | block_late_dues, block_after_days, version, pause_on, pause_after, pause_within_days, pause_days |  | `amenity.place.manage` |
 | `GET /societies/{societyId}/places` | List the places that can be booked. Those who manage them also get closed ones |  | Places | `amenity.place.view` |
 | `POST /societies/{societyId}/places` | Add a place | name, (description), (rules), slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, (account_id), deposit_minor, needs_approval, book_ahead_days, (max_per_month), (group_id), can_repeat, free_cancel_hours, keep_percent, hours, prices, extras | Created | `amenity.place.manage` |
-| `PATCH /places/{placeId}` | Change a place. What is booked already keeps its time, price and rules. `STILL_BOOKED` when it is closed while something is booked | name, (description), (rules), slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, (account_id), deposit_minor, needs_approval, book_ahead_days, (max_per_month), (group_id), can_repeat, free_cancel_hours, keep_percent, hours, prices, extras, status, version |  | `amenity.place.manage` |
+| `PATCH /places/{placeId}` | Change a place. What is booked already keeps its time, price and rules. `STILL_BOOKED` when it is closed while something is booked | name, (description), (rules), slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, (account_id), deposit_minor, needs_approval, book_ahead_days, (max_per_month), (group_id), can_repeat, free_cancel_hours, keep_percent, hours, prices, extras, status, version, (check_in) |  | `amenity.place.manage` |
 | `GET /places/{placeId}/availability` | Show the times of a place. Nobody learns who has booked | ?(from), (days) | PlaceAvailability | `amenity.place.view` |
 | `POST /places/{placeId}/closures` | Close a place for some time. `BOOKED_TIMES` when something is booked and `cancel_bookings` is not true. Cancelled bookings cost nothing | starts_at, ends_at, reason, (cancel_bookings) | Created | `amenity.place.manage` |
 | `POST /societies/{societyId}/place-groups` | Put places that are alike under one limit | name, max_per_month | Created | `amenity.place.manage` |
@@ -776,6 +794,9 @@ The hall, the guest room and other places that residents can book.
 | `GET /place-bookings/{placeBookingId}` | Show a booking |  | PlaceBooking | `amenity.booking.view` |
 | `POST /place-bookings/{placeBookingId}/approve` | Accept a booking. Not by whoever asked for it |  |  | `amenity.booking.approve` |
 | `POST /place-bookings/{placeBookingId}/decline` | Turn a booking down | reason |  | `amenity.booking.approve` |
+| `POST /place-bookings/{placeBookingId}/attendance` | Say whether a home came to its booking. Only for places with `check_in`, from an hour before the start until a week after the end. It can be corrected | came |  | `amenity.booking.approve` |
+| `GET /societies/{societyId}/place-pauses` | List homes that cannot book now. Everyone sees their own homes, and the office all |  | PlacePause list | `amenity.booking.view` |
+| `POST /place-pauses/{placePauseId}/lift` | Let a home book again. Not for the own home | reason |  | `amenity.booking.approve` |
 | `POST /place-bookings/{placeBookingId}/cancel` | Cancel a booking. A home pays what the rules of the booking say, and sends what it was told: `COST_CHANGED` when it is more now. The office decides itself what is kept, and gives a reason. `ALREADY_BILLED` once it is on a bill | (reason), keep_minor, (later) |  | `amenity.booking.view` |
 
 ## Polls
@@ -807,7 +828,7 @@ Adverts between neighbours, conversations about them, and pets.
 | `PUT /pets/{petId}/photo` | Add a photo of a pet. A new photo takes the place of the one before | file |  | `community.pet.manage` |
 | `GET /pets/{petId}/photo` | Get a link to the photo. The link works for one minute |  | Download | `community.pet.view` |
 | `GET /societies/{societyId}/community-settings` | Show the rules for adverts |  | ShownCommunitySettings | `community.advert.view` |
-| `PUT /societies/{societyId}/community-settings` | Set the rules for adverts | adverts_on, rules, (own_words) |  | `community.advert.moderate` |
+| `PUT /societies/{societyId}/community-settings` | Set the rules for adverts | adverts_on, rules, (own_words), (shops_on) |  | `community.advert.moderate` |
 | `GET /societies/{societyId}/adverts` | List adverts. Those that neighbours can see, the reader's own, or for the office those that were reported or removed | ?(cursor), (limit), (list), (kind), (search) | AdvertListItem list | `community.advert.view` |
 | `POST /societies/{societyId}/adverts` | Write an advert. It stays for 30 days, and what the office recommends for a year. Residents need `community.advert.create`, and the office `community.advert.moderate` | kind, title, body, (price_minor), price_per, (phone), (unit_id), by_office | Created | `community.advert.view` |
 | `GET /adverts/{advertId}` | Show an advert |  | Advert | `community.advert.view` |
@@ -821,10 +842,27 @@ Adverts between neighbours, conversations about them, and pets.
 | `POST /adverts/{advertId}/remove` | Remove an advert. The author reads the reason | reason |  | `community.advert.moderate` |
 | `POST /adverts/{advertId}/keep` | Say that nothing is wrong with an advert. A hidden or removed one can be seen again |  |  | `community.advert.moderate` |
 | `POST /adverts/{advertId}/messages` | Write to the author of an advert. Starts a conversation that only the two can read, or goes on with it | words | Created | `community.advert.create` |
+| `GET /societies/{societyId}/shops` | List small shops. For the office also those that it removed |  | Shops | `community.advert.view` |
+| `POST /societies/{societyId}/shops` | Open a small shop. One for each person who owns or lives in a home here | name, about, (terms) | Created | `community.advert.create` |
+| `GET /shops/{shopId}` | Show a shop |  | Shop | `community.advert.view` |
+| `PATCH /shops/{shopId}` | Change your shop | name, about, (terms), takes_orders, version |  | `community.advert.create` |
+| `POST /shops/{shopId}/close` | Close your shop. Open orders are turned down |  |  | `community.advert.create` |
+| `POST /shops/{shopId}/report` | Report a shop | reason, (words) |  | `community.advert.create` |
+| `POST /shops/{shopId}/remove` | Remove a shop. Open orders are turned down. The owner reads the reason | reason |  | `community.advert.moderate` |
+| `POST /shops/{shopId}/keep` | Say that nothing is wrong with a shop. A removed one can be seen again |  |  | `community.advert.moderate` |
+| `POST /shops/{shopId}/items` | Add something to your shop. At most 50 | name, (about), price_minor, unit, available | Created | `community.advert.create` |
+| `PATCH /shop-items/{shopItemId}` | Change something in your shop | name, (about), price_minor, unit, available |  | `community.advert.create` |
+| `DELETE /shop-items/{shopItemId}` | Take something out of your shop |  |  | `community.advert.create` |
+| `PUT /shop-items/{shopItemId}/photo` | Set the photo of something in your shop | file |  | `community.advert.create` |
+| `GET /shop-items/{shopItemId}/photo` | Get a link to a photo. The link works for one minute |  | Download | `community.advert.view` |
+| `POST /shops/{shopId}/orders` | Order from a shop. Send the total that the buyer saw: `PRICE_CHANGED` when it is another one now. The two of them settle the payment | items, unit_id, (note), (wanted_on), total_minor | Created | `community.advert.create` |
+| `GET /societies/{societyId}/shop-orders` | List orders. What you ordered, or what others ordered from your shop | ?(cursor), (limit), (list), (open) | ShopOrderItem list | `community.advert.view` |
+| `GET /shop-orders/{shopOrderId}` | Show an order. Only for the two people whom it concerns |  | ShopOrder | `community.advert.view` |
+| `POST /shop-orders/{shopOrderId}/status` | Move an order on. `can` of the order says what is possible. Turning it down needs a reason | status, (reason) |  | `community.advert.create` |
 | `GET /societies/{societyId}/house-rules` | Show whether you agreed to the house rules |  | HouseRules | `community.advert.view` |
 | `POST /societies/{societyId}/house-rules/accept` | Agree to the house rules. Residents have to do this once before they write to others | version |  | `community.advert.create` |
 | `GET /societies/{societyId}/blocked-people` | List whom you blocked |  | BlockedPeople | `community.advert.view` |
-| `POST /societies/{societyId}/blocked-people` | Block a neighbour. Names them by something that they wrote. Neither sees adverts of the other or can write to them, and what the blocked one writes to a group does not arrive. They are not told. Notices from the office always arrive | (advert_id), (talk_id), (notice_id) |  | `community.advert.create` |
+| `POST /societies/{societyId}/blocked-people` | Block a neighbour. Names them by something that they wrote. Neither sees adverts of the other or can write to them, and what the blocked one writes to a group does not arrive. They are not told. Notices from the office always arrive | (advert_id), (talk_id), (notice_id), (shop_id), (shop_order_id) |  | `community.advert.create` |
 | `DELETE /blocked-people/{blockedPersonId}` | Unblock a neighbour |  |  | `community.advert.create` |
 | `GET /societies/{societyId}/reported-posts` | List reported conversations and group notices | ?(cursor), (limit), (list) | ReportedPostItem list | `community.advert.moderate` |
 | `POST /societies/{societyId}/reported-posts` | Report a conversation or a notice of a group. Whoever reports a conversation shows it to the office, up to this moment | (talk_id), (notice_id), reason, (words) |  | `community.advert.create` |

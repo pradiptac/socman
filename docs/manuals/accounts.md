@@ -20,6 +20,20 @@
 7. **Bank and cash**: compare with the statement. What is left over is a mistake or on its way.
 8. **Statements**: trial balance, income and expenses, who owes. Then close the month.
 
+**Bills made in another program?** Bring in lists, "Bills of a month": one row for each unit and charge. The treasurer approves them like all others. A month has either these or prepared ones. A mistake? Discard them, correct the file, and choose it again.
+
+## Money paid ahead
+
+It pays the next bills by itself. Is it meant for **one thing only**, such as a year of maintenance or the painting? Choose that under "Counts for" when you record the payment. It then waits for bills for that. If the owner changes their mind, open the payment, "Use it for every bill".
+
+## Money put away at a bank
+
+**Bank and cash**, Fixed deposits. Enter the bank, the amount, the end, the interest you expect, and where the money came from. We remind you 30 and 7 days before the end.
+
+- "Interest was paid" and "The bank paid it back": enter what really arrived. What you expect is only a note until then.
+- The bank kept back tax? Write an entry by hand for it, and ask your tax adviser.
+- Renewed? End it, and enter the new one.
+
 ## Shops, towers and others without a home
 
 1. **Shops and others**, "Add somebody". Add what they pay each month, such as the rent of the shop.

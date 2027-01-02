@@ -44,6 +44,7 @@ import { CodeField, type Code } from "./code-field";
 import { ParcelDialog, ParcelsHere, type ParcelOpen } from "./desk-parcels";
 import { MoreDialogs, ThingsHere, type MoreOpen } from "./more";
 import { clearDevice } from "./offline/sync";
+import { PlacesToday } from "./places-today";
 import { ReportIncident } from "./report-incident";
 import { TowerDesk } from "./tower";
 import { UnitField } from "./unit-field";
@@ -267,6 +268,7 @@ function Desk({ shift }: { shift: Shift }) {
           </>
         )}
       </Loaded>
+      <PlacesToday gateId={gateId} />
       <ThingsHere gateId={gateId} onShow={(name, pass) => show({ name, pass })} />
       <ParcelsHere gateId={gateId} onShow={(name, parcel) => show({ name, parcel })} />
 

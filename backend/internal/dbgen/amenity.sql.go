@@ -13,11 +13,51 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addPause = `-- name: AddPause :one
+INSERT INTO amenity.pauses (tenant_id, society_id, unit_id, household_since, times, ends_at)
+VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, tenant_id, society_id, unit_id, household_since, times, starts_at, ends_at, lifted_at, lifted_by, reason
+`
+
+type AddPauseParams struct {
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	Times          int16
+	EndsAt         time.Time
+}
+
+func (q *Queries) AddPause(ctx context.Context, arg AddPauseParams) (AmenityPause, error) {
+	row := q.db.QueryRow(ctx, addPause,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.UnitID,
+		arg.HouseholdSince,
+		arg.Times,
+		arg.EndsAt,
+	)
+	var i AmenityPause
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.UnitID,
+		&i.HouseholdSince,
+		&i.Times,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.LiftedAt,
+		&i.LiftedBy,
+		&i.Reason,
+	)
+	return i, err
+}
+
 const addPlaceBooking = `-- name: AddPlaceBooking :one
 INSERT INTO amenity.bookings (tenant_id, society_id, place_id, unit_id, household_since, spot, starts_at, ends_at, free_from, people, purpose, status,
     price_minor, deposit_minor, free_cancel_hours, keep_percent, charge_minor, book_id, account_id, series_id, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-    $13, $14, $15, $16, $17, $18, $19, $20, $21) RETURNING id, tenant_id, society_id, place_id, unit_id, household_since, spot, starts_at, ends_at, free_from, people, purpose, status, price_minor, deposit_minor, free_cancel_hours, keep_percent, charge_minor, book_id, account_id, series_id, created_by, created_at
+    $13, $14, $15, $16, $17, $18, $19, $20, $21) RETURNING id, tenant_id, society_id, place_id, unit_id, household_since, spot, starts_at, ends_at, free_from, people, purpose, status, price_minor, deposit_minor, free_cancel_hours, keep_percent, charge_minor, book_id, account_id, series_id, created_by, created_at, came, came_by, missed_at
 `
 
 type AddPlaceBookingParams struct {
@@ -93,6 +133,9 @@ func (q *Queries) AddPlaceBooking(ctx context.Context, arg AddPlaceBookingParams
 		&i.SeriesID,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.Came,
+		&i.CameBy,
+		&i.MissedAt,
 	)
 	return i, err
 }
@@ -351,6 +394,37 @@ func (q *Queries) CountGroupBookings(ctx context.Context, arg CountGroupBookings
 	return count, err
 }
 
+const countMisses = `-- name: CountMisses :one
+SELECT count(*) FROM amenity.bookings b
+WHERE b.unit_id = $1 AND b.household_since = $2 AND b.missed_at >= $3::timestamptz AND b.missed_at <= $4::timestamptz
+    -- The office can mark days later. What was booked for a time before does not count.
+    AND (b.came IS NULL OR b.starts_at >= $3::timestamptz)
+    AND NOT EXISTS (SELECT 1 FROM amenity.pauses p WHERE p.unit_id = b.unit_id AND p.household_since = b.household_since
+        AND p.starts_at >= b.missed_at AND p.starts_at < $4::timestamptz
+        -- One that began by mistake used nothing up.
+        AND (p.lifted_at IS NULL OR p.lifted_by IS NOT NULL))
+`
+
+type CountMissesParams struct {
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	FromTime       time.Time
+	UntilTime      time.Time
+}
+
+// How often a household cancelled late or stayed away, from one moment to another. What led to an earlier pause is used up.
+func (q *Queries) CountMisses(ctx context.Context, arg CountMissesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countMisses,
+		arg.UnitID,
+		arg.HouseholdSince,
+		arg.FromTime,
+		arg.UntilTime,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countPlaceBookings = `-- name: CountPlaceBookings :one
 SELECT count(*) FROM amenity.bookings b
 WHERE b.place_id = $1 AND b.unit_id = $2 AND b.status IN ('requested', 'booked') AND b.starts_at >= $3::timestamptz AND b.starts_at < $4::timestamptz
@@ -390,9 +464,9 @@ func (q *Queries) CountWaitingOf(ctx context.Context, unitID uuid.UUID) (int64, 
 
 const createPlace = `-- name: CreatePlace :one
 INSERT INTO amenity.places (tenant_id, society_id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people,
-    price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, group_id, can_repeat, free_cancel_hours, keep_percent)
+    price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, group_id, can_repeat, free_cancel_hours, keep_percent, check_in)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-    $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+    $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
 RETURNING id
 `
 
@@ -418,6 +492,7 @@ type CreatePlaceParams struct {
 	CanRepeat       bool
 	FreeCancelHours int16
 	KeepPercent     int16
+	CheckIn         bool
 }
 
 func (q *Queries) CreatePlace(ctx context.Context, arg CreatePlaceParams) (uuid.UUID, error) {
@@ -443,6 +518,7 @@ func (q *Queries) CreatePlace(ctx context.Context, arg CreatePlaceParams) (uuid.
 		arg.CanRepeat,
 		arg.FreeCancelHours,
 		arg.KeepPercent,
+		arg.CheckIn,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -472,6 +548,35 @@ func (q *Queries) CreatePlaceGroup(ctx context.Context, arg CreatePlaceGroupPara
 	return id, err
 }
 
+const currentPause = `-- name: CurrentPause :one
+SELECT p.id, p.tenant_id, p.society_id, p.unit_id, p.household_since, p.times, p.starts_at, p.ends_at, p.lifted_at, p.lifted_by, p.reason FROM amenity.pauses p JOIN amenity.settings s ON s.society_id = p.society_id AND s.pause_since IS NOT NULL
+WHERE p.unit_id = $1 AND p.household_since = $2 AND p.lifted_at IS NULL AND p.ends_at > now() ORDER BY p.ends_at DESC LIMIT 1
+`
+
+type CurrentPauseParams struct {
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+}
+
+func (q *Queries) CurrentPause(ctx context.Context, arg CurrentPauseParams) (AmenityPause, error) {
+	row := q.db.QueryRow(ctx, currentPause, arg.UnitID, arg.HouseholdSince)
+	var i AmenityPause
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.UnitID,
+		&i.HouseholdSince,
+		&i.Times,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.LiftedAt,
+		&i.LiftedBy,
+		&i.Reason,
+	)
+	return i, err
+}
+
 const deletePlaceGroup = `-- name: DeletePlaceGroup :exec
 DELETE FROM amenity.place_groups WHERE id = $1
 `
@@ -481,8 +586,51 @@ func (q *Queries) DeletePlaceGroup(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const getPause = `-- name: GetPause :one
+SELECT p.id, p.tenant_id, p.society_id, p.unit_id, p.household_since, p.times, p.starts_at, p.ends_at, p.lifted_at, p.lifted_by, p.reason, u.code AS unit_code,
+    ARRAY(SELECT h.user_id FROM property.unit_hosts h WHERE h.unit_id = p.unit_id AND h.since = p.household_since AND h.user_id IS NOT NULL)::uuid[] AS owners
+FROM amenity.pauses p JOIN property.units u ON u.id = p.unit_id WHERE p.id = $1
+`
+
+type GetPauseRow struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	Times          int16
+	StartsAt       time.Time
+	EndsAt         time.Time
+	LiftedAt       *time.Time
+	LiftedBy       *uuid.UUID
+	Reason         *string
+	UnitCode       string
+	Owners         []uuid.UUID
+}
+
+func (q *Queries) GetPause(ctx context.Context, id uuid.UUID) (GetPauseRow, error) {
+	row := q.db.QueryRow(ctx, getPause, id)
+	var i GetPauseRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.UnitID,
+		&i.HouseholdSince,
+		&i.Times,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.LiftedAt,
+		&i.LiftedBy,
+		&i.Reason,
+		&i.UnitCode,
+		&i.Owners,
+	)
+	return i, err
+}
+
 const getPlace = `-- name: GetPlace :one
-SELECT id, tenant_id, society_id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, can_repeat, free_cancel_hours, keep_percent, status, version, created_at, group_id FROM amenity.places WHERE id = $1
+SELECT id, tenant_id, society_id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, can_repeat, free_cancel_hours, keep_percent, status, version, created_at, group_id, check_in FROM amenity.places WHERE id = $1
 `
 
 func (q *Queries) GetPlace(ctx context.Context, id uuid.UUID) (AmenityPlace, error) {
@@ -514,12 +662,13 @@ func (q *Queries) GetPlace(ctx context.Context, id uuid.UUID) (AmenityPlace, err
 		&i.Version,
 		&i.CreatedAt,
 		&i.GroupID,
+		&i.CheckIn,
 	)
 	return i, err
 }
 
 const getPlaceBooking = `-- name: GetPlaceBooking :one
-SELECT b.id, b.tenant_id, b.society_id, b.place_id, b.unit_id, b.household_since, b.spot, b.starts_at, b.ends_at, b.free_from, b.people, b.purpose, b.status, b.price_minor, b.deposit_minor, b.free_cancel_hours, b.keep_percent, b.charge_minor, b.book_id, b.account_id, b.series_id, b.created_by, b.created_at, p.id, p.tenant_id, p.society_id, p.name, p.description, p.rules, p.slot_minutes, p.max_slots, p.gap_minutes, p.bookings_at_once, p.max_people, p.price_minor, p.book_id, p.account_id, p.deposit_minor, p.needs_approval, p.book_ahead_days, p.max_per_month, p.can_repeat, p.free_cancel_hours, p.keep_percent, p.status, p.version, p.created_at, p.group_id, u.code AS unit_code, c.display_name AS created_by_name,
+SELECT b.id, b.tenant_id, b.society_id, b.place_id, b.unit_id, b.household_since, b.spot, b.starts_at, b.ends_at, b.free_from, b.people, b.purpose, b.status, b.price_minor, b.deposit_minor, b.free_cancel_hours, b.keep_percent, b.charge_minor, b.book_id, b.account_id, b.series_id, b.created_by, b.created_at, b.came, b.came_by, b.missed_at, p.id, p.tenant_id, p.society_id, p.name, p.description, p.rules, p.slot_minutes, p.max_slots, p.gap_minutes, p.bookings_at_once, p.max_people, p.price_minor, p.book_id, p.account_id, p.deposit_minor, p.needs_approval, p.book_ahead_days, p.max_per_month, p.can_repeat, p.free_cancel_hours, p.keep_percent, p.status, p.version, p.created_at, p.group_id, p.check_in, u.code AS unit_code, c.display_name AS created_by_name,
     ARRAY(SELECT o.user_id FROM amenity.booking_owners o WHERE o.booking_id = b.id)::uuid[] AS owners,
     x.invoice_id, x.invoice_number, x.invoice_label, d.deposit_id, d.number AS deposit_number, d.held_minor
 FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id JOIN property.units u ON u.id = b.unit_id JOIN identity.users c ON c.id = b.created_by
@@ -568,6 +717,9 @@ func (q *Queries) GetPlaceBooking(ctx context.Context, id uuid.UUID) (GetPlaceBo
 		&i.AmenityBooking.SeriesID,
 		&i.AmenityBooking.CreatedBy,
 		&i.AmenityBooking.CreatedAt,
+		&i.AmenityBooking.Came,
+		&i.AmenityBooking.CameBy,
+		&i.AmenityBooking.MissedAt,
 		&i.AmenityPlace.ID,
 		&i.AmenityPlace.TenantID,
 		&i.AmenityPlace.SocietyID,
@@ -593,6 +745,7 @@ func (q *Queries) GetPlaceBooking(ctx context.Context, id uuid.UUID) (GetPlaceBo
 		&i.AmenityPlace.Version,
 		&i.AmenityPlace.CreatedAt,
 		&i.AmenityPlace.GroupID,
+		&i.AmenityPlace.CheckIn,
 		&i.UnitCode,
 		&i.CreatedByName,
 		&i.Owners,
@@ -648,7 +801,7 @@ func (q *Queries) GetPlaceGroup(ctx context.Context, id uuid.UUID) (AmenityPlace
 }
 
 const getPlaceSettings = `-- name: GetPlaceSettings :one
-SELECT society_id, tenant_id, block_late_dues, block_after_days, version FROM amenity.settings WHERE society_id = $1
+SELECT society_id, tenant_id, block_late_dues, block_after_days, version, pause_since, pause_after, pause_within_days, pause_days FROM amenity.settings WHERE society_id = $1
 `
 
 func (q *Queries) GetPlaceSettings(ctx context.Context, societyID uuid.UUID) (AmenitySetting, error) {
@@ -660,6 +813,10 @@ func (q *Queries) GetPlaceSettings(ctx context.Context, societyID uuid.UUID) (Am
 		&i.BlockLateDues,
 		&i.BlockAfterDays,
 		&i.Version,
+		&i.PauseSince,
+		&i.PauseAfter,
+		&i.PauseWithinDays,
+		&i.PauseDays,
 	)
 	return i, err
 }
@@ -790,6 +947,24 @@ func (q *Queries) LeaveWaitingOfOthers(ctx context.Context, arg LeaveWaitingOfOt
 	return result.RowsAffected(), nil
 }
 
+const liftPause = `-- name: LiftPause :execrows
+UPDATE amenity.pauses SET lifted_at = now(), lifted_by = $1, reason = $2 WHERE id = $3 AND lifted_at IS NULL AND ends_at > now()
+`
+
+type LiftPauseParams struct {
+	LiftedBy *uuid.UUID
+	Reason   *string
+	ID       uuid.UUID
+}
+
+func (q *Queries) LiftPause(ctx context.Context, arg LiftPauseParams) (int64, error) {
+	result, err := q.db.Exec(ctx, liftPause, arg.LiftedBy, arg.Reason, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const listBookingsToBill = `-- name: ListBookingsToBill :many
 SELECT c.booking_id, c.tenant_id, c.society_id, c.book_id, c.account_id, c.unit_id, c.place, c.starts_at, c.cancelled, c.charge_minor FROM amenity.charges c JOIN property.units u ON u.id = c.unit_id AND u.status = 'active'
 WHERE c.book_id = $1 AND NOT EXISTS (SELECT 1 FROM finance.billed_bookings x WHERE x.booking_id = c.booking_id)
@@ -828,6 +1003,58 @@ func (q *Queries) ListBookingsToBill(ctx context.Context, bookID *uuid.UUID) ([]
 	return items, nil
 }
 
+const listExpectedAtPlaces = `-- name: ListExpectedAtPlaces :many
+SELECT b.id, p.name AS place_name, u.code AS unit_code, b.starts_at, b.ends_at, b.people, b.came
+FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id AND p.check_in JOIN property.units u ON u.id = b.unit_id
+WHERE b.society_id = $1 AND b.status = 'booked' AND b.ends_at > $2::timestamptz AND b.starts_at < $3::timestamptz
+ORDER BY b.starts_at, p.name, u.code LIMIT 500
+`
+
+type ListExpectedAtPlacesParams struct {
+	SocietyID uuid.UUID
+	FromTime  time.Time
+	UntilTime time.Time
+}
+
+type ListExpectedAtPlacesRow struct {
+	ID        uuid.UUID
+	PlaceName string
+	UnitCode  string
+	StartsAt  time.Time
+	EndsAt    time.Time
+	People    int16
+	Came      *bool
+}
+
+// Who comes to the places that are checked today, for a guard. It has nothing about money or why they booked.
+func (q *Queries) ListExpectedAtPlaces(ctx context.Context, arg ListExpectedAtPlacesParams) ([]ListExpectedAtPlacesRow, error) {
+	rows, err := q.db.Query(ctx, listExpectedAtPlaces, arg.SocietyID, arg.FromTime, arg.UntilTime)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListExpectedAtPlacesRow{}
+	for rows.Next() {
+		var i ListExpectedAtPlacesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlaceName,
+			&i.UnitCode,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.People,
+			&i.Came,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listHeldTimes = `-- name: ListHeldTimes :many
 SELECT unit_id, starts_at, ends_at, offered_until FROM amenity.waiting WHERE place_id = $1 AND status = 'offered' AND offered_until > now()
 `
@@ -854,6 +1081,57 @@ func (q *Queries) ListHeldTimes(ctx context.Context, placeID uuid.UUID) ([]ListH
 			&i.StartsAt,
 			&i.EndsAt,
 			&i.OfferedUntil,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPauses = `-- name: ListPauses :many
+SELECT p.id, p.unit_id, u.code AS unit_code, p.starts_at, p.ends_at, p.times
+FROM amenity.pauses p JOIN amenity.settings s ON s.society_id = p.society_id AND s.pause_since IS NOT NULL JOIN property.units u ON u.id = p.unit_id
+WHERE p.society_id = $1 AND p.lifted_at IS NULL AND p.ends_at > now()
+    AND EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = p.unit_id AND h.since = p.household_since
+        AND ($2::uuid IS NULL OR h.user_id = $2::uuid))
+ORDER BY p.ends_at, u.code
+`
+
+type ListPausesParams struct {
+	SocietyID uuid.UUID
+	OnlyFor   *uuid.UUID
+}
+
+type ListPausesRow struct {
+	ID       uuid.UUID
+	UnitID   uuid.UUID
+	UnitCode string
+	StartsAt time.Time
+	EndsAt   time.Time
+	Times    int16
+}
+
+// Homes that cannot book now. Without only_for it is every home, for those who look after the places.
+func (q *Queries) ListPauses(ctx context.Context, arg ListPausesParams) ([]ListPausesRow, error) {
+	rows, err := q.db.Query(ctx, listPauses, arg.SocietyID, arg.OnlyFor)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPausesRow{}
+	for rows.Next() {
+		var i ListPausesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UnitID,
+			&i.UnitCode,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.Times,
 		); err != nil {
 			return nil, err
 		}
@@ -948,7 +1226,7 @@ func (q *Queries) ListPlaceBookingItems(ctx context.Context, bookingID uuid.UUID
 
 const listPlaceBookings = `-- name: ListPlaceBookings :many
 SELECT b.id, b.place_id, p.name AS place_name, u.code AS unit_code, b.starts_at, b.ends_at, b.people, b.status, b.price_minor, b.charge_minor, b.deposit_minor,
-    b.series_id, x.invoice_id, d.held_minor
+    b.series_id, b.came, x.invoice_id, d.held_minor
 FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id JOIN property.units u ON u.id = b.unit_id
 LEFT JOIN finance.billed_bookings x ON x.booking_id = b.id LEFT JOIN finance.booking_deposits d ON d.booking_id = b.id
 WHERE b.society_id = $1 AND b.ends_at > $2::timestamptz AND b.starts_at < $3::timestamptz
@@ -983,6 +1261,7 @@ type ListPlaceBookingsRow struct {
 	ChargeMinor  int64
 	DepositMinor int64
 	SeriesID     *uuid.UUID
+	Came         *bool
 	InvoiceID    *uuid.UUID
 	HeldMinor    *int64
 }
@@ -1019,6 +1298,7 @@ func (q *Queries) ListPlaceBookings(ctx context.Context, arg ListPlaceBookingsPa
 			&i.ChargeMinor,
 			&i.DepositMinor,
 			&i.SeriesID,
+			&i.Came,
 			&i.InvoiceID,
 			&i.HeldMinor,
 		); err != nil {
@@ -1332,7 +1612,7 @@ func (q *Queries) ListPlaceWaiting(ctx context.Context, arg ListPlaceWaitingPara
 }
 
 const listPlaces = `-- name: ListPlaces :many
-SELECT id, tenant_id, society_id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, can_repeat, free_cancel_hours, keep_percent, status, version, created_at, group_id FROM amenity.places WHERE society_id = $1 AND ($2::boolean OR status = 'active') ORDER BY status, lower(name)
+SELECT id, tenant_id, society_id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, can_repeat, free_cancel_hours, keep_percent, status, version, created_at, group_id, check_in FROM amenity.places WHERE society_id = $1 AND ($2::boolean OR status = 'active') ORDER BY status, lower(name)
 `
 
 type ListPlacesParams struct {
@@ -1375,6 +1655,7 @@ func (q *Queries) ListPlaces(ctx context.Context, arg ListPlacesParams) ([]Ameni
 			&i.Version,
 			&i.CreatedAt,
 			&i.GroupID,
+			&i.CheckIn,
 		); err != nil {
 			return nil, err
 		}
@@ -1582,7 +1863,7 @@ func (q *Queries) LockBookingsToBill(ctx context.Context, bookID *uuid.UUID) err
 }
 
 const lockPlace = `-- name: LockPlace :one
-SELECT id, tenant_id, society_id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, can_repeat, free_cancel_hours, keep_percent, status, version, created_at, group_id FROM amenity.places WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, can_repeat, free_cancel_hours, keep_percent, status, version, created_at, group_id, check_in FROM amenity.places WHERE id = $1 FOR UPDATE
 `
 
 // Whoever takes a time of a place holds its row, so that two people never do so at once.
@@ -1615,12 +1896,13 @@ func (q *Queries) LockPlace(ctx context.Context, id uuid.UUID) (AmenityPlace, er
 		&i.Version,
 		&i.CreatedAt,
 		&i.GroupID,
+		&i.CheckIn,
 	)
 	return i, err
 }
 
 const lockPlaceBooking = `-- name: LockPlaceBooking :one
-SELECT id, tenant_id, society_id, place_id, unit_id, household_since, spot, starts_at, ends_at, free_from, people, purpose, status, price_minor, deposit_minor, free_cancel_hours, keep_percent, charge_minor, book_id, account_id, series_id, created_by, created_at FROM amenity.bookings WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, place_id, unit_id, household_since, spot, starts_at, ends_at, free_from, people, purpose, status, price_minor, deposit_minor, free_cancel_hours, keep_percent, charge_minor, book_id, account_id, series_id, created_by, created_at, came, came_by, missed_at FROM amenity.bookings WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockPlaceBooking(ctx context.Context, id uuid.UUID) (AmenityBooking, error) {
@@ -1650,6 +1932,9 @@ func (q *Queries) LockPlaceBooking(ctx context.Context, id uuid.UUID) (AmenityBo
 		&i.SeriesID,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.Came,
+		&i.CameBy,
+		&i.MissedAt,
 	)
 	return i, err
 }
@@ -1698,6 +1983,21 @@ func (q *Queries) LockPlacesOfGroup(ctx context.Context, groupID uuid.UUID) ([]u
 	return items, nil
 }
 
+const markAttendance = `-- name: MarkAttendance :exec
+UPDATE amenity.bookings SET came = $1::boolean, came_by = $2::uuid, missed_at = CASE WHEN NOT $1::boolean THEN now() END WHERE id = $3
+`
+
+type MarkAttendanceParams struct {
+	Came   bool
+	ByUser uuid.UUID
+	ID     uuid.UUID
+}
+
+func (q *Queries) MarkAttendance(ctx context.Context, arg MarkAttendanceParams) error {
+	_, err := q.db.Exec(ctx, markAttendance, arg.Came, arg.ByUser, arg.ID)
+	return err
+}
+
 const markWaitingBooked = `-- name: MarkWaitingBooked :exec
 UPDATE amenity.waiting SET status = 'booked' WHERE place_id = $1 AND unit_id = $2 AND status IN ('waiting', 'offered')
     AND starts_at < $3::timestamptz AND ends_at > $4::timestamptz
@@ -1721,8 +2021,20 @@ func (q *Queries) MarkWaitingBooked(ctx context.Context, arg MarkWaitingBookedPa
 	return err
 }
 
+const missBooking = `-- name: MissBooking :exec
+UPDATE amenity.bookings SET missed_at = now() WHERE id = $1
+`
+
+func (q *Queries) MissBooking(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, missBooking, id)
+	return err
+}
+
 const movePlaceBooking = `-- name: MovePlaceBooking :execrows
-UPDATE amenity.bookings SET status = $1, charge_minor = $2 WHERE id = $3 AND status = ANY($4::text[])
+UPDATE amenity.bookings SET status = $1, charge_minor = $2,
+    came = CASE WHEN $1 = 'booked' THEN came END, came_by = CASE WHEN $1 = 'booked' THEN came_by END,
+    missed_at = CASE WHEN came IS NULL THEN missed_at END
+WHERE id = $3 AND status = ANY($4::text[])
 `
 
 type MovePlaceBookingParams struct {
@@ -1732,6 +2044,7 @@ type MovePlaceBookingParams struct {
 	FromStatuses []string
 }
 
+// What was said about who came goes when it does not count any more.
 func (q *Queries) MovePlaceBooking(ctx context.Context, arg MovePlaceBookingParams) (int64, error) {
 	result, err := q.db.Exec(ctx, movePlaceBooking,
 		arg.ToStatus,
@@ -1761,6 +2074,16 @@ func (q *Queries) MoveWaiting(ctx context.Context, arg MoveWaitingParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const oneMissAtATime = `-- name: OneMissAtATime :exec
+SELECT pg_advisory_xact_lock(hashtextextended('amenity.miss:' || $1::uuid::text, 0))
+`
+
+// Two late cancellations of a home at two places are counted one after the other.
+func (q *Queries) OneMissAtATime(ctx context.Context, unitID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, oneMissAtATime, unitID)
+	return err
 }
 
 const placeIsBooked = `-- name: PlaceIsBooked :one
@@ -1852,19 +2175,24 @@ func (q *Queries) ReportPlaceUse(ctx context.Context, arg ReportPlaceUseParams) 
 }
 
 const savePlaceSettings = `-- name: SavePlaceSettings :execrows
-INSERT INTO amenity.settings (tenant_id, society_id, block_late_dues, block_after_days)
-VALUES ($1, $2, $3, $4)
+INSERT INTO amenity.settings (tenant_id, society_id, block_late_dues, block_after_days, pause_since, pause_after, pause_within_days, pause_days)
+VALUES ($1, $2, $3, $4, CASE WHEN $5::boolean THEN now() END, $6, $7, $8)
 ON CONFLICT (society_id) DO UPDATE SET block_late_dues = EXCLUDED.block_late_dues, block_after_days = EXCLUDED.block_after_days,
-    version = settings.version + 1
-WHERE settings.version = $5
+    pause_since = CASE WHEN $5::boolean THEN COALESCE(settings.pause_since, now()) END, pause_after = EXCLUDED.pause_after,
+    pause_within_days = EXCLUDED.pause_within_days, pause_days = EXCLUDED.pause_days, version = settings.version + 1
+WHERE settings.version = $9
 `
 
 type SavePlaceSettingsParams struct {
-	TenantID       uuid.UUID
-	SocietyID      uuid.UUID
-	BlockLateDues  bool
-	BlockAfterDays int16
-	Version        int32
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	BlockLateDues   bool
+	BlockAfterDays  int16
+	PauseOn         bool
+	PauseAfter      int16
+	PauseWithinDays int16
+	PauseDays       int16
+	Version         int32
 }
 
 func (q *Queries) SavePlaceSettings(ctx context.Context, arg SavePlaceSettingsParams) (int64, error) {
@@ -1873,6 +2201,10 @@ func (q *Queries) SavePlaceSettings(ctx context.Context, arg SavePlaceSettingsPa
 		arg.SocietyID,
 		arg.BlockLateDues,
 		arg.BlockAfterDays,
+		arg.PauseOn,
+		arg.PauseAfter,
+		arg.PauseWithinDays,
+		arg.PauseDays,
 		arg.Version,
 	)
 	if err != nil {
@@ -1886,8 +2218,8 @@ UPDATE amenity.places SET name = $1, description = $2, rules = $3, slot_minutes 
     gap_minutes = $6, bookings_at_once = $7, max_people = $8, price_minor = $9, book_id = $10,
     account_id = $11, deposit_minor = $12, needs_approval = $13, book_ahead_days = $14,
     max_per_month = $15, group_id = $16, can_repeat = $17, free_cancel_hours = $18, keep_percent = $19,
-    status = $20, version = version + 1
-WHERE id = $21 AND version = $22
+    check_in = $20, status = $21, version = version + 1
+WHERE id = $22 AND version = $23
 `
 
 type UpdatePlaceParams struct {
@@ -1910,6 +2242,7 @@ type UpdatePlaceParams struct {
 	CanRepeat       bool
 	FreeCancelHours int16
 	KeepPercent     int16
+	CheckIn         bool
 	Status          string
 	ID              uuid.UUID
 	Version         int32
@@ -1936,6 +2269,7 @@ func (q *Queries) UpdatePlace(ctx context.Context, arg UpdatePlaceParams) (int64
 		arg.CanRepeat,
 		arg.FreeCancelHours,
 		arg.KeepPercent,
+		arg.CheckIn,
 		arg.Status,
 		arg.ID,
 		arg.Version,

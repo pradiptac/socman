@@ -82,6 +82,7 @@ func (s *Service) Routes() []httpx.Route {
 			authorization.ResidentManage, authorization.UnitManage, authorization.OwnershipVerify)),
 		route("/societies/{societyId}/uploads/vehicles", authorization.VehicleManage, s.take("vehicles", vehicleColumns, saveVehicles, authorization.VehicleManage)),
 		route("/books/{bookId}/uploads/dues", authorization.InvoiceCreate, s.postDues),
+		route("/books/{bookId}/uploads/bills", authorization.InvoiceCreate, s.postBills),
 		route("/books/{bookId}/uploads/payments", authorization.PaymentRecord, s.postPayments),
 	}
 }
@@ -122,7 +123,7 @@ func (s *Service) take(kind string, columns []column, fn func(context.Context, *
 		if err := inSociety(func(*dbgen.Queries, dbgen.PlatformSociety) error { return nil }); err != nil {
 			return err
 		}
-		body, table, err := receive(w, r, columns)
+		body, table, err := receive(w, r, columns, maxRows)
 		if err != nil {
 			return err
 		}
@@ -162,11 +163,11 @@ func (s *Service) take(kind string, columns []column, fn func(context.Context, *
 // checkOnly is true when nothing is to be saved. It is so unless the caller says otherwise.
 func checkOnly(r *http.Request) bool { return r.URL.Query().Get("save") != "true" }
 
-func receive(w http.ResponseWriter, r *http.Request, columns []column) ([]byte, *table, error) {
+func receive(w http.ResponseWriter, r *http.Request, columns []column, most int) ([]byte, *table, error) {
 	_, body, err := document.ReceiveBytes(w, r, maxFile, "Choose a file of at most 5 MB.")
 	if err != nil {
 		return nil, nil, err
 	}
-	table, err := read(body, columns)
+	table, err := read(body, columns, most)
 	return body, table, err
 }

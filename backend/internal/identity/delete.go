@@ -3,6 +3,7 @@ package identity
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -116,6 +117,9 @@ func (s *Service) DeleteAccount(ctx context.Context, p *authorization.Principal,
 		if err != nil {
 			return err
 		}
+		if err := stopOrders(ctx, q, p.UserID); err != nil {
+			return err
+		}
 		if err := q.EraseFromPlaces(ctx, p.UserID); err != nil {
 			return err
 		}
@@ -145,6 +149,26 @@ func (s *Service) DeleteAccount(ctx context.Context, p *authorization.Principal,
 		}
 		return audit.RecordSecurity(ctx, q, &p.UserID, "account_deleted", audit.Success, nil)
 	})
+}
+
+// stopOrders ends what was ordered from or by somebody who goes, and tells the other one.
+func stopOrders(ctx context.Context, q *dbgen.Queries, userID uuid.UUID) error {
+	rows, err := q.StopOrdersOfUser(ctx, userID)
+	if err != nil {
+		return err
+	}
+	for _, o := range rows {
+		who, title := o.BuyerID, "Your order was stopped, because the shop has closed: "+o.ShopName
+		if o.BuyerID == userID {
+			who, title = o.OwnerID, fmt.Sprintf("An order of your shop was cancelled: number %d", o.Number)
+		}
+		if err := notification.Announce(ctx, q, o.TenantID, notification.Announcement{
+			SocietyID: o.SocietyID, Topic: notification.Neighbours, UserID: &who, Path: "/shop-orders/" + o.ID.String(), SubjectType: "shop_order", SubjectID: o.ID, Title: title,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // left writes it into the audit trail of a place where the person was known, and tells its office.

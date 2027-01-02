@@ -429,5 +429,19 @@ as before; visitors who ask with a code, while the home agrees and the guard dec
 | A visitor sees the answer on the phone | The guard tells them | Otherwise one could find out who is at home |
 | The start page is free | What waits for the person stays | Nobody should miss a visitor because of an old choice (ADR-0072) |
 
+## 26. What Phase 24 built differently
+
+The owner approved on 2027-01-02: marking who came, as a choice for each place; a pause without a charge for homes that often cancel late, off at first; a new code each day, as a choice for each pass; the pay of household help as a private record of the
+home; fixed deposits with reminders 30 and 7 days before the end; advances for one purpose; bills of a month from Excel with a second person; and small shops inside one society. Left out again: elections, GST and TDS reports, visitor photos and calls.
+
+| Expected | Built | Why |
+|---|---|---|
+| A missing mark means that nobody came | It means nothing | A busy guard would punish a home (ADR-0073) |
+| A daily code needs only the first message | The visitor opens a link each day | Otherwise we would have to send a message each day (ADR-0074) |
+| Days off lower the wage by themselves | The home enters an amount | What a day off costs is between the two (ADR-0075) |
+| Interest of a fixed deposit grows in the books | It counts when it was paid | So the owner decided. The accountant can ask for more (ADR-0076) |
+| A reported shop disappears after some reports | The office decides | It is somebody's trade (ADR-0077) |
+| The office sees orders | It sees shops only | An order is between two neighbours (ADR-0077) |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

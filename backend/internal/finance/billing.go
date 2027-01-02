@@ -3,6 +3,7 @@ package finance
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -70,6 +71,8 @@ type Run struct {
 	CreatedBy   string              `json:"created_by"`
 	PublishedAt *time.Time          `json:"published_at"`
 	Decisions   []approval.Decision `json:"decisions"`
+	// FromFile is true for a month whose bills were made in another program.
+	FromFile bool `json:"from_file"`
 }
 
 func loadRun(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.GetBillingRunRow, dbgen.FinanceBook, error) {
@@ -90,7 +93,7 @@ func (s *Service) Run(ctx context.Context, p *authorization.Principal, id uuid.U
 		r := row.FinanceBillingRun
 		out = Run{
 			RunListItem: RunListItem{r.ID, r.Month, r.Title, r.IssueOn, r.DueOn, r.Status, row.Bills, row.TotalMinor, row.PaidMinor, row.CreditedMinor, r.CreatedAt},
-			Currency:    b.Currency, CreatedBy: row.CreatedByName, PublishedAt: r.PublishedAt,
+			Currency:    b.Currency, CreatedBy: row.CreatedByName, PublishedAt: r.PublishedAt, FromFile: r.FromFile,
 		}
 		if err := json.Unmarshal(r.Problems, &out.Problems); err != nil {
 			return err
@@ -157,6 +160,8 @@ type NewRun struct {
 	// DueOn follows from the book's rules when it is left out.
 	DueOn pgtype.Date `json:"due_on"`
 	Extra []Extra     `json:"extra"`
+	// file has the lines of a month whose bills were made in another program. See ADR-0076.
+	file []FileLine
 }
 
 // Extra is one line on the bills of some units.
@@ -224,6 +229,41 @@ func (s *Service) PrepareRun(ctx context.Context, p *authorization.Principal, bo
 	return id, err
 }
 
+// FileLine is one line of a bill that was made in another program.
+type FileLine struct {
+	UnitID      uuid.UUID
+	AccountID   uuid.UUID
+	Description string
+	AmountMinor int64
+	LateFee     bool
+}
+
+// PrepareFromFile writes the bills of a month as they stand in a file. They go to a second person like all others. Without
+// save it only looks whether that would work.
+func (s *Service) PrepareFromFile(ctx context.Context, p *authorization.Principal, bookID uuid.UUID, in NewRun, lines []FileLine, save bool, key string) (id uuid.UUID, err error) {
+	in.file = lines
+	err = accounting.ChangeBook(ctx, s.db, p, bookID, authorization.InvoiceCreate, func(q *dbgen.Queries, b dbgen.FinanceBook) error {
+		work := func() (uuid.UUID, error) {
+			if err := in.check(ctx, q, b); err != nil {
+				return uuid.Nil, err
+			}
+			return startRun(ctx, q, p, b, in, nil)
+		}
+		if !save {
+			if _, err := work(); err != nil {
+				return err
+			}
+			return errUndo
+		}
+		id, err = accounting.Once(ctx, q, p, "finance.billing.upload", key, []any{in, lines}, work)
+		return err
+	})
+	if errors.Is(err, errUndo) {
+		err = nil
+	}
+	return id, err
+}
+
 // move is why a household gets a bill of its own.
 type move struct {
 	occupancy uuid.UUID
@@ -234,6 +274,7 @@ type move struct {
 func startRun(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b dbgen.FinanceBook, in NewRun, because *move) (uuid.UUID, error) {
 	row := dbgen.CreateBillingRunParams{
 		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Month: in.Month, Title: in.Title, IssueOn: in.IssueOn, DueOn: in.DueOn, CreatedBy: p.UserID,
+		FromFile: in.file != nil,
 	}
 	if because != nil {
 		row.OccupancyID, row.Moved = &because.occupancy, &because.kind
@@ -245,20 +286,35 @@ func startRun(ctx context.Context, q *dbgen.Queries, p *authorization.Principal,
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err := prepare(ctx, q, b, r, in.Extra); err != nil {
+	if err := prepare(ctx, q, b, r, in); err != nil {
 		return uuid.Nil, err
 	}
 	return r.ID, accounting.Record(ctx, q, p, b, "finance.billing.prepare", "billing_run", r.ID, r.Title, nil)
 }
 
 // prepare works out the bills of a run and what someone should look at.
-func prepare(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, r dbgen.FinanceBillingRun, extra []Extra) error {
+func prepare(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, r dbgen.FinanceBillingRun, in NewRun) error {
 	units, err := q.ListUnitsToBill(ctx, dbgen.ListUnitsToBillParams{Day: r.IssueOn, SocietyID: b.SocietyID})
 	if err != nil {
 		return err
 	}
 	lines, problems := map[uuid.UUID][]invoiceLine{}, []Problem{}
-	if r.Month.Valid {
+	if r.FromFile {
+		known := map[uuid.UUID]bool{}
+		for _, u := range units {
+			known[u.ID] = true
+		}
+		for _, l := range in.file {
+			if !known[l.UnitID] {
+				return accounting.Field("unit", "Choose units of this society that are in use.")
+			}
+			kind := lineExtra
+			if l.LateFee {
+				kind = lineLateFee
+			}
+			lines[l.UnitID] = append(lines[l.UnitID], invoiceLine{Kind: kind, AccountID: l.AccountID, Description: l.Description, AmountMinor: l.AmountMinor})
+		}
+	} else if r.Month.Valid {
 		if problems, err = monthly(ctx, q, b, r, units, lines); err != nil {
 			return err
 		}
@@ -267,7 +323,7 @@ func prepare(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, r dbgen
 		for _, u := range units {
 			known[u.ID] = true
 		}
-		for i, x := range extra {
+		for i, x := range in.Extra {
 			for _, u := range x.Units {
 				if !known[u.UnitID] {
 					return accounting.Field(fmt.Sprintf("extra.%d.units", i), "Choose units of this society that are in use.")
@@ -440,10 +496,13 @@ func (s *Service) PrepareAgain(ctx context.Context, p *authorization.Principal, 
 		if !r.FinanceBillingRun.Month.Valid {
 			return apperr.Conflict("NOT_MONTHLY", "Discard these bills and write them again.")
 		}
+		if r.FinanceBillingRun.FromFile {
+			return apperr.Conflict("FROM_FILE", "These bills came from a file. Discard them and bring in the corrected file.")
+		}
 		if err := clearRun(ctx, q, id); err != nil {
 			return err
 		}
-		if err := prepare(ctx, q, b, r.FinanceBillingRun, nil); err != nil {
+		if err := prepare(ctx, q, b, r.FinanceBillingRun, NewRun{}); err != nil {
 			return err
 		}
 		return accounting.Record(ctx, q, p, b, "finance.billing.prepare", "billing_run", id, r.FinanceBillingRun.Title, nil)

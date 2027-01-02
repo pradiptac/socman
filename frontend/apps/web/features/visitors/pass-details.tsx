@@ -36,6 +36,9 @@ export function PassDetails({ id }: { id: string }) {
                 [t("Visits"), pass.unit_code],
                 [t("When"), whenOf(pass)],
                 [t("How often"), pass.single_use ? t("One visit") : t("Several visits")],
+                ...(pass.daily_code
+                  ? ([[t("Code"), t("New code each day")]] satisfies [string, string][])
+                  : []),
                 [t("Comes for"), purposes[pass.purpose]],
                 [t("How many"), people(pass.party_size)],
                 ...(pass.registration
@@ -47,7 +50,9 @@ export function PassDetails({ id }: { id: string }) {
             />
             {pass.can_change && pass.status === "active" && gateGoesOn(me) && (
               <div className="flex flex-wrap gap-3">
-                <Button onClick={() => show({ name: "renew" })}>{t("Make a new code")}</Button>
+                <Button onClick={() => show({ name: "renew" })}>
+                  {pass.daily_code ? t("Make a new link") : t("Make a new code")}
+                </Button>
                 <Button variant="danger" onClick={() => show({ name: "cancel" })}>
                   {t("Cancel invitation")}
                 </Button>
@@ -56,22 +61,28 @@ export function PassDetails({ id }: { id: string }) {
           </Panel>
           {open?.name === "renew" && (
             <ActionDialog
-              title={t("Make a new code?")}
-              confirm={t("Make a new code")}
+              title={pass.daily_code ? t("Make a new link?") : t("Make a new code?")}
+              confirm={pass.daily_code ? t("Make a new link") : t("Make a new code")}
               tone="primary"
               onClose={close}
               onSave={async () => {
                 const { data } = await call(api.POST("/visitor-passes/{passId}/code", path));
-                await finish(t("There is a new code. The old one no longer works."), {
-                  name: "code",
-                  code: data,
-                });
+                await finish(
+                  pass.daily_code
+                    ? t("There is a new link. The old one no longer works.")
+                    : t("There is a new code. The old one no longer works."),
+                  { name: "code", code: data },
+                );
               }}
             >
               <p>
-                {t("The code that {visitor_name} has now stops working.", {
-                  visitor_name: pass.visitor_name,
-                })}
+                {pass.daily_code
+                  ? t("The link that {visitor_name} has now stops working.", {
+                      visitor_name: pass.visitor_name,
+                    })
+                  : t("The code that {visitor_name} has now stops working.", {
+                      visitor_name: pass.visitor_name,
+                    })}
               </p>
             </ActionDialog>
           )}

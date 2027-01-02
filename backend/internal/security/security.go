@@ -52,6 +52,7 @@ func (s *Service) Routes() []httpx.Route {
 	event := endpoint.Record{Param: "eventId", What: "event"}
 	helper := endpoint.Record{Param: "helperId", What: "person"}
 	engagement := endpoint.Record{Param: "engagementId", What: "entry"}
+	payment := endpoint.Record{Param: "helperPaymentId", What: "payment"}
 	entry := endpoint.Record{Param: "blocklistEntryId", What: "entry"}
 	parcel := endpoint.Record{Param: "parcelId", What: "parcel"}
 	incident := endpoint.Record{Param: "incidentId", What: "incident"}
@@ -75,6 +76,7 @@ func (s *Service) Routes() []httpx.Route {
 		route("DELETE", "/gates/{gateId}/ask-code", authorization.GateManage, endpoint.Do(gate, s.RemoveAskCode)),
 		{Method: "POST", Path: "/gate-asks/look", Access: httpx.Public, Handler: s.postAskLook},
 		{Method: "POST", Path: "/gate-asks", Access: httpx.Public, Handler: s.postAsk},
+		{Method: "POST", Path: "/day-codes/look", Access: httpx.Public, Handler: s.postDayCode},
 
 		route("GET", "/me/shift", authorization.EntryRecord, endpoint.Mine(s.MyShift)),
 		route("POST", "/gates/{gateId}/shifts", authorization.EntryRecord, endpoint.Do(gate, s.StartShift)),
@@ -166,6 +168,13 @@ func (s *Service) Routes() []httpx.Route {
 		route("PUT", "/helpers/{helperId}/listing", authorization.HelperList, endpoint.Act(helper, s.ListHelper)),
 		route("DELETE", "/helpers/{helperId}/listing", authorization.HelperList, endpoint.Do(helper, s.UnlistHelper)),
 		route("POST", "/helper-engagements/{engagementId}/end", authorization.HelperManage, endpoint.Do(engagement, s.EndEngagement)),
+		route("GET", "/societies/{societyId}/earlier-helpers", authorization.HelperManage, endpoint.Get(society, s.EarlierWork)),
+		route("GET", "/helper-engagements/{engagementId}/pay", authorization.HelperManage, s.getPay(engagement)),
+		route("PUT", "/helper-engagements/{engagementId}/wage", authorization.HelperManage, endpoint.Act(engagement, s.SetWage)),
+		route("PUT", "/helper-engagements/{engagementId}/pay-day", authorization.HelperManage, endpoint.Act(engagement, s.SetPayDay)),
+		route("PUT", "/helper-engagements/{engagementId}/pay-change", authorization.HelperManage, endpoint.Act(engagement, s.SetPayChange)),
+		route("POST", "/helper-engagements/{engagementId}/payments", authorization.HelperManage, endpoint.Create(engagement, s.AddPayment)),
+		route("DELETE", "/helper-payments/{helperPaymentId}", authorization.HelperManage, endpoint.Do(payment, s.RemovePayment)),
 
 		route("GET", "/societies/{societyId}/blocklist", authorization.BlocklistManage, endpoint.Get(society, s.Blocklist)),
 		route("POST", "/societies/{societyId}/blocklist", authorization.BlocklistManage, endpoint.Create(society, s.AddToBlocklist)),

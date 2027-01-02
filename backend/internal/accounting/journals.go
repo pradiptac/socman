@@ -38,6 +38,8 @@ const (
 	// Bills for those who own no home, and what they paid.
 	FromPayerBill    = "payer_bill"
 	FromPayerPayment = "payer_payment"
+	// A step of a fixed deposit.
+	FromFixedDeposit = "fixed_deposit"
 	manual           = "manual"
 )
 
@@ -93,6 +95,28 @@ func Post(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, e Entry) (
 	}
 	_, err = post(ctx, q, b, id, 1, e.By)
 	return id, err
+}
+
+// PostOrDraft writes an entry that a person could write by hand too. Above the book's limit it waits as a draft until
+// someone else posts it. The caller holds the lock on the book.
+func PostOrDraft(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b dbgen.FinanceBook, e Entry) (id uuid.UUID, posted bool, err error) {
+	if err := OpenOn(ctx, q, b.ID, e.On); err != nil {
+		return id, false, err
+	}
+	var total int64
+	for _, l := range e.Lines {
+		total += l.DebitMinor
+	}
+	if May(p, b, authorization.JournalPost) && total <= b.OwnEntryLimitMinor {
+		id, err = Post(ctx, q, b, e)
+		return id, true, err
+	}
+	if id, err = q.CreateJournal(ctx, dbgen.CreateJournalParams{
+		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, PostedOn: e.On, SourceType: e.Source, SourceID: &e.SourceID, Narration: e.Narration, CreatedBy: e.By,
+	}); err != nil {
+		return id, false, err
+	}
+	return id, false, addLines(ctx, q, id, e.Lines)
 }
 
 func addLines(ctx context.Context, q *dbgen.Queries, journalID uuid.UUID, lines []Line) error {
@@ -263,6 +287,13 @@ func (s *Service) Journal(ctx context.Context, p *authorization.Principal, id uu
 			SourceID:        j.SourceID, Version: j.Version, CreatedBy: r.CreatedByName, CreatedByYou: j.CreatedBy == p.UserID,
 			PostedBy: r.PostedByName, PostedAt: j.PostedAt,
 		}
+		if j.SourceType == FromFixedDeposit {
+			of, err := q.FixedDepositOfStep(ctx, *j.SourceID)
+			if err != nil {
+				return err
+			}
+			out.SourceID = &of
+		}
 		if j.ReversesID != nil {
 			out.Reverses = &JournalName{*j.ReversesID, *r.ReversesNumber}
 		}
@@ -387,6 +418,9 @@ func (s *Service) UpdateJournal(ctx context.Context, p *authorization.Principal,
 	return s.changeDraft(ctx, p, id, authorization.JournalCreate, func(q *dbgen.Queries, b dbgen.FinanceBook, j dbgen.FinanceJournal) error {
 		if j.CreatedBy != p.UserID {
 			return errNotYours
+		}
+		if j.SourceType != manual {
+			return apperr.Conflict("NOT_MANUAL", "This entry belongs to a fixed deposit. Discard it and enter it there again.")
 		}
 		if err := in.check(ctx, q, b); err != nil {
 			return err

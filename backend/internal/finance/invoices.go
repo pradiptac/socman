@@ -29,6 +29,7 @@ type Dues struct {
 	DueMinor       int64         `json:"due_minor"`
 	OverdueMinor   int64         `json:"overdue_minor"`
 	CreditMinor    int64         `json:"credit_minor"`
+	ReservedMinor  int64         `json:"reserved_minor"`
 	Units          []UnitBalance `json:"units"`
 }
 
@@ -39,6 +40,8 @@ type UnitBalance struct {
 	OverdueMinor int64     `json:"overdue_minor"`
 	// CreditMinor is paid ahead.
 	CreditMinor int64 `json:"credit_minor"`
+	// ReservedMinor is the part of it that is kept for one purpose.
+	ReservedMinor int64 `json:"reserved_minor"`
 	// OldestDueOn is when the oldest unpaid bill was or is due.
 	OldestDueOn pgtype.Date `json:"oldest_due_on"`
 }
@@ -75,10 +78,11 @@ func (s *Service) getDues(rec endpoint.Record) httpx.HandlerFunc {
 				Today: today, BookID: b.ID, SocietyID: id, UnitID: unit, OnlyFor: onlyOwn(r, p, accounting.At(b)),
 			})
 			for _, u := range rows {
-				out.Units = append(out.Units, UnitBalance{u.ID, u.Code, u.DueMinor, u.OverdueMinor, u.CreditMinor, u.OldestDueOn})
+				out.Units = append(out.Units, UnitBalance{u.ID, u.Code, u.DueMinor, u.OverdueMinor, u.CreditMinor, u.ReservedMinor, u.OldestDueOn})
 				out.DueMinor += u.DueMinor
 				out.OverdueMinor += u.OverdueMinor
 				out.CreditMinor += u.CreditMinor
+				out.ReservedMinor += u.ReservedMinor
 			}
 			return err
 		}); err != nil {

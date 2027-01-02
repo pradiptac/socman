@@ -234,8 +234,15 @@ WITH gone AS (
 ), mails AS (DELETE FROM reporting.subscriptions r USING gone WHERE r.user_id = gone.id)
 UPDATE communications.phones p SET number_sealed = NULL, ending = NULL, agreed_at = NULL, code_hash = NULL, code_expires_at = NULL, updated_at = now() FROM gone WHERE p.user_id = gone.id;
 
+-- name: StopOrdersOfUser :many
+-- The open orders of a person who goes, as a buyer or as a shop, with the other one who should hear of it.
+UPDATE community.shop_orders o SET status = CASE WHEN o.buyer_id = @user_id THEN 'cancelled' ELSE 'declined' END,
+    reason = CASE WHEN o.buyer_id <> @user_id THEN 'The shop has closed.' END, changed_at = now()
+FROM community.shops x WHERE x.id = o.shop_id AND (x.owner_id = @user_id OR o.buyer_id = @user_id) AND o.status IN ('placed', 'accepted', 'ready')
+RETURNING o.id, o.tenant_id, o.society_id, o.number, o.buyer_id, x.owner_id, x.name AS shop_name;
+
 -- name: EraseFromPlaces :exec
--- Takes a person out of every society: roles, memberships, the login on their records, what neighbours see, groups, adverts, blocks.
+-- Takes a person out of every society: roles, memberships, the login on their records, what neighbours see, groups, adverts, shops, blocks.
 WITH roles AS (
     UPDATE iam.role_assignments a SET status = 'revoked', revoked_at = now(), revoked_by = @user_id WHERE a.user_id = @user_id AND a.status <> 'revoked'
 ), members AS (UPDATE iam.memberships m SET status = 'ended', valid_until = GREATEST(now(), m.valid_from + interval '1 microsecond') WHERE m.user_id = @user_id AND m.status <> 'ended'
@@ -245,6 +252,7 @@ WITH roles AS (
 ), contacts AS (UPDATE procurement.vendor_contacts c SET user_id = NULL WHERE c.user_id = @user_id
 ), groups AS (DELETE FROM organization.group_members g WHERE g.user_id = @user_id
 ), talks AS (UPDATE community.advert_talks t SET stopped_by = @user_id FROM community.adverts a WHERE a.id = t.advert_id AND t.stopped_by IS NULL AND (t.user_id = @user_id OR a.author_id = @user_id AND NOT a.by_office)
+), shops AS (UPDATE community.shops x SET status = 'closed', removed_reason = NULL, version = x.version + 1 WHERE x.owner_id = @user_id AND x.status <> 'closed'
 ), blocks AS (DELETE FROM community.blocks b WHERE b.user_id = @user_id OR b.blocked_id = @user_id)
 UPDATE community.adverts a SET status = 'ended', phone_sealed = NULL, version = a.version + 1 WHERE a.author_id = @user_id AND NOT a.by_office AND a.status IN ('open', 'hidden');
 

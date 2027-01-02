@@ -170,6 +170,9 @@ export const refusals: Record<string, string> = {
   get used() {
     return t("The pass had been used");
   },
+  get old() {
+    return t("The code was for another day");
+  },
   get cancelled() {
     return t("The pass was cancelled");
   },

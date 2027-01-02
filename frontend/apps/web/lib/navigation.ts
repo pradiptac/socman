@@ -103,7 +103,7 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     can("resident.helper.view") && {
       href: "/helpers",
       label: t("Household help"),
-      also: ["/find-help"],
+      also: ["/find-help", "/helper-pay"],
     },
     can("security.parcel.view") && { href: "/parcels", label: t("Parcels") },
     can("security.material.view") && { href: "/material", label: t("Things that leave") },
@@ -162,6 +162,8 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
         "/reported-adverts",
         "/reported-posts",
         "/advert-talks",
+        "/shops",
+        "/shop-orders",
       ],
     },
     can("community.pet.view") && { href: "/pets", label: t("Pets") },
@@ -218,6 +220,8 @@ export function marketScreens(me: Me): NavItem[] {
     { href: "/adverts", label: t("Buy and sell") },
     { href: "/services", label: t("Local services") },
     { href: "/homes-on-offer", label: t("Homes") },
+    { href: "/shops", label: t("Small shops") },
+    can("community.advert.create") && { href: "/shop-orders", label: t("Orders") },
     can("community.advert.create") && { href: "/my-adverts", label: t("Your adverts") },
     can("community.advert.moderate") && { href: "/reported-adverts", label: t("Reported adverts") },
     can("community.advert.moderate") && { href: "/reported-posts", label: t("Reported messages") },
@@ -231,6 +235,7 @@ export function helpScreens(me: Me): NavItem[] {
     can("resident.helper.view") && {
       href: "/helpers",
       label: onlyResident(me) ? t("Works for you") : t("Registered"),
+      also: ["/helper-pay"],
     },
     can("security.helper.search") && { href: "/find-help", label: t("Find someone") },
   ];
@@ -294,7 +299,11 @@ export function financeScreens(can: (permission: string) => boolean, ofClub = fa
       },
     { href: "/expenses", label: t("Expenses") },
     { href: "/budget", label: t("Budget") },
-    { href: "/bank", label: t("Bank and cash"), also: ["/comparisons", "/bank-lines"] },
+    {
+      href: "/bank",
+      label: t("Bank and cash"),
+      also: ["/comparisons", "/bank-lines", "/fixed-deposits"],
+    },
     can("finance.journal.view") && { href: "/entries", label: t("Entries") },
     seesDues(can) && { href: "/corrections", label: t("Corrections") },
     { href: "/statements", label: t("Statements") },

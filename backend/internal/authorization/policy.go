@@ -77,6 +77,7 @@ const (
 	ApprovalOversee      = "society.approval.oversee"
 
 	PlaceView           = "amenity.place.view"
+	PlaceCheckIn        = "amenity.booking.check_in"
 	PlaceManage         = "amenity.place.manage"
 	PlaceBookingView    = "amenity.booking.view"
 	PlaceBookingCreate  = "amenity.booking.create"

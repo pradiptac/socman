@@ -763,6 +763,72 @@ test("the society chooses how its bills look and are paid", async () => {
   await inspect(accountant, "phone-office-statement");
 });
 
+test("money put away in a bank is a fixed deposit", async () => {
+  await tab(accountant, "Bank");
+  await accountant.getByRole("link", { name: "Fixed deposits" }).click();
+  await heading(accountant, "Fixed deposits");
+  await inspect(accountant, "fixed-deposits-none");
+  const form = accountant.getByRole("dialog");
+  await accountant.getByRole("button", { name: "Add a fixed deposit" }).click();
+  await form.getByRole("button", { name: "Add fixed deposit" }).click();
+  await expect(form.getByText("This is required.").first()).toBeVisible();
+  await form.getByLabel("Bank", { exact: true }).fill("Union Bank");
+  await form.getByLabel("Amount in INR").fill("900");
+  await form.getByLabel("Interest expected in INR").fill("60");
+  await form.getByLabel("Placed on").fill(today());
+  const [year, rest] = [
+    Number(today().slice(0, 4)) + 1,
+    today().slice(4).replace("02-29", "02-28"),
+  ];
+  await form.getByLabel("Ends on").fill(`${year}${rest}`);
+  await form.getByLabel("Where the money came from").selectOption({ label: "City Bank" });
+  await inspect(accountant, "fixed-deposit-form");
+  await form.getByRole("button", { name: "Add fixed deposit" }).click();
+  await heading(accountant, "Fixed deposit at Union Bank");
+  await inspect(accountant, "fixed-deposit");
+
+  await accountant.getByRole("button", { name: "Interest was paid" }).click();
+  await form.getByLabel("Interest in INR").fill("20");
+  await form.getByLabel("Arrived in").selectOption({ label: "City Bank" });
+  await inspect(accountant, "fixed-deposit-interest");
+  await form.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(accountant.getByRole("cell", { name: "₹20.00" })).toBeVisible();
+  await accountant.getByRole("link", { name: "Fixed deposits" }).first().click();
+  await expect(accountant.getByRole("row").filter({ hasText: "Union Bank" })).toContainText(
+    "₹900.00",
+  );
+  await inspect(accountant, "fixed-deposits");
+});
+
+test("money paid ahead for one purpose waits for its bills", async () => {
+  await tab(accountant, "Dues");
+  await accountant.getByRole("button", { name: "Record a payment", exact: true }).click();
+  const form = accountant.getByRole("dialog");
+  await form.getByLabel("Unit").fill("A-103");
+  await form.getByRole("button", { name: /^A-103/ }).click();
+  await form.getByLabel("Paid by").fill("Somebody of A-103");
+  await form.getByLabel("Amount in INR").fill("600");
+  await form.getByLabel("How", { exact: true }).selectOption("Cash");
+  await form.getByLabel("Arrived in").selectOption({ index: 1 });
+  await form.getByLabel("Counts for").selectOption("Other income");
+  await inspect(accountant, "record-payment-purpose");
+  await form.getByRole("button", { name: "Record payment" }).click();
+  await expect(accountant.getByText(/₹600.00 from Somebody of A-103 was recorded/)).toBeVisible();
+  await tab(accountant, "Payments");
+  await accountant
+    .getByRole("row")
+    .filter({ hasText: "Somebody of A-103" })
+    .getByRole("link")
+    .first()
+    .click();
+  await heading(accountant, /^Receipt/);
+  await expect(accountant.getByText("Only for")).toBeVisible();
+  await inspect(accountant, "receipt-purpose");
+  await accountant.getByRole("button", { name: "Use it for every bill" }).click();
+  await form.getByRole("button", { name: "Use it for every bill" }).click();
+  await expect(accountant.getByText("Only for")).toHaveCount(0);
+});
+
 test("the accountant takes the deposit for a booked hall", async () => {
   await accountant.setViewportSize({ width: 1280, height: 800 });
   await accountant.goto("/place-bookings");

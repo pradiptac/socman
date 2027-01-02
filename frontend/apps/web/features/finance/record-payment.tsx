@@ -9,10 +9,10 @@ import { ApiError, api, call, type Book } from "@/lib/api/client";
 import { chosen, day, money, optionalText, text } from "@/lib/forms";
 import { formatMoney, today } from "@/lib/format";
 
-import { useMoneyAccounts } from "./data";
+import { useAccounts, useMoneyAccounts } from "./data";
 import { useBills } from "./lists";
 import { UnitPicker, type PickedUnit } from "./unit-picker";
-import { billName, methods } from "./words";
+import { billable, billName, methods } from "./words";
 
 const form = (currency: string) =>
   z
@@ -25,6 +25,7 @@ const form = (currency: string) =>
       method: z.enum(codesOf(methods), "Choose how it was paid."),
       reference: optionalText(80),
       invoice_id: z.string().transform((value) => value || null),
+      purpose_account_id: z.string().transform((value) => value || null),
       note: optionalText(500),
     })
     .refine((values) => values.method !== "cheque" || values.reference, {
@@ -46,9 +47,10 @@ export function RecordPayment({
 }) {
   const [unit, setUnit] = useState<PickedUnit | null>(known ?? null);
   const accounts = useMoneyAccounts(book.id);
+  const purposes = useAccounts(book.id);
   const bills = useBills(unit ? book.id : null, { unit_id: unit?.id, state: "open" });
   // Whoever the last bill names has probably paid it.
-  if (!accounts.data || (known && !bills.data && !bills.error)) return null;
+  if (!accounts.data || !purposes.data || (known && !bills.data && !bills.error)) return null;
   const usable = accounts.data.filter((account) => account.status === "active");
   const { currency } = book;
   return (
@@ -64,6 +66,7 @@ export function RecordPayment({
         method: "transfer",
         reference: "",
         invoice_id: "",
+        purpose_account_id: "",
         note: "",
       }}
       save="Record payment"
@@ -77,7 +80,11 @@ export function RecordPayment({
         await call(
           api.POST("/books/{bookId}/payments", {
             params: { path: { bookId: book.id }, header: { "Idempotency-Key": key } },
-            body: { ...values, unit_id: unit.id },
+            body: {
+              ...values,
+              unit_id: unit.id,
+              invoice_id: values.purpose_account_id ? null : values.invoice_id,
+            },
           }),
         );
         await onDone(
@@ -125,7 +132,15 @@ export function RecordPayment({
             label={fields.watch("method") === "cheque" ? "Cheque number" : "Reference (optional)"}
             hint="It keeps the same payment from being recorded twice."
           />
-          {!!bills.data?.length && (
+          <Select
+            form={fields}
+            name="purpose_account_id"
+            label="Counts for"
+            hint="Choose an account only when the money is meant for one thing, such as a year of maintenance. It then pays nothing else."
+            empty="Every bill"
+            options={billable(purposes.data)}
+          />
+          {!!bills.data?.length && !fields.watch("purpose_account_id") && (
             <Select
               form={fields}
               name="invoice_id"

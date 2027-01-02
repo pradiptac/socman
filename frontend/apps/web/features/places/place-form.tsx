@@ -38,6 +38,7 @@ const placeForm = (currency: string) =>
     max_per_month: z.union([z.literal("").transform(() => null), between(1, 100)]),
     group_id: z.string().transform((value) => value || null),
     can_repeat: z.boolean(),
+    check_in: z.boolean(),
     free_cancel_hours: wholeNumber(2160),
     keep_percent: wholeNumber(100),
     status: z.enum(["active", "closed"]),
@@ -109,6 +110,7 @@ export function PlaceForm({
         max_per_month: String(place?.max_per_month ?? ""),
         group_id: place?.group_id ?? "",
         can_repeat: place?.can_repeat ?? false,
+        check_in: place?.check_in ?? false,
         free_cancel_hours: String(place?.free_cancel_hours ?? 24),
         keep_percent: String(place?.keep_percent ?? 50),
         status: place?.status ?? "active",
@@ -390,6 +392,12 @@ export function PlaceForm({
               form={form}
               name="can_repeat"
               label="Can be booked every week, up to three months ahead"
+            />
+            <Tick
+              form={form}
+              name="check_in"
+              label="Somebody marks who came"
+              hint="Guards see the bookings of the day at the gate. The office can mark them too, or correct a mark for a week."
             />
             {place && (
               <Select

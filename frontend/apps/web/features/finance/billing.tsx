@@ -48,7 +48,10 @@ export function Billing() {
                   </Link>
                 )}
                 {creates && (
-                  <div className="flex flex-wrap gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link href="/bring-in?list=bills" className="link">
+                      From Excel
+                    </Link>
                     <Button onClick={() => show({ name: "extra" })}>Prepare extra bills</Button>
                     <Button variant="primary" onClick={() => show({ name: "month" })}>
                       Prepare a month

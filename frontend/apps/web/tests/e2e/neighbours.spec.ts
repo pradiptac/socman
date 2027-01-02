@@ -276,3 +276,103 @@ test("a guard asks a helper whether homes may find them", async ({ browser }) =>
   await expect(start).toBeVisible();
   await page.context().close();
 });
+
+test("a neighbour orders from a small shop, and opens one", async ({ browser }) => {
+  const rohan = await (await browser.newContext(phone)).newPage();
+  await resident(rohan, "resident@example.com");
+  await menu(rohan, "Buy, sell and services");
+  const tabs = rohan.getByRole("navigation", { name: "Buy, sell and services" });
+  await tabs.getByRole("link", { name: "Small shops" }).click();
+  await heading(rohan, "Small shops");
+  await inspect(rohan, "phone-shops");
+  await rohan.getByRole("link", { name: "Hema's kitchen" }).click();
+  await heading(rohan, "Hema's kitchen");
+  await expect(rohan.getByText("₹180.00 for 1 jar")).toBeVisible();
+  await inspect(rohan, "phone-shop");
+  await rohan.getByRole("button", { name: "Order something" }).click();
+  const form = rohan.getByRole("dialog");
+  await form.getByRole("button", { name: "Send the order" }).click();
+  await expect(form.getByText("Choose something to order.")).toBeVisible();
+  await form.getByLabel("Mango pickle").fill("2");
+  await form.getByLabel("Coconut laddu").fill("1");
+  await expect(form.getByText("Together ₹480.00")).toBeVisible();
+  await form.getByLabel("Note to the shop (optional)").fill("Less chilli, please.");
+  await inspect(rohan, "phone-shop-order-form");
+  await form.getByRole("button", { name: "Send the order" }).click();
+  await heading(rohan, /^Order \d+$/);
+  await expect(rohan.getByText("Waits for the shop")).toBeVisible();
+  await inspect(rohan, "phone-shop-order");
+  const order = new URL(rohan.url()).pathname;
+
+  const hema = await (await browser.newContext(phone)).newPage();
+  await resident(hema, "host@example.com").catch(() => heading(hema, /^Hello/));
+  await hema.goto("/shop-orders?list=shop");
+  await hema.getByRole("link", { name: /Mango pickle/ }).click();
+  await expect(hema.getByText("Less chilli, please.")).toBeVisible();
+  const answer = hema.getByRole("dialog");
+  for (const [step, said] of [
+    ["Accept the order", "The order was accepted."],
+    ["It is ready", "The buyer knows that it is ready."],
+    ["It is finished", "The order is finished."],
+  ] as const) {
+    await hema.getByRole("button", { name: step }).click();
+    await answer.getByRole("button", { name: step }).click();
+    await expect(hema.getByText(said)).toBeVisible();
+  }
+  await inspect(hema, "phone-shop-order-sold");
+  await hema.goto("/shop-orders?list=shop");
+  await expect(hema.getByText("Finished", { exact: true })).toBeVisible();
+  await inspect(hema, "phone-shop-orders");
+  await rohan.reload();
+  await expect(rohan.getByText("Finished", { exact: true })).toBeVisible();
+
+  await rohan.goto("/shops");
+  await rohan.getByRole("button", { name: "Open your shop" }).click();
+  await form.getByLabel("Name of the shop").fill("Rohan's lamps");
+  await form.getByLabel("What you make or sell").fill("Paper lamps, made by hand.");
+  await inspect(rohan, "phone-shop-form");
+  await form.getByRole("button", { name: "Open the shop" }).click();
+  await heading(rohan, "Rohan's lamps");
+  await rohan.getByRole("button", { name: "Add something" }).click();
+  await form.getByLabel("What it is").fill("Round lamp");
+  await form.getByLabel("The price is for").fill("1 lamp");
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(form.getByText("Enter a price, such as 120.")).toBeVisible();
+  await form.getByLabel("Price in INR").fill("450");
+  await inspect(rohan, "phone-shop-item");
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(rohan.getByText("₹450.00 for 1 lamp")).toBeVisible();
+  await rohan.getByRole("button", { name: /^Add a photo/ }).click();
+  await form.getByLabel("File").setInputFiles(picture);
+  await form.getByRole("button", { name: "Add a photo" }).click();
+  await expect(rohan.getByRole("img", { name: "Round lamp" })).toBeVisible({ timeout: 20_000 });
+  await inspect(rohan, "phone-shop-own");
+  const shop = new URL(rohan.url()).pathname;
+
+  // Somebody reports it, and the office removes it.
+  await hema.goto(shop);
+  await hema.getByRole("button", { name: "Report it to the office" }).click();
+  await hema.getByLabel("Reason").selectOption("Someone may be cheating");
+  await answer.getByRole("button", { name: "Report it" }).click();
+  await expect(hema.getByText("The office was told.")).toBeVisible();
+
+  const sara = await (await browser.newContext()).newPage();
+  await signIn(sara, "secretary@example.com");
+  await heading(sara, /^Hello/);
+  // An order is between the two of them.
+  await sara.goto(order);
+  await expect(sara.getByText(/does not exist or you cannot see it/)).toBeVisible();
+  await sara.goto("/reported-adverts");
+  const reported = sara.getByRole("region", { name: "Small shops that were reported or removed" });
+  await expect(reported.getByText("Reported by 1 person")).toBeVisible();
+  await reported.getByRole("link", { name: "Rohan's lamps" }).click();
+  await heading(sara, "Rohan's lamps");
+  await inspect(sara, "shop-reported");
+  await sara.getByRole("button", { name: "Remove the shop" }).click();
+  await sara.getByLabel("Reason").fill("It is not his own work.");
+  await sara.getByRole("dialog").getByRole("button", { name: "Remove the shop" }).click();
+  await expect(sara.getByText("The shop was removed.")).toBeVisible();
+  await rohan.reload();
+  await expect(rohan.getByText("Removed by the office")).toBeVisible();
+  await expect(rohan.getByText("It is not his own work.")).toBeVisible();
+});

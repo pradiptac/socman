@@ -444,9 +444,14 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	shift := add("security.shifts", "gate_id, user_id", "$3, $4", gate, by.ID)
 	pass := add("security.passes", "unit_id, household_since, visitor_name, purpose, single_use, first_day, last_day, from_minute, until_minute, created_by",
 		"$3, '2020-01-01', 'Meera', 'guest', true, '2030-01-01', '2030-01-01', 0, 1440, $4", unit, by.ID)
-	add("security.credentials", "pass_id, token_hash, code_hash", "$3, sha256(gen_random_uuid()::text::bytea), sha256('code')", pass)
+	credential := add("security.credentials", "pass_id, token_hash, code_hash", "$3, sha256(gen_random_uuid()::text::bytea), sha256('code')", pass)
+	e.exec(`INSERT INTO security.day_codes (tenant_id, society_id, credential_id, day, attempt, token_hash, code_hash) VALUES ($1, $2, $3, '2030-01-01', 0, sha256(gen_random_uuid()::text::bytea), sha256('day'))`, tenant, society, credential)
 	helper := add("security.helpers", "name, kind, created_by", "'Lakshmi', 'cook', $3", by.ID)
 	engagement := add("security.helper_engagements", "helper_id, unit_id, household_since, created_by", "$3, $4, '2020-01-01', $5", helper, unit, by.ID)
+	add("security.helper_wages", "engagement_id, first_month, per, amount_minor, set_by", "$3, '2026-01-01', 'month', 100, $4", engagement, by.ID)
+	e.exec(`INSERT INTO security.helper_days (tenant_id, society_id, engagement_id, day, worked) VALUES ($1, $2, $3, '2026-01-01', false)`, tenant, society, engagement)
+	e.exec(`INSERT INTO security.helper_changes (tenant_id, society_id, engagement_id, month, amount_minor) VALUES ($1, $2, $3, '2026-01-01', -10)`, tenant, society, engagement)
+	helperPayment := add("security.helper_payments", "engagement_id, month, paid_on, amount_minor, entered_by", "$3, '2026-01-01', '2026-01-31', 90, $4", engagement, by.ID)
 	visit := add("security.visits", "kind, unit_id, household_since, visitor_name, purpose, status, answer_by, created_by",
 		"'walk_in', $3, '2020-01-01', 'Courier', 'delivery', 'waiting', now() + interval '5 minutes', $4", unit, by.ID)
 	device := add("security.devices", "gate_id, name, public_key, registered_by", "$3, 'Tablet', '', $4", gate, by.ID)
@@ -511,7 +516,7 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 		"{buildingId}": building, "{floorId}": floor, "{committeeId}": committee, "{committeeMemberId}": term, "{meetingId}": meeting,
 		"{resolutionId}": resolution, "{noticeId}": notice, "{roleId}": ownRole, "{managementLinkId}": link, "{organizationId}": organization,
 		"{emergencyContactId}": contact, "{vehicleId}": vehicle, "{moveRequestId}": move, "{notificationId}": told,
-		"{gateId}": gate, "{shiftId}": shift, "{passId}": pass, "{visitId}": visit, "{eventId}": event, "{helperId}": helper, "{engagementId}": engagement,
+		"{gateId}": gate, "{shiftId}": shift, "{passId}": pass, "{visitId}": visit, "{eventId}": event, "{helperId}": helper, "{engagementId}": engagement, "{helperPaymentId}": helperPayment,
 		"{blocklistEntryId}": blocked, "{parcelId}": parcel, "{incidentId}": incident, "{deviceId}": device, "/connected-devices/{deviceId}": connected, "{cardId}": card,
 		"{emergencyId}": alarm, "{childAlertId}": child, "{parkingPlaceId}": parking, "{materialPassId}": material,
 		"{patrolRouteId}": patrol, "{patrolPointId}": point, "{patrolRoundId}": round,
@@ -560,9 +565,18 @@ func (e *env) communityRecords(tenant, society, unit, file, helper uuid.UUID, by
 	block := scalar[uuid.UUID](e, `INSERT INTO community.blocks (tenant_id, society_id, user_id, blocked_id) VALUES ($1, $2, $3, $4) RETURNING id`, tenant, society, by.ID, other.ID)
 	e.exec(`INSERT INTO community.rule_acceptances (tenant_id, society_id, user_id, version) VALUES ($1, $2, $3, 1)`, tenant, society, by.ID)
 	report := scalar[uuid.UUID](e, `INSERT INTO community.reports (tenant_id, society_id, talk_id, user_id, reason) VALUES ($1, $2, $3, $4, 'rude') RETURNING id`, tenant, society, talk, by.ID)
+	shop := scalar[uuid.UUID](e, `INSERT INTO community.shops (tenant_id, society_id, owner_id, name, about) VALUES ($1, $2, $3, 'Pickles', 'Made at home') RETURNING id`, tenant, society, by.ID)
+	item := scalar[uuid.UUID](e, `INSERT INTO community.shop_items (tenant_id, society_id, shop_id, name, price_minor, unit) VALUES ($1, $2, $3, 'Lemon', 100, 'jar') RETURNING id`, tenant, society, shop)
+	order := scalar[uuid.UUID](e, `INSERT INTO community.shop_orders (tenant_id, society_id, shop_id, number, buyer_id, unit_id, total_minor) VALUES ($1, $2, $3, 1, $4, $5, 100) RETURNING id`,
+		tenant, society, shop, other.ID, unit)
+	e.exec(`INSERT INTO community.shop_order_lines (order_id, item_id, tenant_id, society_id, shop_id, name, unit, price_minor, quantity) VALUES ($1, $2, $3, $4, $5, 'Lemon', 'jar', 100, 1)`, order, item, tenant, society, shop)
+	e.exec(`INSERT INTO community.shop_reports (tenant_id, society_id, shop_id, user_id, reason) VALUES ($1, $2, $3, $4, 'rude')`, tenant, society, shop, other.ID)
 	e.exec(`INSERT INTO iam.former_people (tenant_id, user_id) VALUES ($1, $2)`, tenant, other.ID)
 	e.exec(`INSERT INTO security.helper_ratings (tenant_id, society_id, helper_id, unit_id, household_since, user_id, stars) VALUES ($1, $2, $3, $4, '2020-01-01', $5, 5)`, tenant, society, helper, unit, by.ID)
-	return map[string]uuid.UUID{"{petId}": pet, "{advertId}": advert, "{advertPhotoId}": photo, "{advertTalkId}": talk, "{blockedPersonId}": block, "{reportedPostId}": report}
+	return map[string]uuid.UUID{
+		"{petId}": pet, "{advertId}": advert, "{advertPhotoId}": photo, "{advertTalkId}": talk, "{blockedPersonId}": block, "{reportedPostId}": report,
+		"{shopId}": shop, "{shopItemId}": item, "{shopOrderId}": order,
+	}
 }
 
 // placeRecords puts one row into every table about shared places.
@@ -585,7 +599,8 @@ func (e *env) placeRecords(tenant, society, unit uuid.UUID, by person) map[strin
 	e.exec(`INSERT INTO identity.start_pages (user_id, society_id, tenant_id, parts, hidden) VALUES ($3, $2, $1, '{bills}', '{}')`, tenant, society, by.ID)
 	e.exec(`INSERT INTO amenity.booking_items (tenant_id, society_id, booking_id, position, description, quantity, amount_minor, extra) VALUES ($1, $2, $3, 1, 'Hall', 1, 0, false)`, tenant, society, booking)
 	e.exec(`INSERT INTO amenity.booking_events (tenant_id, society_id, booking_id, kind, by_user) VALUES ($1, $2, $3, 'requested', $4)`, tenant, society, booking, by.ID)
-	return map[string]uuid.UUID{"{placeId}": place, "{placeClosureId}": closure, "{placeBookingId}": booking, "{placeGroupId}": group, "{placeWaitingId}": waiting}
+	pause := scalar[uuid.UUID](e, `INSERT INTO amenity.pauses (tenant_id, society_id, unit_id, household_since, times, ends_at) VALUES ($1, $2, $3, '2020-01-01', 3, '2040-01-01') RETURNING id`, tenant, society, unit)
+	return map[string]uuid.UUID{"{placePauseId}": pause, "{placeId}": place, "{placeClosureId}": closure, "{placeBookingId}": booking, "{placeGroupId}": group, "{placeWaitingId}": waiting}
 }
 
 // customerRecords is what we keep about an account as our customer.
@@ -721,8 +736,10 @@ func (e *env) books(tenant, society, unit, file uuid.UUID, by person) map[string
 	correction := add("corrections", "number, kind, expense_id, amount_minor, reason, requested_by", "1, 'expense', $4, 100, 'Twice', $5", expense, by.ID)
 	comparison := add("reconciliations", "money_account_id, ends_on, closing_minor, created_by", "$4, '2026-01-31', 100, $5", money, by.ID)
 	e.exec(`INSERT INTO finance.reconciled_lines (journal_line_id, reconciliation_id, tenant_id, society_id, book_id) VALUES ($4, $5, $1, $2, $3)`, tenant, society, book, line, comparison)
+	fixed := add("fixed_deposits", "bank, account_id, amount_minor, starts_on, ends_on, expected_interest_minor, created_by", "'Union Bank', $4, 100, '2026-01-01', '2040-01-01', 10, $5", bank, by.ID)
+	add("fixed_deposit_steps", "fixed_deposit_id, kind, happened_on", "$4, 'placed', '2026-01-01'", fixed)
 	return map[string]uuid.UUID{
-		"{bookId}": book, "{periodId}": month, "{accountId}": income, "{moneyAccountId}": money, "{journalId}": entry, "{reconciliationId}": comparison,
+		"{fixedDepositId}": fixed, "{bookId}": book, "{periodId}": month, "{accountId}": income, "{moneyAccountId}": money, "{journalId}": entry, "{reconciliationId}": comparison,
 		"{taxId}": tax, "{chargeId}": charge, "{billingRunId}": run, "{invoiceId}": invoice, "{paymentId}": payment, "{expenseId}": expense, "{correctionId}": correction,
 		"{depositId}": deposit, "{paymentClaimId}": claim, "{meterId}": meter, "{meterReadingId}": reading, "{bankStatementId}": statement, "{bankLineId}": bankLine,
 		"{payerId}": payer, "{payerDueId}": payerDue, "{payerRunId}": payerRun, "{payerBillId}": payerBill,

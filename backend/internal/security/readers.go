@@ -63,16 +63,24 @@ func (s *Service) ReadCode(ctx context.Context, q *dbgen.Queries, r Reader, toke
 		_, err := q.AddGateEvent(ctx, dbgen.AddGateEventParams{TenantID: g.TenantID, SocietyID: g.SocietyID, GateID: &g.ID, Kind: refused, ReaderID: &r.ID, Reason: &word})
 		return ask(word), err
 	}
-	c, err := q.FindCredential(ctx, dbgen.FindCredentialParams{SocietyID: r.SocietyID, TokenHash: secure.HashToken(strings.TrimSpace(token))})
+	today, err := q.SocietyToday(ctx, r.SocietyID)
+	if err != nil {
+		return Seen{}, err
+	}
+	found, err := q.FindCredential(ctx, dbgen.FindCredentialParams{SocietyID: r.SocietyID, TokenHash: secure.HashToken(strings.TrimSpace(token)), Today: today})
 	if database.IsNoRows(err) {
 		return refuse("unknown")
 	}
 	if err != nil {
 		return Seen{}, err
 	}
+	c := found.SecurityCredential
 	a, err := describe(ctx, q, c)
 	if err != nil {
 		return Seen{}, err
+	}
+	if found.Old && a.visit == nil {
+		return refuse("old")
 	}
 	if again, err := q.JustLetThrough(ctx, dbgen.JustLetThroughParams{DeviceID: r.ID, Since: time.Now().Add(-twice), PassID: c.PassID, HelperID: c.HelperID}); err != nil || again {
 		return Seen{Outcome: Ignored, Reason: "twice"}, err

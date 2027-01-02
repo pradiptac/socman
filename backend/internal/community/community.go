@@ -1,5 +1,5 @@
-// Package community is what neighbours do for each other: adverts with conversations about them, and pets.
-// See ADR-0057.
+// Package community is what neighbours do for each other: adverts with conversations about them, small shops, and pets.
+// See ADR-0057 and ADR-0077.
 package community
 
 import (
@@ -42,6 +42,9 @@ func (s *Service) Routes() []httpx.Route {
 	photo := endpoint.Record{Param: "advertPhotoId", What: "photo"}
 	talk := endpoint.Record{Param: "advertTalkId", What: "conversation"}
 	blocked := endpoint.Record{Param: "blockedPersonId", What: "blocked person"}
+	shop := endpoint.Record{Param: "shopId", What: "shop"}
+	shopItem := endpoint.Record{Param: "shopItemId", What: "item"}
+	order := endpoint.Record{Param: "shopOrderId", What: "order"}
 	report := endpoint.Record{Param: "reportedPostId", What: "report"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
@@ -85,6 +88,24 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/societies/{societyId}/reported-posts", moderate, s.getReports(society)),
 		route("GET", "/reported-posts/{reportedPostId}", moderate, endpoint.Get(report, s.PostReport)),
 		route("POST", "/reported-posts/{reportedPostId}/decide", moderate, endpoint.Act(report, s.DecideReport)),
+
+		route("GET", "/societies/{societyId}/shops", view, endpoint.Get(society, s.Shops)),
+		route("POST", "/societies/{societyId}/shops", create, endpoint.Create(society, s.OpenShop)),
+		route("GET", "/shops/{shopId}", view, endpoint.Get(shop, s.Shop)),
+		route("PATCH", "/shops/{shopId}", create, endpoint.Act(shop, s.UpdateShop)),
+		route("POST", "/shops/{shopId}/close", create, endpoint.Do(shop, s.CloseShop)),
+		route("POST", "/shops/{shopId}/report", create, endpoint.Act(shop, s.ReportShop)),
+		route("POST", "/shops/{shopId}/remove", moderate, endpoint.Act(shop, s.RemoveShop)),
+		route("POST", "/shops/{shopId}/keep", moderate, endpoint.Do(shop, s.KeepShop)),
+		route("POST", "/shops/{shopId}/items", create, endpoint.Create(shop, s.AddShopItem)),
+		route("PATCH", "/shop-items/{shopItemId}", create, endpoint.Act(shopItem, s.UpdateShopItem)),
+		route("DELETE", "/shop-items/{shopItemId}", create, endpoint.Do(shopItem, s.RemoveShopItem)),
+		route("PUT", "/shop-items/{shopItemId}/photo", create, s.addShopItemPhoto(shopItem)),
+		route("GET", "/shop-items/{shopItemId}/photo", view, s.getShopItemPhoto(shopItem)),
+		route("POST", "/shops/{shopId}/orders", create, endpoint.CreateOnce(shop, s.Order)),
+		route("GET", "/societies/{societyId}/shop-orders", view, s.getShopOrders(society)),
+		route("GET", "/shop-orders/{shopOrderId}", view, endpoint.Get(order, s.ShopOrder)),
+		route("POST", "/shop-orders/{shopOrderId}/status", create, endpoint.Act(order, s.MoveShopOrder)),
 	}
 }
 
@@ -154,6 +175,8 @@ type Settings struct {
 	Rules     *string `json:"rules"`
 	// OwnWords are those that the society does not allow besides ours. Only the office sees them.
 	OwnWords []string `json:"own_words"`
+	// ShopsOn lets residents open small shops. Screens from before this existed leave it out.
+	ShopsOn *bool `json:"shops_on"`
 }
 
 type ShownSettings struct {
@@ -165,9 +188,10 @@ type ShownSettings struct {
 func settings(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID) (Settings, error) {
 	x, err := q.GetCommunitySettings(ctx, societyID)
 	if database.IsNoRows(err) {
-		return Settings{AdvertsOn: true, OwnWords: []string{}}, nil
+		on := true
+		return Settings{AdvertsOn: true, OwnWords: []string{}, ShopsOn: &on}, nil
 	}
-	return Settings{x.AdvertsOn, x.Rules, x.OwnWords}, err
+	return Settings{x.AdvertsOn, x.Rules, x.OwnWords, &x.ShopsOn}, err
 }
 
 func (s *Service) Settings(ctx context.Context, p *authorization.Principal, societyID uuid.UUID) (out ShownSettings, err error) {
@@ -194,17 +218,20 @@ func (s *Service) SetSettings(ctx context.Context, p *authorization.Principal, s
 		if err := v.Err(); err != nil {
 			return err
 		}
-		// Screens from before this existed leave it out.
-		if in.OwnWords == nil {
-			before, err := settings(ctx, q, societyID)
-			if err != nil {
-				return err
-			}
-			own = before.OwnWords
-		}
-		if err := q.SaveCommunitySettings(ctx, dbgen.SaveCommunitySettingsParams{SocietyID: societyID, TenantID: x.TenantID, AdvertsOn: in.AdvertsOn, Rules: in.Rules, OwnWords: own}); err != nil {
+		before, err := settings(ctx, q, societyID)
+		if err != nil {
 			return err
 		}
-		return record(ctx, q, &p.UserID, x.TenantID, societyID, "settings.update", "society", societyID, x.Name, map[string]any{"adverts_on": in.AdvertsOn, "own_words": len(own)})
+		// Screens from before this existed leave it out.
+		if in.OwnWords == nil {
+			own = before.OwnWords
+		}
+		if in.ShopsOn == nil {
+			in.ShopsOn = before.ShopsOn
+		}
+		if err := q.SaveCommunitySettings(ctx, dbgen.SaveCommunitySettingsParams{SocietyID: societyID, TenantID: x.TenantID, AdvertsOn: in.AdvertsOn, Rules: in.Rules, OwnWords: own, ShopsOn: *in.ShopsOn}); err != nil {
+			return err
+		}
+		return record(ctx, q, &p.UserID, x.TenantID, societyID, "settings.update", "society", societyID, x.Name, map[string]any{"adverts_on": in.AdvertsOn, "own_words": len(own), "shops_on": *in.ShopsOn})
 	})
 }

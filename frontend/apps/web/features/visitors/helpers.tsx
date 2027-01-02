@@ -1,16 +1,27 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
 
 import { Done, FormDialog, Input, Select } from "@/components/forms";
-import { Badge, Button, Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Empty,
+  Loaded,
+  LoadMore,
+  PageHeader,
+  Panel,
+  Section,
+} from "@/components/ui";
 import { atTime, helperKinds } from "@/features/gate/words";
 import { choices, codesOf } from "@/features/property/words";
 import { unitChoices, useMyRecord } from "@/features/residents/use-my-record";
 import { api, call, type GateCode } from "@/lib/api/client";
 import { chosen, optionalText, text } from "@/lib/forms";
+import { formatDate } from "@/lib/format";
 import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -108,6 +119,7 @@ export function Helpers() {
           </Panel>
         )}
       </Loaded>
+      {lives && can("resident.helper.manage") && <Before />}
       {open?.name === "add" && (
         <AddHelper
           onClose={close}
@@ -136,6 +148,61 @@ export function Helpers() {
         />
       )}
     </>
+  );
+}
+
+/** Who worked for the home of the reader before. What was noted about their pay stays. */
+function Before() {
+  const { societyId } = useCurrent();
+  const query = useQuery({
+    queryKey: ["earlier-helpers", societyId],
+    staleTime: 0,
+    queryFn: async () =>
+      (
+        await call(
+          api.GET("/societies/{societyId}/earlier-helpers", { params: { path: { societyId } } }),
+        )
+      ).data,
+  });
+  return (
+    <Loaded query={query}>
+      {(rows) =>
+        rows.length > 0 && (
+          <div className="mt-10">
+            <Section title={t("Worked for you before")}>
+              <Panel>
+                <ul className="divide-y divide-border">
+                  {rows.map((work) => (
+                    <li
+                      key={work.id}
+                      className="flex flex-wrap items-center justify-between gap-x-6 px-4 py-3"
+                    >
+                      <span>
+                        <span className="font-semibold">{work.helper_name}</span>{" "}
+                        <span className="text-muted-foreground">
+                          {[
+                            helperKinds[work.helper_kind],
+                            work.unit_code,
+                            t("until {day}", { day: formatDate(work.ended_at) }),
+                          ].join(", ")}
+                        </span>
+                      </span>
+                      <Link href={`/helper-pay/${work.id}`} className="link">
+                        {t("Days and pay")}
+                        <span className="sr-only">
+                          {" "}
+                          {t("of {name}", { name: work.helper_name })}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            </Section>
+          </div>
+        )
+      }
+    </Loaded>
   );
 }
 

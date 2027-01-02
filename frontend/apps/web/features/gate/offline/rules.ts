@@ -6,7 +6,9 @@ export type Inside = {
   /** What a "left" event says about them. */
   who: Pick<OfflineEvent, "visit_id" | "entry_event_id">;
   key: string;
-  token_hash: string | null;
+  /** What they can show to leave: any code of their pass, also one of another day. */
+  credential_id: string | null;
+  hashes: string[];
   name: string;
   units: string;
   party_size: number;
@@ -31,7 +33,8 @@ export function insideNow(bundle: OfflineBundle | undefined, events: OfflineEven
       return {
         who: { entry_event_id: event.id },
         key: event.id,
-        token_hash: pass?.token_hash ?? null,
+        credential_id: event.credential_id ?? null,
+        hashes: [],
         name: pass?.name ?? event.visitor_name ?? t("A visitor"),
         units: pass?.units ?? "",
         party_size: event.party_size ?? 1,
@@ -41,7 +44,8 @@ export function insideNow(bundle: OfflineBundle | undefined, events: OfflineEven
   const before: Inside[] = (bundle?.inside ?? []).map((visit) => ({
     who: { visit_id: visit.visit_id },
     key: visit.visit_id,
-    token_hash: visit.token_hash,
+    credential_id: visit.credential_id ?? null,
+    hashes: [visit.token_hash, ...(visit.old_hashes ?? [])].filter((hash) => hash !== null),
     name: visit.name,
     units: visit.units,
     party_size: visit.party_size,
@@ -56,9 +60,11 @@ export function judge(
   tokenHash: string,
   now: Date,
 ): Verdict {
-  const person = insideNow(bundle, events).find((one) => one.token_hash === tokenHash);
-  if (person) return { kind: "inside", person };
   const pass = bundle.passes.find((one) => one.token_hash === tokenHash);
+  const person = insideNow(bundle, events).find(
+    (one) => one.hashes.includes(tokenHash) || (pass && one.credential_id === pass.credential_id),
+  );
+  if (person) return { kind: "inside", person };
   if (!pass) return { kind: "refused", why: "unknown" };
   const used = events.some((e) => e.kind === "entered" && e.credential_id === pass.credential_id);
   if (pass.single_use && used) return { kind: "refused", why: "used", pass };

@@ -553,3 +553,161 @@ test("a guard of another gate cannot work at the main gate", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1, name: "Visitors" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Olga Offline" })).toHaveCount(0);
 });
+
+test("a guard marks who came to a booked place", async ({ browser }) => {
+  const clock = { hour: "2-digit", hourCycle: "h23", timeZone: "Asia/Kolkata" } as const;
+  test.skip(
+    new Date().toLocaleTimeString("en-GB", clock) === "23",
+    "The booking of the next hour is already one of tomorrow.",
+  );
+  const guard = await (await browser.newContext(tabletSize)).newPage();
+  await startShift(guard);
+  const places = guard.getByRole("region", { name: "Booked places today" });
+  await expect(places.getByText("A-101, Reading room", { exact: true })).toBeVisible();
+  await inspect(guard, "tablet-places-today");
+  await places.getByRole("button", { name: /^They came ?: A-101/ }).click();
+  await expect(places.getByText("Came", { exact: true })).toBeVisible();
+  await endShift(guard);
+
+  // The home sees it, and the office can correct it.
+  const manoj = await (await browser.newContext()).newPage();
+  await signIn(manoj, "maintenance@example.com");
+  await go(manoj, "Shared places");
+  await manoj
+    .getByRole("navigation", { name: "Shared places" })
+    .getByRole("link", { name: "Bookings" })
+    .click();
+  await manoj
+    .getByRole("listitem")
+    .filter({ hasText: "A-101, 2 people" })
+    .getByRole("link", { name: "Reading room" })
+    .click();
+  await expect(manoj.getByText("Did they come?")).toBeVisible();
+  await inspect(manoj, "place-booking-came");
+});
+
+test("a pass with a new code each day shows the code of today", async ({ browser }) => {
+  const host = await hostPhone(browser);
+  await go(host, "Visitors");
+  await host.getByRole("button", { name: "Invite a visitor" }).click();
+  const dialog = host.getByRole("dialog");
+  await dialog.getByLabel("Name of the visitor").fill("Dora Daily");
+  await expect(dialog.getByLabel("New code each day")).toHaveCount(0);
+  await dialog.getByLabel("How often").selectOption("Several visits");
+  const day = await dialog.getByLabel("From", { exact: true }).inputValue();
+  await dialog.getByLabel("Until", { exact: true }).fill(day);
+  await dialog.getByLabel("New code each day").check();
+  await inspect(host, "phone-invite-daily");
+  await dialog.getByRole("button", { name: "Make a code" }).click();
+  await expect(dialog.getByRole("heading", { name: "Link for Dora Daily" })).toBeVisible();
+  await expect(dialog.getByRole("img")).toHaveCount(0);
+  await inspect(host, "phone-code-daily");
+  await dialog.getByRole("button", { name: "Send to Dora Daily" }).click();
+  await expect(dialog.getByText("The message was copied.")).toBeVisible();
+  const link = (await host.evaluate(() => navigator.clipboard.readText())).match(/http\S+/)![0];
+  await dialog.getByRole("button", { name: "Done" }).click();
+
+  const visitor = await (await browser.newContext(phoneSize)).newPage();
+  await visitor.goto(link);
+  await expect(visitor.getByRole("img", { name: "QR code for the gate" })).toBeVisible();
+  const digits = await visitor.getByText(/^\d{3} \d{3}$/).innerText();
+  await inspect(visitor, "phone-pass-today");
+
+  const guard = await (await browser.newContext(tabletSize)).newPage();
+  await startShift(guard);
+  // The link alone opens nothing at the gate.
+  await enter(guard, link.split("#")[1]!);
+  await expect(guard.getByText(/This code is not (known|valid)|unknown/i)).toBeVisible();
+  await enter(guard, digits);
+  await guard.getByRole("dialog").getByRole("button", { name: "Let in" }).click();
+  await expect(guard.getByText("Dora Daily came in.")).toBeVisible();
+  await guard.getByRole("button", { name: "Record exit of Dora Daily" }).click();
+  await guard.getByRole("dialog").getByRole("button", { name: "Record exit" }).click();
+  await expect(guard.getByText("Dora Daily left.")).toBeVisible();
+  await endShift(guard);
+
+  await host.getByRole("link", { name: "Dora Daily" }).first().click();
+  await expect(host.getByText("New code each day")).toBeVisible();
+  await host.getByRole("button", { name: "Make a new link" }).click();
+  await dialog.getByRole("button", { name: "Make a new link" }).click();
+  await expect(dialog.getByRole("heading", { name: "Link for Dora Daily" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await visitor.reload();
+  await expect(visitor.getByText(/This link no longer works/)).toBeVisible();
+});
+
+test("a home notes the pay of its help", async ({ browser }) => {
+  const host = await (await browser.newContext(phoneSize)).newPage();
+  await signIn(host, "resident@example.com");
+  await host.getByRole("button", { name: /^Lakeview Residency/ }).click();
+  await expect(host.getByRole("heading", { level: 1, name: /^Hello/ })).toBeVisible();
+  await go(host, "Household help");
+  await host.getByRole("link", { name: "Lakshmi" }).first().click();
+  await host.getByRole("link", { name: /^Days and pay/ }).click();
+  await expect(host.getByRole("heading", { level: 1, name: "Pay of Lakshmi" })).toBeVisible();
+  await expect(host.getByText("You have not entered a wage for this month yet.")).toBeVisible();
+  const dialog = host.getByRole("dialog");
+  await host.getByRole("button", { name: "Enter the wage" }).click();
+  await dialog.getByLabel("You pay").selectOption("for each day of work");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Enter more than zero.")).toBeVisible();
+  await dialog.getByLabel("Amount in INR").fill("300");
+  await inspect(host, "phone-helper-wage");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(host.getByText(/₹300.00 for each day of work/)).toBeVisible();
+
+  const first = host.getByRole("region", { name: "Days of work" }).getByRole("button").first();
+  const worked = await first.getAttribute("aria-pressed");
+  await first.click();
+  await expect(first).toHaveAttribute("aria-pressed", worked === "true" ? "false" : "true");
+
+  await host.getByRole("button", { name: "Add or take off something" }).click();
+  await dialog.getByLabel("This month they get").selectOption("more, such as a gift or extra work");
+  await dialog.getByLabel("Amount in INR").fill("500");
+  await dialog.getByLabel("What for (optional)").fill("Festival");
+  await inspect(host, "phone-helper-change");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(host.getByText("₹500.00 more this month: Festival")).toBeVisible();
+
+  await host.getByRole("button", { name: "Note a payment" }).click();
+  await dialog.getByLabel("Amount in INR").fill("200");
+  await dialog.getByLabel("Note (optional)").fill("Cash");
+  await inspect(host, "phone-helper-paid");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(host.getByText("The payment was noted.")).toBeVisible();
+  await inspect(host, "phone-helper-pay");
+  await host.getByRole("button", { name: "Remove ₹200.00" }).click();
+  await dialog.getByRole("button", { name: "Remove" }).click();
+  await expect(host.getByText("Nothing is noted yet.")).toBeVisible();
+
+  // Entered by mistake.
+  await host.getByRole("button", { name: "Remove the wage" }).click();
+  await expect(dialog.getByText(/^₹300.00 since/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Remove" }).click();
+  await expect(host.getByText("You have not entered a wage for this month yet.")).toBeVisible();
+
+  // The office sees the helper, and nothing about the pay.
+  const address = new URL(host.url()).pathname;
+  const office = await (await browser.newContext()).newPage();
+  await signIn(office, "supervisor@example.com");
+  await expect(office.getByRole("heading", { level: 1, name: /^Hello/ })).toBeVisible();
+  await office.goto(address);
+  await expect(office.getByText(/does not exist or you cannot see it/)).toBeVisible();
+
+  // What was noted stays when somebody no longer works here.
+  await go(host, "Household help");
+  await host.getByRole("button", { name: "Add someone" }).click();
+  await dialog.getByLabel("Name").fill("Geeta");
+  await dialog.getByRole("button", { name: "Make a code" }).click();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await host.getByRole("link", { name: "Geeta" }).click();
+  await host.getByRole("button", { name: /^No longer works here/ }).click();
+  await dialog.getByRole("button").last().click();
+  await expect(dialog).toBeHidden();
+  await go(host, "Household help");
+  const before = host.getByRole("region", { name: "Worked for you before" });
+  await expect(before.getByText("Geeta", { exact: true })).toBeVisible();
+  await inspect(host, "phone-helpers-before");
+  await before.getByRole("link", { name: /^Days and pay/ }).click();
+  await expect(host.getByRole("heading", { level: 1, name: "Pay of Geeta" })).toBeVisible();
+});

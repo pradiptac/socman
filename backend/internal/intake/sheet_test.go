@@ -17,7 +17,7 @@ func TestReadCSV(t *testing.T) {
 		"semicolons, BOM":  "\uFEFFFlat;TO PAY *;since\r\nA-1;125000.5;2020-12-31\r\n",
 		"tabs, empty rows": "\n\nunit\tto pay\tsince\n\nA-1\t ₹125000.50\t31-Dec-2020\n\n",
 	} {
-		s, err := read([]byte(file), testColumns)
+		s, err := read([]byte(file), testColumns, maxRows)
 		if err != nil || s.ProblemCount > 0 || len(s.rows) != 1 {
 			t.Fatalf("%s: %v %+v", name, err, s)
 		}
@@ -48,7 +48,7 @@ func TestReadExcel(t *testing.T) {
 	if err := f.Write(&b); err != nil {
 		t.Fatal(err)
 	}
-	s, err := read(b.Bytes(), testColumns)
+	s, err := read(b.Bytes(), testColumns, maxRows)
 	if err != nil || s.ProblemCount > 0 || len(s.rows) != 1 {
 		t.Fatalf("%v %+v", err, s)
 	}
@@ -72,14 +72,14 @@ func TestWholeFileRefused(t *testing.T) {
 		"many empty rows": "Unit\n" + strings.Repeat("\n", 20_000) + "A\n",
 		"many columns":    strings.Repeat("Unit,", maxColumns+1),
 	} {
-		if _, err := read([]byte(file), testColumns); err == nil {
+		if _, err := read([]byte(file), testColumns, maxRows); err == nil {
 			t.Errorf("%s was accepted", name)
 		}
 	}
 }
 
 func TestMistakes(t *testing.T) {
-	s, err := read([]byte("Flat,Flat,Colour\nA-1,A-2,red\nA-3,,,x\n"), testColumns)
+	s, err := read([]byte("Flat,Flat,Colour\nA-1,A-2,red\nA-3,,,x\n"), testColumns, maxRows)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestMistakes(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 
-	s, _ = read([]byte("Unit,To pay,Since,Owner\nA,twelve,01/13/2020,maybe\nB,\"12,50\",1/1/2999,no\nC,1.005,01/02/20,\nD,-5,,yes\n"), testColumns)
+	s, _ = read([]byte("Unit,To pay,Since,Owner\nA,twelve,01/13/2020,maybe\nB,\"12,50\",1/1/2999,no\nC,1.005,01/02/20,\nD,-5,,yes\n"), testColumns, maxRows)
 	for _, r := range s.rows {
 		s.number(r, "To pay")
 		s.since(r, time.Time{}, time.Now())
@@ -106,7 +106,7 @@ func FuzzRead(f *testing.F) {
 	f.Add([]byte("Unit,To pay\nA,1\n"))
 	f.Add([]byte("PK\x03\x04"))
 	f.Fuzz(func(_ *testing.T, body []byte) {
-		if s, err := read(body, testColumns); err == nil {
+		if s, err := read(body, testColumns, maxRows); err == nil {
 			for _, r := range s.rows {
 				s.number(r, "To pay")
 				s.since(r, time.Time{}, time.Now())

@@ -2,10 +2,11 @@
 SELECT * FROM amenity.settings WHERE society_id = @society_id;
 
 -- name: SavePlaceSettings :execrows
-INSERT INTO amenity.settings (tenant_id, society_id, block_late_dues, block_after_days)
-VALUES (@tenant_id, @society_id, @block_late_dues, @block_after_days)
+INSERT INTO amenity.settings (tenant_id, society_id, block_late_dues, block_after_days, pause_since, pause_after, pause_within_days, pause_days)
+VALUES (@tenant_id, @society_id, @block_late_dues, @block_after_days, CASE WHEN @pause_on::boolean THEN now() END, @pause_after, @pause_within_days, @pause_days)
 ON CONFLICT (society_id) DO UPDATE SET block_late_dues = EXCLUDED.block_late_dues, block_after_days = EXCLUDED.block_after_days,
-    version = settings.version + 1
+    pause_since = CASE WHEN @pause_on::boolean THEN COALESCE(settings.pause_since, now()) END, pause_after = EXCLUDED.pause_after,
+    pause_within_days = EXCLUDED.pause_within_days, pause_days = EXCLUDED.pause_days, version = settings.version + 1
 WHERE settings.version = @version;
 
 -- name: ListPlaceIncome :many
@@ -25,9 +26,9 @@ SELECT * FROM amenity.places WHERE id = @id FOR UPDATE;
 
 -- name: CreatePlace :one
 INSERT INTO amenity.places (tenant_id, society_id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people,
-    price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, group_id, can_repeat, free_cancel_hours, keep_percent)
+    price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, group_id, can_repeat, free_cancel_hours, keep_percent, check_in)
 VALUES (@tenant_id, @society_id, @name, @description, @rules, @slot_minutes, @max_slots, @gap_minutes, @bookings_at_once, @max_people,
-    @price_minor, @book_id, @account_id, @deposit_minor, @needs_approval, @book_ahead_days, @max_per_month, @group_id, @can_repeat, @free_cancel_hours, @keep_percent)
+    @price_minor, @book_id, @account_id, @deposit_minor, @needs_approval, @book_ahead_days, @max_per_month, @group_id, @can_repeat, @free_cancel_hours, @keep_percent, @check_in)
 RETURNING id;
 
 -- name: UpdatePlace :execrows
@@ -35,7 +36,7 @@ UPDATE amenity.places SET name = @name, description = @description, rules = @rul
     gap_minutes = @gap_minutes, bookings_at_once = @bookings_at_once, max_people = @max_people, price_minor = @price_minor, book_id = @book_id,
     account_id = @account_id, deposit_minor = @deposit_minor, needs_approval = @needs_approval, book_ahead_days = @book_ahead_days,
     max_per_month = @max_per_month, group_id = @group_id, can_repeat = @can_repeat, free_cancel_hours = @free_cancel_hours, keep_percent = @keep_percent,
-    status = @status, version = version + 1
+    check_in = @check_in, status = @status, version = version + 1
 WHERE id = @id AND version = @version;
 
 -- name: ListPlaceHours :many
@@ -128,7 +129,11 @@ SELECT * FROM amenity.bookings WHERE id = @id FOR UPDATE;
 SELECT EXISTS (SELECT 1 FROM finance.billed_bookings WHERE booking_id = @booking_id::uuid);
 
 -- name: MovePlaceBooking :execrows
-UPDATE amenity.bookings SET status = @to_status, charge_minor = @charge_minor WHERE id = @id AND status = ANY(@from_statuses::text[]);
+-- What was said about who came goes when it does not count any more.
+UPDATE amenity.bookings SET status = @to_status, charge_minor = @charge_minor,
+    came = CASE WHEN @to_status = 'booked' THEN came END, came_by = CASE WHEN @to_status = 'booked' THEN came_by END,
+    missed_at = CASE WHEN came IS NULL THEN missed_at END
+WHERE id = @id AND status = ANY(@from_statuses::text[]);
 
 -- name: ListPlaceBookingItems :many
 SELECT * FROM amenity.booking_items WHERE booking_id = @booking_id ORDER BY position;
@@ -142,7 +147,7 @@ SELECT id, starts_at, ends_at, status FROM amenity.bookings WHERE series_id = @s
 -- name: ListPlaceBookings :many
 -- In the order of time. Without OnlyFor it is everything, for those who look after the places.
 SELECT b.id, b.place_id, p.name AS place_name, u.code AS unit_code, b.starts_at, b.ends_at, b.people, b.status, b.price_minor, b.charge_minor, b.deposit_minor,
-    b.series_id, x.invoice_id, d.held_minor
+    b.series_id, b.came, x.invoice_id, d.held_minor
 FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id JOIN property.units u ON u.id = b.unit_id
 LEFT JOIN finance.billed_bookings x ON x.booking_id = b.id LEFT JOIN finance.booking_deposits d ON d.booking_id = b.id
 WHERE b.society_id = @society_id AND b.ends_at > @from_time::timestamptz AND b.starts_at < @until_time::timestamptz
@@ -270,3 +275,56 @@ WHERE w.society_id = @society_id AND w.status IN ('waiting', 'offered') AND w.st
     AND (sqlc.narg('only_for')::uuid IS NULL OR EXISTS (SELECT 1 FROM property.unit_hosts h
         WHERE h.unit_id = w.unit_id AND h.user_id = sqlc.narg('only_for')::uuid AND (h.since = w.household_since OR h.user_id = w.created_by)))
 ORDER BY w.starts_at, w.created_at LIMIT 500;
+
+-- name: OneMissAtATime :exec
+-- Two late cancellations of a home at two places are counted one after the other.
+SELECT pg_advisory_xact_lock(hashtextextended('amenity.miss:' || @unit_id::uuid::text, 0));
+
+-- name: MissBooking :exec
+UPDATE amenity.bookings SET missed_at = now() WHERE id = @id;
+
+-- name: MarkAttendance :exec
+UPDATE amenity.bookings SET came = @came::boolean, came_by = @by_user::uuid, missed_at = CASE WHEN NOT @came::boolean THEN now() END WHERE id = @id;
+
+-- name: CountMisses :one
+-- How often a household cancelled late or stayed away, from one moment to another. What led to an earlier pause is used up.
+SELECT count(*) FROM amenity.bookings b
+WHERE b.unit_id = @unit_id AND b.household_since = @household_since AND b.missed_at >= @from_time::timestamptz AND b.missed_at <= @until_time::timestamptz
+    -- The office can mark days later. What was booked for a time before does not count.
+    AND (b.came IS NULL OR b.starts_at >= @from_time::timestamptz)
+    AND NOT EXISTS (SELECT 1 FROM amenity.pauses p WHERE p.unit_id = b.unit_id AND p.household_since = b.household_since
+        AND p.starts_at >= b.missed_at AND p.starts_at < @until_time::timestamptz
+        -- One that began by mistake used nothing up.
+        AND (p.lifted_at IS NULL OR p.lifted_by IS NOT NULL));
+
+-- name: AddPause :one
+INSERT INTO amenity.pauses (tenant_id, society_id, unit_id, household_since, times, ends_at)
+VALUES (@tenant_id, @society_id, @unit_id, @household_since, @times, @ends_at) RETURNING *;
+
+-- name: CurrentPause :one
+SELECT p.* FROM amenity.pauses p JOIN amenity.settings s ON s.society_id = p.society_id AND s.pause_since IS NOT NULL
+WHERE p.unit_id = @unit_id AND p.household_since = @household_since AND p.lifted_at IS NULL AND p.ends_at > now() ORDER BY p.ends_at DESC LIMIT 1;
+
+-- name: ListPauses :many
+-- Homes that cannot book now. Without only_for it is every home, for those who look after the places.
+SELECT p.id, p.unit_id, u.code AS unit_code, p.starts_at, p.ends_at, p.times
+FROM amenity.pauses p JOIN amenity.settings s ON s.society_id = p.society_id AND s.pause_since IS NOT NULL JOIN property.units u ON u.id = p.unit_id
+WHERE p.society_id = @society_id AND p.lifted_at IS NULL AND p.ends_at > now()
+    AND EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = p.unit_id AND h.since = p.household_since
+        AND (sqlc.narg('only_for')::uuid IS NULL OR h.user_id = sqlc.narg('only_for')::uuid))
+ORDER BY p.ends_at, u.code;
+
+-- name: GetPause :one
+SELECT p.*, u.code AS unit_code,
+    ARRAY(SELECT h.user_id FROM property.unit_hosts h WHERE h.unit_id = p.unit_id AND h.since = p.household_since AND h.user_id IS NOT NULL)::uuid[] AS owners
+FROM amenity.pauses p JOIN property.units u ON u.id = p.unit_id WHERE p.id = @id;
+
+-- name: LiftPause :execrows
+UPDATE amenity.pauses SET lifted_at = now(), lifted_by = @lifted_by, reason = @reason WHERE id = @id AND lifted_at IS NULL AND ends_at > now();
+
+-- name: ListExpectedAtPlaces :many
+-- Who comes to the places that are checked today, for a guard. It has nothing about money or why they booked.
+SELECT b.id, p.name AS place_name, u.code AS unit_code, b.starts_at, b.ends_at, b.people, b.came
+FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id AND p.check_in JOIN property.units u ON u.id = b.unit_id
+WHERE b.society_id = @society_id AND b.status = 'booked' AND b.ends_at > @from_time::timestamptz AND b.starts_at < @until_time::timestamptz
+ORDER BY b.starts_at, p.name, u.code LIMIT 500;

@@ -27,6 +27,8 @@ contract has to say so. For our own customers' contacts and invoices we are resp
 | Reports about messages and notices | Deciding about them | The office, except the person concerned | No period yet |
 | Pets, their vaccinations | Finding them again, a reminder | The home and the office; neighbours name, photo and unit if the home shares them | No period yet |
 | Helpers who agreed: name, work, free times, average rating | Finding household help | People of the society; the phone only with a separate yes | One year, then they are asked again |
+| Wage, days and payments of household help | The home keeps track | The people of that home only | No period yet |
+| Small shops and their orders | Selling to neighbours | The shop: people of the society. An order: the two people | No period yet |
 | Requests, photos | Repairs | The household, the team | 3 years |
 | Bills, payments | Accounts | The owner, the accounts office | 8 years |
 | Staff: contract, attendance, leave, pay | Employment | The person, the staff manager; the treasurer sees sums only | No period yet |

@@ -120,6 +120,10 @@ Scope: Phases 1 to 19. Extend it in each phase. "Tested" names where the control
 | Something stops and nobody notices | Alerts to two people, tested by stopping real parts; one message each day that proves the alerts work | `infrastructure/monitoring/test.sh` |
 | The database is lost, or damaged by mistake | The log is sent away every 5 minutes; a drill loses one and puts it back twice, on every change | `infrastructure/recovery/drill.sh` |
 | One busy customer makes it slow for all | Queries start from one person or unit, limited connections, 30 seconds at most | `backend/tools/loadtest`, `docs/operations/load-test.md` |
+| An old picture of a visitor's code is used again | If the home chose it, the code changes each day, and the link itself opens no gate. Whoever gets the link still sees each code (ADR-0074) | `tests/smaller_gaps_test.go` |
+| The office or a neighbour reads what a home pays its help | Only who lives there; for all others it does not exist. The log holds no amount (ADR-0075) | `tests/smaller_gaps_test.go` |
+| A seller changes the price after the order, or the office looks at what people buy | Prices are kept with the order and compared when it is sent; no endpoint shows orders to the office (ADR-0077) | `tests/smaller_gaps_test.go` |
+| Bills from a file slip past the second person | They wait for approval like prepared ones, and a month has only one kind (ADR-0076) | `tests/smaller_money_test.go` |
 | Nonsense makes the program fail | Every endpoint is sent values that nobody should send | `tests/garbage_test.go` |
 | A list that somebody brings in blocks the server or unpacks to gigabytes | Limits on size, rows, columns and what a workbook unpacks to; formulas are read, never calculated | `intake` unit tests and fuzzing |
 | A list overwrites or doubles a register | It only adds, all or nothing, and two at once wait for each other | `tests/intake_test.go` |

@@ -21,10 +21,13 @@ import { useDialogs } from "@/lib/use-dialogs";
 
 import { AdvertList } from "./advert-list";
 import { useAdverts, useMarketRules } from "./data";
+import { useShops } from "./shop-data";
+import { ShopList } from "./shops";
 import { MarketTabs } from "./tabs";
 
 const settings = z.object({
   adverts_on: z.boolean(),
+  shops_on: z.boolean(),
   rules: optionalText(5000),
   own_words: z.string().transform((text) =>
     text
@@ -76,6 +79,11 @@ export function ReportedAdverts() {
                 <p className="font-medium">
                   {now.adverts_on ? "Residents can write adverts." : "Adverts are turned off."}
                 </p>
+                <p>
+                  {now.shops_on
+                    ? "Residents can open small shops and take orders."
+                    : "Small shops are turned off."}
+                </p>
                 {now.rules ? (
                   <Prose>{now.rules}</Prose>
                 ) : (
@@ -94,6 +102,7 @@ export function ReportedAdverts() {
                     schema={settings}
                     defaults={{
                       adverts_on: now.adverts_on,
+                      shops_on: now.shops_on,
                       rules: now.rules ?? "",
                       own_words: now.own_words.join("\n"),
                     }}
@@ -117,6 +126,12 @@ export function ReportedAdverts() {
                           label="Residents can write adverts"
                           hint="When this is off, nobody sees any adverts."
                         />
+                        <Tick
+                          form={form}
+                          name="shops_on"
+                          label="Residents can open small shops"
+                          hint="Neighbours order there, and pay the shop themselves. When this is off, nobody sees any shops."
+                        />
                         <TextArea
                           form={form}
                           name="rules"
@@ -139,6 +154,7 @@ export function ReportedAdverts() {
             )}
           </Loaded>
         </Section>
+        <ShopsToLookAt />
         <Section
           title="Removed adverts"
           action={
@@ -155,6 +171,25 @@ export function ReportedAdverts() {
         </Section>
       </div>
     </>
+  );
+}
+
+/** Every shop can be opened under "Small shops". Here are those that need the office. */
+function ShopsToLookAt() {
+  const shops = useShops();
+  return (
+    <Section title="Small shops that were reported or removed">
+      <Loaded query={shops}>
+        {({ items }) => {
+          const rows = items.filter((shop) => shop.reports || shop.status === "removed");
+          return (
+            <Panel>
+              {rows.length === 0 ? <Empty>There is none.</Empty> : <ShopList rows={rows} />}
+            </Panel>
+          );
+        }}
+      </Loaded>
+    </Section>
   );
 }
 

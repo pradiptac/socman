@@ -48,7 +48,11 @@ export function RunDetails({ id }: { id: string }) {
           const decides = mayDecide && !waiting?.requested_by_you;
           const steps: [Step, string, boolean][] = [
             ["discard", "Discard", creates && (status === "draft" || status === "in_review")],
-            ["prepare", "Prepare again", creates && status === "draft" && !!run.month],
+            [
+              "prepare",
+              "Prepare again",
+              creates && status === "draft" && !!run.month && !run.from_file,
+            ],
             ["submit", "Ask for approval", creates && status === "draft" && run.bills > 0],
             ["reject", "Send back", decides],
             ["approve", "Approve and send", decides],

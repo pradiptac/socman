@@ -74,9 +74,11 @@ type Rules struct {
 	CanRepeat       bool       `json:"can_repeat"`
 	FreeCancelHours int16      `json:"free_cancel_hours"`
 	KeepPercent     int16      `json:"keep_percent"`
-	Hours           []Hours    `json:"hours"`
-	Prices          []Price    `json:"prices"`
-	Extras          []Extra    `json:"extras"`
+	// CheckIn is whether somebody marks who came.
+	CheckIn bool    `json:"check_in"`
+	Hours   []Hours `json:"hours"`
+	Prices  []Price `json:"prices"`
+	Extras  []Extra `json:"extras"`
 }
 
 type Closure struct {
@@ -143,7 +145,7 @@ func (s *Service) Places(ctx context.Context, p *authorization.Principal, societ
 			r := Place{ID: x.ID, Status: x.Status, Version: x.Version, Closures: []Closure{}, Rules: Rules{
 				Name: x.Name, Description: x.Description, Rules: x.Rules, SlotMinutes: x.SlotMinutes, MaxSlots: x.MaxSlots, GapMinutes: x.GapMinutes,
 				BookingsAtOnce: x.BookingsAtOnce, MaxPeople: x.MaxPeople, PriceMinor: x.PriceMinor, DepositMinor: x.DepositMinor, NeedsApproval: x.NeedsApproval,
-				BookAheadDays: x.BookAheadDays, MaxPerMonth: x.MaxPerMonth, GroupID: x.GroupID, CanRepeat: x.CanRepeat, FreeCancelHours: x.FreeCancelHours, KeepPercent: x.KeepPercent,
+				BookAheadDays: x.BookAheadDays, MaxPerMonth: x.MaxPerMonth, GroupID: x.GroupID, CanRepeat: x.CanRepeat, FreeCancelHours: x.FreeCancelHours, KeepPercent: x.KeepPercent, CheckIn: x.CheckIn,
 				Hours: []Hours{}, Prices: []Price{}, Extras: []Extra{},
 			}}
 			if manages {
@@ -296,7 +298,7 @@ func (s *Service) AddPlace(ctx context.Context, p *authorization.Principal, soci
 			TenantID: society.TenantID, SocietyID: societyID, Name: in.Name, Description: in.Description, Rules: in.Rules, SlotMinutes: in.SlotMinutes,
 			MaxSlots: in.MaxSlots, GapMinutes: in.GapMinutes, BookingsAtOnce: in.BookingsAtOnce, MaxPeople: in.MaxPeople, PriceMinor: in.PriceMinor,
 			BookID: book, AccountID: in.AccountID, DepositMinor: in.DepositMinor, NeedsApproval: in.NeedsApproval, BookAheadDays: in.BookAheadDays,
-			MaxPerMonth: in.MaxPerMonth, GroupID: in.GroupID, CanRepeat: in.CanRepeat, FreeCancelHours: in.FreeCancelHours, KeepPercent: in.KeepPercent,
+			MaxPerMonth: in.MaxPerMonth, GroupID: in.GroupID, CanRepeat: in.CanRepeat, FreeCancelHours: in.FreeCancelHours, KeepPercent: in.KeepPercent, CheckIn: in.CheckIn,
 		}); err != nil {
 			return explain(err)
 		}
@@ -345,7 +347,7 @@ func (s *Service) UpdatePlace(ctx context.Context, p *authorization.Principal, i
 			Name: in.Name, Description: in.Description, Rules: in.Rules.Rules, SlotMinutes: in.SlotMinutes, MaxSlots: in.MaxSlots, GapMinutes: in.GapMinutes,
 			BookingsAtOnce: in.BookingsAtOnce, MaxPeople: in.MaxPeople, PriceMinor: in.PriceMinor, BookID: book, AccountID: in.AccountID, DepositMinor: in.DepositMinor,
 			NeedsApproval: in.NeedsApproval, BookAheadDays: in.BookAheadDays, MaxPerMonth: in.MaxPerMonth, GroupID: in.GroupID, CanRepeat: in.CanRepeat,
-			FreeCancelHours: in.FreeCancelHours, KeepPercent: in.KeepPercent, Status: in.Status, ID: id, Version: in.Version,
+			FreeCancelHours: in.FreeCancelHours, KeepPercent: in.KeepPercent, CheckIn: in.CheckIn, Status: in.Status, ID: id, Version: in.Version,
 		})); err != nil {
 			return explain(err)
 		}

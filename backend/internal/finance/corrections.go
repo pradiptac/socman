@@ -298,7 +298,7 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 			row.AmountMinor = r.FinancePayment.AmountMinor
 			break
 		}
-		if in.AmountMinor > paymentItem(r.FinancePayment, "").LeftMinor {
+		if in.AmountMinor > paymentItem(r.FinancePayment, "", nil).LeftMinor {
 			return uuid.Nil, accounting.Field("amount_minor", "This is more than what is left of the payment.")
 		}
 		if _, err := accounting.UsableMoney(ctx, q, b.ID, *in.MoneyAccountID); err != nil {
@@ -316,7 +316,11 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 		if err := belongs(err, r.FinanceJournal.BookID, "entry"); err != nil {
 			return uuid.Nil, err
 		}
-		if r.FinanceJournal.SourceType != "manual" {
+		if r.FinanceJournal.SourceType == accounting.FromFixedDeposit {
+			if err := restsOnNothing(ctx, q, in.SubjectID); err != nil {
+				return uuid.Nil, err
+			}
+		} else if r.FinanceJournal.SourceType != "manual" {
 			return uuid.Nil, apperr.Conflict("NOT_MANUAL", "This entry came from a bill, payment or expense. Correct that instead.")
 		}
 		lines, err := q.ListJournalLines(ctx, in.SubjectID)
@@ -488,6 +492,9 @@ func (s *Service) ApproveCorrection(ctx context.Context, p *authorization.Princi
 				}
 				return d.reverse(ctx, q, f, accounting.FromExpense, *f.ExpenseID, today, fmt.Sprintf("Expense %d undone: %s", c.SubjectNumber, f.Reason))
 			default:
+				if err := restsOnNothing(ctx, q, *f.JournalID); err != nil {
+					return err
+				}
 				return d.post(ctx, q, f, today, fmt.Sprintf("Entry %d undone: %s", c.SubjectNumber, f.Reason), f.JournalID, nil)
 			}
 		})

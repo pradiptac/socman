@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Download } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { Button, Field, FormError, Notice, PageHeader, Panel, Section } from "@/components/ui";
@@ -29,10 +30,11 @@ export function BringIn() {
     ...(can("property.unit.manage") && can("resident.vehicle.manage")
       ? (["vehicles"] as const)
       : []),
-    ...(can("finance.invoice.create") && seesDues(can) ? (["dues"] as const) : []),
+    ...(can("finance.invoice.create") && seesDues(can) ? (["dues", "bills"] as const) : []),
     ...(can("finance.payment.record") && seesDues(can) ? (["payments"] as const) : []),
   ];
-  const [kind, setKind] = useState(kinds[0]);
+  const asked = useSearchParams().get("list");
+  const [kind, setKind] = useState(kinds.find((k) => k === asked) ?? kinds[0]);
   return (
     <>
       <PageHeader
@@ -80,7 +82,7 @@ function save(kind: Kind) {
 function Upload({ kind }: { kind: Kind }) {
   const { societyId, may } = useCurrent();
   const client = useQueryClient();
-  const ofMoney = kind === "dues" || kind === "payments";
+  const ofMoney = kind === "dues" || kind === "bills" || kind === "payments";
   const books = useQuery({
     queryKey: ["books", societyId, "own"],
     queryFn: async () =>
@@ -96,13 +98,24 @@ function Upload({ kind }: { kind: Kind }) {
   const [problem, setProblem] = useState<string>();
   const [checked, setChecked] = useState(false);
   const [issueOn, setIssueOn] = useState(today());
+  const [month, setMonth] = useState(today().slice(0, 7));
+  const [dueOn, setDueOn] = useState("");
   const table = tables[kind];
 
   const send = useMutation({
     mutationFn: async ({ file, save }: { file: File; save: boolean }) => {
       const form = new FormData();
       form.append("file", file);
-      const content = [kind, issueOn, account, file.name, file.size, file.lastModified];
+      const content = [
+        kind,
+        issueOn,
+        month,
+        dueOn,
+        account,
+        file.name,
+        file.size,
+        file.lastModified,
+      ];
       const header = save ? { "Idempotency-Key": key(content) } : undefined;
       const rest = { body: { file: "" }, bodySerializer: () => form }; // The form is what is sent.
       const path = { societyId };
@@ -131,14 +144,28 @@ function Upload({ kind }: { kind: Kind }) {
                     },
                     ...rest,
                   })
-                : api.POST("/books/{bookId}/uploads/dues", {
-                    params: {
-                      path: { bookId: book?.id ?? "" },
-                      query: { save, issue_on: issueOn },
-                      header,
-                    },
-                    ...rest,
-                  });
+                : kind === "bills"
+                  ? api.POST("/books/{bookId}/uploads/bills", {
+                      params: {
+                        path: { bookId: book?.id ?? "" },
+                        query: {
+                          save,
+                          month: `${month}-01`,
+                          issue_on: issueOn,
+                          due_on: dueOn || undefined,
+                        },
+                        header,
+                      },
+                      ...rest,
+                    })
+                  : api.POST("/books/{bookId}/uploads/dues", {
+                      params: {
+                        path: { bookId: book?.id ?? "" },
+                        query: { save, issue_on: issueOn },
+                        header,
+                      },
+                      ...rest,
+                    });
       return { file, report: (await call(sent)).data };
     },
     onSuccess: ({ report }) => {
@@ -160,7 +187,9 @@ function Upload({ kind }: { kind: Kind }) {
         </Link>
         {kind === "dues"
           ? ", and then bring in what is unpaid."
-          : ", and then bring in the payments."}
+          : kind === "bills"
+            ? ", and then bring in the bills."
+            : ", and then bring in the payments."}
       </Notice>
     );
   }
@@ -222,6 +251,39 @@ function Upload({ kind }: { kind: Kind }) {
               )}
             </Field>
           )}
+          {kind === "bills" && (
+            <>
+              <div className="grid items-end gap-4 sm:grid-cols-3">
+                {(
+                  [
+                    ["Month", "month", month, setMonth],
+                    ["Date of the bills", "date", issueOn, setIssueOn],
+                    ["Pay by (optional)", "date", dueOn, setDueOn],
+                  ] as const
+                ).map(([label, type, value, set]) => (
+                  <Field key={label} label={label}>
+                    {(props) => (
+                      <input
+                        type={type}
+                        {...props}
+                        className="control"
+                        value={value}
+                        onChange={(event) => {
+                          set(event.target.value);
+                          send.reset();
+                        }}
+                      />
+                    )}
+                  </Field>
+                ))}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                A month has either these bills or those that CommunityOS prepares. Bookings of
+                shared places and readings of meters are not in your file. They go on the next bills
+                that are prepared here.
+              </p>
+            </>
+          )}
           {kind === "payments" && (
             <Field
               label="Where the money arrived"
@@ -263,8 +325,9 @@ function Upload({ kind }: { kind: Kind }) {
                 disabled={
                   send.isPending ||
                   (kind === "payments" && !account) ||
+                  (kind === "bills" && !(month && issueOn)) ||
                   !may(
-                    kind === "dues"
+                    kind === "dues" || kind === "bills"
                       ? "finance.invoice.create"
                       : kind === "payments"
                         ? "finance.payment.record"

@@ -70,6 +70,8 @@ func tallyGroup(a dbgen.ExportEntriesRow) string {
 		return "Sundry Debtors"
 	case purpose == Vendors:
 		return "Sundry Creditors"
+	case purpose == FixedDeposits:
+		return "Deposits (Asset)"
 	}
 	return map[string]string{
 		Asset: "Current Assets", Liability: "Current Liabilities", Equity: "Capital Account", Income: "Direct Incomes", Expense: "Indirect Expenses",

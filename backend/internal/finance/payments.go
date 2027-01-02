@@ -44,7 +44,8 @@ func latest(days ...pgtype.Date) pgtype.Date {
 }
 
 // settle uses what a unit has paid ahead for what it owes: the oldest payment for the bills named first, if
-// any, and then for the oldest bill. The entry counts from the day on which all of it was there.
+// any, and then for the oldest bill. The entry counts from the day on which all of it was there. Money for one purpose
+// goes first, and only to that part of a bill. See ADR-0076.
 func (d desk) settle(ctx context.Context, q *dbgen.Queries, unitID uuid.UUID, unitCode string, on pgtype.Date, first ...uuid.UUID) error {
 	bills, err := q.ListOpenInvoices(ctx, dbgen.ListOpenInvoicesParams{BookID: d.book.ID, UnitID: unitID})
 	if err != nil || len(bills) == 0 {
@@ -55,22 +56,59 @@ func (d desk) settle(ctx context.Context, q *dbgen.Queries, unitID uuid.UUID, un
 	if err != nil {
 		return err
 	}
+	ids := make([]uuid.UUID, len(bills))
+	for i, x := range bills {
+		ids[i] = x.ID
+	}
+	room, err := purposeRoom(ctx, q, ids, payments)
+	if err != nil {
+		return err
+	}
+	slices.SortStableFunc(payments, func(a, b dbgen.FinancePayment) int { return general(a) - general(b) })
 	for _, pay := range payments {
 		left := pay.AmountMinor - pay.AllocatedMinor - pay.RefundedMinor
-		for left > 0 && len(bills) > 0 {
-			inv := &bills[0]
+		for i := range bills {
+			inv := &bills[i]
 			part := min(left, inv.OpenMinor)
+			if pay.PurposeAccountID != nil {
+				part = min(part, room[forPurpose{inv.ID, *pay.PurposeAccountID}])
+				room[forPurpose{inv.ID, *pay.PurposeAccountID}] -= part
+			}
+			if part <= 0 {
+				continue
+			}
 			if err := d.move(ctx, q, pay.ID, inv.ID, unitID, part, latest(on, pay.ReceivedOn, inv.IssueOn),
 				fmt.Sprintf("Payment %d used for bill %s of %s", pay.Number, *inv.Label, unitCode)); err != nil {
 				return err
 			}
 			left -= part
-			if inv.OpenMinor -= part; inv.OpenMinor == 0 {
-				bills = bills[1:]
-			}
+			inv.OpenMinor -= part
 		}
 	}
 	return nil
+}
+
+// forPurpose is the part of a bill that belongs to one account.
+type forPurpose struct{ invoice, account uuid.UUID }
+
+func general(p dbgen.FinancePayment) int {
+	if p.PurposeAccountID == nil {
+		return 1
+	}
+	return 0
+}
+
+// purposeRoom is how much more of each bill money for one purpose may pay. It is empty when no payment has a purpose.
+func purposeRoom(ctx context.Context, q *dbgen.Queries, invoices []uuid.UUID, payments []dbgen.FinancePayment) (map[forPurpose]int64, error) {
+	if !slices.ContainsFunc(payments, func(p dbgen.FinancePayment) bool { return p.PurposeAccountID != nil }) {
+		return nil, nil
+	}
+	rows, err := q.ListPurposeShares(ctx, invoices)
+	room := map[forPurpose]int64{}
+	for _, r := range rows {
+		room[forPurpose{r.InvoiceID, r.AccountID}] = max(0, r.ShareMinor-r.UsedMinor)
+	}
+	return room, err
 }
 
 func rank(first []uuid.UUID, id uuid.UUID) int {
@@ -123,14 +161,16 @@ type PaymentListItem struct {
 	LeftMinor     int64  `json:"left_minor"`
 	RefundedMinor int64  `json:"refunded_minor"`
 	Status        string `json:"status"`
+	// Purpose is the only thing that it pays for, such as maintenance. Null counts for every bill.
+	Purpose *string `json:"purpose"`
 }
 
-func paymentItem(p dbgen.FinancePayment, unit string) PaymentListItem {
+func paymentItem(p dbgen.FinancePayment, unit string, purpose *string) PaymentListItem {
 	left := p.AmountMinor - p.AllocatedMinor - p.RefundedMinor
 	if p.Status != "received" {
 		left = 0
 	}
-	return PaymentListItem{p.ID, p.Number, p.UnitID, unit, p.Payer, p.Method, p.Reference, p.ReceivedOn, p.AmountMinor, left, p.RefundedMinor, p.Status}
+	return PaymentListItem{p.ID, p.Number, p.UnitID, unit, p.Payer, p.Method, p.Reference, p.ReceivedOn, p.AmountMinor, left, p.RefundedMinor, p.Status, purpose}
 }
 
 func (s *Service) getPayments(rec endpoint.Record) httpx.HandlerFunc {
@@ -165,7 +205,7 @@ func (s *Service) getPayments(rec endpoint.Record) httpx.HandlerFunc {
 					return paymentItem(dbgen.FinancePayment{
 						ID: r.ID, Number: r.Number, UnitID: r.UnitID, Payer: r.Payer, Method: r.Method, Reference: r.Reference, ReceivedOn: r.ReceivedOn,
 						AmountMinor: r.AmountMinor, AllocatedMinor: r.AllocatedMinor, RefundedMinor: r.RefundedMinor, Status: r.Status,
-					}, r.UnitCode)
+					}, r.UnitCode, r.Purpose)
 				})
 			return err
 		}); err != nil {
@@ -186,6 +226,9 @@ type NewPayment struct {
 	Note           *string     `json:"note"`
 	// InvoiceID is a bill that the payer named. It is paid before older ones.
 	InvoiceID *uuid.UUID `json:"invoice_id"`
+	// PurposeAccountID keeps it for one thing, such as a year of maintenance. It is the account that those lines of the
+	// bills go to.
+	PurposeAccountID *uuid.UUID `json:"purpose_account_id"`
 }
 
 // RecordPayment enters money that came in, and uses it for what the unit owes.
@@ -208,8 +251,14 @@ func record(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b
 	v.Optional("note", in.Note, 500)
 	in.Reference = accounting.MoneyMoved(&v, in.Method, in.Reference, in.AmountMinor)
 	accounting.NotInFuture(&v, "received_on", in.ReceivedOn, today)
+	v.Check(in.InvoiceID == nil || in.PurposeAccountID == nil, "purpose_account_id", "Choose a bill or a purpose, not both.")
 	if err := v.Err(); err != nil {
 		return uuid.Nil, err
+	}
+	if in.PurposeAccountID != nil {
+		if err := postable(ctx, q, b.ID, *in.PurposeAccountID, "purpose_account_id", accounting.Income, accounting.Equity, accounting.Liability); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	unit, err := q.GetUnit(ctx, in.UnitID)
 	if database.IsNoRows(err) || err == nil && unit.SocietyID != b.SocietyID {
@@ -240,6 +289,7 @@ func record(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b
 	pay, err := q.CreatePayment(ctx, dbgen.CreatePaymentParams{
 		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, Number: number, UnitID: in.UnitID, Payer: in.Payer, MoneyAccountID: in.MoneyAccountID,
 		Method: in.Method, Reference: in.Reference, ReceivedOn: in.ReceivedOn, AmountMinor: in.AmountMinor, Note: in.Note, CreatedBy: p.UserID,
+		PurposeAccountID: in.PurposeAccountID,
 	})
 	if database.Violated(err) == "payments_one_per_reference" {
 		return uuid.Nil, accounting.Field("reference", "A payment with this reference is already recorded for this unit.")
@@ -271,6 +321,42 @@ func record(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, b
 	}
 	return pay.ID, accounting.Record(ctx, q, p, b, "finance.payment.record", "payment", pay.ID, fmt.Sprintf("Payment %d from %s", number, unit.Code),
 		map[string]any{"amount_minor": in.AmountMinor, "method": in.Method, "received_on": in.ReceivedOn})
+}
+
+// FreePayment lets money that was kept for one purpose count for every bill from now on. What it paid stays as it is.
+func (s *Service) FreePayment(ctx context.Context, p *authorization.Principal, id uuid.UUID) error {
+	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		r, err := q.GetPayment(ctx, id)
+		if err := accounting.Found(err, "payment"); err != nil {
+			return err
+		}
+		b, err := accounting.Lock(ctx, q, p, r.FinancePayment.BookID, authorization.PaymentRecord, "payment")
+		if err != nil {
+			return err
+		}
+		n, err := q.FreePurpose(ctx, id)
+		if err := moved(n, err, "This payment is not kept for one purpose."); err != nil {
+			return err
+		}
+		today, err := accounting.Today(ctx, q, b.SocietyID)
+		if err != nil {
+			return err
+		}
+		d, err := openDesk(ctx, q, b, p.UserID)
+		if err != nil {
+			return err
+		}
+		pay := r.FinancePayment
+		if err := d.settle(ctx, q, pay.UnitID, r.UnitCode, today); err != nil {
+			return err
+		}
+		if err := tellOwners(ctx, q, b, pay.UnitID, notification.Announcement{
+			Title: "Money paid ahead for " + r.UnitCode + " now counts for all bills", Path: "/payments/" + id.String(), SubjectType: "payment", SubjectID: id,
+		}); err != nil {
+			return err
+		}
+		return accounting.Record(ctx, q, p, b, "finance.payment.free", "payment", id, fmt.Sprintf("Payment %d from %s", pay.Number, r.UnitCode), map[string]any{"purpose": deref(r.Purpose)})
+	})
 }
 
 // Payment is also its receipt.
@@ -318,7 +404,7 @@ func (s *Service) Payment(ctx context.Context, p *authorization.Principal, id uu
 		if err != nil {
 			return err
 		}
-		out = Payment{PaymentListItem: paymentItem(r.FinancePayment, r.UnitCode), BookID: b.ID, Currency: b.Currency}
+		out = Payment{PaymentListItem: paymentItem(r.FinancePayment, r.UnitCode, r.Purpose), BookID: b.ID, Currency: b.Currency}
 		if out.Issuer, err = accounting.IssuerOf(ctx, q, b); err != nil {
 			return err
 		}

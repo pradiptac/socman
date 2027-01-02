@@ -34,6 +34,7 @@ type billsEvent struct {
 func Handlers() map[string]outbox.Handler {
 	return map[string]outbox.Handler{
 		eventBills:          {Part: "accounts", Run: tellAboutBills},
+		eventFixedDeposit:   {Part: "accounts", Run: remindOfFixedDeposit},
 		eventAutoBill:       {Part: "accounts", Run: prepareMonth},
 		property.EventMoved: {Part: "accounts", Run: chargeForMove},
 	}

@@ -31,7 +31,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Residents | People and organisations, their identity check, and an invitation to the app | Office | `/residents` |
 | Household requests | A resident asks to add someone, move out or correct something. The office decides, and sees what the home still owes, its deposit and its bookings before it confirms a move out. It warns and stops nobody | Residents, office | `/requests` |
 | Rental agreements | From when to when, with the signed copy. A reminder 60 and 15 days before the end. Only the office, the owner and the main contact of the household see it | Office, owners, tenants | `/rental-agreements`, and on the page of the unit |
-| Bring in lists | Units, owners, residents, vehicles, unpaid dues and payments from Excel. All mistakes are shown, and nothing is saved until you say so | Office | `/bring-in` |
+| Bring in lists | Units, owners, residents, vehicles, unpaid dues, the bills of a month and payments from Excel. All mistakes are shown, and nothing is saved until you say so | Office | `/bring-in` |
 | Vehicles | Register them, and find whose vehicle it is | Residents, office | `/vehicles` |
 | Parking | Places of units and of visitors. A monthly fee can go on the bill by itself, as a charge under “Monthly bills” | Office | `/parking` |
 | Neighbours | Only those who agreed to be listed | Residents | `/neighbours` |
@@ -41,15 +41,16 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 
 | Feature | What it does | For | Screens |
 |---|---|---|---|
-| Visitors | Invite with a code or QR code, once or repeatedly, also overnight. Answer the gate from the phone | Residents | `/visitors`, `/visits/…` |
-| Pass of a visitor | The page that a visitor opens from the link, without signing in | Visitors | `/pass` |
+| Visitors | Invite with a code or QR code, once or repeatedly, also overnight. A repeated pass can have a new code each day. Answer the gate from the phone | Residents | `/visitors`, `/visits/…` |
+| Pass of a visitor | The page that a visitor opens from the link, without signing in. With a new code each day, it shows the one of today | Visitors | `/pass`, `/pass/today` |
 | Asking at the gate | A visitor scans a printed code and asks the home without an account. The home must agree, and the guard still decides. Nobody learns whether a home exists. No SMS is sent for it. Off until the office makes the code under “Gates” | Visitors | `/ask` |
-| The gate | Shifts, scanning, asking the home, several visitors at once, deliveries, visits to the society itself, and a second check at the desk of a building | Guards | `/gate` |
+| The gate | Shifts, scanning, asking the home, several visitors at once, deliveries, visits to the society itself, a second check at the desk of a building, and who came to a booked place | Guards | `/gate` |
 | Gate without internet | Checks codes and keeps entries, and sends them when the connection is back | Guards | `/gate/offline` |
 | Gates and shifts | Add gates, see who works, prepare or withdraw a device, print the code for visitors | Supervisor, office | `/gates` |
 | Gate log | Who came in without an answer of the home, and why | Supervisor | `/gate-log` |
 | Not let in | People who must not come in, with a reason and an end | Supervisor | `/blocklist` |
 | Household help | Register helpers, see when they come and go, rate them, and find one who agreed to be found | Residents, guards | `/helpers`, `/find-help` |
+| Pay of household help | A home notes the wage, the days worked and what it paid, and sees what is due. Days come from the gate and can be corrected. It stays when somebody no longer works there. Only the people of that home see it. No money moves | Residents | `/helper-pay/…` |
 | Parcels | Taken in and handed over, with a code if somebody else fetches it | Residents, guards | `/parcels` |
 | Things that leave | A pass for furniture and machines | Residents, office, guards | `/material` |
 | Emergency | An alarm to the guards on duty, who say who goes. Emergency numbers; children who leave alone; visitors who stay too long. The app does not call the police or an ambulance | Residents, guards | `/safety`, `/emergencies/…` |
@@ -76,16 +77,17 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Feature | What it does | For | Screens |
 |---|---|---|---|
 | Your bills | Bills, receipts, what is owed, a UPI code to scan, and "I have paid this" | Owners | `/my-bills` |
-| Monthly bills | By unit, area, parking place or meter, for all homes, some buildings or only homes that are let, with tax for each charge. Prepared by themselves on a day; a second person approves | Accountant, treasurer | `/billing`, `/bills` |
+| Monthly bills | By unit, area, parking place or meter, for all homes, some buildings or only homes that are let, with tax for each charge. Prepared by themselves on a day, or brought in from another program; a second person approves | Accountant, treasurer | `/billing`, `/bills` |
 | Shops and others | Bills for those who own no home, such as a shop or a mobile tower: amounts of each month, or a single bill. A second person approves. Printed and handed over by the office: they have no login, and the app sends them nothing. A bill can be cancelled as a whole, not lowered | Accountant, treasurer | `/payers`, `/payers/bills/…`, `/payer-bills/…` |
 | Dues | Who owes what, and since when. Shops and others are counted apart | Accountant, treasurer | `/dues` |
 | Meters | Readings of water or gas, charged by use, at one price or in steps that the society enters | Accountant | `/meters` |
-| Payments | In parts, with credit that is used by itself, and receipts. Many at once from Excel. If one arrived in time but was entered late, the app proposes to take the late fee off. **No online payment** | Accountant | `/payments` |
+| Payments | In parts, with credit that is used by itself, and receipts. Many at once from Excel. Money paid ahead can be kept for one purpose, such as maintenance, and then pays only bills for that. If one arrived in time but was entered late, the app proposes to take the late fee off. **No online payment** | Accountant | `/payments` |
 | Payments that owners reported | Compared with the bank before they count | Accountant | `/payment-reports` |
 | Deposits | Taken, paid back, or a part kept | Accountant, treasurer | `/deposits` |
 | Expenses | With receipt. Above a limit a second person approves | Accountant, treasurer | `/expenses` |
 | Budget | For a year, beside what was spent, and month by month. The year is split evenly until you change a month | Treasurer | `/budget` |
 | Bank and cash | Read a statement from Excel or CSV, with a suggestion for each line. Comparison with the books | Accountant | `/bank`, `/bank/…/statement`, `/comparisons/…` |
+| Fixed deposits | Bank, amount, end and expected interest, with a reminder 30 and 7 days before the end. Interest counts once the bank has paid it. Tax that the bank keeps back is an entry by hand | Accountant, treasurer | `/fixed-deposits` |
 | Entries | Double-entry books. What is posted is never changed | Accountant, auditor | `/entries` |
 | Corrections | Discounts, credit notes and reversals, with approval | Accountant, treasurer | `/corrections` |
 | Statements | Trial balance, income and expenses, balance sheet, closing a month, and a file for Tally, not yet tried in Tally | Treasurer, auditor | `/statements` |
@@ -117,7 +119,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Feature | What it does | For | Screens |
 |---|---|---|---|
 | Shared places | Hall, guest room, court: slots, repeated bookings, prices by time, extras, deposit, terms. On the next bill. Who wants a time that is taken can wait: the first in line gets a message and has 12 hours to book | Residents | `/places` |
-| Bookings | Confirm, cancel or lower the costs; close a place for some time or on holidays; one limit for places that are alike | Office | `/place-bookings`, `/place-settings` |
+| Bookings | Confirm, cancel or lower the costs; close a place for some time or on holidays; one limit for places that are alike. A place can have its visits marked. A home that often cancels late or does not come can be kept from booking for some days: off until the society turns it on, and it costs nothing | Office | `/place-bookings`, `/place-settings` |
 | Clubs | Any number, each with its own members, staff and **books of its own** | Residents, club | `/clubs`, `/clubs/…/settings` |
 | Memberships | Plans, terms, and a card with a QR code | Club | `/clubs/…/members`, `/club-memberships/…`, `/club-cards` |
 | Booking in a club | With guests, a waiting list and rules for cancelling | Members | `/clubs/…/book`, `/clubs/…/facilities/…`, `/bookings/…` |
@@ -144,6 +146,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Feature | What it does | For | Screens |
 |---|---|---|---|
 | Buy and sell | Adverts for 30 days, and writing to each other in the app. The app takes no money | Residents | `/adverts`, `/my-adverts`, `/advert-talks/…` |
+| Small shops | A neighbour sells food or crafts to others of the same society, who order in the app. The shop accepts or turns down. They pay each other themselves. The office can remove a shop and does not see the orders | Residents | `/shops`, `/shop-orders` |
 | Local services | Plumbers and others whom neighbours recommend | Residents | `/services` |
 | Homes | To let or for sale, by their owner | Owners | `/homes-on-offer` |
 | Keeping order | Word list, blocking a person, reporting. The office decides. The word list is short and mostly English | Residents, office | `/reported-adverts`, `/reported-posts` |

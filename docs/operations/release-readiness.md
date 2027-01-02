@@ -103,6 +103,8 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 - Bookings of shared places carry no tax. They stay when a household moves out, until the office cancels them.
 - Polls are no legal votes. There are no elections until a lawyer has read the bylaws. Whoever reads the database directly while a secret poll is open, or a backup from that time, could find out who chose what.
 - Nobody checks adverts before they appear; reports find what is wrong. The app takes no money for them. The sentence that guards read to helpers was not seen by a lawyer.
+- Small shops: the app checks no licence. **The lawyer has to say what a society and we must do when residents sell food.** Pay of household help is a note of the home and no proof.
+- Fixed deposits: tax that the bank keeps back is entered by hand. Whether interest has to be booked before it is paid is a question for the accountant. Bills from a file are not in the tax report.
 - The word list is short and mostly English; native speakers have to add to it. The privacy page is a draft that no lawyer has confirmed. Deleting an account leaves the records of the society.
 - GST and TDS are off until a tax adviser confirms the rules. The file for Tally was not tried in Tally. Files of real banks were not tried either, only ones that we wrote.
 - What MyGate has and we do not: [comparison](../product/mygate-gap-analysis.md).

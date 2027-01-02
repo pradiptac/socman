@@ -256,3 +256,66 @@ test("the office adds a place, changes its prices and closes it for some time", 
   await expect(form.getByText(/365/)).toBeVisible();
   await form.getByRole("button", { name: "Cancel" }).click();
 });
+
+test("a home that often cancels late has to wait before it books again", async ({ browser }) => {
+  const manoj = await (await browser.newContext()).newPage();
+  await signIn(manoj, "maintenance@example.com");
+  await manoj.getByRole("link", { name: "Shared places" }).click();
+  await tab(manoj, "Settings");
+  await heading(manoj, "Settings of shared places");
+  await expect(manoj.getByText(/Nothing happens to them/)).toBeVisible();
+  await manoj.getByRole("button", { name: "Change rule" }).click();
+  const rule = manoj.getByRole("dialog");
+  await rule.getByLabel("They cannot book for some days").check();
+  await expect(rule.getByLabel("After how many times")).toHaveValue("3");
+  await rule.getByLabel("After how many times").fill("1");
+  await rule.getByRole("button", { name: "Save changes" }).click();
+  await expect(rule.getByText("Enter a number from 2 to 20.")).toBeVisible();
+  await rule.getByLabel("After how many times").fill("2");
+  await inspect(manoj, "place-often-form");
+  await rule.getByRole("button", { name: "Save changes" }).click();
+  await expect(manoj.getByText(/^After 2 times within 60 days, a home cannot book/)).toBeVisible();
+
+  const rohan = await (await browser.newContext(phone)).newPage();
+  await signIn(rohan, "resident@example.com");
+  await rohan.getByRole("button", { name: /^Lakeview Residency/ }).click();
+  await heading(rohan, /^Hello/);
+  const form = rohan.getByRole("dialog");
+  for (const time of ["7:00 AM to 8:00 AM", "9:00 AM to 10:00 AM"]) {
+    await rohan.goto("/places");
+    await rohan.getByRole("link", { name: "Reading room" }).click();
+    await rohan.getByRole("group", { name: "Days" }).getByRole("button").nth(1).click();
+    await rohan.getByRole("button", { name: `Book ${time}` }).click();
+    await form.getByLabel("How many people").fill("1");
+    await form.getByRole("button", { name: "Book", exact: true }).click();
+    await rohan.getByRole("button", { name: "Cancel this booking" }).click();
+    await expect(form.getByText(/^This is a late cancelling\. After 2 times/)).toBeVisible();
+    if (time.startsWith("9")) await inspect(rohan, "phone-place-cancel-late");
+    await form.getByRole("button", { name: "Cancel the booking" }).click();
+    await expect(rohan.getByText("The booking was cancelled.")).toBeVisible();
+  }
+  await rohan.goto("/places");
+  await expect(rohan.getByText(/^A-101 cannot book until/)).toBeVisible();
+  await inspect(rohan, "phone-places-paused");
+  await rohan.getByRole("link", { name: "Reading room" }).click();
+  await rohan.getByRole("group", { name: "Days" }).getByRole("button").nth(2).click();
+  await rohan.getByRole("button", { name: "Book 7:00 AM to 8:00 AM" }).click();
+  await form.getByLabel("How many people").fill("1");
+  await form.getByRole("button", { name: "Book", exact: true }).click();
+  await expect(form.getByText(/^Your home cannot book until/)).toBeVisible();
+
+  await manoj.reload();
+  await expect(manoj.getByText(/^A-101 cannot book until/)).toBeVisible();
+  await inspect(manoj, "place-pauses");
+  await manoj.getByRole("button", { name: /^Let them book again ?: A-101/ }).click();
+  await rule.getByLabel("Reason").fill("They were ill");
+  await rule.getByRole("button", { name: "Let them book again" }).click();
+  await expect(manoj.getByText("A-101 can book again.")).toBeVisible();
+  await form.getByRole("button", { name: "Book", exact: true }).click();
+  await expect(rohan.getByRole("heading", { name: "What happened" })).toBeVisible();
+
+  await manoj.getByRole("button", { name: "Change rule" }).click();
+  await rule.getByLabel("They cannot book for some days").uncheck();
+  await rule.getByRole("button", { name: "Save changes" }).click();
+  await expect(manoj.getByText(/Nothing happens to them/)).toBeVisible();
+});
