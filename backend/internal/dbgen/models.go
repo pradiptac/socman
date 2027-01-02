@@ -2592,6 +2592,68 @@ type OrganizationGroupPerson struct {
 	UnitID  uuid.UUID
 }
 
+type OrganizationHandover struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	Office        string
+	FromUser      uuid.UUID
+	ToUser        uuid.UUID
+	Status        string
+	Content       json.RawMessage
+	Words         *string
+	HandedOverBy  *uuid.UUID
+	HandedOverAt  *time.Time
+	AcceptedWords *string
+	AcceptedAt    *time.Time
+	CancelledBy   *uuid.UUID
+	CancelledAt   *time.Time
+	CancelReason  *string
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+}
+
+type OrganizationLetter struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	TemplateID  uuid.UUID
+	UnitID      uuid.UUID
+	Kind        string
+	Title       string
+	Name        string
+	Details     *string
+	Status      string
+	RequestedBy uuid.UUID
+	RequestedAt time.Time
+	DecidedBy   *uuid.UUID
+	DecidedAt   *time.Time
+	CancelledBy *uuid.UUID
+	CancelledAt *time.Time
+	Reason      *string
+	Number      *int32
+	Body        *string
+	IssuedOn    pgtype.Date
+	ValidUntil  pgtype.Date
+	CheckCode   *string
+}
+
+type OrganizationLetterTemplate struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Kind        string
+	Title       string
+	Body        string
+	MayAsk      bool
+	Status      string
+	ConfirmedBy *uuid.UUID
+	ConfirmedAt *time.Time
+	Version     int32
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+}
+
 type OrganizationMeeting struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
@@ -2609,6 +2671,17 @@ type OrganizationMeeting struct {
 	UpdatedAt    time.Time
 }
 
+type OrganizationMeetingAttendance struct {
+	MeetingID uuid.UUID
+	UnitID    uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Name      string
+	CameAs    string
+	NotedBy   uuid.UUID
+	NotedAt   time.Time
+}
+
 type OrganizationMeetingMinute struct {
 	ID         uuid.UUID
 	TenantID   uuid.UUID
@@ -2618,6 +2691,17 @@ type OrganizationMeetingMinute struct {
 	Body       string
 	RecordedBy uuid.UUID
 	RecordedAt time.Time
+}
+
+type OrganizationMeetingPaper struct {
+	MeetingID  uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	Content    json.RawMessage
+	PreparedBy uuid.UUID
+	PreparedAt time.Time
+	SharedBy   *uuid.UUID
+	SharedAt   *time.Time
 }
 
 type OrganizationNotice struct {

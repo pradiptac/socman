@@ -33,6 +33,7 @@ tags:
   - {name: Residents, description: The register of people and organisations}
   - {name: Uploads, description: 'Bringing in what a society has in a table'}
   - {name: Governance, description: 'Committees, meetings, resolutions, notices and approvals'}
+  - {name: Letters, description: 'Letters of the office: wording, wishes of residents, and a check for whoever holds the paper'}
   - {name: Notifications, description: What the signed-in person is told}
   - {name: Messages, description: 'How a society sends messages: wording, channels and delivery'}
   - {name: Documents, description: 'Documents that a society shares, and how long records are kept'}
@@ -3417,6 +3418,686 @@ paths:
             schema: {$ref: '#/components/schemas/NewMinutes'}
       responses:
         '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /meetings/{meetingId}/folder:
+    parameters:
+      - {name: meetingId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getMeetingFolder
+      tags: [Governance]
+      summary: Show the papers and the attendance of a general meeting
+      description: 'Owners see what was shared with them, and how many homes came. Tenants see nothing of it.'
+      x-access: permitted
+      x-permission: society.committee.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/MeetingFolder'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /meetings/{meetingId}/papers:
+    parameters:
+      - {name: meetingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: prepareMeetingPapers
+      tags: [Governance]
+      summary: Put the accounts, a budget and the resolutions together
+      description: 'Needs the right to see the accounts as well. They keep the figures of this moment. Can be repeated until they are shared.'
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MeetingYears'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /meetings/{meetingId}/papers/share:
+    parameters:
+      - {name: meetingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: shareMeetingPapers
+      tags: [Governance]
+      summary: Give the papers to everybody who owns a home
+      description: 'They cannot be changed or taken back afterwards.'
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SharePapers'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /meetings/{meetingId}/attendance:
+    parameters:
+      - {name: meetingId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: noteMeetingAttendance
+      tags: [Governance]
+      summary: Note who came for a home
+      description: 'A second time for the same home replaces the first. Possible from 12 hours before the start.'
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewAttendant'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /meetings/{meetingId}/attendance/remove:
+    parameters:
+      - {name: meetingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: removeMeetingAttendance
+      tags: [Governance]
+      summary: Take a home off the attendance
+      x-access: permitted
+      x-permission: society.committee.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AttendanceHome'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/handovers:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listHandovers
+      tags: [Governance]
+      summary: List the offices that are handed over
+      description: 'Those who only take part see their own. At most the 200 newest.'
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/OfficeHandoverListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: startHandover
+      tags: [Governance]
+      summary: Start handing over an office
+      description: 'It gives and ends no rights.'
+      x-access: permitted
+      x-permission: society.handover.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewOfficeHandover'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/handover-people:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listHandoverPeople
+      tags: [Governance]
+      summary: Find people who can hand over or take over
+      description: 'At most 20 who have a login.'
+      x-access: permitted
+      x-permission: society.handover.manage
+      parameters:
+        - {name: search, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/HandoverPerson'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /handovers/{handoverId}:
+    parameters:
+      - {name: handoverId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getHandover
+      tags: [Governance]
+      summary: Show an office that is handed over
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/OfficeHandover'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /handovers/{handoverId}/hand-over:
+    parameters:
+      - {name: handoverId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: handOver
+      tags: [Governance]
+      summary: Hand an office over, with what is open
+      description: 'For the person who leaves, or somebody who manages it in their place, but not the one who takes over.'
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HandoverWords'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /handovers/{handoverId}/accept:
+    parameters:
+      - {name: handoverId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: acceptHandover
+      tags: [Governance]
+      summary: Confirm that an office was taken over
+      description: 'For the person who takes over.'
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HandoverWords'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /handovers/{handoverId}/cancel:
+    parameters:
+      - {name: handoverId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelHandover
+      tags: [Governance]
+      summary: Stop handing over an office
+      x-access: permitted
+      x-permission: society.handover.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/letter-templates:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listLetterTemplates
+      tags: [Letters]
+      summary: List the letters that there are words for
+      description: 'Residents get those that they can ask for, without the words.'
+      x-access: permitted
+      x-permission: society.letter.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/LetterTemplate'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createLetterTemplate
+      tags: [Letters]
+      summary: Add a wording
+      description: 'It is a draft until somebody confirms it.'
+      x-access: permitted
+      x-permission: society.letter.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewLetterTemplate'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /letter-templates/{letterTemplateId}:
+    parameters:
+      - {name: letterTemplateId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateLetterTemplate
+      tags: [Letters]
+      summary: Change a wording
+      description: 'New words have to be confirmed again.'
+      x-access: permitted
+      x-permission: society.letter.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LetterTemplateChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /letter-templates/{letterTemplateId}/confirm:
+    parameters:
+      - {name: letterTemplateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: confirmLetterTemplate
+      tags: [Letters]
+      summary: Confirm a wording for the society
+      x-access: permitted
+      x-permission: society.letter.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LetterTemplateVersion'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /letter-templates/{letterTemplateId}/retire:
+    parameters:
+      - {name: letterTemplateId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: retireLetterTemplate
+      tags: [Letters]
+      summary: Take a wording away
+      description: 'Letters that were issued with it stay.'
+      x-access: permitted
+      x-permission: society.letter.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/letters:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listLetters
+      tags: [Letters]
+      summary: List letters
+      description: 'Newest first. Residents see those they asked for themselves.'
+      x-access: permitted
+      x-permission: society.letter.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - {name: open, in: query, schema: {type: boolean, default: false}, description: 'Only those without an answer'}
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/LetterListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /units/{unitId}/letters:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: askForLetter
+      tags: [Letters]
+      summary: Ask for a letter for a home
+      description: 'For your own home, or any home for the office. Only owners can ask for a letter about dues.'
+      x-access: permitted
+      x-permission: society.letter.request
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewLetter'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /letters/{letterId}:
+    parameters:
+      - {name: letterId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getLetter
+      tags: [Letters]
+      summary: Show a letter
+      x-access: permitted
+      x-permission: society.letter.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Letter'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /letters/{letterId}/issue:
+    parameters:
+      - {name: letterId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: issueLetter
+      tags: [Letters]
+      summary: Issue a letter with the next number
+      description: 'A letter about dues is refused while the home owes something in the book of the society. The text cannot change afterwards.'
+      x-access: permitted
+      x-permission: society.letter.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IssueLetter'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /letters/{letterId}/decline:
+    parameters:
+      - {name: letterId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineLetter
+      tags: [Letters]
+      summary: Decline the wish for a letter
+      x-access: permitted
+      x-permission: society.letter.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /letters/{letterId}/withdraw:
+    parameters:
+      - {name: letterId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawLetter
+      tags: [Letters]
+      summary: Take back your wish for a letter
+      x-access: permitted
+      x-permission: society.letter.request
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /letters/{letterId}/cancel:
+    parameters:
+      - {name: letterId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelLetter
+      tags: [Letters]
+      summary: Take back a letter that was issued
+      description: 'Whoever checks the paper learns that it is no longer valid.'
+      x-access: permitted
+      x-permission: society.letter.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /letter-checks:
+    post:
+      operationId: checkLetter
+      tags: [Letters]
+      summary: Check whether a letter is genuine
+      description: 'For whoever has the paper. It does not say what stands in the letter, or about whom.'
+      x-access: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LetterCode'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/CheckedLetter'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /societies/{societyId}/calendar:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getCalendar
+      tags: [Societies]
+      summary: List what happens in some days
+      description: 'What the reader may see elsewhere: meetings, their own bookings, bills and shifts, polls, and for the office what ends. At most 45 days.'
+      x-access: signed_in
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: until, in: query, required: true, schema: {type: string, format: date}, description: 'The last day, included'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CalendarEntry'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/find:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: findAnything
+      tags: [Societies]
+      summary: Find homes, people, bills, requests and vehicles
+      description: 'For those who see all homes. At most eight of each kind, and only what the reader could open. The words are not kept.'
+      x-access: permitted
+      x-permission: property.unit.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FindWords'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Found'}
+                  meta: {$ref: '#/components/schemas/Meta'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -8711,6 +9392,7 @@ paths:
                 properties:
                   data: {$ref: '#/components/schemas/UnitPeople'}
                   meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -22020,6 +22702,354 @@ components:
         version: {type: integer}
         agenda: {type: array, items: {type: string}}
         minutes: {type: array, items: {$ref: '#/components/schemas/Minutes'}, description: 'Every revision, newest first'}
+    MeetingFolder:
+      type: object
+      additionalProperties: false
+      required: [papers, attendance, can_prepare, can_note]
+      properties:
+        papers: {oneOf: [{$ref: '#/components/schemas/MeetingPapersState'}, {type: 'null'}]}
+        attendance: {oneOf: [{$ref: '#/components/schemas/HomesPresent'}, {type: 'null'}]}
+        can_prepare: {type: boolean}
+        can_note: {type: boolean}
+    MeetingPapersState:
+      type: object
+      additionalProperties: false
+      required: [prepared_by, prepared_at, shared_at, content]
+      properties:
+        prepared_by: {type: string}
+        prepared_at: {type: string, format: date-time}
+        shared_at: {type: [string, 'null'], format: date-time}
+        content: {$ref: '#/components/schemas/MeetingPapers'}
+    MeetingPapers:
+      type: object
+      description: 'The figures of the moment when they were put together.'
+      additionalProperties: false
+      required: [year, from, until, currency, result, balance_sheet, budget, resolutions, agenda]
+      properties:
+        year: {type: string}
+        from: {type: string, format: date}
+        until: {type: string, format: date}
+        currency: {type: string}
+        result: {$ref: '#/components/schemas/ProfitAndLoss'}
+        balance_sheet: {$ref: '#/components/schemas/BalanceSheet'}
+        budget: {$ref: '#/components/schemas/Budget'}
+        resolutions: {type: array, description: 'From the first day of the year until they were put together', items: {$ref: '#/components/schemas/PastResolution'}}
+        agenda: {type: array, items: {type: string}}
+    PastResolution:
+      type: object
+      additionalProperties: false
+      required: [number, title, approved_at]
+      properties:
+        number: {type: [integer, 'null']}
+        title: {type: string}
+        approved_at: {type: [string, 'null'], format: date-time}
+    HomesPresent:
+      type: object
+      description: 'Counts homes. Whether enough came, the bylaws say. People is null for those who only see the count.'
+      additionalProperties: false
+      required: [came, homes, people]
+      properties:
+        came: {type: integer}
+        homes: {type: integer}
+        people: {type: [array, 'null'], items: {$ref: '#/components/schemas/Attendant'}}
+    Attendant:
+      type: object
+      additionalProperties: false
+      required: [unit_id, unit_code, name, came_as, noted_at]
+      properties:
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        name: {type: string}
+        came_as: {type: string, enum: [owner, representative]}
+        noted_at: {type: string, format: date-time}
+    NewAttendant:
+      type: object
+      additionalProperties: false
+      required: [unit_id, name, came_as]
+      properties:
+        unit_id: {type: string, format: uuid}
+        name: {type: string, maxLength: 120}
+        came_as: {type: string, enum: [owner, representative]}
+    AttendanceHome:
+      type: object
+      additionalProperties: false
+      required: [unit_id]
+      properties:
+        unit_id: {type: string, format: uuid}
+    MeetingYears:
+      type: object
+      additionalProperties: false
+      required: [year_id, budget_year_id]
+      properties:
+        year_id: {type: string, format: uuid}
+        budget_year_id: {type: string, format: uuid}
+    SharePapers:
+      type: object
+      additionalProperties: false
+      required: [prepared_at]
+      properties:
+        prepared_at: {type: string, format: date-time, description: When the papers were put together that you looked at}
+    OfficeHandoverListItem:
+      type: object
+      additionalProperties: false
+      required: [id, office, status, started_at, handed_over_at, accepted_at, from, to]
+      properties:
+        id: {type: string, format: uuid}
+        office: {type: string}
+        status: {type: string, enum: [started, handed_over, accepted, cancelled]}
+        started_at: {type: string, format: date-time}
+        handed_over_at: {type: [string, 'null'], format: date-time}
+        accepted_at: {type: [string, 'null'], format: date-time}
+        from: {type: string}
+        to: {type: string}
+    HandoverPerson:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    NewOfficeHandover:
+      type: object
+      additionalProperties: false
+      required: [office, from, to]
+      properties:
+        office: {type: string, maxLength: 80}
+        from: {type: string, format: uuid}
+        to: {type: string, format: uuid}
+    HandoverWords:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        words: {type: [string, 'null'], maxLength: 4000}
+    OpenMatters:
+      type: object
+      description: 'A part is null when the person who handed over, or the reader, could not see it.'
+      additionalProperties: false
+      required: [approvals, contracts, money, currency, open_requests, access, partly]
+      properties:
+        approvals: {type: [array, 'null'], items: {$ref: '#/components/schemas/WaitingMatter'}}
+        contracts: {type: [array, 'null'], items: {$ref: '#/components/schemas/EndingContract'}}
+        money: {type: [array, 'null'], items: {$ref: '#/components/schemas/HeldMoney'}}
+        currency: {type: string}
+        open_requests: {type: [integer, 'null'], format: int64}
+        access: {type: array, items: {$ref: '#/components/schemas/PersonWithAccess'}}
+        partly: {type: array, description: 'The parts of which the person who handed over saw only some', items: {type: string, enum: [approvals, contracts, access]}}
+    WaitingMatter:
+      type: object
+      additionalProperties: false
+      required: [summary, since]
+      properties:
+        summary: {type: string}
+        since: {type: string, format: date-time}
+    EndingContract:
+      type: object
+      additionalProperties: false
+      required: [name, ends_on]
+      properties:
+        name: {type: string}
+        ends_on: {type: string, format: date}
+    HeldMoney:
+      type: object
+      additionalProperties: false
+      required: [name, kind, balance_minor, compared_until]
+      properties:
+        name: {type: string}
+        kind: {type: string}
+        balance_minor: {type: integer, format: int64}
+        compared_until: {type: [string, 'null'], format: date}
+    PersonWithAccess:
+      type: object
+      additionalProperties: false
+      required: [user_id, name, roles]
+      properties:
+        user_id: {type: string, format: uuid}
+        name: {type: string}
+        roles: {type: string}
+    OfficeHandover:
+      type: object
+      additionalProperties: false
+      required: [id, office, status, started_at, handed_over_at, accepted_at, from, to, from_user_id, to_user_id, words, handed_over_by, accepted_words, cancel_reason, content, can_hand_over, can_accept, can_cancel]
+      properties:
+        id: {type: string, format: uuid}
+        office: {type: string}
+        status: {type: string, enum: [started, handed_over, accepted, cancelled]}
+        started_at: {type: string, format: date-time}
+        handed_over_at: {type: [string, 'null'], format: date-time}
+        accepted_at: {type: [string, 'null'], format: date-time}
+        from: {type: string}
+        to: {type: string}
+        from_user_id: {type: string, format: uuid}
+        to_user_id: {type: string, format: uuid}
+        words: {type: [string, 'null']}
+        handed_over_by: {type: [string, 'null']}
+        accepted_words: {type: [string, 'null']}
+        cancel_reason: {type: [string, 'null']}
+        content: {oneOf: [{$ref: '#/components/schemas/OpenMatters'}, {type: 'null'}]}
+        can_hand_over: {type: boolean}
+        can_accept: {type: boolean}
+        can_cancel: {type: boolean}
+    LetterTemplate:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, body, may_ask, status, confirmed_by, confirmed_at, version]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [no_dues, residence, permission, other]}
+        title: {type: string}
+        body: {type: [string, 'null']}
+        may_ask: {type: boolean}
+        status: {type: string, enum: [draft, active, retired]}
+        confirmed_by: {type: [string, 'null']}
+        confirmed_at: {type: [string, 'null'], format: date-time}
+        version: {type: integer}
+    NewLetterTemplate:
+      type: object
+      additionalProperties: false
+      required: [kind, title, body, may_ask]
+      properties:
+        kind: {type: string, enum: [no_dues, residence, permission, other]}
+        title: {type: string, maxLength: 120}
+        body: {type: string, maxLength: 6000, description: 'Can hold the gaps {name}, {home}, {society}, {date} and {details}'}
+        may_ask: {type: boolean}
+    LetterTemplateChange:
+      type: object
+      additionalProperties: false
+      required: [title, body, may_ask, version]
+      properties:
+        title: {type: string, maxLength: 120}
+        body: {type: string, maxLength: 6000}
+        may_ask: {type: boolean}
+        version: {type: integer}
+    LetterTemplateVersion:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: {type: integer}
+    LetterListItem:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, unit_id, unit_code, name, status, number, issued_on, valid_until, requested_by, requested_at]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [no_dues, residence, permission, other]}
+        title: {type: string}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        name: {type: string}
+        status: {type: string, enum: [asked, issued, declined, withdrawn, cancelled]}
+        number: {type: [integer, 'null']}
+        issued_on: {type: [string, 'null'], format: date}
+        valid_until: {type: [string, 'null'], format: date}
+        requested_by: {type: string}
+        requested_at: {type: string, format: date-time}
+    LetterHead:
+      type: object
+      additionalProperties: false
+      required: [society, registered_name, registration_number, address]
+      properties:
+        society: {type: string}
+        registered_name: {type: [string, 'null']}
+        registration_number: {type: [string, 'null']}
+        address: {type: object, additionalProperties: true}
+    Letter:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, unit_id, unit_code, name, status, number, issued_on, valid_until, requested_by, requested_at, details, reason, head, body, draft, check_code, decided_by, decided_at, cancelled_by, cancelled_at, wording_version, due_minor, currency, can_withdraw, can_decide, can_cancel]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [no_dues, residence, permission, other]}
+        title: {type: string}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        name: {type: string}
+        status: {type: string, enum: [asked, issued, declined, withdrawn, cancelled]}
+        number: {type: [integer, 'null']}
+        issued_on: {type: [string, 'null'], format: date}
+        valid_until: {type: [string, 'null'], format: date}
+        requested_by: {type: string}
+        requested_at: {type: string, format: date-time}
+        details: {type: [string, 'null']}
+        reason: {type: [string, 'null']}
+        head: {$ref: '#/components/schemas/LetterHead'}
+        body: {type: [string, 'null']}
+        draft: {type: [string, 'null']}
+        check_code: {type: [string, 'null']}
+        decided_by: {type: [string, 'null']}
+        decided_at: {type: [string, 'null'], format: date-time}
+        cancelled_by: {type: [string, 'null']}
+        cancelled_at: {type: [string, 'null'], format: date-time}
+        wording_version: {type: [integer, 'null'], description: 'The wording behind the draft. It goes along when the letter is issued'}
+        due_minor: {type: [integer, 'null'], format: int64}
+        currency: {type: [string, 'null']}
+        can_withdraw: {type: boolean}
+        can_decide: {type: boolean}
+        can_cancel: {type: boolean}
+    NewLetter:
+      type: object
+      additionalProperties: false
+      required: [template_id]
+      properties:
+        template_id: {type: string, format: uuid}
+        name: {type: string, maxLength: 120, description: Whom it is about. Empty for yourself}
+        details: {type: [string, 'null'], maxLength: 1000}
+    IssueLetter:
+      type: object
+      additionalProperties: false
+      required: [wording_version]
+      properties:
+        body: {type: [string, 'null'], description: 'The final text. Without it the wording is used as it is'}
+        valid_until: {type: [string, 'null'], format: date}
+        wording_version: {type: integer, description: 'The one that came with the draft. With another one the answer is 409'}
+    LetterCode:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: {type: string, maxLength: 100}
+    CheckedLetter:
+      type: object
+      additionalProperties: false
+      required: [society, title, number, issued_on, valid_until, state]
+      properties:
+        society: {type: string}
+        title: {type: string}
+        number: {type: integer}
+        issued_on: {type: string, format: date}
+        valid_until: {type: [string, 'null'], format: date}
+        state: {type: string, enum: [valid, expired, cancelled]}
+    CalendarEntry:
+      type: object
+      additionalProperties: false
+      required: [kind, id, title, starts_at, ends_at, day, place, amount_minor, currency, timezone]
+      properties:
+        kind: {type: string, enum: [meeting, booking, club_booking, bill, shift, poll, contract, vendor_contract, agreement, deposit]}
+        id: {type: string, format: uuid}
+        title: {type: string}
+        starts_at: {type: [string, 'null'], format: date-time}
+        ends_at: {type: [string, 'null'], format: date-time}
+        day: {type: string, format: date}
+        place: {type: string}
+        amount_minor: {type: [integer, 'null'], format: int64}
+        currency: {type: [string, 'null']}
+        timezone: {type: string, description: 'Of the society. The day is in it'}
+    FindWords:
+      type: object
+      additionalProperties: false
+      required: [words]
+      properties:
+        words: {type: string, minLength: 1, maxLength: 60, description: At least two characters or one digit}
+    Found:
+      type: object
+      additionalProperties: false
+      required: [kind, id, title, more]
+      properties:
+        kind: {type: string, enum: [home, person, bill, payer_bill, request, vehicle]}
+        id: {type: string, format: uuid}
+        title: {type: string}
+        more: {type: string}
     Minutes:
       type: object
       additionalProperties: false

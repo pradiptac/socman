@@ -13,6 +13,10 @@ type Asks = {
   settings: { with?: undefined; gives: null };
   share: { with: { text: string }; gives: null };
   print: { with?: undefined; gives: null };
+  calendar: {
+    with: { title: string; place: string; starts: string; ends: string; allDay: boolean };
+    gives: null;
+  };
 };
 type Ask = keyof Asks;
 

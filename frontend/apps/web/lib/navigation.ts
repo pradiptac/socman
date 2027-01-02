@@ -176,11 +176,13 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
       ],
     },
     can("community.pet.view") && { href: "/pets", label: t("Pets") },
+    { href: "/calendar", label: t("Calendar") },
     decides(can) && { href: "/approvals", label: t("Approvals") },
     can("society.notice.view") && { href: "/notices", label: t("Notices") },
     can("society.poll.view") && { href: "/polls", label: t("Polls") },
     can("society.group.view") && { href: "/groups", label: t("Groups") },
     can("documents.document.view") && { href: "/documents", label: t("Documents") },
+    can("society.letter.view") && { href: "/letters", label: t("Letters") },
     can("property.unit.view") && {
       href: "/units",
       label: onlyResident(me) ? t("Your units") : t("Units"),
@@ -198,6 +200,8 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     can("society.committee.view") && { href: "/committees", label: t("Committees") },
     can("society.committee.view") && { href: "/meetings", label: t("Meetings") },
     can("society.committee.view") && { href: "/resolutions", label: t("Resolutions") },
+    // Whoever has another role gets to their own by the message about it.
+    can("society.handover.view") && { href: "/handovers", label: t("Handing over") },
   ];
 }
 
@@ -405,6 +409,14 @@ export const onlyResident = (me: Me) =>
 
 /** These roles show people their own work, and nothing of the society. */
 const forThemselves = ["employee", "vendor"];
+
+/** For those who can look for any home, person, bill or vehicle. A visit for support reads only, and this asks. */
+export const findsRecords = (me: Me) =>
+  me.context.kind === "society" &&
+  !me.context.read_only &&
+  me.permissions.includes("property.unit.view") &&
+  !onlyResident(me) &&
+  !onlyInClubs(me);
 
 /** True for a vendor or a member of the staff without any other role. */
 export const onlyWorker = (me: Me) =>

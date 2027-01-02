@@ -2,12 +2,14 @@
 
 import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { Dialog } from "@/components/ui";
 import type { Me } from "@/lib/api/client";
 import { t } from "@/lib/language";
 import {
   financeScreens,
+  findsRecords,
   maintenanceScreens,
   messageScreens,
   navigation,
@@ -19,6 +21,7 @@ import {
 } from "@/lib/navigation";
 
 import { look } from "./places";
+import { Records } from "./records";
 
 /** All screens of the person, also those that lie beside each other behind one entry of the menu. */
 export function allScreens(me: Me): { part: string; item: NavItem }[] {
@@ -51,14 +54,33 @@ export function Finder({ me, onClose }: { me: Me; onClose: () => void }) {
   const router = useRouter();
   const screens = allScreens(me);
   const main = navigation(me);
+  const records = findsRecords(me);
+  const [typed, setTyped] = useState("");
+  const title = records ? t("Find a screen, home, person or bill") : t("Find a screen");
   return (
-    <Dialog title={t("Find a screen")} onClose={onClose} light>
-      <Command label={t("Find a screen")}>
-        <Command.Input autoFocus placeholder={t("Bills, parcels, roster…")} className="control" />
+    <Dialog title={title} onClose={onClose} light>
+      <Command label={title}>
+        <Command.Input
+          autoFocus
+          value={typed}
+          onValueChange={setTyped}
+          placeholder={records ? t("A-101, a name, a bill number…") : t("Bills, parcels, roster…")}
+          className="control"
+        />
         <Command.List className="-mx-2 mt-3 h-80 max-h-[50dvh] overflow-y-auto overscroll-contain px-2">
-          <Command.Empty className="px-3 py-8 text-center text-muted-foreground">
-            {t("There is no such screen for you here.")}
-          </Command.Empty>
+          {records ? (
+            <Records
+              typed={typed.trim()}
+              onOpen={(href) => {
+                onClose();
+                router.push(href);
+              }}
+            />
+          ) : (
+            <Command.Empty className="px-3 py-8 text-center text-muted-foreground">
+              {t("There is no such screen for you here.")}
+            </Command.Empty>
+          )}
           {screens.map(({ part, item }) => {
             const { Icon } = look(part ? (main.find((m) => m.label === part) ?? item) : item);
             return (

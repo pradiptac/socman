@@ -42,6 +42,9 @@
 | See first what I need | Home, at the bottom, "Arrange this page" |
 | Say what I think | Polls, or the link on Home. You can change your answer until the end, and see the result afterwards. The screen says who can see what you chose |
 | Join a group | Groups. The others in it see your name and home. Its notices and polls then reach you |
+| Get a letter from the society | Letters, "Ask for a letter": that nothing is unpaid, where you live, permission for work, or what your society offers. You get a message when it is ready. Print it or save it as PDF. Whoever gets it can scan its code to see that it is genuine |
+| See what is coming up | Calendar |
+| Read the accounts before the annual meeting | Meetings, the meeting, "Read the papers". For owners |
 | Look after a group | Groups, open yours: write to it, start a poll, let people in |
 | Book the club | Clubs, if your society has one and you are a member |
 

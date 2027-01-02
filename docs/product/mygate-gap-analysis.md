@@ -64,9 +64,11 @@ installations for one customer, and support that sees a society only after it ag
 | Groups, and messages to one building or some units | Yes | The office makes the groups, and a resident looks after each. No chat |
 | Polls, secret polls, surveys | Yes | They show opinions and are no legal vote |
 | Elections | No | Rules for an election come from the bylaws and the law |
-| Meetings and minutes | Yes | |
+| Meetings and minutes, calendar | Yes | One entry at a time into the calendar of the phone |
 | Documents of the society and of the committee | Yes | |
 | Documents for one unit | Yes | |
+| Letters such as "no dues", numbered, and checked by a code | Yes | The society confirms the wording. Printed or saved as PDF by the browser |
+| Papers of the annual meeting, who came | Yes | It does not say whether the meeting is valid |
 | Group email addresses | No | |
 | Tasks for staff, once or repeated | Yes | As maintenance work |
 

@@ -11,6 +11,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/accounting"
 	"github.com/pradiptac/socman/backend/internal/club"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 )
 
 // Kinds of columns.
@@ -29,6 +30,9 @@ type Column struct {
 	Kind string `json:"kind"`
 }
 
+// word is a cell with a word of ours, such as "Cash". It is translated. A text that somebody wrote is not.
+type word string
+
 // Table is a report without its looks. A cell is a text, a whole number, or null for nothing.
 type Table struct {
 	Columns []Column `json:"columns"`
@@ -42,7 +46,7 @@ func table[T any](columns []Column, rows []T, cells func(T) []any, sums ...int) 
 	out := Table{Columns: columns, Rows: make([][]any, len(rows))}
 	if len(sums) > 0 && len(rows) > 0 {
 		out.Totals = make([]any, len(columns))
-		out.Totals[0] = "Total"
+		out.Totals[0] = word("Total")
 		for _, i := range sums {
 			out.Totals[i] = int64(0)
 		}
@@ -56,6 +60,22 @@ func table[T any](columns []Column, rows []T, cells func(T) []any, sums ...int) 
 		}
 	}
 	return out
+}
+
+// in puts what is ours into a language.
+func (t Table) in(code string) Table {
+	t.Columns = slices.Clone(t.Columns)
+	for i := range t.Columns {
+		t.Columns[i].Name = language.Say(code, t.Columns[i].Name)
+	}
+	for _, row := range append(slices.Clone(t.Rows), t.Totals) {
+		for i, cell := range row {
+			if w, ok := cell.(word); ok {
+				row[i] = language.Say(code, string(w))
+			}
+		}
+	}
+	return t
 }
 
 func maybe(s string) any {
@@ -169,7 +189,7 @@ func vendorPayments(ctx context.Context, q *dbgen.Queries, at place, d Days) (Ta
 	return table([]Column{
 		{"Paid on", date}, {"Vendor", text}, {"Their bill", text}, {"What for", text}, {"Account", text}, {"How", text}, {"Reference", text}, {"Amount", money},
 	}, rows, func(r dbgen.ReportVendorPaymentsRow) []any {
-		out := []any{onDay(r.PaidOn.Time), r.Vendor, r.VendorNumber, r.Description, r.Account, methods[r.Method], nil, r.AmountMinor}
+		out := []any{onDay(r.PaidOn.Time), r.Vendor, r.VendorNumber, r.Description, r.Account, word(methods[r.Method]), nil, r.AmountMinor}
 		if r.Reference != nil {
 			out[6] = *r.Reference
 		}
@@ -219,7 +239,7 @@ func requestsBy(ctx context.Context, q *dbgen.Queries, at place, d Days, by, col
 	}, rows, func(r dbgen.ReportDeadlinesRow) []any {
 		out := []any{r.Name, r.Requests, r.AnsweredInTime, r.AnsweredLate, r.DoneInTime, r.DoneLate, r.StillOpen, r.OpenLate, nil, nil}
 		if r.Name == "" {
-			out[0] = without
+			out[0] = word(without)
 		}
 		if r.MinutesToSolve > 0 {
 			out[8] = r.MinutesToSolve

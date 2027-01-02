@@ -6,7 +6,7 @@ Why it is built like this: [ADR-0059](../decisions/ADR-0059-apps.md), locked pho
 
 - Seen to work: signing in to both apps, starting a shift, the camera of the gate, the back button, no connection, locking a phone, a wrong and the right code, the home button and a
   restart while locked, and giving the phone back.
-- **Not tried:** a real phone, a message through Google or Apple, printing, sharing and photos in the app, and opening the phone's settings with the code, because the simulated phone has none.
+- **Not tried:** a real phone, a message through Google or Apple, printing, sharing and photos in the app, and handing an entry to the calendar of the phone, and opening the phone's settings with the code, because the simulated phone has none.
 - **The iPhone app was never compiled.** Only its project was generated.
 
 ## What the owner does

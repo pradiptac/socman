@@ -66,6 +66,10 @@ func TestDatabaseRules(t *testing.T) {
 	e.purchasingRecords(a, mine, money, part, file, p)
 	e.staffRecords(a, mine, file, p)
 	e.customerRecords(a, mine, p)
+	e.exec(`INSERT INTO organization.letter_templates (tenant_id, society_id, kind, title, body, created_by) VALUES ($1, $2, 'other', 'Letter', 'Hello', $3)`, a, mine, p.ID)
+	e.exec(`INSERT INTO organization.letters (tenant_id, society_id, template_id, unit_id, kind, title, name, status, requested_by, decided_by, decided_at, number, body, issued_on, check_code)
+		SELECT tenant_id, society_id, id, $1, kind, title, 'Rita', 'issued', $2, $2, now(), 1, 'Hello', '2026-01-10', 'code' FROM organization.letter_templates`, unit, p.ID)
+	e.exec(`INSERT INTO organization.handovers (tenant_id, society_id, office, from_user, to_user, created_by) VALUES ($1, $2, 'Secretary', $3, $4, $3)`, a, mine, p.ID, e.person("next").ID)
 	e.exec(`UPDATE finance.journals SET narration = 'Final', status = 'posted', number = 1, posted_by = created_by, posted_at = now()`)
 	e.exec(`INSERT INTO finance.periods (tenant_id, society_id, book_id, fiscal_year_id, starts_on, ends_on, status, closed_by, closed_at)
 		SELECT tenant_id, society_id, book_id, id, '2026-02-01', '2026-02-28', 'closed', $1, now() FROM finance.fiscal_years`, p.ID)
@@ -147,6 +151,10 @@ func TestDatabaseRules(t *testing.T) {
 		{"another administrator than was asked for", `UPDATE platform.account_recoveries SET admin_email = 'z@y'`, nil},
 		{"change of what is known about a copy of the audit trail", `INSERT INTO audit.copies (day, object_key, events, sha256, locked_until) VALUES ('2026-01-01', 'x', 1, sha256('x'), now());
 			UPDATE audit.copies SET events = 0`, nil},
+		{"change of an issued letter", `UPDATE organization.letters SET body = 'x'`, nil},
+		{"two letters with one number", `INSERT INTO organization.letters (tenant_id, society_id, template_id, unit_id, kind, title, name, status, requested_by, decided_by, decided_at, number, body, issued_on, check_code)
+			SELECT tenant_id, society_id, template_id, unit_id, kind, title, name, status, requested_by, decided_by, decided_at, number, body, issued_on, 'x' FROM organization.letters`, nil},
+		{"handing over to oneself", `UPDATE organization.handovers SET to_user = from_user`, nil},
 		{"reseller below itself", `UPDATE platform.tenants SET reseller_id = id`, nil},
 		{"same email in another case", `INSERT INTO identity.users (display_name, primary_email) VALUES ('x', 'RITA@example.com')`, nil},
 	} {
@@ -189,6 +197,9 @@ func TestAPILoginHasOnlyWhatItNeeds(t *testing.T) {
 		`DELETE FROM procurement.vendors`,
 		`UPDATE procurement.vendor_payments SET amount_minor = 1`,
 		`UPDATE hr.attendance_events SET kind = 'out'`,
+		`DELETE FROM organization.letters`,
+		`UPDATE organization.letters SET name = 'x'`,
+		`DELETE FROM organization.handovers`,
 		`DELETE FROM hr.employees`,
 		`DELETE FROM platform.tenants`,
 		`ALTER TABLE platform.tenants DISABLE ROW LEVEL SECURITY`,

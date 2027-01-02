@@ -342,6 +342,13 @@ func TestCopyOfMyData(t *testing.T) {
 	h.omana.do("POST", "/me/problems", object{"page": "/visitors", "words": "Nothing happens"}).want(201)
 	h.exec(`UPDATE platform.problem_reports SET passed_on_at = now(), passed_on_by = reported_by, our_answer = 'For the office only', answered_by = reported_by, answered_at = now(), answer = 'Words of the office', status = 'closed', closed_by = reported_by, closed_at = now()`)
 	h.exec(`INSERT INTO property.move_requests (tenant_id, society_id, unit_id, kind, occupancy_type, planned_on, note, requested_by) VALUES ($1, $2, $3, 'move_in', 'rented', CURRENT_DATE, 'Going to Pune', $4)`, h.tenant, h.society, h.a1, h.omanaPerson.ID)
+	// A letter for somebody else in the home keeps quiet about them, and one that they wrote for the office is not here.
+	for name, unit := range map[string]uuid.UUID{"<b>Omana</b>|For my bank|A letter": h.a1, "Zubin Contractor|For his hospital|A letter of the home": h.a1, "Kamala|For her school|A letter of the office": h.a2} {
+		part := strings.Split(name, "|")
+		h.exec(`INSERT INTO organization.letter_templates (tenant_id, society_id, kind, title, body, may_ask, created_by) VALUES ($1, $2, 'other', $3, 'Words', true, $4)`, h.tenant, h.society, part[2], h.omanaPerson.ID)
+		h.exec(`INSERT INTO organization.letters (tenant_id, society_id, template_id, unit_id, kind, title, name, details, requested_by)
+			SELECT $1, $2, t.id, $3, t.kind, t.title, $4, $5, $7 FROM organization.letter_templates t WHERE t.society_id = $2 AND t.title = $6`, h.tenant, h.society, unit, part[0], part[1], part[2], h.omanaPerson.ID)
+	}
 	h.omana.do("POST", "/me/data", object{"password": "not this one"}).want(422)
 	link := data[document.Download](h.omana.do("POST", "/me/data", object{"password": password}).want(200))
 	answer, err := http.Get(link.URL) //nolint:noctx // A test.
@@ -350,12 +357,12 @@ func TestCopyOfMyData(t *testing.T) {
 	must(t, err)
 	must(t, answer.Body.Close())
 	text := string(body)
-	for _, want := range []string{"What is stored about you", h.omanaPerson.Email, "A-101", "MH12AB1234", "Omana at the palms", "Brother", "100.00", "Nothing happens", "Going to Pune", "&lt;b&gt;Omana", "<h2>lake</h2>", "<h2>palm</h2>"} {
+	for _, want := range []string{"What is stored about you", h.omanaPerson.Email, "A-101", "MH12AB1234", "Omana at the palms", "Brother", "100.00", "Nothing happens", "Going to Pune", "&lt;b&gt;Omana", "Letters that you asked for", "For my bank", "A letter of the home", "<h2>lake</h2>", "<h2>palm</h2>"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the file does not say %q", want)
 		}
 	}
-	for _, other := range []string{"Zubin", "+919800000000", "A-102", "Ned", "ned@", "<b>", "office only", "Words of the office"} {
+	for _, other := range []string{"Zubin", "+919800000000", "A-102", "Ned", "ned@", "<b>", "office only", "hospital", "Kamala", "school", "letter of the office", "Words of the office"} {
 		if strings.Contains(text, other) {
 			t.Errorf("the file says %q", other)
 		}

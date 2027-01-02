@@ -87,7 +87,7 @@ test("finds a screen by its name, and moves around on a phone", async ({ page, b
     await expect(dialog).toBeVisible({ timeout: 1000 });
   }).toPass();
   await dialog.getByRole("combobox").fill("nothing like this");
-  await expect(dialog.getByText("There is no such screen for you here.")).toBeVisible();
+  await expect(dialog.getByText(/^No home, person, bill/)).toBeVisible();
   await dialog.getByRole("combobox").fill("statem");
   await expect(dialog.getByRole("option")).toHaveCount(1);
   await inspect(page, "find-screen");

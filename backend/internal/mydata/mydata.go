@@ -119,53 +119,80 @@ func RemoveExpired(ctx context.Context, q *dbgen.Queries, files document.Store) 
 	return failed
 }
 
-// kind is a table of the file. The query names it by its code and gives as many cells as there are heads.
+// kind is a table of the file. The query names it by its code and gives as many cells as there are heads. Below a head with a star
+// stand words of ours, which are translated. Everything else stays as somebody wrote it.
 type kind struct {
 	code, title string
 	heads       []string
 }
 
 var kinds = []kind{
-	{"roles", "Your roles", []string{"Role", "From", "Until", "Status"}},
+	{"roles", "Your roles", []string{"*Role", "From", "Until", "*Status"}},
 	{"details", "Your details in the list of residents", []string{"Name", "Email", "Phone", "Entered"}},
-	{"homes", "Homes", []string{"Home", "As", "From", "Until"}},
-	{"consents", "What you agreed to", []string{"For", "Agreed", "Withdrawn"}},
-	{"checks", "Identity papers that were checked", []string{"Kind", "Checked"}},
+	{"homes", "Homes", []string{"Home", "*As", "From", "Until"}},
+	{"consents", "What you agreed to", []string{"*For", "Agreed", "Withdrawn"}},
+	{"checks", "Identity papers that were checked", []string{"*Kind", "Checked"}},
 	{"contacts", "People to call in an emergency", []string{"Relationship", "Entered"}},
-	{"vehicles", "Vehicles", []string{"Kind", "Number", "Description", "Entered", "Removed"}},
-	{"pets", "Pets that you entered", []string{"Name", "Kind", "Entered", "Removed"}},
+	{"vehicles", "Vehicles", []string{"*Kind", "Number", "Description", "Entered", "Removed"}},
+	{"pets", "Pets that you entered", []string{"Name", "*Kind", "Entered", "Removed"}},
 	{"cards", "Access cards", []string{"Last characters", "Given", "Blocked"}},
-	{"passes", "Visitor passes that you made", []string{"Made", "For", "People", "First day", "Last day"}},
-	{"answers", "Visits that you answered", []string{"When", "For", "Status"}},
-	{"requests", "Maintenance requests that you wrote", []string{"Number", "Title", "Description", "Written", "Status"}},
+	{"passes", "Visitor passes that you made", []string{"Made", "*For", "People", "First day", "Last day"}},
+	{"answers", "Visits that you answered", []string{"When", "*For", "*Status"}},
+	{"requests", "Maintenance requests that you wrote", []string{"Number", "Title", "Description", "Written", "*Status"}},
 	{"comments", "What you wrote about maintenance requests", []string{"Number", "When", "Text"}},
-	{"moves", "Requests about your household", []string{"Home", "For", "Planned for", "Note", "Written", "Status"}},
-	{"alarms", "Alarms that you raised", []string{"When", "Kind", "Place", "Closed"}},
-	{"bookings", "Bookings of shared places", []string{"Place", "From", "Until", "Status", "Price"}},
-	{"bills", "Bills for homes that you own", []string{"Bill", "Home", "Date", "Due", "Amount", "Open", "Status"}},
-	{"payments", "Payments for homes that you own", []string{"Number", "Home", "Date", "How", "Reference", "Amount", "Status"}},
-	{"reported", "Payments that you reported", []string{"Date", "How", "Reference", "Amount", "Status"}},
-	{"adverts", "Adverts and shops of yours", []string{"Title", "Text", "Written", "Status"}},
+	{"moves", "Requests about your household", []string{"Home", "*For", "Planned for", "Note", "Written", "*Status"}},
+	{"alarms", "Alarms that you raised", []string{"When", "*Kind", "Place", "Closed"}},
+	{"bookings", "Bookings of shared places", []string{"Place", "From", "Until", "*Status", "Price"}},
+	{"bills", "Bills for homes that you own", []string{"Bill", "Home", "Date", "Due", "Amount", "Open", "*Status"}},
+	{"payments", "Payments for homes that you own", []string{"Number", "Home", "Date", "*How", "Reference", "Amount", "*Status"}},
+	{"reported", "Payments that you reported", []string{"Date", "*How", "Reference", "Amount", "*Status"}},
+	{"adverts", "Adverts and shops of yours", []string{"Title", "Text", "Written", "*Status"}},
 	{"messages", "Messages that you wrote about adverts", []string{"When", "Text"}},
-	{"orders", "Orders from shops of neighbours", []string{"Number", "When", "Amount", "Note", "Status"}},
+	{"orders", "Orders from shops of neighbours", []string{"Number", "When", "Amount", "Note", "*Status"}},
 	{"polls", "Polls in which you took part", []string{"Poll", "Closed"}},
 	{"notices", "Notices that you read", []string{"Notice", "Read", "Confirmed"}},
-	{"clubs", "Club memberships", []string{"Club", "Number", "Membership", "Status", "Since"}},
-	{"club_bookings", "Bookings at clubs", []string{"Club", "From", "Until", "People", "Status", "Price"}},
+	{"clubs", "Club memberships", []string{"Club", "Number", "Membership", "*Status", "Since"}},
+	{"club_bookings", "Bookings at clubs", []string{"Club", "From", "Until", "People", "*Status", "Price"}},
 	{"club_bills", "Bills of clubs", []string{"Club", "Number", "For", "Date", "Amount", "Open"}},
 	{"vendors", "You as the contact of a company", []string{"Company", "Name", "Email", "Phone", "Entered", "Removed"}},
 	{"work", "Your work here", []string{"Number", "Name", "Job", "Email", "Phone", "From", "Until"}},
-	{"attendance", "Attendance", []string{"When", "Kind", "How", "Remark"}},
-	{"leave", "Leave", []string{"Kind", "First day", "Last day", "Days", "Note", "Status"}},
+	{"attendance", "Attendance", []string{"When", "*Kind", "*How", "*Remark"}},
+	{"leave", "Leave", []string{"Kind", "First day", "Last day", "Days", "Note", "*Status"}},
 	{"pay", "Pay", []string{"Month", "Days present", "Days expected", "Amount"}},
 	{"shifts", "Shifts", []string{"Place", "From", "Until"}},
-	{"problems", "Problems that you reported", []string{"When", "Screen", "Text", "Status"}},
+	{"letters", "Letters that you asked for", []string{"Number", "Letter", "Home", "For", "Asked for", "Issued", "*Status"}},
+	{"handovers", "Offices that you handed over or took over", []string{"Office", "*You", "Begun", "*Status"}},
+	{"problems", "Problems that you reported", []string{"When", "Screen", "Text", "*Status"}},
 	{"told", "Messages that the application sent you", []string{"Month", "How many"}},
 }
 
 var loginKinds = []kind{
 	{"sessions", "Where you signed in", []string{"Signed in", "Last used", "Network address", "Browser"}},
-	{"security", "Security events of your login", []string{"When", "What", "Result", "Network address", "Browser"}},
+	{"security", "Security events of your login", []string{"When", "*What", "*Result", "Network address", "Browser"}},
+}
+
+// words say in full what the database keeps as a short name. Others only get a capital letter.
+var words = map[string]string{ //nolint:gosec // Names of events, no passwords.
+	"directory": "Being in the list of neighbours", "directory_phone": "Showing the phone number to neighbours", "directory_email": "Showing the email address to neighbours",
+	"gate_calls": "Calls from the gate", "join": "Join the household", "leave": "Leave the household", "turned_away": "Turned away", "left": "Has gone",
+	"lift": "Stuck in the lift", "in": "Came to work", "out": "Went home", "self": "By yourself", "supervisor": "By a supervisor", "device": "By a machine",
+	"transfer": "Bank transfer", "upi": "UPI", "login": "Signing in", "logout": "Signing out", "mfa": "Second step of signing in", "data_copy": "Copy of the own data",
+	"context_switched": "Change of the workspace", "refresh_token_reused": "An old sign-in was used again", "session_revoked": "A device was signed out", "password_set": "New password",
+	"two_step_removed": "Two-step verification removed", "account_deleted": "Login deleted", "success": "Worked", "failure": "Did not work", "denied": "Refused",
+}
+
+// code is how we write a short name. What a society wrote, such as the name of a role of its own, does not look like this.
+var code = regexp.MustCompile(`^[a-z][a-z_]*( [a-z]+)*$`)
+
+// ours gives a word of ours as people read it.
+func ours(cell string) string {
+	if full, ok := words[cell]; ok {
+		return full
+	}
+	if !code.MatchString(cell) {
+		return cell
+	}
+	return strings.ToUpper(cell[:1]) + strings.ReplaceAll(cell[1:], "_", " ")
 }
 
 // leftOut tells what the file does not say, so that nobody takes silence for an answer.
@@ -174,6 +201,7 @@ var leftOut = []string{
 	"How you voted in a secret poll. It is not stored with your name.",
 	"Small records of daily work at the gate and in your home, such as things that were taken out, incidents and the pay of household help. The application shows them.",
 	"Passwords and codes. They are stored so that nobody can read them, and not even we can show them.",
+	"Letters that the office wrote without being asked by you. Ask the office for them.",
 	"Files such as documents and photos. You find them in the application where you added them.",
 	"Records of who changed what. They are kept for safety. Ask the office of your society about them.",
 	"What is kept outside this application, such as papers in the office.",
@@ -229,7 +257,7 @@ func write(ctx context.Context, q *dbgen.Queries, userID uuid.UUID) ([]byte, err
 	yes := map[bool]string{true: say("Yes"), false: say("No")}
 	out := page{
 		Language: in, Title: say("What is stored about you"), Made: time.Now().UTC().Format("2006-01-02 15:04") + " UTC",
-		Intro: say("This file holds what the application has stored about you, at every society where you are known. Some words are in English."),
+		Intro: say("This file holds what the application has stored about you, at every society where you are known."),
 		Mine:  say("Your login"), Login: say("Times in this part are in UTC."), Missing: say("What is not in this file"), Empty: say("Nothing about you was found at a society."),
 		Account: [][2]string{
 			{say("Name"), u.DisplayName},
@@ -253,8 +281,14 @@ func write(ctx context.Context, q *dbgen.Queries, userID uuid.UUID) ([]byte, err
 				continue
 			}
 			t := table{Title: say(k.title), Rows: rows[k.code]}
-			for _, h := range k.heads {
+			for i, h := range k.heads {
+				h, own := strings.CutPrefix(h, "*")
 				t.Heads = append(t.Heads, say(h))
+				for _, cells := range t.Rows {
+					if own {
+						cells[i] = say(ours(cells[i]))
+					}
+				}
 			}
 			all = append(all, t)
 		}

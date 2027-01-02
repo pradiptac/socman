@@ -14,6 +14,11 @@ export type Asks = {
   settings: { with: object; gives: null };
   share: { with: { text: string }; gives: null };
   print: { with: object; gives: null };
+  /** Opens the calendar of the phone with one entry filled in. The person saves it there. */
+  calendar: {
+    with: { title: string; place: string; starts: string; ends: string; allDay: boolean };
+    gives: null;
+  };
 };
 export type Ask = keyof Asks;
 
@@ -24,6 +29,7 @@ const asks: Record<Ask, true> = {
   settings: true,
   share: true,
   print: true,
+  calendar: true,
 };
 
 export type Asked = { id: number; ask: Ask; with: Record<string, unknown> };

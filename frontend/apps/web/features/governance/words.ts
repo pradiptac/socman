@@ -1,4 +1,11 @@
-import type { Meeting, Notice, NoticeListItem, Resolution, Term } from "@/lib/api/client";
+import type {
+  Meeting,
+  Notice,
+  NoticeListItem,
+  OfficeHandover,
+  Resolution,
+  Term,
+} from "@/lib/api/client";
 import { t } from "@/lib/language";
 
 export const positions: Record<Term["position"], string> = {
@@ -112,3 +119,27 @@ export function audienceOf(
     value: shown.length ? t("{value} and {last}", { value: shown.join(", "), last }) : last,
   });
 }
+
+export const cameAs = {
+  get owner() {
+    return t("Owner");
+  },
+  get representative() {
+    return t("For the owner");
+  },
+};
+
+export const handoverStatus: Record<OfficeHandover["status"], [words: string, waits: boolean]> = {
+  get started(): [string, boolean] {
+    return [t("Not handed over yet"), true];
+  },
+  get handed_over(): [string, boolean] {
+    return [t("Waits for the new one to confirm"), true];
+  },
+  get accepted(): [string, boolean] {
+    return [t("Complete"), false];
+  },
+  get cancelled(): [string, boolean] {
+    return [t("Stopped"), false];
+  },
+};

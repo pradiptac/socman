@@ -24,6 +24,7 @@ import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
 
 import { OwnRole } from "./own-role";
+import { rights } from "./rights";
 
 export function Roles() {
   return (
@@ -233,7 +234,7 @@ function RoleGuide() {
                   <ul className="mt-3 list-disc pl-5 sm:columns-2">
                     {role.permissions.map((p) => (
                       <li key={p.permission} className="break-inside-avoid py-0.5">
-                        {names.get(p.permission) ?? p.permission}
+                        {rights[p.permission]?.() ?? names.get(p.permission) ?? p.permission}
                         {accessNotes[p.access]}
                       </li>
                     ))}

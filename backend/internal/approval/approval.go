@@ -248,6 +248,17 @@ func (s *Service) getWaiting(w http.ResponseWriter, r *http.Request) error {
 	return httpx.Page(w, r, page)
 }
 
+// Decides lists what the principal can decide in the active society.
+func Decides(p *authorization.Principal) []string {
+	out := []string{}
+	for _, permission := range deciding {
+		if p.SocietyID != uuid.Nil && p.Holds(permission, p.Here()) {
+			out = append(out, permission)
+		}
+	}
+	return out
+}
+
 // Waiting lists the open requests in the active society that are the principal's to decide.
 func (s *Service) Waiting(ctx context.Context, p *authorization.Principal, c httpx.Cursor) (page httpx.PageOf[Waiting], err error) {
 	page.Items = []Waiting{}

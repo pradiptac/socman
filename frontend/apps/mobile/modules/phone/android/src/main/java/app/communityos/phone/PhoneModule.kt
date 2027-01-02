@@ -1,7 +1,9 @@
 package app.communityos.phone
 
 import android.content.Context
+import android.content.Intent
 import android.print.PrintManager
+import android.provider.CalendarContract
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -24,6 +26,17 @@ class PhoneModule : Module() {
       // Android waits for the person to choose a printer or a PDF.
       activity.getSystemService(PrintManager::class.java).print(title, screen.createPrintDocumentAdapter(title), null)
       Unit
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("addToCalendar") { title: String, place: String, starts: Double, ends: Double, allDay: Boolean ->
+      activity.startActivity(
+        Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
+          .putExtra(CalendarContract.Events.TITLE, title)
+          .putExtra(CalendarContract.Events.EVENT_LOCATION, place)
+          .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, starts.toLong())
+          .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, ends.toLong())
+          .putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, allDay),
+      )
     }.runOnQueue(Queues.MAIN)
 
     Function("state") { lock.state() }

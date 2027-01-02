@@ -68,6 +68,11 @@ func spread(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEve
 		if people, err = q.ListPollVoters(ctx, dbgen.ListPollVotersParams{PollID: *a.PollID, Missing: a.Missing}); err != nil {
 			return err
 		}
+	case a.Owners:
+		var err error
+		if people, err = q.ListOwnerLogins(ctx, a.SocietyID); err != nil {
+			return err
+		}
 	default:
 		audience := dbgen.ListAudienceParams{
 			TenantID: *e.TenantID, SocietyID: &a.SocietyID, AccountWide: a.AccountWide, Permission: a.Permission, DepartmentID: a.DepartmentID, ClubID: a.ClubID,

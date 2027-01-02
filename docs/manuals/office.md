@@ -104,6 +104,27 @@ You get a message. Their bills, their home and the record you keep stay. If they
 4. A poll is no legal vote. For what the bylaws leave to a meeting, hold the meeting.
 5. **Groups**, "Make a group": everyone of a building, or whoever joins. Choose the resident who looks after it and ask them first. They can write to the group without you; you can withdraw what they wrote.
 
+## Letters
+
+1. **Letters**, "Wording": add a letter. We suggest words for three kinds. Change them as your society needs, and ask your adviser. Then **Confirm**: only then can anybody ask for it or get it.
+2. Residents ask for their home. Home and a message tell you when one waits. You can also write one yourself.
+3. Read the words, correct them for this one person if needed, enter a last day if you want one, and **Issue the letter**. It gets a number, and the person gets a message. Nobody can change it afterwards.
+4. A letter that nothing is unpaid cannot be issued while the home owes the society something. Decline it with a reason, or wait for the payment. What a club is owed is not looked at.
+5. A mistake? "It no longer counts", with a reason. Whoever scans the code then reads that. Write a new one.
+
+## The annual meeting
+
+1. **Meetings**, plan a general meeting. On its page, **Put the papers together**: choose the year of the accounts and the year of the budget.
+2. Read them. Is an entry missing? Post it and put them together again. **Give them to the owners** when they are right: after that they stay as they are.
+3. On the day, **Note who came**: one person for each home, an owner or somebody acting for them. You see how many homes are there. **Whether that is enough, your bylaws say**, and not the application.
+
+## Somebody else takes over an office
+
+1. **Handing over**, "Start": the office, who leaves and who comes. Both need a login.
+2. The one who leaves sees what is open: decisions, contracts that end soon, money, requests, and who has access. They add what the next one should know, and hand over.
+3. The one who comes reads the same list and confirms.
+4. **No access changes by this.** Give the new one their role, and end the old one under People when it is time.
+
 ## The committee
 
 Committees keeps who holds which office and since when. Meetings has the invitation, who came and the minutes. Resolutions are approved, published and cannot be changed afterwards; what costs more than the limit needs one.

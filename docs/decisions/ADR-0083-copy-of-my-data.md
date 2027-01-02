@@ -8,5 +8,4 @@
 - **Money of homes that they own or owned.** A tenant sees no bills of the owner.
 - **The file says what is not in it:** other people, small records of daily work such as things taken out of the gate, passwords, files, the audit trail, and what is outside the application.
 - **It is kept for one hour**, and at most five minutes more, in the private storage, and the link works for one minute. That a copy was made stays among the security events.
-- Some words in it stay in English, such as states of a booking.
 - **Nothing is deleted by it.** Deleting waits for the periods of the lawyer ([ADR-0025](ADR-0025-documents.md)), and deleting the account is [ADR-0061](ADR-0061-deleting-an-account.md).

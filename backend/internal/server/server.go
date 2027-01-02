@@ -32,10 +32,12 @@ import (
 	"github.com/pradiptac/socman/backend/internal/intake"
 	"github.com/pradiptac/socman/backend/internal/integration"
 	"github.com/pradiptac/socman/backend/internal/integration/adapter"
+	"github.com/pradiptac/socman/backend/internal/letter"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
 	"github.com/pradiptac/socman/backend/internal/mydata"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/organization"
+	"github.com/pradiptac/socman/backend/internal/overview"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/breached"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
@@ -96,7 +98,7 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 	s := &Server{
 		db: db, log: log, cfg: cfg, identity: people, registry: newRegistry(db),
 		routes: slices.Concat(people.Routes(), members.Routes(), tenants.Routes(), approval.NewService(db).Routes(),
-			resident.NewService(db, members).Routes(), property.NewService(db, files).Routes(), organization.NewService(db).Routes(),
+			resident.NewService(db, members).Routes(), property.NewService(db, files).Routes(), organization.NewService(db).Routes(), letter.NewService(db).Routes(), overview.NewService(db).Routes(),
 			notification.NewService(db, box, pushKeys.Public, cfg.PushApps(), cfg.SMSProvider != "", cfg.WhatsAppProvider != "").Routes(),
 			document.NewService(db, files).Routes(), reporting.NewService(db, files).Routes(),
 			gates.Routes(), integration.NewService(db, box, signer, gates, adapter.Known(), log).Routes(), maintenance.NewService(db, files).Routes(),

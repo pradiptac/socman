@@ -74,7 +74,7 @@ func TestSystemTransactionsAreRare(t *testing.T) {
 	t.Parallel()
 	allowed := []string{
 		"cmd/migrate", "cmd/worker", "tools/loadtest",
-		"internal/authorization", "internal/devseed", "internal/identity", "internal/integration/deviceauth", "internal/security/gatecode", "internal/finance/billlink", "internal/mydata", "internal/server", "internal/tenancy",
+		"internal/authorization", "internal/devseed", "internal/identity", "internal/integration/deviceauth", "internal/security/gatecode", "internal/finance/billlink", "internal/letter/lettercheck", "internal/mydata", "internal/server", "internal/tenancy",
 		// The platform's own business with its customers, and support, which crosses into an account that agreed.
 		"internal/installation", "internal/auditcopy", "internal/datacheck", "internal/recovery", "internal/subscription", "internal/support",
 		"internal/platform/database", "internal/platform/outbox",

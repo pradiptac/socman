@@ -21,6 +21,8 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
+	"github.com/pradiptac/socman/backend/internal/platform/reqctx"
 	"github.com/pradiptac/socman/backend/internal/tenancy"
 )
 
@@ -167,12 +169,13 @@ func (s *Service) List(ctx context.Context, p *authorization.Principal, societyI
 		if err != nil {
 			return err
 		}
+		say := func(text string) string { return language.Say(reqctx.From(ctx).Language, text) }
 		offer := func(at place) {
 			for _, r := range reports {
 				if r.allows(p, at, false) != nil {
 					continue
 				}
-				o := Offer{Report: r.key, Name: r.name, About: r.about, Period: r.period, ClubID: at.clubID, CanExport: r.allows(p, at, true) == nil}
+				o := Offer{Report: r.key, Name: say(r.name), About: say(r.about), Period: r.period, ClubID: at.clubID, CanExport: r.allows(p, at, true) == nil}
 				if at.clubID != nil {
 					o.Club = &at.name
 				}
@@ -327,10 +330,12 @@ func (s *Service) Report(ctx context.Context, p *authorization.Principal, societ
 		if err != nil {
 			return err
 		}
-		out = Report{Report: r.key, Name: r.name, Place: at.name, Period: r.period, Currency: at.currency}
+		in := reqctx.From(ctx).Language
+		out = Report{Report: r.key, Name: language.Say(in, r.name), Place: at.name, Period: r.period, Currency: at.currency}
 		if out.Table, err = r.run(ctx, q, at, d); err != nil {
 			return err
 		}
+		out.Table = out.in(in)
 		out.From, out.Until = d.From.Format(time.DateOnly), d.Until.Format(time.DateOnly)
 		return nil
 	})

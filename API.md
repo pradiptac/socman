@@ -29,7 +29,7 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 
 ## Areas
 
-845 calls.
+872 calls.
 
 | Area | What it holds | Calls |
 |---|---|---|
@@ -41,11 +41,12 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 | [Support](#support) | Our own staff looking into a society, after the customer agreed | 17 |
 | [Account recovery](#account-recovery) | Letting people back in who lost their second step, or whose account has no administrator | 5 |
 | [Installations](#installations) | Customers with an installation of their own | 5 |
-| [Societies](#societies) | Societies of a customer account | 19 |
+| [Societies](#societies) | Societies of a customer account | 21 |
 | [Property](#property) | Buildings, units, and who owns and lives in them | 38 |
 | [Residents](#residents) | The register of people and organisations | 16 |
 | [Uploads](#uploads) | Bringing in what a society has in a table | 7 |
-| [Governance](#governance) | Committees, meetings, resolutions, notices and approvals | 33 |
+| [Governance](#governance) | Committees, meetings, resolutions, notices and approvals | 45 |
+| [Letters](#letters) | Letters of the office: wording, wishes of residents, and a check for whoever holds the paper | 13 |
 | [Notifications](#notifications) | What the signed-in person is told | 14 |
 | [Messages](#messages) | How a society sends messages: wording, channels and delivery | 8 |
 | [Documents](#documents) | Documents that a society shares, and how long records are kept | 10 |
@@ -217,6 +218,8 @@ Societies of a customer account.
 | `POST /tenants/{tenantId}/societies` | Add a society | code, name, jurisdiction_code, timezone, currency | Society | `tenant.society.create` |
 | `GET /societies/{societyId}` | Get a society |  | Society | `society.settings.view` |
 | `PATCH /societies/{societyId}` | Edit a society | name, (registered_name), (registration_number), timezone, (language), version | Society | `society.settings.manage` |
+| `GET /societies/{societyId}/calendar` | List what happens in some days. What the reader may see elsewhere: meetings, their own bookings, bills and shifts, polls, and for the office what ends. At most 45 days | ?from, until | CalendarEntry list | Everybody who is signed in |
+| `POST /societies/{societyId}/find` | Find homes, people, bills, requests and vehicles. For those who see all homes. At most eight of each kind, and only what the reader could open. The words are not kept | words | Found list | `property.unit.view` |
 | `GET /tenants/{tenantId}` | Show the account that you work in |  | Account | `tenant.society.view` |
 | `GET /tenants/{tenantId}/organizations` | List the companies of an account |  | Organization list | `tenant.society.view` |
 | `POST /tenants/{tenantId}/organizations` | Add a company | name | Created | `tenant.organization.manage` |
@@ -334,6 +337,18 @@ Committees, meetings, resolutions, notices and approvals.
 | `PATCH /meetings/{meetingId}` | Change a scheduled meeting | title, starts_at, venue, agenda, version |  | `society.committee.manage` |
 | `POST /meetings/{meetingId}/cancel` | Cancel a meeting | reason |  | `society.committee.manage` |
 | `POST /meetings/{meetingId}/minutes` | Record or correct the minutes. A correction is a new revision; earlier ones stay | body |  | `society.committee.manage` |
+| `GET /meetings/{meetingId}/folder` | Show the papers and the attendance of a general meeting. Owners see what was shared with them, and how many homes came. Tenants see nothing of it |  | MeetingFolder | `society.committee.view` |
+| `POST /meetings/{meetingId}/papers` | Put the accounts, a budget and the resolutions together. Needs the right to see the accounts as well. They keep the figures of this moment. Can be repeated until they are shared | year_id, budget_year_id |  | `society.committee.manage` |
+| `POST /meetings/{meetingId}/papers/share` | Give the papers to everybody who owns a home. They cannot be changed or taken back afterwards | prepared_at |  | `society.committee.manage` |
+| `PUT /meetings/{meetingId}/attendance` | Note who came for a home. A second time for the same home replaces the first. Possible from 12 hours before the start | unit_id, name, came_as |  | `society.committee.manage` |
+| `POST /meetings/{meetingId}/attendance/remove` | Take a home off the attendance | unit_id |  | `society.committee.manage` |
+| `GET /societies/{societyId}/handovers` | List the offices that are handed over. Those who only take part see their own. At most the 200 newest |  | OfficeHandoverListItem list | Everybody who is signed in |
+| `POST /societies/{societyId}/handovers` | Start handing over an office. It gives and ends no rights | office, from, to | Created | `society.handover.manage` |
+| `GET /societies/{societyId}/handover-people` | Find people who can hand over or take over. At most 20 who have a login | ?(search) | HandoverPerson list | `society.handover.manage` |
+| `GET /handovers/{handoverId}` | Show an office that is handed over |  | OfficeHandover | Everybody who is signed in |
+| `POST /handovers/{handoverId}/hand-over` | Hand an office over, with what is open. For the person who leaves, or somebody who manages it in their place, but not the one who takes over | (words) |  | Everybody who is signed in |
+| `POST /handovers/{handoverId}/accept` | Confirm that an office was taken over. For the person who takes over | (words) |  | Everybody who is signed in |
+| `POST /handovers/{handoverId}/cancel` | Stop handing over an office | reason |  | `society.handover.manage` |
 | `GET /societies/{societyId}/resolutions` | List resolutions. Unpublished ones appear only for those who take part in the committee | ?(cursor), (limit) | ResolutionListItem list | `society.committee.view` |
 | `POST /societies/{societyId}/resolutions` | Draft a resolution | (meeting_id), title, body | Created | `society.committee.manage` |
 | `GET /resolutions/{resolutionId}` | Show a resolution |  | Resolution | `society.committee.view` |
@@ -354,6 +369,26 @@ Committees, meetings, resolutions, notices and approvals.
 | `GET /societies/{societyId}/departments` | List teams and who works in them |  | Department list | `society.department.view` |
 | `POST /societies/{societyId}/departments` | Add a team | name, (club_id) | Created | `society.department.manage` |
 | `PATCH /departments/{departmentId}` | Rename, close or reopen a team. A team cannot close while kinds of requests or unfinished work go to it | name, status, version |  | `society.department.manage` |
+
+## Letters
+
+Letters of the office: wording, wishes of residents, and a check for whoever holds the paper.
+
+| Call | What it does | Send | Answer | Who |
+|---|---|---|---|---|
+| `GET /societies/{societyId}/letter-templates` | List the letters that there are words for. Residents get those that they can ask for, without the words |  | LetterTemplate list | `society.letter.view` |
+| `POST /societies/{societyId}/letter-templates` | Add a wording. It is a draft until somebody confirms it | kind, title, body, may_ask | Created | `society.letter.manage` |
+| `PATCH /letter-templates/{letterTemplateId}` | Change a wording. New words have to be confirmed again | title, body, may_ask, version |  | `society.letter.manage` |
+| `POST /letter-templates/{letterTemplateId}/confirm` | Confirm a wording for the society | version |  | `society.letter.manage` |
+| `POST /letter-templates/{letterTemplateId}/retire` | Take a wording away. Letters that were issued with it stay |  |  | `society.letter.manage` |
+| `GET /societies/{societyId}/letters` | List letters. Newest first. Residents see those they asked for themselves | ?(cursor), (limit), (open) | LetterListItem list | `society.letter.view` |
+| `POST /units/{unitId}/letters` | Ask for a letter for a home. For your own home, or any home for the office. Only owners can ask for a letter about dues | template_id, (name), (details) | Created | `society.letter.request` |
+| `GET /letters/{letterId}` | Show a letter |  | Letter | `society.letter.view` |
+| `POST /letters/{letterId}/issue` | Issue a letter with the next number. A letter about dues is refused while the home owes something in the book of the society. The text cannot change afterwards | (body), (valid_until), wording_version |  | `society.letter.manage` |
+| `POST /letters/{letterId}/decline` | Decline the wish for a letter | reason |  | `society.letter.manage` |
+| `POST /letters/{letterId}/withdraw` | Take back your wish for a letter |  |  | `society.letter.request` |
+| `POST /letters/{letterId}/cancel` | Take back a letter that was issued. Whoever checks the paper learns that it is no longer valid | reason |  | `society.letter.manage` |
+| `POST /letter-checks` | Check whether a letter is genuine. For whoever has the paper. It does not say what stands in the letter, or about whom | code | CheckedLetter | Everybody |
 
 ## Notifications
 

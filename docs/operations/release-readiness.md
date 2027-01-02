@@ -100,8 +100,8 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 - A visit counts as entered even if the barrier did not open. Cheap gate cards can be copied.
 - A new `ENCRYPTION_KEY` means that devices and cards have to be connected again.
 - Customers' own domains only with an installation of their own. No name or logo of a customer yet.
-- Hindi, Kannada and Marathi were not yet read by [native speakers](../for-experts/translators.md). Office screens are in English and Hindi, SMS and WhatsApp in English only. Some texts of the server stay English, such as
-  the names of accounts and the headings of Excel files.
+- Hindi, Kannada and Marathi were not yet read by [native speakers](../for-experts/translators.md). Office screens are in English and Hindi, SMS and WhatsApp in English only. Still English: the names of accounts
+  and of roles, and the tables for bringing in lists.
 - Bookings of shared places carry no tax. When a household moves out, the office sees the later ones and cancels them together. Those of a club belong to the member and stay.
 - The value of the store is worked out with the prices of now. It is off until a society turns it on with its accountant.
 - Polls are no legal votes. There are no elections until a lawyer has read the bylaws. Whoever reads the database directly while a secret poll is open, or a backup from that time, could find out who chose what.
@@ -109,8 +109,10 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 - Small shops: the app checks no licence. **The lawyer has to say what a society and we must do when residents sell food.** Pay of household help is a note of the home and no proof.
 - Fixed deposits: tax that the bank keeps back is entered by hand. Whether interest has to be booked before it is paid is a question for the accountant. Bills from a file are not in the tax report.
 - Shops see their bills through a link without a login: whoever has the link sees them, until it is stopped or 90 days are over. Lowering such a bill does not work out the tax.
-- The file with one's own data leaves out files and the audit trail, and some words in it are English. A backup can hold a file that was deleted after its hour. The lawyer has to say whether the file is enough.
-- In the audit trail, something that was refused shows the technical name of the permission.
+- The file with one's own data leaves out files and the audit trail. A backup can hold a file that was deleted after its hour. The lawyer has to say whether the file is enough.
+- Letters: **the lawyer has not read our suggested wordings.** They carry no signature. That nothing is unpaid looks at the books of the society and not at those of a club.
+- The annual meeting: the application counts the homes that came and does not know the bylaws. Handing over an office changes no access.
+- Calendar: a copy in the calendar of the phone does not follow later changes. The app for Android opens the calendar of the phone, not tried on a real one. The iPhone app and older apps have no button for it.
 - The word list is short and mostly English; native speakers have to add to it. The privacy page is a draft that no lawyer has confirmed. Deleting an account leaves the records of the society.
 - GST and TDS are off until a tax adviser confirms the rules. The file for Tally was not tried in Tally. Files of real banks were not tried either, only ones that we wrote.
 - What MyGate has and we do not: [comparison](../product/mygate-gap-analysis.md).

@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/pradiptac/socman/backend/internal/accounting"
 	"github.com/pradiptac/socman/backend/internal/audit"
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
@@ -24,9 +25,12 @@ const (
 	maxBody  = 20000
 )
 
-type Service struct{ db *database.DB }
+type Service struct {
+	db    *database.DB
+	books *accounting.Service
+}
 
-func NewService(db *database.DB) *Service { return &Service{db: db} }
+func NewService(db *database.DB) *Service { return &Service{db, accounting.NewService(db)} }
 
 func (s *Service) Routes() []httpx.Route {
 	society := endpoint.Record{Param: "societyId", What: "society"}
@@ -34,7 +38,12 @@ func (s *Service) Routes() []httpx.Route {
 	term := endpoint.Record{Param: "committeeMemberId", What: "committee term"}
 	meeting := endpoint.Record{Param: "meetingId", What: "meeting"}
 	resolution := endpoint.Record{Param: "resolutionId", What: "resolution"}
+	handover := endpoint.Record{Param: "handoverId", What: "handing over"}
 	notice := endpoint.Record{Param: "noticeId", What: "notice"}
+	// The two people of a handing over need no permission for it, whatever their role is. The service knows who they are.
+	mine := func(method, path string, h httpx.HandlerFunc) httpx.Route {
+		return httpx.Route{Method: method, Path: path, Access: httpx.SignedIn, Handler: h}
+	}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
 	}
@@ -62,6 +71,20 @@ func (s *Service) Routes() []httpx.Route {
 		route("PATCH", "/meetings/{meetingId}", manage, endpoint.Act(meeting, s.UpdateMeeting)),
 		route("POST", "/meetings/{meetingId}/cancel", manage, endpoint.Act(meeting, s.CancelMeeting)),
 		route("POST", "/meetings/{meetingId}/minutes", manage, endpoint.Act(meeting, s.RecordMinutes)),
+
+		route("GET", "/meetings/{meetingId}/folder", view, endpoint.Get(meeting, s.Folder)),
+		route("POST", "/meetings/{meetingId}/papers", manage, endpoint.Act(meeting, s.PreparePapers)),
+		route("POST", "/meetings/{meetingId}/papers/share", manage, endpoint.Act(meeting, s.SharePapers)),
+		route("PUT", "/meetings/{meetingId}/attendance", manage, endpoint.Act(meeting, s.NoteAttendance)),
+		route("POST", "/meetings/{meetingId}/attendance/remove", manage, endpoint.Act(meeting, s.RemoveAttendance)),
+
+		mine("GET", "/societies/{societyId}/handovers", endpoint.Get(society, s.Handovers)),
+		route("POST", "/societies/{societyId}/handovers", authorization.HandoverManage, endpoint.CreateOnce(society, s.StartHandover)),
+		route("GET", "/societies/{societyId}/handover-people", authorization.HandoverManage, s.getHandoverPeople(society)),
+		mine("GET", "/handovers/{handoverId}", endpoint.Get(handover, s.Handover)),
+		mine("POST", "/handovers/{handoverId}/hand-over", endpoint.Act(handover, s.HandOver)),
+		mine("POST", "/handovers/{handoverId}/accept", endpoint.Act(handover, s.AcceptHandover)),
+		route("POST", "/handovers/{handoverId}/cancel", authorization.HandoverManage, endpoint.Act(handover, s.CancelHandover)),
 
 		route("GET", "/societies/{societyId}/resolutions", view, endpoint.Page(society, s.Resolutions)),
 		route("POST", "/societies/{societyId}/resolutions", manage, endpoint.CreateOnce(society, s.CreateResolution)),

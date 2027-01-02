@@ -22,7 +22,9 @@ translation before customers rely on it. That has not happened yet.**
 Added in Phase 25, as the owner decided. Screens that only the office opens need a translation into Hindi and no other language. They are listed in `frontend/apps/web/words/office.ts`. **Everything that is not in this list needs all
 languages**, so a forgotten new screen fails the test and not the reader. Who reads Kannada or Marathi sees these screens in English.
 
-Still English for everybody: files and their headings (bringing in lists, exports, reports to download), names of accounts in a new book, the poster for the gate, the draft of the privacy page, and what the server says about roles and rights.
+Since Phase 27 the files of reports, the roster and the copy of one's own data follow the language of the reader, and the screens name rights in their language.
+
+Still English for everybody: the tables for bringing in lists, names of accounts in a new book, the poster for the gate, the draft of the privacy page, and the names of the roles.
 
 ## Adding a language
 

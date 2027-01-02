@@ -7,12 +7,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Days } from "@/components/days";
 import { Badge, Empty, Loaded, Notice, PageHeader, Panel } from "@/components/ui";
 import { FileLink } from "@/components/file-link";
-import { api, call, type AccountGroup, type Book } from "@/lib/api/client";
+import { api, call, type Book } from "@/lib/api/client";
 import { formatDay, formatMoney, today } from "@/lib/format";
 import { t } from "@/lib/language";
 
 import { useBooks, yearOf } from "./data";
 import { InBook } from "./frame";
+import { AccountGroupRows } from "./group-rows";
 import { PrintButton } from "./sheet";
 import { usualSide } from "./words";
 
@@ -122,57 +123,6 @@ const plain = (book: Book) => (minor: number) => formatMoney(minor, book.currenc
 const behind = (accountId: string, from: string, until: string) =>
   `/statements/${accountId}?from=${from}&until=${until}`;
 
-function Group({
-  title,
-  total,
-  group,
-  extra = [],
-  sum,
-  amount,
-  link,
-}: {
-  title: string;
-  total: string;
-  group: AccountGroup;
-  extra?: [string, number][];
-  /** When something else than accounts counts as well. */
-  sum?: number;
-  amount: (minor: number) => string;
-  link: (accountId: string) => string;
-}) {
-  return (
-    <>
-      <tbody>
-        <tr>
-          <th scope="colgroup" colSpan={2} className="pt-6 text-base! text-foreground!">
-            {title}
-          </th>
-        </tr>
-        {group.accounts.map((account) => (
-          <tr key={account.id}>
-            <td>
-              <Link href={link(account.id)} className="link">
-                {account.name}
-              </Link>
-            </td>
-            <td className="amount">{amount(account.amount_minor)}</td>
-          </tr>
-        ))}
-        {extra.map(([label, minor]) => (
-          <tr key={label}>
-            <td>{label}</td>
-            <td className="amount">{amount(minor)}</td>
-          </tr>
-        ))}
-        <tr className="font-semibold">
-          <td>{total}</td>
-          <td className="amount">{amount(sum ?? group.total_minor)}</td>
-        </tr>
-      </tbody>
-    </>
-  );
-}
-
 function Result({ book, from, until }: { book: Book; from: string; until: string }) {
   const query = useQuery({
     queryKey: ["result", book.id, from, until],
@@ -193,14 +143,14 @@ function Result({ book, from, until }: { book: Book; from: string; until: string
       {(report) => (
         <Panel className="max-w-3xl">
           <table className="table statement">
-            <Group
+            <AccountGroupRows
               title={t("Income")}
               total={t("Total income")}
               group={report.income}
               amount={amount}
               link={link}
             />
-            <Group
+            <AccountGroupRows
               title={t("Expenses")}
               total={t("Total expenses")}
               group={report.expenses}
@@ -241,21 +191,21 @@ function Position({ book, until }: { book: Book; until: string }) {
       {(report) => (
         <Panel className="max-w-3xl">
           <table className="table statement">
-            <Group
+            <AccountGroupRows
               title={t("What it owns and is owed")}
               total={t("Total")}
               group={report.assets}
               amount={amount}
               link={link}
             />
-            <Group
+            <AccountGroupRows
               title={t("What it owes")}
               total={t("Total owed")}
               group={report.liabilities}
               amount={amount}
               link={link}
             />
-            <Group
+            <AccountGroupRows
               title={t("Funds")}
               total={t("Total funds")}
               group={report.equity}

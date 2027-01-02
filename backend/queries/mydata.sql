@@ -28,7 +28,7 @@ SELECT 'sessions'::text AS section, s.created_at AS at, ARRAY[to_char(s.created_
     to_char(s.last_seen_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI'), COALESCE(host(s.ip_address), ''), COALESCE(s.user_agent, '')]::text[] AS cells
 FROM identity.sessions s WHERE s.user_id = @user_id
 UNION ALL
-SELECT 'security', e.occurred_at, ARRAY[to_char(e.occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI'), replace(e.event_type, '_', ' '), e.outcome,
+SELECT 'security', e.occurred_at, ARRAY[to_char(e.occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI'), e.event_type, e.outcome,
     COALESCE(host(e.ip_address), ''), COALESCE(e.user_agent, '')]::text[]
 FROM audit.security_events e WHERE e.user_id = @user_id
 ORDER BY 2 DESC;
@@ -49,11 +49,11 @@ found AS (
     UNION ALL SELECT 'homes', l.tenant_id, l.society_id, l.valid_from::timestamptz, ARRAY[u.code, CASE WHEN l.owns THEN 'owner' WHEN l.rents THEN 'tenant' ELSE 'lives here' END,
         to_char(l.valid_from, 'YYYY-MM-DD'), COALESCE(to_char(l.valid_until, 'YYYY-MM-DD'), '')]
     FROM property.unit_links l JOIN property.units u ON u.id = l.unit_id WHERE l.user_id = @user_id::uuid
-    UNION ALL SELECT 'consents', c.tenant_id, c.society_id, c.granted_at, ARRAY[replace(c.purpose, '_', ' '), c.granted_at::text, COALESCE(c.withdrawn_at::text, '')]
+    UNION ALL SELECT 'consents', c.tenant_id, c.society_id, c.granted_at, ARRAY[c.purpose, c.granted_at::text, COALESCE(c.withdrawn_at::text, '')]
     FROM resident.consents c JOIN me ON me.id = c.resident_id
-    UNION ALL SELECT 'consents', p.tenant_id, p.society_id, p.agreed_at, ARRAY['messages by ' || p.channel || ' to the number that ends in ' || p.ending, p.agreed_at::text, '']
+    UNION ALL SELECT 'consents', p.tenant_id, p.society_id, p.agreed_at, ARRAY['Messages by ' || CASE p.channel WHEN 'sms' THEN 'SMS' ELSE 'WhatsApp' END || ' to the number that ends in ' || p.ending, p.agreed_at::text, '']
     FROM communications.phones p WHERE p.user_id = @user_id::uuid AND p.agreed_at IS NOT NULL
-    UNION ALL SELECT 'checks', c.tenant_id, c.society_id, c.checked_at, ARRAY[replace(c.document_type, '_', ' '), c.checked_at::text]
+    UNION ALL SELECT 'checks', c.tenant_id, c.society_id, c.checked_at, ARRAY[c.document_type, c.checked_at::text]
     FROM resident.identity_checks c JOIN me ON me.id = c.resident_id
     UNION ALL SELECT 'contacts', c.tenant_id, c.society_id, c.created_at, ARRAY[COALESCE(c.relationship, ''), c.created_at::text]
     FROM resident.emergency_contacts c JOIN me ON me.id = c.resident_id
@@ -67,13 +67,13 @@ found AS (
     FROM security.passes p WHERE p.society_id IN (SELECT id FROM places) AND p.created_by = @user_id::uuid
     UNION ALL SELECT 'answers', v.tenant_id, v.society_id, v.answered_at, ARRAY[v.answered_at::text, v.purpose, v.status]
     FROM security.visits v WHERE v.society_id IN (SELECT id FROM places) AND v.answered_by = @user_id::uuid AND v.answered_at IS NOT NULL
-    UNION ALL SELECT 'requests', t.tenant_id, t.society_id, t.created_at, ARRAY[t.number::text, t.title, COALESCE(t.description, ''), t.created_at::text, replace(t.status, '_', ' ')]
+    UNION ALL SELECT 'requests', t.tenant_id, t.society_id, t.created_at, ARRAY[t.number::text, t.title, COALESCE(t.description, ''), t.created_at::text, t.status]
     FROM maintenance.tickets t WHERE t.society_id IN (SELECT id FROM places) AND t.created_by = @user_id::uuid
     UNION ALL SELECT 'comments', c.tenant_id, c.society_id, c.created_at, ARRAY[t.number::text, c.created_at::text, COALESCE(c.text, '')]
     FROM maintenance.ticket_updates c JOIN maintenance.tickets t ON t.id = c.ticket_id WHERE c.actor_id = @user_id::uuid AND c.kind = 'comment'
-    UNION ALL SELECT 'moves', r.tenant_id, r.society_id, r.created_at, ARRAY[u.code, replace(r.kind, '_', ' '), COALESCE(to_char(r.planned_on, 'YYYY-MM-DD'), ''), COALESCE(r.note, ''), r.created_at::text, r.status]
+    UNION ALL SELECT 'moves', r.tenant_id, r.society_id, r.created_at, ARRAY[u.code, r.kind, COALESCE(to_char(r.planned_on, 'YYYY-MM-DD'), ''), COALESCE(r.note, ''), r.created_at::text, r.status]
     FROM property.move_requests r JOIN property.units u ON u.id = r.unit_id WHERE r.society_id IN (SELECT id FROM places) AND r.requested_by = @user_id::uuid
-    UNION ALL SELECT 'alarms', e.tenant_id, e.society_id, e.raised_at, ARRAY[e.raised_at::text, replace(e.kind, '_', ' '), COALESCE(e.place, ''), COALESCE(e.closed_at::text, '')]
+    UNION ALL SELECT 'alarms', e.tenant_id, e.society_id, e.raised_at, ARRAY[e.raised_at::text, e.kind, COALESCE(e.place, ''), COALESCE(e.closed_at::text, '')]
     FROM security.emergencies e WHERE e.society_id IN (SELECT id FROM places) AND e.raised_by = @user_id::uuid
     UNION ALL SELECT 'bookings', b.tenant_id, b.society_id, b.starts_at, ARRAY[p.name, b.starts_at::text, b.ends_at::text, b.status, round(b.price_minor / 100.0, 2)::text]
     FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id WHERE b.society_id IN (SELECT id FROM places) AND b.created_by = @user_id::uuid
@@ -119,6 +119,14 @@ found AS (
     FROM hr.shifts s JOIN staff ON staff.id = s.employee_id WHERE s.cancelled_at IS NULL
     UNION ALL SELECT 'shifts', s.tenant_id, s.society_id, s.started_at, ARRAY[g.name, s.started_at::text, COALESCE(s.ended_at::text, '')]
     FROM security.shifts s JOIN security.gates g ON g.id = s.gate_id WHERE s.society_id IN (SELECT id FROM places) AND s.user_id = @user_id::uuid
+    UNION ALL SELECT 'letters', l.tenant_id, l.society_id, l.requested_at, ARRAY[COALESCE(l.number::text, ''), l.title, u.code,
+        -- What it is for, only if it is about the person: one can ask for somebody else in the home.
+        CASE WHEN EXISTS (SELECT 1 FROM me WHERE me.society_id = l.society_id AND lower(me.display_name) = lower(l.name)) THEN COALESCE(l.details, '') ELSE '' END, l.requested_at::text, COALESCE(to_char(l.issued_on, 'YYYY-MM-DD'), ''), l.status]
+    FROM organization.letters l JOIN property.units u ON u.id = l.unit_id WHERE l.society_id IN (SELECT id FROM places) AND l.requested_by = @user_id::uuid
+        -- The office writes letters for others, and those are not about the one who wrote them.
+        AND EXISTS (SELECT 1 FROM property.unit_links x WHERE x.user_id = @user_id::uuid AND x.unit_id = l.unit_id)
+    UNION ALL SELECT 'handovers', h.tenant_id, h.society_id, h.created_at, ARRAY[h.office, CASE WHEN h.from_user = @user_id::uuid THEN 'handed over' ELSE 'took over' END, h.created_at::text, h.status]
+    FROM organization.handovers h WHERE h.society_id IN (SELECT id FROM places) AND @user_id::uuid IN (h.from_user, h.to_user)
     UNION ALL SELECT 'problems', r.tenant_id, r.society_id, r.created_at, ARRAY[r.created_at::text, r.page, r.words, r.status]
     FROM platform.problem_reports r WHERE r.reported_by = @user_id::uuid
     UNION ALL SELECT 'told', n.tenant_id, n.society_id, date_trunc('month', n.created_at), ARRAY[to_char(date_trunc('month', n.created_at), 'YYYY-MM'), count(*)::text]

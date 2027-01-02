@@ -2214,6 +2214,541 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/meetings/{meetingId}/folder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show the papers and the attendance of a general meeting
+     * @description Owners see what was shared with them, and how many homes came. Tenants see nothing of it.
+     */
+    get: operations["getMeetingFolder"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{meetingId}/papers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Put the accounts, a budget and the resolutions together
+     * @description Needs the right to see the accounts as well. They keep the figures of this moment. Can be repeated until they are shared.
+     */
+    post: operations["prepareMeetingPapers"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{meetingId}/papers/share": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Give the papers to everybody who owns a home
+     * @description They cannot be changed or taken back afterwards.
+     */
+    post: operations["shareMeetingPapers"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{meetingId}/attendance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Note who came for a home
+     * @description A second time for the same home replaces the first. Possible from 12 hours before the start.
+     */
+    put: operations["noteMeetingAttendance"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{meetingId}/attendance/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a home off the attendance */
+    post: operations["removeMeetingAttendance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/handovers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the offices that are handed over
+     * @description Those who only take part see their own. At most the 200 newest.
+     */
+    get: operations["listHandovers"];
+    put?: never;
+    /**
+     * Start handing over an office
+     * @description It gives and ends no rights.
+     */
+    post: operations["startHandover"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/handover-people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Find people who can hand over or take over
+     * @description At most 20 who have a login.
+     */
+    get: operations["listHandoverPeople"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/handovers/{handoverId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handoverId: string;
+      };
+      cookie?: never;
+    };
+    /** Show an office that is handed over */
+    get: operations["getHandover"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/handovers/{handoverId}/hand-over": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handoverId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Hand an office over, with what is open
+     * @description For the person who leaves, or somebody who manages it in their place, but not the one who takes over.
+     */
+    post: operations["handOver"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/handovers/{handoverId}/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handoverId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm that an office was taken over
+     * @description For the person who takes over.
+     */
+    post: operations["acceptHandover"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/handovers/{handoverId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handoverId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop handing over an office */
+    post: operations["cancelHandover"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/letter-templates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the letters that there are words for
+     * @description Residents get those that they can ask for, without the words.
+     */
+    get: operations["listLetterTemplates"];
+    put?: never;
+    /**
+     * Add a wording
+     * @description It is a draft until somebody confirms it.
+     */
+    post: operations["createLetterTemplate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/letter-templates/{letterTemplateId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterTemplateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a wording
+     * @description New words have to be confirmed again.
+     */
+    patch: operations["updateLetterTemplate"];
+    trace?: never;
+  };
+  "/letter-templates/{letterTemplateId}/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterTemplateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Confirm a wording for the society */
+    post: operations["confirmLetterTemplate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/letter-templates/{letterTemplateId}/retire": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterTemplateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take a wording away
+     * @description Letters that were issued with it stay.
+     */
+    post: operations["retireLetterTemplate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/letters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List letters
+     * @description Newest first. Residents see those they asked for themselves.
+     */
+    get: operations["listLetters"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/units/{unitId}/letters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask for a letter for a home
+     * @description For your own home, or any home for the office. Only owners can ask for a letter about dues.
+     */
+    post: operations["askForLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/letters/{letterId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a letter */
+    get: operations["getLetter"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/letters/{letterId}/issue": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Issue a letter with the next number
+     * @description A letter about dues is refused while the home owes something in the book of the society. The text cannot change afterwards.
+     */
+    post: operations["issueLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/letters/{letterId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decline the wish for a letter */
+    post: operations["declineLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/letters/{letterId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take back your wish for a letter */
+    post: operations["withdrawLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/letters/{letterId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take back a letter that was issued
+     * @description Whoever checks the paper learns that it is no longer valid.
+     */
+    post: operations["cancelLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/letter-checks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check whether a letter is genuine
+     * @description For whoever has the paper. It does not say what stands in the letter, or about whom.
+     */
+    post: operations["checkLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/calendar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List what happens in some days
+     * @description What the reader may see elsewhere: meetings, their own bookings, bills and shifts, polls, and for the office what ends. At most 45 days.
+     */
+    get: operations["getCalendar"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/find": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Find homes, people, bills, requests and vehicles
+     * @description For those who see all homes. At most eight of each kind, and only what the reader could open. The words are not kept.
+     */
+    post: operations["findAnything"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/societies/{societyId}/resolutions": {
     parameters: {
       query?: never;
@@ -15151,6 +15686,346 @@ export interface components {
       agenda: string[];
       /** @description Every revision, newest first */
       minutes: components["schemas"]["Minutes"][];
+    };
+    MeetingFolder: {
+      papers: components["schemas"]["MeetingPapersState"] | null;
+      attendance: components["schemas"]["HomesPresent"] | null;
+      can_prepare: boolean;
+      can_note: boolean;
+    };
+    MeetingPapersState: {
+      prepared_by: string;
+      /** Format: date-time */
+      prepared_at: string;
+      /** Format: date-time */
+      shared_at: string | null;
+      content: components["schemas"]["MeetingPapers"];
+    };
+    /** @description The figures of the moment when they were put together. */
+    MeetingPapers: {
+      year: string;
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      until: string;
+      currency: string;
+      result: components["schemas"]["ProfitAndLoss"];
+      balance_sheet: components["schemas"]["BalanceSheet"];
+      budget: components["schemas"]["Budget"];
+      /** @description From the first day of the year until they were put together */
+      resolutions: components["schemas"]["PastResolution"][];
+      agenda: string[];
+    };
+    PastResolution: {
+      number: number | null;
+      title: string;
+      /** Format: date-time */
+      approved_at: string | null;
+    };
+    /** @description Counts homes. Whether enough came, the bylaws say. People is null for those who only see the count. */
+    HomesPresent: {
+      came: number;
+      homes: number;
+      people: components["schemas"]["Attendant"][] | null;
+    };
+    Attendant: {
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      name: string;
+      /** @enum {string} */
+      came_as: "owner" | "representative";
+      /** Format: date-time */
+      noted_at: string;
+    };
+    NewAttendant: {
+      /** Format: uuid */
+      unit_id: string;
+      name: string;
+      /** @enum {string} */
+      came_as: "owner" | "representative";
+    };
+    AttendanceHome: {
+      /** Format: uuid */
+      unit_id: string;
+    };
+    MeetingYears: {
+      /** Format: uuid */
+      year_id: string;
+      /** Format: uuid */
+      budget_year_id: string;
+    };
+    SharePapers: {
+      /**
+       * Format: date-time
+       * @description When the papers were put together that you looked at
+       */
+      prepared_at: string;
+    };
+    OfficeHandoverListItem: {
+      /** Format: uuid */
+      id: string;
+      office: string;
+      /** @enum {string} */
+      status: "started" | "handed_over" | "accepted" | "cancelled";
+      /** Format: date-time */
+      started_at: string;
+      /** Format: date-time */
+      handed_over_at: string | null;
+      /** Format: date-time */
+      accepted_at: string | null;
+      from: string;
+      to: string;
+    };
+    HandoverPerson: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+    };
+    NewOfficeHandover: {
+      office: string;
+      /** Format: uuid */
+      from: string;
+      /** Format: uuid */
+      to: string;
+    };
+    HandoverWords: {
+      words?: string | null;
+    };
+    /** @description A part is null when the person who handed over, or the reader, could not see it. */
+    OpenMatters: {
+      approvals: components["schemas"]["WaitingMatter"][] | null;
+      contracts: components["schemas"]["EndingContract"][] | null;
+      money: components["schemas"]["HeldMoney"][] | null;
+      currency: string;
+      /** Format: int64 */
+      open_requests: number | null;
+      access: components["schemas"]["PersonWithAccess"][];
+      /** @description The parts of which the person who handed over saw only some */
+      partly: ("approvals" | "contracts" | "access")[];
+    };
+    WaitingMatter: {
+      summary: string;
+      /** Format: date-time */
+      since: string;
+    };
+    EndingContract: {
+      name: string;
+      /** Format: date */
+      ends_on: string;
+    };
+    HeldMoney: {
+      name: string;
+      kind: string;
+      /** Format: int64 */
+      balance_minor: number;
+      /** Format: date */
+      compared_until: string | null;
+    };
+    PersonWithAccess: {
+      /** Format: uuid */
+      user_id: string;
+      name: string;
+      roles: string;
+    };
+    OfficeHandover: {
+      /** Format: uuid */
+      id: string;
+      office: string;
+      /** @enum {string} */
+      status: "started" | "handed_over" | "accepted" | "cancelled";
+      /** Format: date-time */
+      started_at: string;
+      /** Format: date-time */
+      handed_over_at: string | null;
+      /** Format: date-time */
+      accepted_at: string | null;
+      from: string;
+      to: string;
+      /** Format: uuid */
+      from_user_id: string;
+      /** Format: uuid */
+      to_user_id: string;
+      words: string | null;
+      handed_over_by: string | null;
+      accepted_words: string | null;
+      cancel_reason: string | null;
+      content: components["schemas"]["OpenMatters"] | null;
+      can_hand_over: boolean;
+      can_accept: boolean;
+      can_cancel: boolean;
+    };
+    LetterTemplate: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "no_dues" | "residence" | "permission" | "other";
+      title: string;
+      body: string | null;
+      may_ask: boolean;
+      /** @enum {string} */
+      status: "draft" | "active" | "retired";
+      confirmed_by: string | null;
+      /** Format: date-time */
+      confirmed_at: string | null;
+      version: number;
+    };
+    NewLetterTemplate: {
+      /** @enum {string} */
+      kind: "no_dues" | "residence" | "permission" | "other";
+      title: string;
+      /** @description Can hold the gaps {name}, {home}, {society}, {date} and {details} */
+      body: string;
+      may_ask: boolean;
+    };
+    LetterTemplateChange: {
+      title: string;
+      body: string;
+      may_ask: boolean;
+      version: number;
+    };
+    LetterTemplateVersion: {
+      version: number;
+    };
+    LetterListItem: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "no_dues" | "residence" | "permission" | "other";
+      title: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      name: string;
+      /** @enum {string} */
+      status: "asked" | "issued" | "declined" | "withdrawn" | "cancelled";
+      number: number | null;
+      /** Format: date */
+      issued_on: string | null;
+      /** Format: date */
+      valid_until: string | null;
+      requested_by: string;
+      /** Format: date-time */
+      requested_at: string;
+    };
+    LetterHead: {
+      society: string;
+      registered_name: string | null;
+      registration_number: string | null;
+      address: {
+        [key: string]: unknown;
+      };
+    };
+    Letter: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "no_dues" | "residence" | "permission" | "other";
+      title: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      name: string;
+      /** @enum {string} */
+      status: "asked" | "issued" | "declined" | "withdrawn" | "cancelled";
+      number: number | null;
+      /** Format: date */
+      issued_on: string | null;
+      /** Format: date */
+      valid_until: string | null;
+      requested_by: string;
+      /** Format: date-time */
+      requested_at: string;
+      details: string | null;
+      reason: string | null;
+      head: components["schemas"]["LetterHead"];
+      body: string | null;
+      draft: string | null;
+      check_code: string | null;
+      decided_by: string | null;
+      /** Format: date-time */
+      decided_at: string | null;
+      cancelled_by: string | null;
+      /** Format: date-time */
+      cancelled_at: string | null;
+      /** @description The wording behind the draft. It goes along when the letter is issued */
+      wording_version: number | null;
+      /** Format: int64 */
+      due_minor: number | null;
+      currency: string | null;
+      can_withdraw: boolean;
+      can_decide: boolean;
+      can_cancel: boolean;
+    };
+    NewLetter: {
+      /** Format: uuid */
+      template_id: string;
+      /** @description Whom it is about. Empty for yourself */
+      name?: string;
+      details?: string | null;
+    };
+    IssueLetter: {
+      /** @description The final text. Without it the wording is used as it is */
+      body?: string | null;
+      /** Format: date */
+      valid_until?: string | null;
+      /** @description The one that came with the draft. With another one the answer is 409 */
+      wording_version: number;
+    };
+    LetterCode: {
+      code: string;
+    };
+    CheckedLetter: {
+      society: string;
+      title: string;
+      number: number;
+      /** Format: date */
+      issued_on: string;
+      /** Format: date */
+      valid_until: string | null;
+      /** @enum {string} */
+      state: "valid" | "expired" | "cancelled";
+    };
+    CalendarEntry: {
+      /** @enum {string} */
+      kind:
+        | "meeting"
+        | "booking"
+        | "club_booking"
+        | "bill"
+        | "shift"
+        | "poll"
+        | "contract"
+        | "vendor_contract"
+        | "agreement"
+        | "deposit";
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** Format: date-time */
+      starts_at: string | null;
+      /** Format: date-time */
+      ends_at: string | null;
+      /** Format: date */
+      day: string;
+      place: string;
+      /** Format: int64 */
+      amount_minor: number | null;
+      currency: string | null;
+      /** @description Of the society. The day is in it */
+      timezone: string;
+    };
+    FindWords: {
+      /** @description At least two characters or one digit */
+      words: string;
+    };
+    Found: {
+      /** @enum {string} */
+      kind: "home" | "person" | "bill" | "payer_bill" | "request" | "vehicle";
+      /** Format: uuid */
+      id: string;
+      title: string;
+      more: string;
     };
     Minutes: {
       revision: number;
@@ -29123,6 +29998,832 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  getMeetingFolder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MeetingFolder"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  prepareMeetingPapers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MeetingYears"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  shareMeetingPapers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SharePapers"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  noteMeetingAttendance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewAttendant"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removeMeetingAttendance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AttendanceHome"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listHandovers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OfficeHandoverListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  startHandover: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewOfficeHandover"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listHandoverPeople: {
+    parameters: {
+      query?: {
+        search?: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["HandoverPerson"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getHandover: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handoverId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OfficeHandover"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  handOver: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handoverId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HandoverWords"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  acceptHandover: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handoverId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HandoverWords"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelHandover: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handoverId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listLetterTemplates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["LetterTemplate"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createLetterTemplate: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewLetterTemplate"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateLetterTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterTemplateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterTemplateChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  confirmLetterTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterTemplateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterTemplateVersion"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  retireLetterTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterTemplateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listLetters: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        /** @description Only those without an answer */
+        open?: boolean;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["LetterListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  askForLetter: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewLetter"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Letter"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  issueLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IssueLetter"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  declineLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  cancelLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letterId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  checkLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterCode"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CheckedLetter"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  getCalendar: {
+    parameters: {
+      query: {
+        from: string;
+        /** @description The last day, included */
+        until: string;
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CalendarEntry"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  findAnything: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FindWords"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Found"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
   listResolutions: {
     parameters: {
       query?: {
@@ -35649,6 +37350,7 @@ export interface operations {
           };
         };
       };
+      400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];

@@ -21,7 +21,7 @@ export const about: About = {
   service: Platform.OS === "ios" ? "apns" : "fcm",
   can: [
     ...(Platform.OS === "ios" || extra.google ? messages : []),
-    // A locked phone opens no other apps, so it can neither share nor print.
-    ...(ownsPhone ? [] : (["settings", "share", ...(phone ? ["print"] : [])] as Ask[])),
+    // A locked phone opens no other apps, so it can neither share nor print nor use a calendar.
+    ...(ownsPhone ? [] : (["settings", "share", ...(phone ? ["print", "calendar"] : [])] as Ask[])),
   ],
 };

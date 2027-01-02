@@ -96,6 +96,8 @@ type Announcement struct {
 	// PollID addresses those who may answer a poll instead, or with Missing only those whose answer is missing.
 	PollID  *uuid.UUID `json:"poll_id,omitempty"`
 	Missing bool       `json:"missing,omitempty"`
+	// Owners addresses everybody who owns a home of the society and has a login.
+	Owners bool `json:"owners,omitempty"`
 	// DepartmentID narrows Permission to those who have it for one team. A team without such a person
 	// leaves it to the whole society.
 	DepartmentID *uuid.UUID `json:"department_id,omitempty"`

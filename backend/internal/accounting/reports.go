@@ -18,6 +18,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/endpoint"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 )
 
 // Every report is worked out from the posted entries. None keeps a total of its own that could disagree.
@@ -305,22 +306,36 @@ func (s *Service) Export(ctx context.Context, p *authorization.Principal, bookID
 			return err
 		}
 		out := [][]string{{"Date", "Entry", "Account number", "Account", "Debit", "Credit", "Currency", "Unit", "What for", "Note", "Came from"}}
+		// The browser fetches this file by itself, so nothing says the language of the screen.
+		in := language.Pick(p.Language, p.SocietyLanguage)
+		for i, head := range out[0] {
+			out[0][i] = language.Say(in, head)
+		}
 		digits := Decimals(b.Currency)
 		for _, r := range rows {
 			out = append(out, []string{
 				r.PostedOn.Time.Format(time.DateOnly), fmt.Sprint(r.Number), r.AccountCode, Cell(r.AccountName),
 				Decimal(r.DebitMinor, digits), Decimal(r.CreditMinor, digits), b.Currency,
-				Cell(deref(r.UnitCode)), Cell(r.Narration), Cell(deref(r.Note)), r.SourceType,
+				Cell(deref(r.UnitCode)), Cell(r.Narration), Cell(deref(r.Note)), language.Say(in, sources[r.SourceType]),
 			})
 		}
-		var buf bytes.Buffer
-		if err := csv.NewWriter(&buf).WriteAll(out); err != nil {
+		// Excel takes the letters for those of the computer without this mark.
+		buf := bytes.NewBufferString("\uFEFF")
+		if err := csv.NewWriter(buf).WriteAll(out); err != nil {
 			return err
 		}
 		table = buf.Bytes()
 		return Record(ctx, q, p, b, "finance.report.export", "book", b.ID, b.Name, map[string]any{"from": days.From, "until": days.Until, "lines": len(rows)})
 	})
 	return table, err
+}
+
+// sources say in words where an entry came from.
+var sources = map[string]string{
+	"manual": "Written by hand", "invoice": "Bill", "payment": "Payment", "settlement": "Payment used for a bill", "expense": "Expense", "correction": "Correction",
+	"club_bill": "Bill of the club", "club_entry": "Payment at the club", "vendor_bill": "Bill of a vendor", "vendor_bill_cancelled": "Cancelled bill of a vendor",
+	"vendor_payment": "Payment to a vendor", "deposit": "Deposit", "payer_bill": "Bill to a non-member", "payer_payment": "Payment of a non-member",
+	"fixed_deposit": "Fixed deposit", "payroll": "Pay of staff", "payroll_payment": "Payment to staff", "store": "Spare parts",
 }
 
 // Decimals is how many digits a currency has after the point.

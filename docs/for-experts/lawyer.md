@@ -51,15 +51,22 @@ society, on servers in India. It is ready, and no real person uses it yet. We ha
 13. **Late fees.** They are off until the society enters a rate and who confirmed it. Is there a highest rate?
 14. **Moving out.** The office sees what a home still owes, and can go on all the same. May a society hold a household back? We built nothing that does.
 15. **Notices and minutes.** Is publishing them in the application enough, or does the law ask for paper?
+16. **Letters.** The application suggests these words, and the office of each society can change and has to confirm them. Please correct them. What may a society certify, and does a letter without a signature or stamp count?
+
+   > "According to the accounts of (society), nothing is unpaid for the home (number) on (date)."
+
+   > "According to the records of (society), (name) lives in the home (number). This letter is given on request."
+
+   > "(Society) allows (name) the following work in the home (number): … The rules of the society for work in homes apply."
 
 ## Residents among themselves
 
-16. **Small shops.** Neighbours sell to each other, also food from their kitchen. No money passes through the application. Which duties do we and the society have? Does a seller need a licence that we have to ask for?
-17. **Adverts** for homes, things and services. Are we responsible for what people write? We remove what was reported, after the office has looked.
-18. **Pay of household help.** A home can note wages and days, for itself only. Nobody else sees it. Does a duty follow from it for the home?
+17. **Small shops.** Neighbours sell to each other, also food from their kitchen. No money passes through the application. Which duties do we and the society have? Does a seller need a licence that we have to ask for?
+18. **Adverts** for homes, things and services. Are we responsible for what people write? We remove what was reported, after the office has looked.
+19. **Pay of household help.** A home can note wages and days, for itself only. Nobody else sees it. Does a duty follow from it for the home?
 
 ## The name
 
-19. Is "CommunityOS" free to use as a trade mark in India, and in the two app stores?
+20. Is "CommunityOS" free to use as a trade mark in India, and in the two app stores?
 
 Thank you. A short answer to each number is enough; we ask again where something has to be built.

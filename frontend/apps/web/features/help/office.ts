@@ -12,6 +12,25 @@ export const officeHelp: Help = {
     t("Begin with the units, then the people, then the vehicles. The rest needs them."),
     t("Choose a file only once. For a big society use several files."),
   ],
+  "/letters/wording": () => [
+    t("Begin with one of our texts, and change it to what your society really wants to say."),
+    t("Let somebody who knows the rules read it, and confirm it. Only then can people ask for it."),
+    t("Changing the words later takes the confirmation away. Issued letters stay as they are."),
+  ],
+  "/meetings": () => [
+    t("Plan the meeting with its agenda. Everybody who may come sees it."),
+    t(
+      "For a general meeting, put the papers together: accounts, budget and resolutions. Check them.",
+    ),
+    t("Then give them to the owners. From then on they no longer change."),
+    t("On the day, note who came for each home. Whether that is enough, your bylaws say."),
+  ],
+  "/handovers": () => [
+    t("Start it when somebody in the committee or the office passes their work on."),
+    t("The one who leaves reads what is open, adds what the next one should know, and hands over."),
+    t("The one who comes reads it and confirms. Both keep the same list."),
+    t("No right ends by this. Take away what is no longer needed under People."),
+  ],
   "/units": () => [
     t("Every home and shop, with who owned it and who lived there on any day."),
     t("A flat is sold? End the old ownership with its date, and enter the new one with its proof."),

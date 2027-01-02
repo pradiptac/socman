@@ -133,6 +133,23 @@ func (q *Queries) GetSubscription(ctx context.Context, id uuid.UUID) (ReportingS
 	return i, err
 }
 
+const languageOfExport = `-- name: LanguageOfExport :one
+SELECT u.language AS own, s.language AS society FROM reporting.exports x
+JOIN identity.users u ON u.id = x.requested_by JOIN platform.societies s ON s.id = x.society_id WHERE x.id = $1
+`
+
+type LanguageOfExportRow struct {
+	Own     *string
+	Society string
+}
+
+func (q *Queries) LanguageOfExport(ctx context.Context, id uuid.UUID) (LanguageOfExportRow, error) {
+	row := q.db.QueryRow(ctx, languageOfExport, id)
+	var i LanguageOfExportRow
+	err := row.Scan(&i.Own, &i.Society)
+	return i, err
+}
+
 const listClubNames = `-- name: ListClubNames :many
 SELECT id, name FROM club.clubs WHERE society_id = $1 ORDER BY lower(name)
 `

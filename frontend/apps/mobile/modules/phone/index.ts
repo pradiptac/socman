@@ -13,6 +13,14 @@ export type Answer = "ok" | "wrong" | "wait";
 type Phone = {
   /** Prints what the web screen shows. */
   print(title: string): Promise<void>;
+  /** Opens the calendar with a new entry filled in, which needs no permission. Times are milliseconds. */
+  addToCalendar(
+    title: string,
+    place: string,
+    starts: number,
+    ends: number,
+    allDay: boolean,
+  ): Promise<void>;
   state(): LockState;
   setCode(code: string): Promise<void>;
   lock(): Promise<void>;

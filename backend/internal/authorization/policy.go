@@ -76,6 +76,11 @@ const (
 	DepartmentView       = "society.department.view"
 	DepartmentManage     = "society.department.manage"
 	ApprovalOversee      = "society.approval.oversee"
+	LetterView           = "society.letter.view"
+	LetterRequest        = "society.letter.request"
+	LetterManage         = "society.letter.manage"
+	HandoverView         = "society.handover.view"
+	HandoverManage       = "society.handover.manage"
 
 	PlaceView           = "amenity.place.view"
 	PlaceCheckIn        = "amenity.booking.check_in"

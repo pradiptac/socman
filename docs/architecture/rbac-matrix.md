@@ -420,3 +420,18 @@ No new permissions.
 - First steps need `society.settings.view`, and skipping one `society.settings.manage`.
 - Lowering a bill of a shop needs `finance.correction.request`, and `finance.correction.approve` of somebody else. The link for a shop needs `finance.invoice.create`. Whoever has the link needs no account and sees the bills of that shop only.
 - Readings from a file need `finance.meter.record`.
+
+## Added in Phase 27
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `society.letter.view` | See letters | Society admin, secretary, president. Residents their own |
+| `society.letter.request` | Ask for a letter for a home | Society admin, secretary. Residents for the home that they own or live in |
+| `society.letter.manage` | Write and confirm the wording, issue, decline and cancel | Society admin, secretary |
+| `society.handover.view` | See the handing over of every office | Society admin, secretary, president. The two people of one need no permission for it |
+| `society.handover.manage` | Start and stop it | Society admin, secretary, president |
+
+- Papers of a general meeting need `society.committee.manage` and `finance.report.view` together. Who came needs the first. Owners of a home read what was shared, and the number of homes.
+- Checking a letter needs no account: whoever has the code sees the society, the title, the number, the day and whether it counts.
+- The calendar needs no permission of its own. Each kind of entry is shown to who sees it on its own screen.
+- Finding needs `property.unit.view` for the whole society, and for each other kind the right to see it there.

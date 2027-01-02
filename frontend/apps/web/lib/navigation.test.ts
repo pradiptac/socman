@@ -38,7 +38,7 @@ describe("navigation", () => {
   const labels = (me: Me) => navigation(me).map((item) => item.label);
 
   it("shows only the home screen without permissions", () => {
-    expect(labels(person("society"))).toEqual(["Home", "Messages"]);
+    expect(labels(person("society"))).toEqual(["Home", "Messages", "Calendar"]);
     expect(labels(person("tenant"))).toEqual([]);
   });
 
@@ -60,6 +60,7 @@ describe("navigation", () => {
     expect(labels({ ...me, roles: ["resident"] })).toEqual([
       "Home",
       "Messages",
+      "Calendar",
       "Notices",
       "Your units",
     ]);
@@ -90,6 +91,7 @@ describe("navigation", () => {
       "Visitors",
       "Parcels",
       "Incidents",
+      "Calendar",
     ]);
   });
 
@@ -117,7 +119,12 @@ describe("navigation", () => {
 
   it("shows owners their bills, and the office the accounts", () => {
     const owner = person("society", ["finance.invoice.view"]);
-    expect(labels({ ...owner, roles: ["resident"] })).toEqual(["Home", "Messages", "Your bills"]);
+    expect(labels({ ...owner, roles: ["resident"] })).toEqual([
+      "Home",
+      "Messages",
+      "Your bills",
+      "Calendar",
+    ]);
 
     const president = person("society", [
       "finance.invoice.view",
@@ -169,7 +176,12 @@ describe("navigation", () => {
     );
     expect(books?.href).toBe("/expenses");
     expect(financeScreens(() => true, true).map((item) => item.label)).not.toContain("Dues");
-    expect(labels(person("society", ["club.club.view"]))).toEqual(["Home", "Messages", "Clubs"]);
+    expect(labels(person("society", ["club.club.view"]))).toEqual([
+      "Home",
+      "Messages",
+      "Clubs",
+      "Calendar",
+    ]);
   });
 
   it("shows vendors and staff their own work, beside whatever else they do", () => {
@@ -188,7 +200,7 @@ describe("navigation", () => {
 
     const neighbour = { ...works, roles: ["resident", "employee"] };
     expect(onlyResident(neighbour)).toBe(true);
-    expect(labels(neighbour)).toEqual(["Home", "Messages", "My work"]);
+    expect(labels(neighbour)).toEqual(["Home", "Messages", "My work", "Calendar"]);
   });
 
   it("offers only what belongs to a place in purchasing and staff", () => {
@@ -221,6 +233,7 @@ describe("navigation", () => {
     expect(labels(person("society", permissions))).toEqual([
       "Home",
       "Messages",
+      "Calendar",
       "Society details",
       "First steps",
       "Roles",

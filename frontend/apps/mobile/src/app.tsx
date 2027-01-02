@@ -132,6 +132,18 @@ function Screens() {
       await phone!.print("CommunityOS");
       return null;
     },
+    calendar: async ({ title, place, starts, ends, allDay }) => {
+      const times = [starts, ends].map((at) => Date.parse(text(at) ?? ""));
+      if (times.some(Number.isNaN)) throw new Error("There is no such time.");
+      await phone!.addToCalendar(
+        text(title) ?? "",
+        text(place) ?? "",
+        times[0]!,
+        times[1]!,
+        allDay === true,
+      );
+      return null;
+    },
   };
   const hear = async ({ nativeEvent }: WebViewMessageEvent) => {
     const asked = read(nativeEvent.data);

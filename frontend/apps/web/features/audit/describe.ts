@@ -1,7 +1,9 @@
-import { labels, values } from "./labels";
+import { rights } from "@/features/roles/rights";
 import type { AuditEvent } from "@/lib/api/client";
 import { formatMoney } from "@/lib/format";
 import { t } from "@/lib/language";
+
+import { labels, values } from "./labels";
 
 const actions: Record<string, string> = {
   get "finance.meter.create"() {
@@ -832,6 +834,57 @@ const actions: Record<string, string> = {
   get "society.meeting.record_minutes"() {
     return t("Recorded minutes");
   },
+  get "society.meeting.prepare_papers"() {
+    return t("Put the papers for a meeting together");
+  },
+  get "society.meeting.share_papers"() {
+    return t("Gave the papers for a meeting to the owners");
+  },
+  get "society.meeting.note_attendance"() {
+    return t("Noted who came to a meeting");
+  },
+  get "society.meeting.remove_attendance"() {
+    return t("Removed somebody from those who came to a meeting");
+  },
+  get "society.letter_template.create"() {
+    return t("Added a letter");
+  },
+  get "society.letter_template.update"() {
+    return t("Changed the wording of a letter");
+  },
+  get "society.letter_template.confirm"() {
+    return t("Confirmed the wording of a letter");
+  },
+  get "society.letter_template.retire"() {
+    return t("Stopped using a letter");
+  },
+  get "society.letter.ask"() {
+    return t("Asked for a letter");
+  },
+  get "society.letter.issue"() {
+    return t("Issued a letter");
+  },
+  get "society.letter.decline"() {
+    return t("Declined a letter");
+  },
+  get "society.letter.cancel"() {
+    return t("Said that a letter no longer counts");
+  },
+  get "society.letter.withdraw"() {
+    return t("Took back the request for a letter");
+  },
+  get "society.handover.start"() {
+    return t("Started handing over an office");
+  },
+  get "society.handover.hand_over"() {
+    return t("Handed over an office");
+  },
+  get "society.handover.accept"() {
+    return t("Took over an office");
+  },
+  get "society.handover.cancel"() {
+    return t("Stopped handing over an office");
+  },
   get "society.resolution.create"() {
     return t("Drafted a resolution");
   },
@@ -1620,7 +1673,10 @@ const actions: Record<string, string> = {
 
 /** An action in words. A new kind of event shows its code until it gets a sentence here. */
 export function describe(event: Pick<AuditEvent, "action" | "outcome">): string {
-  if (event.outcome === "denied") return t("Was refused: {action}", { action: event.action });
+  if (event.outcome === "denied") {
+    // What was refused is a right, and not something that somebody did.
+    return t("Was refused: {action}", { action: rights[event.action]?.() ?? event.action });
+  }
   const words = actions[event.action] ?? event.action;
   return event.outcome === "failure" ? t("{words} (failed)", { words }) : words;
 }

@@ -16,6 +16,8 @@ const roleForm = z.object({
 });
 
 /** Puts a role together from what the person may do themselves. The API checks this again. */
+import { rights as names } from "./rights";
+
 export function OwnRole({
   role,
   rights,
@@ -95,7 +97,7 @@ export function OwnRole({
                           className="mt-0.5 size-5 shrink-0 accent-primary"
                           {...form.register("permissions")}
                         />
-                        <span>{right.description}</span>
+                        <span>{names[right.code]?.() ?? right.description}</span>
                       </label>
                     ))}
                   </fieldset>

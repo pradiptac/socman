@@ -469,5 +469,19 @@ shops with a second person, and a link of 90 days to their own bills; and a file
 | The application emails the link | The office sends it | Nobody has to confirm the address of a shop first (ADR-0082) |
 | The copy holds everything about a person | Not the audit trail, and no files | The first names others; the second are in the application already (ADR-0083) |
 
+## 29. What Phase 27 built differently
+
+The owner approved on 2027-01-02: letters whose wording the office confirms, with a code to check them; the papers of the annual meeting and who came, without saying whether it is valid; handing over an office with two confirmations and no change of access; a calendar
+that shows only what one sees already; a search for the office that stores nothing; and the English left in files. Left out again: online payment, elections, GST and TDS reports, visitor photos and calls.
+
+| Expected | Built | Why |
+|---|---|---|
+| The server makes a PDF | The browser does, from a page made for paper | It shapes the letters of Indian languages correctly (ADR-0084) |
+| Whoever checks a letter sees whom it is about | Only that it is genuine, with its title, number and day | The code can be found by others (ADR-0084) |
+| Club bills stop a letter that nothing is unpaid | Only what is owed to the society does | A club keeps its own books (ADR-0084) |
+| The papers follow the accounts | They stay as they were | Owners talk about what they have read (ADR-0085) |
+| Handing over ends the old access | It shows it | Nobody should be locked out by accident (ADR-0086) |
+| A calendar to subscribe to | One entry at a time | Its address would work for anybody who finds it (ADR-0087) |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

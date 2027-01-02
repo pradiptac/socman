@@ -106,6 +106,10 @@ VALUES (@tenant_id, @society_id, @report, sqlc.narg('club_id'), @from_day, @unti
 -- name: GetExport :one
 SELECT * FROM reporting.exports WHERE id = @id;
 
+-- name: LanguageOfExport :one
+SELECT u.language AS own, s.language AS society FROM reporting.exports x
+JOIN identity.users u ON u.id = x.requested_by JOIN platform.societies s ON s.id = x.society_id WHERE x.id = @id;
+
 -- name: ListExports :many
 -- The newest files that a person asked for and can still get.
 SELECT sqlc.embed(x), COALESCE((SELECT bool_or(e.dead_lettered_at IS NOT NULL) FROM integrations.outbox_events e

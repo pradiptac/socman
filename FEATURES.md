@@ -17,11 +17,13 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Two-step verification | A code from an app on the phone, with recovery codes. Required for roles with power | Everybody | `/verify` |
 | Your devices | See where you are signed in, and sign a device out | Everybody | `/security` |
 | Several societies in one login | Change between societies, clubs and companies. The name plate and its colour show where you are | Everybody | `/workspaces` |
-| Help on the screen | “How does this work?” explains 30 of the most important screens in a few sentences. In all four languages for residents, guards and technicians, in English and Hindi for the office | Everybody | At the top of those screens |
+| Help on the screen | “How does this work?” explains 35 of the most important screens in a few sentences. In all four languages for residents, guards and technicians, in English and Hindi for the office | Everybody | At the top of those screens |
 | Report a problem | At the end of every screen: a few words and a picture about something in the application that does not work. It goes to the office, and the answer comes back. Name, screen and time go along, what is on the screen does not | Everybody | `/my-reports` |
 | A copy of your data | One file with what is stored about the person, after the password. It names nobody else. Without files and the audit trail | Everybody | `/security` |
 | Languages | English, Hindi, Kannada and Marathi for residents, guards and technicians. The screens of the office and the accounts are in English and Hindi. No native speaker has read the translations yet | Everybody | `/language` |
 | Home | What waits for you. For the office also dues, repairs, staff at work, decisions and the budget. Everybody chooses what stands first and what is left out; an emergency, visitors at the gate and what waits for you always stay | Everybody | `/` |
+| Calendar | One month with what concerns you: meetings, your bookings, bills that are due, your shifts, the last day to vote, and for the office also contracts, rental agreements and fixed deposits that end. You see nothing that is closed to you elsewhere. One entry at a time can go into the calendar of the phone or computer; it is a copy and does not follow later changes. Not in the iPhone app | Everybody but guards, vendors and staff | `/calendar` |
+| Find anything | Beside “Find a screen” (Ctrl K): homes, people, bills by their number, requests and vehicles. It finds only what the person can open anyway, at most eight of each kind. What somebody looked for is not stored | Office | In the menu |
 | Your details | Phone number, whom to call in an emergency, and what neighbours may see | Residents | `/my-details` |
 | Delete your account | In the app and on a public page, which says what the society keeps | Everybody | `/delete-my-account`, `/delete-account` |
 | Privacy and house rules | What is kept and why; how to write to each other. The privacy page is a draft | Everybody | `/privacy`, `/house-rules` |
@@ -137,12 +139,16 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Feature | What it does | For | Screens |
 |---|---|---|---|
 | Committees | Who holds which office, and since when | Committee | `/committees` |
-| Meetings | Invitation, who came, minutes | Committee, owners | `/meetings` |
+| Meetings | Invitation, who came, minutes. For a general meeting one person is noted for each home; the product counts the homes and does not say whether that is enough | Committee, owners | `/meetings` |
+| Papers for the annual meeting | Accounts of a year, what the society owns and owes, the budget, the resolutions and the agenda in one document. Whoever manages meetings and can read the accounts puts them together and checks them; then the owners get them to read and print, and they no longer change | Committee, owners | `/meetings/…/papers` |
+| Handing over an office | What waits for a decision, contracts that end within 90 days, money in bank and cash, open requests, and who has access. The one who leaves hands over, the one who comes confirms, and both keep the same list. It takes no right away and gives none | Committee, office | `/handovers` |
 | Resolutions | Approved and published, and not changed afterwards | Committee | `/resolutions` |
 | Approvals | What waits for you. Nobody approves what they asked for | Committee, office | `/approvals` |
 | Notices | For everybody, or for owners, tenants, buildings or units, and who read them | Office | `/notices` |
 | Polls and surveys | Also secret ones. They are no legal vote | Office, residents | `/polls` |
 | Groups | Of a building or an interest, with notices and polls of their own | Residents | `/groups` |
+| Letters | That nothing is unpaid, proof of residence, permission for work, and letters of your own. Residents ask for their home, the office issues them with a number, and they print them or save them as PDF. The office writes and confirms the wording: our texts are a place to begin and no legal advice. A letter that nothing is unpaid is refused while the home owes something to the society; bills of a club are not counted | Residents, office | `/letters`, `/letters/wording` |
+| Check a letter | Whoever scans the code on a letter sees the society, the title, the number, the date and whether it still counts, and not whom it is about or what it says. Without signing in | Banks, authorities and others | `/check-letter` |
 | Documents | For everybody, owners, the committee, the office or one unit, with a virus check | Office, residents | `/documents`, `/retention` |
 
 ## Neighbours

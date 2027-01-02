@@ -9,7 +9,7 @@ it("puts known actions in words and shows the code of unknown ones", () => {
 
 it("never presents a refused action as done", () => {
   expect(describe({ action: "iam.role.assign", outcome: "denied" })).toBe(
-    "Was refused: iam.role.assign",
+    "Was refused: Give and remove roles",
   );
 });
 

@@ -513,7 +513,17 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	organization := scalar[uuid.UUID](e, `INSERT INTO platform.organizations (tenant_id, name, organization_type) VALUES ($1, 'Branch', 'management_company') RETURNING id`, tenant)
 	problem := add("platform.problem_reports", "reported_by, page, words, passed_on_by, passed_on_at", "$3, '/units', 'It is slow', $3, now()", by.ID)
 	e.exec(`INSERT INTO platform.setup_skips (society_id, step, tenant_id, skipped_by) VALUES ($2, 'gates', $1, $3)`, tenant, society, by.ID)
+	template := add("organization.letter_templates", "kind, title, body, status, confirmed_by, confirmed_at, created_by", "'residence', 'Proof of residence', '{name} lives in {home}.', 'active', $3, now(), $3", by.ID)
+	letter := add("organization.letters", "template_id, unit_id, kind, title, name, status, requested_by, decided_by, decided_at, number, body, issued_on, check_code",
+		"$3, $4, 'residence', 'Proof of residence', 'Rita', 'issued', $5, $5, now(), 1, 'Rita lives in A-1.', '2026-01-10', gen_random_uuid()::text", template, unit, by.ID)
+	e.exec(`INSERT INTO organization.meeting_papers (meeting_id, tenant_id, society_id, content, prepared_by) VALUES ($1, $2, $3, '{"year": "2026", "from": "2026-04-01", "until": "2027-03-31", "currency": "INR", "result": {"income": {"accounts": [], "total_minor": 0}, "expenses": {"accounts": [], "total_minor": 0}, "surplus_minor": 0},
+		"balance_sheet": {"assets": {"accounts": [], "total_minor": 0}, "liabilities": {"accounts": [], "total_minor": 0}, "equity": {"accounts": [], "total_minor": 0}, "earlier_surplus_minor": 0, "surplus_of_year_minor": 0, "assets_minor": 0, "owed_and_equity_minor": 0},
+		"budget": {"year_id": "00000000-0000-0000-0000-000000000000", "year": "2026", "lines": []}, "resolutions": [], "agenda": []}', $4)`, meeting, tenant, society, by.ID)
+	e.exec(`INSERT INTO organization.meeting_attendance (meeting_id, unit_id, tenant_id, society_id, name, came_as, noted_by) VALUES ($1, $2, $3, $4, 'Rita', 'owner', $5)`, meeting, unit, tenant, society, by.ID)
+	successor := e.person("successor-" + society.String()[:8])
+	handing := add("organization.handovers", "office, from_user, to_user, created_by", "'Secretary', $3, $4, $3", by.ID, successor.ID)
 	ids := map[string]uuid.UUID{
+		"{letterTemplateId}": template, "{letterId}": letter, "{handoverId}": handing,
 		"{problemId}":  problem,
 		"{residentId}": resident, "{unitId}": unit, "{ownershipId}": ownership, "{occupancyId}": occupancy, "{householdMemberId}": member,
 		"{buildingId}": building, "{floorId}": floor, "{committeeId}": committee, "{committeeMemberId}": term, "{meetingId}": meeting,

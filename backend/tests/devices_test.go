@@ -407,8 +407,8 @@ func TestPlatesAreOnlyRecognised(t *testing.T) {
 	if got := y.reports(camera); got != "recorded recorded ignored:unknown ignored:unknown" {
 		t.Errorf("recorded: %s", got)
 	}
-	// Of strangers, not even the plate is kept.
-	if scalar[bool](y.env, `SELECT EXISTS (SELECT 1 FROM integrations.device_events e WHERE e::text ILIKE '%7777%')`) || strings.Contains(y.log.String(), "7777") {
+	// Of strangers, not even the plate is kept. The digits alone also stand in random IDs.
+	if scalar[bool](y.env, `SELECT EXISTS (SELECT 1 FROM integrations.device_events e WHERE e::text ILIKE '%XX7777%')`) || strings.Contains(y.log.String(), "XX7777") {
 		t.Error("the plate of a stranger was kept")
 	}
 	seen := data[integration.AtGate](y.guard.do("GET", y.at(y.main, "connected-devices"), nil).want(200)).Seen

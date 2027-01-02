@@ -19,6 +19,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/idempotency"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 	"github.com/pradiptac/socman/backend/internal/platform/outbox"
 	"github.com/pradiptac/socman/backend/internal/tenancy"
 )
@@ -234,7 +235,11 @@ func write(ctx context.Context, q *dbgen.Queries, files document.Store, id uuid.
 	if err != nil {
 		return err
 	}
-	body, err := t.file(at.currency)
+	in, err := q.LanguageOfExport(ctx, id)
+	if err != nil {
+		return err
+	}
+	body, err := t.in(language.Pick(in.Own, in.Society)).file(at.currency)
 	if err != nil {
 		return err
 	}

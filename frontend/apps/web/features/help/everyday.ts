@@ -4,6 +4,18 @@ import type { Help } from "./help";
 
 /** For residents, guards and technicians, in all languages. */
 export const everydayHelp: Help = {
+  "/calendar": () => [
+    t("You see one month: meetings, your bookings, your bills, and the last days to vote."),
+    t("Press a line to open what it is about."),
+    t("“Into my calendar” puts one entry into the calendar of your phone."),
+    t("It is a copy. If the time changes here, add it again."),
+  ],
+  "/letters": () => [
+    t("Ask for a letter about your home, such as that nothing is unpaid or that you live here."),
+    t("The office reads it and issues it. You get a message, and can print it or save it as PDF."),
+    t("A letter that nothing is unpaid is only issued when that is true."),
+    t("Whoever gets the letter can scan its code and see whether it is genuine."),
+  ],
   "/visitors": () => [
     t("Invite a visitor: say who comes and when. You get a code and a picture to send to them."),
     t("The guard scans the code and lets them in. You need not do anything more."),

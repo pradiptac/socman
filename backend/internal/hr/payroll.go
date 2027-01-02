@@ -21,6 +21,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/language"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
 )
 
@@ -425,6 +426,11 @@ func (s *Service) ExportPayroll(ctx context.Context, p *authorization.Principal,
 		out := [][]string{{
 			"Month", "Number", "Name", "Job", "Days expected", "Days present", "Paid leave", "Unpaid leave", "Monthly pay", "Added", "Added for", "Taken off", "Taken off for", "To pay", "Currency",
 		}}
+		// The browser fetches this file by itself, so nothing says the language of the screen.
+		in := language.Pick(p.Language, p.SocietyLanguage)
+		for i, head := range out[0] {
+			out[0][i] = language.Say(in, head)
+		}
 		for _, row := range rows {
 			l := row.HrPayrollRecord
 			out = append(out, []string{
@@ -433,8 +439,9 @@ func (s *Service) ExportPayroll(ctx context.Context, p *authorization.Principal,
 				accounting.Decimal(l.DeductedMinor, digits), accounting.Cell(deref(l.DeductedNote)), accounting.Decimal(l.PayMinor, digits), society.Currency,
 			})
 		}
-		var buf bytes.Buffer
-		if err := csv.NewWriter(&buf).WriteAll(out); err != nil {
+		// Excel takes the letters for those of the computer without this mark.
+		buf := bytes.NewBufferString("\uFEFF")
+		if err := csv.NewWriter(buf).WriteAll(out); err != nil {
 			return err
 		}
 		table = buf.Bytes()

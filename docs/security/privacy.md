@@ -33,6 +33,9 @@ contract has to say so. For our own customers' contacts and invoices we are resp
 | Requests, photos | Repairs | The household, the team | 3 years |
 | Bills, payments | Accounts | The owner, the accounts office | 8 years |
 | Reports about the application: words, screen, a picture if added | Mending what does not work | The office. We see one without the name if the office passes it on | No period yet |
+| Letters: name, home, what the person wrote | Proof for a bank or an authority | The person who asked, the office. Whoever scans the code: the title, number and day, not the name or the home | No period yet |
+| Who came to a general meeting, for which home | Minutes | The committee side. Other owners the number only | No period yet |
+| Handing over an office: who has which role, a note | Going on without a gap | The two people and who manages it | No period yet |
 | Staff: contract, attendance, leave, pay | Employment | The person, the staff manager; the treasurer and whoever reads the accounts see sums only | No period yet |
 | Bank accounts of vendors | Paying them | Encrypted. The last 4 digits; the proof for whoever approves | No period yet |
 | Sign-ins, audit trail | Safety, proof | Administrators, the auditor | 1 year outside the database |
@@ -51,6 +54,7 @@ changes this page here changes that one too.
   A parent can turn on a message for when a child leaves alone. We keep what the child is called and when it left, no age and no picture. **The lawyer has to say whether a tick by the parent is enough**, and whether this counts as following
   a child, which the law restricts. Until then we advise real societies not to use it.
 - **Emergency contacts** are people who do not use the app. The resident ticks the SMS after asking them, and can take it back.
+- What the office looks for with the search is not stored, and is in no address or log.
 - Nothing personal is in emails or messages beyond a title, in metrics, in traces, or in addresses of web pages.
 - Of a new password, the first 5 characters of a hash go to the list of stolen passwords. Neither the password nor the person can be found from them.
 

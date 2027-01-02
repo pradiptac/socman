@@ -29,6 +29,7 @@ import { usePages } from "@/lib/use-pages";
 import { useOpenNew } from "@/lib/use-open-new";
 
 import { useCommittees } from "./committees";
+import { Folder } from "./folder";
 import { meetingKinds, meetingStatus } from "./words";
 
 export function useMeetings(enabled = true) {
@@ -266,6 +267,7 @@ export function MeetingDetails({ id }: { id: string }) {
                   </ol>
                 )}
               </Section>
+              {meeting.kind !== "committee" && <Folder meeting={meeting} />}
               {(latest || !planned) && (
                 <Section title={t("Meeting minutes")}>
                   {latest ? (
