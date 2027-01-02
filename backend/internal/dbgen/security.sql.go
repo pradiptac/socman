@@ -3693,22 +3693,31 @@ func (q *Queries) ListPassPeople(ctx context.Context, passID uuid.UUID) ([]ListP
 }
 
 const listPasses = `-- name: ListPasses :many
+WITH page AS MATERIALIZED (
+    SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, ps.overnight, ps.daily_code, ps.work_id
+    FROM security.passes ps
+    WHERE ps.society_id = $1
+        AND ($2::uuid IS NULL OR ps.unit_id = ANY(ARRAY(SELECT h.unit_id FROM property.homes_of($2::uuid) h)))
+        AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM property.homes_of($2::uuid) h
+            WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since))
+        AND (ps.created_at, ps.id) < ($3::timestamptz, $4::uuid)
+    ORDER BY ps.created_at DESC, ps.id DESC
+    LIMIT $5
+), lived AS MATERIALIZED (
+    SELECT d.unit_id, property.household_since(d.unit_id) AS since FROM (SELECT DISTINCT unit_id FROM page) d
+)
 SELECT ps.id, ps.unit_id, u.code AS unit_code, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.single_use,
     ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.daily_code, ps.work_id, ps.created_at, ps.revoked_at,
     c.display_name AS created_by_name,
-    (ps.single_use AND security.pass_used(ps.id))::boolean AS used,
-    (CASE WHEN ps.work_id IS NULL THEN COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)
+    (ps.single_use AND CASE WHEN EXISTS (SELECT 1 FROM security.pass_people x WHERE x.pass_id = ps.id) THEN security.pass_used(ps.id)
+        ELSE EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) END)::boolean AS used,
+    (CASE WHEN ps.work_id IS NULL THEN COALESCE(l.since = ps.household_since, false)
         ELSE security.work_goes_on(ps.unit_id, ps.household_since, ps.created_by) END)::boolean AS household_here
-FROM security.passes ps
+FROM page ps
+JOIN lived l ON l.unit_id = ps.unit_id
 JOIN property.units u ON u.id = ps.unit_id
 JOIN identity.users c ON c.id = ps.created_by
-WHERE ps.society_id = $1
-    AND ($2::uuid IS NULL OR ps.unit_id = ANY(ARRAY(SELECT h.unit_id FROM property.homes_of($2::uuid) h)))
-    AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM property.homes_of($2::uuid) h
-        WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since))
-    AND (ps.created_at, ps.id) < ($3::timestamptz, $4::uuid)
 ORDER BY ps.created_at DESC, ps.id DESC
-LIMIT $5
 `
 
 type ListPassesParams struct {
@@ -3743,7 +3752,7 @@ type ListPassesRow struct {
 	HouseholdHere bool
 }
 
-// With only_for, those of the household that this login belongs to today.
+// With only_for, those of the household that this login belongs to today. Who lives in a home now is asked once for each home.
 func (q *Queries) ListPasses(ctx context.Context, arg ListPassesParams) ([]ListPassesRow, error) {
 	rows, err := q.db.Query(ctx, listPasses,
 		arg.SocietyID,

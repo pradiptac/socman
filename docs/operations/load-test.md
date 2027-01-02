@@ -30,6 +30,20 @@ Its processors were busy for about 85 % of the time. So 1,000 people are close t
 
 **It is no proof for your server.** Repeat it there before the first customer: another machine, a slower disk or a database without the memory settings below gives other numbers.
 
+### After "work and workers" (2027-01-02, evening)
+
+The same machine, by now slower: the version before this work, which had reached 179 ms in the afternoon, needed 419 to 662 ms in the evening. So both versions ran in turns,
+80 seconds each, on the same data. No request failed, and no payment was lost or recorded twice.
+
+| Version | 95 of 100 within | 99 of 100 within |
+|---|---|---|
+| Before this work | 419, 485 and 662 ms | 497 ms, 824 ms and 974 ms |
+| With this work | 413 and 628 ms | 494 and 904 ms |
+
+Neither is faster than the other, and **both miss the target of 500 ms in some runs** with 1,000 people. Four processors have no reserve for that, above all when other
+customers of the same host need them. A first comparison showed the new version slower. The list of visitor passes asked for every pass who lives in the home; now it asks once for
+each home, and needs 12 ms instead of 29.
+
 ## What made it faster
 
 Short runs of 80 seconds with 1,000 people, one after the other on the same machine:

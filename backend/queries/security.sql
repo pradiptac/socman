@@ -100,23 +100,32 @@ SELECT 1 FROM security.passes WHERE id = (SELECT v.pass_id FROM security.visits 
 SELECT id FROM security.passes WHERE id = @id FOR UPDATE;
 
 -- name: ListPasses :many
--- With only_for, those of the household that this login belongs to today.
+-- With only_for, those of the household that this login belongs to today. Who lives in a home now is asked once for each home.
+WITH page AS MATERIALIZED (
+    SELECT ps.*
+    FROM security.passes ps
+    WHERE ps.society_id = @society_id
+        AND (sqlc.narg('only_for')::uuid IS NULL OR ps.unit_id = ANY(ARRAY(SELECT h.unit_id FROM property.homes_of(sqlc.narg('only_for')::uuid) h)))
+        AND (sqlc.narg('only_for')::uuid IS NULL OR EXISTS (SELECT 1 FROM property.homes_of(sqlc.narg('only_for')::uuid) h
+            WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since))
+        AND (ps.created_at, ps.id) < (@before_at::timestamptz, @before_id::uuid)
+    ORDER BY ps.created_at DESC, ps.id DESC
+    LIMIT @row_limit
+), lived AS MATERIALIZED (
+    SELECT d.unit_id, property.household_since(d.unit_id) AS since FROM (SELECT DISTINCT unit_id FROM page) d
+)
 SELECT ps.id, ps.unit_id, u.code AS unit_code, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.single_use,
     ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.daily_code, ps.work_id, ps.created_at, ps.revoked_at,
     c.display_name AS created_by_name,
-    (ps.single_use AND security.pass_used(ps.id))::boolean AS used,
-    (CASE WHEN ps.work_id IS NULL THEN COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)
+    (ps.single_use AND CASE WHEN EXISTS (SELECT 1 FROM security.pass_people x WHERE x.pass_id = ps.id) THEN security.pass_used(ps.id)
+        ELSE EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) END)::boolean AS used,
+    (CASE WHEN ps.work_id IS NULL THEN COALESCE(l.since = ps.household_since, false)
         ELSE security.work_goes_on(ps.unit_id, ps.household_since, ps.created_by) END)::boolean AS household_here
-FROM security.passes ps
+FROM page ps
+JOIN lived l ON l.unit_id = ps.unit_id
 JOIN property.units u ON u.id = ps.unit_id
 JOIN identity.users c ON c.id = ps.created_by
-WHERE ps.society_id = @society_id
-    AND (sqlc.narg('only_for')::uuid IS NULL OR ps.unit_id = ANY(ARRAY(SELECT h.unit_id FROM property.homes_of(sqlc.narg('only_for')::uuid) h)))
-    AND (sqlc.narg('only_for')::uuid IS NULL OR EXISTS (SELECT 1 FROM property.homes_of(sqlc.narg('only_for')::uuid) h
-        WHERE h.unit_id = ps.unit_id AND h.since = ps.household_since))
-    AND (ps.created_at, ps.id) < (@before_at::timestamptz, @before_id::uuid)
-ORDER BY ps.created_at DESC, ps.id DESC
-LIMIT @row_limit;
+ORDER BY ps.created_at DESC, ps.id DESC;
 
 -- name: RevokePass :execrows
 UPDATE security.passes SET revoked_at = now(), revoked_by = @revoked_by::uuid WHERE id = @id AND revoked_at IS NULL;

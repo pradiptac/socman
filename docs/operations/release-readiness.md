@@ -56,7 +56,7 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 | Sensitive fields protected | Yes | Encrypted, `TestSecretsStayOutOfTheLog` |
 | Audit trail cannot be changed | Yes | `TestAuditCopies` |
 | Links to files end | Yes, after a minute | `documents_test.go` |
-| Limits on requests | On sign-in, links, codes, invitations, devices, uploads and exports | **A general limit against floods has to come from the hosting company** |
+| Limits on requests | On sign-in, links, codes, invitations, devices, uploads and exports | A general limit for each person and address too ([ADR-0093](../decisions/ADR-0093-too-many-requests.md)). **An attack by many computers has to be stopped by the hosting company** |
 | Packages and images checked | Yes | CI |
 
 ### Database and accounts
@@ -83,7 +83,7 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 
 | Aim | Measured | |
 |---|---|---|
-| 95 of 100 ordinary answers within 500 ms, with 1,000 people | Met: 132 ms over ten minutes on one small machine, which also ran the test | [Load test](load-test.md). Repeat with the provider |
+| 95 of 100 ordinary answers within 500 ms, with 1,000 people | Met in the long run: 132 ms over ten minutes on one small machine, which also ran the test. Later short runs on it, when it was slower, took 413 to 662 ms | [Load test](load-test.md). Repeat with the provider |
 | 99 of 100 within 1.5 s | Met: 198 ms | The same |
 | No payment recorded twice | None | |
 | At most 15 minutes lost in a disaster | A few seconds in the drill, with the log sent every 5 s. In operation every 5 minutes | Repeat with the provider |
