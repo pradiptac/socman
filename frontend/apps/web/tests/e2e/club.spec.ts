@@ -55,12 +55,16 @@ test("a member books, waits, cancels, and is let in with the card", async ({ bro
   await expect(heading(rohan, "Book a place")).toBeVisible();
   const days = rohan.getByRole("group", { name: "Days" }).getByRole("button");
   await days.nth(1).click();
+  // The list below changes with it.
+  await expect(days.nth(1)).toHaveAttribute("aria-pressed", "true");
   // Both courts are taken at seven.
   await expect(rohan.getByRole("button", { name: /Join the waiting list at 7:00 AM/ })).toHaveCount(
     2,
   );
   await inspect(rohan, "phone-club-day");
   await days.nth(3).click();
+  // The list below changes with it.
+  await expect(days.nth(3)).toHaveAttribute("aria-pressed", "true");
   await rohan.getByRole("button", { name: /^Court 1 free Book at 9:00 AM/ }).click();
   const form = rohan.getByRole("dialog");
   await expect(form.getByText("₹200.00", { exact: true })).toBeVisible();
