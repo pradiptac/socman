@@ -225,9 +225,24 @@ LEFT JOIN property.units u ON u.id = v.unit_id
 LEFT JOIN security.gates eg ON eg.id = v.entry_gate_id
 LEFT JOIN security.gates xg ON xg.id = v.exit_gate_id
 WHERE v.society_id = @society_id
-    AND (sqlc.narg('only_for')::uuid IS NULL OR v.unit_id = ANY(ARRAY(SELECT h.unit_id FROM property.homes_of(sqlc.narg('only_for')::uuid) h)))
-    AND (sqlc.narg('only_for')::uuid IS NULL OR EXISTS (SELECT 1 FROM property.homes_of(sqlc.narg('only_for')::uuid) h
-        WHERE h.unit_id = v.unit_id AND h.since = v.household_since))
+    AND (NOT @waiting::boolean OR v.status = 'waiting' AND v.created_at > @since::timestamptz)
+    AND (NOT @too_long::boolean OR v.status = 'inside' AND v.long_stay_told_at IS NOT NULL AND NOT v.overnight)
+    AND (v.created_at, v.id) < (@before_at::timestamptz, @before_id::uuid)
+ORDER BY v.created_at DESC, v.id DESC
+LIMIT @row_limit;
+
+-- name: ListHouseholdVisits :many
+-- Those of the households to which this login belongs today. ListVisits is for the whole society: one query for both
+-- would be planned anew each time, which takes longer than answering it.
+SELECT v.id, v.kind, v.visitor_name, v.purpose, v.party_size, v.registration, v.status, v.answer_by, v.created_at,
+    v.entered_at, v.left_at, v.unit_id, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name,
+    (v.long_stay_told_at IS NOT NULL AND NOT v.overnight)::boolean AS too_long
+FROM property.homes_of(@user_id::uuid) h
+JOIN security.visits v ON v.unit_id = h.unit_id AND v.household_since = h.since
+LEFT JOIN property.units u ON u.id = v.unit_id
+LEFT JOIN security.gates eg ON eg.id = v.entry_gate_id
+LEFT JOIN security.gates xg ON xg.id = v.exit_gate_id
+WHERE v.society_id = @society_id
     AND (NOT @waiting::boolean OR v.status = 'waiting' AND v.created_at > @since::timestamptz)
     AND (NOT @too_long::boolean OR v.status = 'inside' AND v.long_stay_told_at IS NOT NULL AND NOT v.overnight)
     AND (v.created_at, v.id) < (@before_at::timestamptz, @before_id::uuid)

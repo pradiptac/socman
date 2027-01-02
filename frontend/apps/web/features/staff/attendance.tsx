@@ -10,6 +10,7 @@ import { Badge, Button, Empty, Field, Loaded, PageHeader, Panel } from "@/compon
 import { api, call, type StaffDay, type Workplace } from "@/lib/api/client";
 import { text } from "@/lib/forms";
 import { formatDay, localDateTime, today } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -19,12 +20,14 @@ import { atClock, duration } from "./words";
 
 export function StaffAttendance() {
   return (
-    <InWorkplace title="Attendance">
+    <InWorkplace title={t("Attendance")}>
       {(place) => (
         <>
           <PageHeader
-            title="Attendance"
-            intro="Who is here. People check in on their phone, or their supervisor enters the time."
+            title={t("Attendance")}
+            intro={t(
+              "Who is here. People check in on their phone, or their supervisor enters the time.",
+            )}
           />
           <OneDay place={place} />
         </>
@@ -35,16 +38,19 @@ export function StaffAttendance() {
 
 /** What was planned for a day, or why nobody has to be there. */
 function planned(person: StaffDay): string {
-  if (person.on_leave) return "On leave";
+  if (person.on_leave) return t("On leave");
   if (person.shifts.length > 0) {
     return person.shifts
-      .map(
-        (shift) =>
-          `${atClock(shift.starts_at)} to ${atClock(shift.ends_at)}${shift.place ? `, ${shift.place}` : ""}`,
+      .map((shift) =>
+        t("{value} to {value2}{value3}", {
+          value: atClock(shift.starts_at),
+          value2: atClock(shift.ends_at),
+          value3: shift.place ? `, ${shift.place}` : "",
+        }),
       )
       .join("; ");
   }
-  return person.day_off ? "Free" : "No shift planned";
+  return person.day_off ? t("Free") : t("No shift planned");
 }
 
 /** Someone with a shift that has begun, who is not here. */
@@ -74,7 +80,7 @@ function OneDay({ place }: { place: Workplace }) {
   return (
     <>
       <div className="mb-4 w-48">
-        <Field label="Day">
+        <Field label={t("Day")}>
           {(props) => (
             <input
               type="date"
@@ -91,18 +97,18 @@ function OneDay({ place }: { place: Workplace }) {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>Nobody worked here on {formatDay(day)}.</Empty>
+              <Empty>{t("Nobody worked here on {day}.", { day: formatDay(day) })}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Planned</th>
-                    <th scope="col">Here</th>
-                    <th scope="col">Hours</th>
+                    <th scope="col">{t("Name")}</th>
+                    <th scope="col">{t("Planned")}</th>
+                    <th scope="col">{t("Here")}</th>
+                    <th scope="col">{t("Hours")}</th>
                     {enters && (
                       <th scope="col">
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t("Actions")}</span>
                       </th>
                     )}
                   </tr>
@@ -116,29 +122,35 @@ function OneDay({ place }: { place: Workplace }) {
                         </Link>
                         <p className="text-sm text-muted-foreground">{person.job_title}</p>
                       </td>
-                      <td data-label="Planned">{planned(person)}</td>
-                      <td data-label="Here">
+                      <td data-label={t("Planned")}>{planned(person)}</td>
+                      <td data-label={t("Here")}>
                         {person.first_in ? (
                           <>
-                            {atClock(person.first_in)} to{" "}
-                            {person.last_out ? atClock(person.last_out) : "now"}
+                            {t("{value} to {value2}", {
+                              value: atClock(person.first_in),
+                              value2: person.last_out ? atClock(person.last_out) : t("now"),
+                            })}
                           </>
                         ) : (
                           <Badge attention={isMissing(person, now)}>
-                            {isMissing(person, now) ? "Missing" : "Not here"}
+                            {isMissing(person, now) ? t("Missing") : t("Not here")}
                           </Badge>
                         )}{" "}
                         {person.unfinished && day < today() && (
-                          <Badge attention>Never checked out</Badge>
+                          <Badge attention>{t("Never checked out")}</Badge>
                         )}
                       </td>
-                      <td data-label="Hours" className="tabular-nums">
-                        {person.first_in ? duration(person.minutes) : "None"}
+                      <td data-label={t("Hours")} className="tabular-nums">
+                        {person.first_in ? duration(person.minutes) : t("None")}
                       </td>
                       {enters && (
                         <td>
                           <Button variant="quiet" onClick={() => show({ name: "time", person })}>
-                            Enter a time<span className="sr-only"> for {person.name}</span>
+                            {t("Enter a time")}
+                            <span className="sr-only">
+                              {" "}
+                              {t("for {name}", { name: person.name })}
+                            </span>
                           </Button>
                         </td>
                       )}
@@ -180,10 +192,10 @@ export function EnterTime({
   const now = localDateTime(new Date().toISOString());
   return (
     <FormDialog
-      title={`Enter a time for ${person.name}`}
+      title={t("Enter a time for {name}", { name: person.name })}
       schema={z.object({
         kind: z.enum(["in", "out"]),
-        happened_at: z.string().min(1, "Choose a day and time."),
+        happened_at: z.string().min(1, t("Choose a day and time.")),
         note: text(300),
       })}
       defaults={{
@@ -191,7 +203,7 @@ export function EnterTime({
         happened_at: day === today() ? now : `${day}T09:00`,
         note: "",
       }}
-      save="Save time"
+      save={t("Save time")}
       onClose={onClose}
       onSave={async ({ happened_at, ...body }) => {
         await call(
@@ -200,7 +212,7 @@ export function EnterTime({
             body: { ...body, happened_at: new Date(happened_at).toISOString() },
           }),
         );
-        await onDone(`The time for ${person.name} was saved, with your name.`);
+        await onDone(t("The time for {name} was saved, with your name.", { name: person.name }));
       }}
     >
       {(form) => (
@@ -208,18 +220,18 @@ export function EnterTime({
           <Select
             form={form}
             name="kind"
-            label="What"
+            label={t("What")}
             options={[
-              ["in", "They came"],
-              ["out", "They left"],
+              ["in", t("They came")],
+              ["out", t("They left")],
             ]}
           />
-          <Input form={form} name="happened_at" type="datetime-local" max={now} label="When" />
+          <Input form={form} name="happened_at" type="datetime-local" max={now} label={t("When")} />
           <Input
             form={form}
             name="note"
-            label="Why you enter it"
-            hint="Such as: Phone was at home. They can read this."
+            label={t("Why you enter it")}
+            hint={t("Such as: Phone was at home. They can read this.")}
           />
         </>
       )}

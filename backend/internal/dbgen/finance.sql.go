@@ -277,6 +277,26 @@ func (q *Queries) AddPayerBillLines(ctx context.Context, arg AddPayerBillLinesPa
 	return err
 }
 
+const balanceOfPurpose = `-- name: BalanceOfPurpose :one
+SELECT COALESCE(sum(l.debit_minor - l.credit_minor), 0)::bigint AS balance_minor
+FROM finance.accounts a JOIN finance.journal_lines l ON l.account_id = a.id JOIN finance.journals j ON j.id = l.journal_id AND j.status = 'posted'
+WHERE a.book_id = $1 AND a.purpose = $2 AND j.posted_on <= $3::date
+`
+
+type BalanceOfPurposeParams struct {
+	BookID  uuid.UUID
+	Purpose *string
+	Until   pgtype.Date
+}
+
+// Posted entries until a day, debits above zero.
+func (q *Queries) BalanceOfPurpose(ctx context.Context, arg BalanceOfPurposeParams) (int64, error) {
+	row := q.db.QueryRow(ctx, balanceOfPurpose, arg.BookID, arg.Purpose, arg.Until)
+	var balance_minor int64
+	err := row.Scan(&balance_minor)
+	return balance_minor, err
+}
+
 const bankLineIsCompared = `-- name: BankLineIsCompared :one
 SELECT EXISTS (SELECT 1 FROM finance.bank_line_entries e JOIN finance.reconciled_lines r ON r.journal_line_id = e.journal_line_id
     JOIN finance.reconciliations c ON c.id = r.reconciliation_id AND c.status = 'finished' WHERE e.bank_line_id = $1)
@@ -2415,6 +2435,40 @@ func (q *Queries) ListBooksToBill(ctx context.Context) ([]ListBooksToBillRow, er
 	return items, nil
 }
 
+const listBooksToValue = `-- name: ListBooksToValue :many
+SELECT b.id, b.tenant_id, t.month FROM finance.books b JOIN platform.societies s ON s.id = b.society_id AND s.status NOT IN ('suspended', 'archived')
+JOIN platform.tenants n ON n.id = b.tenant_id AND n.status NOT IN ('suspended', 'closed'),
+    LATERAL (SELECT (date_trunc('month', now() AT TIME ZONE s.timezone) - interval '1 month')::date AS month) t
+WHERE b.store_by IS NOT NULL AND (b.store_month IS NULL OR b.store_month < t.month)
+`
+
+type ListBooksToValueRow struct {
+	ID       uuid.UUID
+	TenantID uuid.UUID
+	Month    pgtype.Date
+}
+
+// Books whose store was not worked out for the month that ended last.
+func (q *Queries) ListBooksToValue(ctx context.Context) ([]ListBooksToValueRow, error) {
+	rows, err := q.db.Query(ctx, listBooksToValue)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBooksToValueRow{}
+	for rows.Next() {
+		var i ListBooksToValueRow
+		if err := rows.Scan(&i.ID, &i.TenantID, &i.Month); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCharges = `-- name: ListCharges :many
 SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.name, c.account_id, c.method, c.amount_minor, c.unit_types, c.first_month, c.last_month, c.version, c.created_at, c.meter_id, c.occupancy, a.name AS account_name, m.name AS meter_name, m.measure AS meter_measure,
     ARRAY(SELECT x.tax_id FROM finance.charge_taxes x WHERE x.charge_id = c.id)::uuid[] AS tax_ids,
@@ -3715,6 +3769,168 @@ func (q *Queries) ListOverdueByUnit(ctx context.Context, arg ListOverdueByUnitPa
 	return items, nil
 }
 
+const listOwnInvoices = `-- name: ListOwnInvoices :many
+SELECT i.id, i.tenant_id, i.society_id, i.book_id, i.run_id, i.unit_id, i.number, i.resident_id, i.bill_to, i.issue_on, i.due_on, i.total_minor, i.late_fee_minor, i.paid_minor, i.status, i.created_at, i.credited_minor, i.credited_late_fee_minor, i.open_minor, i.prefix, i.label, u.code AS unit_code, r.title AS run_title
+FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id JOIN finance.billing_runs r ON r.id = i.run_id
+WHERE i.book_id = $1 AND i.status <> 'draft' AND (i.created_at, i.id) < ($2, $3::uuid)
+    AND i.unit_id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = $4::uuid))
+    AND EXISTS (SELECT 1 FROM finance.invoice_readers x WHERE x.invoice_id = i.id AND x.user_id = $4::uuid)
+ORDER BY i.created_at DESC, i.id DESC LIMIT $5
+`
+
+type ListOwnInvoicesParams struct {
+	BookID   uuid.UUID
+	BeforeAt time.Time
+	BeforeID uuid.UUID
+	UserID   uuid.UUID
+	RowLimit int32
+}
+
+type ListOwnInvoicesRow struct {
+	ID                   uuid.UUID
+	TenantID             uuid.UUID
+	SocietyID            uuid.UUID
+	BookID               uuid.UUID
+	RunID                uuid.UUID
+	UnitID               uuid.UUID
+	Number               *int32
+	ResidentID           *uuid.UUID
+	BillTo               *string
+	IssueOn              pgtype.Date
+	DueOn                pgtype.Date
+	TotalMinor           int64
+	LateFeeMinor         int64
+	PaidMinor            int64
+	Status               string
+	CreatedAt            time.Time
+	CreditedMinor        int64
+	CreditedLateFeeMinor int64
+	OpenMinor            int64
+	Prefix               string
+	Label                *string
+	UnitCode             string
+	RunTitle             string
+}
+
+// What ListInvoices gives with only_for and without a filter. PostgreSQL can keep the plan of this one.
+func (q *Queries) ListOwnInvoices(ctx context.Context, arg ListOwnInvoicesParams) ([]ListOwnInvoicesRow, error) {
+	rows, err := q.db.Query(ctx, listOwnInvoices,
+		arg.BookID,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.UserID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOwnInvoicesRow{}
+	for rows.Next() {
+		var i ListOwnInvoicesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SocietyID,
+			&i.BookID,
+			&i.RunID,
+			&i.UnitID,
+			&i.Number,
+			&i.ResidentID,
+			&i.BillTo,
+			&i.IssueOn,
+			&i.DueOn,
+			&i.TotalMinor,
+			&i.LateFeeMinor,
+			&i.PaidMinor,
+			&i.Status,
+			&i.CreatedAt,
+			&i.CreditedMinor,
+			&i.CreditedLateFeeMinor,
+			&i.OpenMinor,
+			&i.Prefix,
+			&i.Label,
+			&i.UnitCode,
+			&i.RunTitle,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOwnUnitBalances = `-- name: ListOwnUnitBalances :many
+SELECT u.id, u.code, i.due_minor, i.overdue_minor, i.oldest_due_on, p.credit_minor, p.reserved_minor
+FROM property.units u,
+    LATERAL (SELECT COALESCE(sum(i.open_minor), 0)::bigint AS due_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE i.due_on < $1::date), 0)::bigint AS overdue_minor,
+            min(i.due_on)::date AS oldest_due_on
+        FROM finance.invoices i WHERE i.book_id = $2 AND i.unit_id = u.id AND i.status = 'published' AND i.open_minor > 0) i,
+    LATERAL (SELECT COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor), 0)::bigint AS credit_minor,
+            COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor) FILTER (WHERE p.purpose_account_id IS NOT NULL), 0)::bigint AS reserved_minor
+        FROM finance.payments p WHERE p.book_id = $2 AND p.unit_id = u.id AND p.status = 'received') p
+WHERE u.society_id = $3 AND u.id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = $4::uuid))
+    AND ($5::uuid IS NULL OR u.id = $5::uuid)
+ORDER BY u.code
+`
+
+type ListOwnUnitBalancesParams struct {
+	Today     pgtype.Date
+	BookID    uuid.UUID
+	SocietyID uuid.UUID
+	UserID    uuid.UUID
+	UnitID    *uuid.UUID
+}
+
+type ListOwnUnitBalancesRow struct {
+	ID            uuid.UUID
+	Code          string
+	DueMinor      int64
+	OverdueMinor  int64
+	OldestDueOn   pgtype.Date
+	CreditMinor   int64
+	ReservedMinor int64
+}
+
+// The same for the units that this login owns. It is a query of its own, because PostgreSQL can keep the plan of it.
+func (q *Queries) ListOwnUnitBalances(ctx context.Context, arg ListOwnUnitBalancesParams) ([]ListOwnUnitBalancesRow, error) {
+	rows, err := q.db.Query(ctx, listOwnUnitBalances,
+		arg.Today,
+		arg.BookID,
+		arg.SocietyID,
+		arg.UserID,
+		arg.UnitID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOwnUnitBalancesRow{}
+	for rows.Next() {
+		var i ListOwnUnitBalancesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Code,
+			&i.DueMinor,
+			&i.OverdueMinor,
+			&i.OldestDueOn,
+			&i.CreditMinor,
+			&i.ReservedMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPayerBillLines = `-- name: ListPayerBillLines :many
 SELECT l.position, l.account_id, a.name AS account_name, l.description, l.amount_minor, l.tax_id FROM finance.payer_bill_lines l
 JOIN finance.accounts a ON a.id = l.account_id WHERE l.bill_id = $1 ORDER BY l.position
@@ -4614,10 +4830,8 @@ FROM property.units u,
             COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor) FILTER (WHERE p.purpose_account_id IS NOT NULL), 0)::bigint AS reserved_minor
         FROM finance.payments p WHERE p.book_id = $2 AND p.unit_id = u.id AND p.status = 'received') p
 WHERE u.society_id = $3
-    AND ($4::uuid IS NULL OR u.id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = $4::uuid)))
-    AND ($5::uuid IS NULL OR u.id = $5::uuid)
-    AND ($4::uuid IS NULL AND (i.due_minor > 0 OR p.credit_minor > 0 OR $5::uuid IS NOT NULL)
-        OR $4::uuid IS NOT NULL)
+    AND ($4::uuid IS NULL OR u.id = $4::uuid)
+    AND (i.due_minor > 0 OR p.credit_minor > 0 OR $4::uuid IS NOT NULL)
 ORDER BY u.code
 `
 
@@ -4625,7 +4839,6 @@ type ListUnitBalancesParams struct {
 	Today     pgtype.Date
 	BookID    uuid.UUID
 	SocietyID uuid.UUID
-	OnlyFor   *uuid.UUID
 	UnitID    *uuid.UUID
 }
 
@@ -4639,13 +4852,12 @@ type ListUnitBalancesRow struct {
 	ReservedMinor int64
 }
 
-// What units owe and what they have paid ahead. With only_for, just the units this login owns.
+// What units owe and what they have paid ahead. Without a unit it leaves out those with nothing to show.
 func (q *Queries) ListUnitBalances(ctx context.Context, arg ListUnitBalancesParams) ([]ListUnitBalancesRow, error) {
 	rows, err := q.db.Query(ctx, listUnitBalances,
 		arg.Today,
 		arg.BookID,
 		arg.SocietyID,
-		arg.OnlyFor,
 		arg.UnitID,
 	)
 	if err != nil {
@@ -4918,6 +5130,20 @@ type MarkAutoBilledParams struct {
 
 func (q *Queries) MarkAutoBilled(ctx context.Context, arg MarkAutoBilledParams) error {
 	_, err := q.db.Exec(ctx, markAutoBilled, arg.Month, arg.ID)
+	return err
+}
+
+const markStoreValued = `-- name: MarkStoreValued :exec
+UPDATE finance.books SET store_month = $1 WHERE id = $2
+`
+
+type MarkStoreValuedParams struct {
+	Month pgtype.Date
+	ID    uuid.UUID
+}
+
+func (q *Queries) MarkStoreValued(ctx context.Context, arg MarkStoreValuedParams) error {
+	_, err := q.db.Exec(ctx, markStoreValued, arg.Month, arg.ID)
 	return err
 }
 
@@ -5223,6 +5449,21 @@ func (q *Queries) SetExpenseFile(ctx context.Context, arg SetExpenseFileParams) 
 	return err
 }
 
+const setStoreInBooks = `-- name: SetStoreInBooks :exec
+UPDATE finance.books SET store_by = $1::uuid, store_month = $2, version = version + 1 WHERE id = $3
+`
+
+type SetStoreInBooksParams struct {
+	StoreBy    *uuid.UUID
+	StoreMonth pgtype.Date
+	ID         uuid.UUID
+}
+
+func (q *Queries) SetStoreInBooks(ctx context.Context, arg SetStoreInBooksParams) error {
+	_, err := q.db.Exec(ctx, setStoreInBooks, arg.StoreBy, arg.StoreMonth, arg.ID)
+	return err
+}
+
 const stepHoldsOthers = `-- name: StepHoldsOthers :one
 SELECT EXISTS (SELECT 1 FROM finance.fixed_deposit_steps s JOIN finance.counted_deposit_steps c ON c.fixed_deposit_id = s.fixed_deposit_id AND c.id <> s.id
     WHERE s.journal_id = $1 AND s.kind = 'placed')
@@ -5464,4 +5705,31 @@ type UseDepositParams struct {
 func (q *Queries) UseDeposit(ctx context.Context, arg UseDepositParams) error {
 	_, err := q.db.Exec(ctx, useDeposit, arg.ReturnedMinor, arg.KeptMinor, arg.ID)
 	return err
+}
+
+const valueOfStore = `-- name: ValueOfStore :one
+SELECT COALESCE(sum(round(x.held * p.price_minor)), 0)::bigint AS value_minor, count(*) FILTER (WHERE x.held > 0 AND p.price_minor IS NULL) AS without_price
+FROM finance.books b JOIN platform.societies s ON s.id = b.society_id
+JOIN maintenance.spare_parts p ON p.society_id = b.society_id AND p.club_id IS NOT DISTINCT FROM b.club_id,
+    LATERAL (SELECT p.on_hand - COALESCE(sum(m.quantity), 0) AS held FROM maintenance.stock_movements m
+        WHERE m.part_id = p.id AND m.created_at >= (($1::date + 1)::timestamp AT TIME ZONE s.timezone)) x
+WHERE b.id = $2
+`
+
+type ValueOfStoreParams struct {
+	Until  pgtype.Date
+	BookID uuid.UUID
+}
+
+type ValueOfStoreRow struct {
+	ValueMinor   int64
+	WithoutPrice int64
+}
+
+// What was in the store at the end of a day, at the prices of now: what is there now without what moved since.
+func (q *Queries) ValueOfStore(ctx context.Context, arg ValueOfStoreParams) (ValueOfStoreRow, error) {
+	row := q.db.QueryRow(ctx, valueOfStore, arg.Until, arg.BookID)
+	var i ValueOfStoreRow
+	err := row.Scan(&i.ValueMinor, &i.WithoutPrice)
+	return i, err
 }

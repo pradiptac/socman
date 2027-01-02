@@ -10,6 +10,7 @@ import { Amounts, PrintButton, Sheet } from "@/features/finance/sheet";
 import { api, call } from "@/lib/api/client";
 import { formatDay, formatMoney, today } from "@/lib/format";
 import { text } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -44,11 +45,13 @@ export function InvoiceDetails({ id, staff = false }: { id: string; staff?: bool
           <>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
               <Link href={staff ? `/accounts/${i.customer_id}` : "/plan"} className="link">
-                {staff ? i.customer_name : "Plan and invoices"}
+                {staff ? i.customer_name : t("Plan and invoices")}
               </Link>
               <div className="flex flex-wrap gap-3">
                 {staff && can("platform.billing.manage") && !i.cancelled && (
-                  <Button onClick={() => show({ name: "cancel" })}>Cancel this invoice</Button>
+                  <Button onClick={() => show({ name: "cancel" })}>
+                    {t("Cancel this invoice")}
+                  </Button>
                 )}
                 <PrintButton />
               </div>
@@ -58,26 +61,36 @@ export function InvoiceDetails({ id, staff = false }: { id: string; staff?: bool
               {staff && i.cancelled && (
                 <div className="mb-6">
                   <Notice>
-                    Cancelled: {i.cancel_reason}{" "}
-                    {i.replaced ? "Another was sent in its place." : "The customer was let off."}
+                    {t("Cancelled: {cancel_reason} {value}", {
+                      cancel_reason: i.cancel_reason,
+                      value: i.replaced
+                        ? t("Another was sent in its place.")
+                        : t("The customer was let off."),
+                    })}
                   </Notice>
                 </div>
               )}
             </div>
             <Sheet
               issuer={{ name: i.seller_name, address: i.seller_address }}
-              name={`Invoice ${i.number}`}
+              name={t("Invoice {number}", { number: i.number })}
               badge={invoiceStatus(i, today())}
               facts={[
-                ["To", i.payer_name],
+                [t("To"), i.payer_name],
                 ...(i.payer_name !== i.customer_name
-                  ? ([["For your customer", i.customer_name]] as [string, string][])
+                  ? ([[t("For your customer"), i.customer_name]] as [string, string][])
                   : []),
-                ["Plan", planAndTerm(i.plan_name, i.term)],
-                ["For", invoiceKinds[i.kind]],
-                ["From", `${formatDay(i.covers_from)} to ${formatDay(i.covers_until)}`],
-                ["Date", formatDay(i.issued_on)],
-                ["Pay by", formatDay(i.due_on)],
+                [t("Plan"), planAndTerm(i.plan_name, i.term)],
+                [t("For"), invoiceKinds[i.kind]],
+                [
+                  t("From"),
+                  t("{covers_from} to {covers_until}", {
+                    covers_from: formatDay(i.covers_from),
+                    covers_until: formatDay(i.covers_until),
+                  }),
+                ],
+                [t("Date"), formatDay(i.issued_on)],
+                [t("Pay by"), formatDay(i.due_on)],
               ]}
             >
               <Amounts
@@ -87,28 +100,45 @@ export function InvoiceDetails({ id, staff = false }: { id: string; staff?: bool
                       <>
                         <span className="font-medium">{line.society_name}</span>
                         <span className="block text-sm text-muted-foreground">
-                          {line.units} {line.units === 1 ? "unit" : "units"} on{" "}
-                          {formatDay(line.counted_on)} at {money(line.unit_minor)}
-                          {line.units * line.unit_minor < line.minimum_minor &&
-                            `, at least ${money(line.minimum_minor)}`}
-                          {line.billed_minor > 0 &&
-                            `, less ${money(line.billed_minor)} that is billed already`}
-                          : {money(line.monthly_minor)} a month for {duration(line)}
+                          {t(
+                            "{units} {value} on {counted_on} at {unit_minor}{units2}{billed_minor}: {monthly_minor} a month for {value2}",
+                            {
+                              units: line.units,
+                              value: line.units === 1 ? t("unit") : t("units"),
+                              counted_on: formatDay(line.counted_on),
+                              unit_minor: money(line.unit_minor),
+                              units2:
+                                line.units * line.unit_minor < line.minimum_minor &&
+                                t(", at least {minimum_minor}", {
+                                  minimum_minor: money(line.minimum_minor),
+                                }),
+                              billed_minor:
+                                line.billed_minor > 0 &&
+                                t(", less {billed_minor} that is billed already", {
+                                  billed_minor: money(line.billed_minor),
+                                }),
+                              monthly_minor: money(line.monthly_minor),
+                              value2: duration(line),
+                            },
+                          )}
                         </span>
                       </>
                     ),
                     amount: money(line.amount_minor),
                   })),
-                  { label: "Total", amount: money(i.total_minor), strong: true },
+                  { label: t("Total"), amount: money(i.total_minor), strong: true },
                   ...i.payments.map((p) => ({
-                    label: `Transfer ${p.reference}, received on ${formatDay(p.received_on)}`,
+                    label: t("Transfer {reference}, received on {received_on}", {
+                      reference: p.reference,
+                      received_on: formatDay(p.received_on),
+                    }),
                     amount: money(-p.amount_minor),
                   })),
                   ...(i.cancelled
                     ? []
                     : [
                         {
-                          label: "Left to pay",
+                          label: t("Left to pay"),
                           amount: money(i.open_minor),
                           strong: true as const,
                         },
@@ -116,23 +146,25 @@ export function InvoiceDetails({ id, staff = false }: { id: string; staff?: bool
                 ]}
               />
               {i.cancelled ? (
-                <p className="mt-6">This invoice was cancelled. There is nothing to pay.</p>
+                <p className="mt-6">{t("This invoice was cancelled. There is nothing to pay.")}</p>
               ) : (
                 i.open_minor > 0 && (
                   <div className="mt-8">
-                    <h2 className="mb-1 text-lg">How to pay</h2>
+                    <h2 className="mb-1 text-lg">{t("How to pay")}</h2>
                     <Prose>{i.how_to_pay}</Prose>
-                    <p className="mt-2">Give {i.number} as the reference of your transfer.</p>
+                    <p className="mt-2">
+                      {t("Give {number} as the reference of your transfer.", { number: i.number })}
+                    </p>
                   </div>
                 )
               )}
             </Sheet>
             {open?.name === "cancel" && (
               <FormDialog
-                title={`Cancel invoice ${i.number}?`}
+                title={t("Cancel invoice {number}?", { number: i.number })}
                 schema={cancelling}
                 defaults={{ reason: "", then: "replace" }}
-                save="Cancel invoice"
+                save={t("Cancel invoice")}
                 tone="danger"
                 onClose={close}
                 onSave={async ({ reason, then }) => {
@@ -142,7 +174,7 @@ export function InvoiceDetails({ id, staff = false }: { id: string; staff?: bool
                       body: { reason, replace: then === "replace" },
                     }),
                   );
-                  await finish("The invoice was cancelled.");
+                  await finish(t("The invoice was cancelled."));
                 }}
               >
                 {(form) => (
@@ -150,14 +182,16 @@ export function InvoiceDetails({ id, staff = false }: { id: string; staff?: bool
                     <Select
                       form={form}
                       name="then"
-                      label="What happens then"
-                      hint="What was already paid for it is used for the customer’s other invoices."
+                      label={t("What happens then")}
+                      hint={t(
+                        "What was already paid for it is used for the customer’s other invoices.",
+                      )}
                       options={[
-                        ["replace", "Send another one with the units of today"],
-                        ["free", "Let the customer off for this time"],
+                        ["replace", t("Send another one with the units of today")],
+                        ["free", t("Let the customer off for this time")],
                       ]}
                     />
-                    <TextArea form={form} name="reason" label="Reason" rows={3} />
+                    <TextArea form={form} name="reason" label={t("Reason")} rows={3} />
                   </>
                 )}
               </FormDialog>
@@ -181,7 +215,10 @@ export function AllInvoices() {
   );
   return (
     <>
-      <PageHeader title="Invoices" intro="What customers were asked to pay, newest first." />
+      <PageHeader
+        title={t("Invoices")}
+        intro={t("What customers were asked to pay, newest first.")}
+      />
       <label className="mb-4 flex min-h-11 w-fit items-center gap-3 font-medium">
         <input
           type="checkbox"
@@ -189,13 +226,13 @@ export function AllInvoices() {
           checked={open}
           onChange={(event) => setOpen(event.target.checked)}
         />
-        Only those that are not fully paid
+        {t("Only those that are not fully paid")}
       </label>
       <Loaded query={invoices}>
         {(rows) => (
           <Panel>
             <InvoiceTable rows={rows} customers href={(id) => `/invoices/${id}`} />
-            <LoadMore query={invoices} words="Show earlier invoices" />
+            <LoadMore query={invoices} words={t("Show earlier invoices")} />
           </Panel>
         )}
       </Loaded>

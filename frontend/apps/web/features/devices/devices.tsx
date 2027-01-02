@@ -12,6 +12,7 @@ import { atTime } from "@/features/gate/words";
 import { choices, codesOf } from "@/features/property/words";
 import { api, call, type ConnectedDevice, type PairingCode } from "@/lib/api/client";
 import { optionalText, text } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -49,13 +50,15 @@ export function Devices() {
   return (
     <>
       <PageHeader
-        title="Devices"
-        intro="Readers, barriers, attendance machines and cameras, and whether they work. When one fails, people carry on by hand."
+        title={t("Devices")}
+        intro={t(
+          "Readers, barriers, attendance machines and cameras, and whether they work. When one fails, people carry on by hand.",
+        )}
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add a device
+              {t("Add a device")}
             </Button>
           )
         }
@@ -67,17 +70,17 @@ export function Devices() {
             {rows.length === 0 ? (
               <Empty>
                 {manages
-                  ? "No device is connected. Add one to get the code that connects it."
-                  : "No device is connected. The office adds them."}
+                  ? t("No device is connected. Add one to get the code that connects it.")
+                  : t("No device is connected. The office adds them.")}
               </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Device</th>
-                    <th scope="col">Where</th>
-                    <th scope="col">State</th>
-                    <th scope="col">Last heard</th>
+                    <th scope="col">{t("Device")}</th>
+                    <th scope="col">{t("Where")}</th>
+                    <th scope="col">{t("State")}</th>
+                    <th scope="col">{t("Last heard")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -89,12 +92,12 @@ export function Devices() {
                         </Link>
                         <p className="text-sm text-muted-foreground">{deviceKinds[device.kind]}</p>
                       </td>
-                      <td data-label="Where">{placeOf(device)}</td>
-                      <td data-label="State">
+                      <td data-label={t("Where")}>{placeOf(device)}</td>
+                      <td data-label={t("State")}>
                         <DeviceState device={device} />
                       </td>
-                      <td data-label="Last heard">
-                        {device.last_seen_at ? atTime(device.last_seen_at) : "Never"}
+                      <td data-label={t("Last heard")}>
+                        {device.last_seen_at ? atTime(device.last_seen_at) : t("Never")}
                       </td>
                     </tr>
                   ))}
@@ -107,11 +110,15 @@ export function Devices() {
       {open?.name === "add" && (
         <AddDevice
           onClose={close}
-          onDone={(of, code) => finish(`${of} was added.`, { name: "code", of, code })}
+          onDone={(of, code) => finish(t("{of} was added.", { of }), { name: "code", of, code })}
         />
       )}
       {open?.name === "code" && (
-        <CodeDialog of={open.of} code={open.code} onClose={() => finish(`${open.of} was added.`)} />
+        <CodeDialog
+          of={open.of}
+          code={open.code}
+          onClose={() => finish(t("{of} was added.", { of: open.of }))}
+        />
       )}
     </>
   );
@@ -149,19 +156,24 @@ export function SettingsFields({
   const barriers = (devices.data ?? []).filter((d) => d.kind === "barrier" && d.gate_id === gateId);
   return (
     <>
-      <Input form={form} name="name" label="Name" hint="Such as Main barrier or Entry reader." />
+      <Input
+        form={form}
+        name="name"
+        label={t("Name")}
+        hint={t("Such as Main barrier or Entry reader.")}
+      />
       <Input
         form={form}
         name="place"
-        label={gateId ? "Where exactly (optional)" : "Where it is"}
-        hint="Such as Left lane or Office."
+        label={gateId ? t("Where exactly (optional)") : t("Where it is")}
+        hint={t("Such as Left lane or Office.")}
       />
       {isReader(kind) && (
         <Select
           form={form}
           name="direction"
-          label="People who use it are"
-          empty="Choose a direction"
+          label={t("People who use it are")}
+          empty={t("Choose a direction")}
           options={choices(directions)}
         />
       )}
@@ -169,9 +181,9 @@ export function SettingsFields({
         <Select
           form={form}
           name="opens_id"
-          label="Barrier that it opens"
-          hint="For a valid pass or card. Everyone else is sent to the guard."
-          empty="None. The guard opens"
+          label={t("Barrier that it opens")}
+          hint={t("For a valid pass or card. Everyone else is sent to the guard.")}
+          empty={t("None. The guard opens")}
           options={barriers.map((b) => [b.id, b.name])}
         />
       )}
@@ -190,7 +202,7 @@ function AddDevice({
   const gates = useGates();
   return (
     <FormDialog
-      title="Add a device"
+      title={t("Add a device")}
       schema={newDevice}
       defaults={{
         kind: "code_reader",
@@ -200,7 +212,7 @@ function AddDevice({
         direction: "",
         opens_id: "",
       }}
-      save="Add device"
+      save={t("Add device")}
       onClose={onClose}
       onSave={async (values) => {
         const { data } = await call(
@@ -219,12 +231,12 @@ function AddDevice({
     >
       {(form) => (
         <>
-          <Select form={form} name="kind" label="What it is" options={choices(deviceKinds)} />
+          <Select form={form} name="kind" label={t("What it is")} options={choices(deviceKinds)} />
           <Select
             form={form}
             name="gate_id"
-            label="Gate"
-            empty="Not at a gate"
+            label={t("Gate")}
+            empty={t("Not at a gate")}
             options={(gates.data ?? [])
               .filter((gate) => gate.status === "active")
               .map((gate) => [gate.id, gate.name])}
@@ -252,25 +264,27 @@ export function CodeDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog title={`Connect ${of}`} onClose={onClose}>
+    <Dialog title={t("Connect {of}", { of })} onClose={onClose}>
       <div className="space-y-4">
-        <p>Enter this code and this address in the device, or in the program beside it.</p>
+        <p>{t("Enter this code and this address in the device, or in the program beside it.")}</p>
         <dl className="space-y-3 rounded-md bg-muted px-4 py-3">
           <div>
-            <dt className="text-sm text-muted-foreground">Code</dt>
+            <dt className="text-sm text-muted-foreground">{t("Code")}</dt>
             <dd className="text-3xl font-semibold tracking-wider">{code.code}</dd>
           </div>
           <div>
-            <dt className="text-sm text-muted-foreground">Address</dt>
+            <dt className="text-sm text-muted-foreground">{t("Address")}</dt>
             <dd className="font-medium break-all">{`${window.location.origin}/api/v1`}</dd>
           </div>
         </dl>
         <p>
-          The code works once, until {atTime(code.expires_at)}. It is not shown again, but you can
-          make a new one at any time.
+          {t(
+            "The code works once, until {value}. It is not shown again, but you can make a new one at any time.",
+            { value: atTime(code.expires_at) },
+          )}
         </p>
         <Button variant="primary" onClick={onClose}>
-          Done
+          {t("Done")}
         </Button>
       </div>
     </Dialog>

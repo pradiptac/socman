@@ -401,3 +401,11 @@ No new permissions.
 - A shop and an order need `community.advert.create`; removing a shop `community.advert.moderate`, which shows no orders.
 - Fixed deposits need `finance.journal.view` and `finance.journal.create`; above the limit a second person posts with `finance.journal.post`. Payments for one purpose need `finance.payment.record`, bills from a file `finance.invoice.create` and, by somebody else, `finance.invoice.approve`.
 - The page with the code of today needs no account: whoever has the link sees it.
+
+## Added in Phase 25
+
+No new permissions.
+
+- Pay in the accounts: whoever approves the pay (`hr.payroll.approve`) causes the first entry. Entering it later or that it was paid out needs `finance.journal.create`, and posting `finance.journal.post` by somebody else. Names and single amounts need `hr.payroll.manage`.
+- The store in the accounts needs `finance.book.manage` to switch it, and `finance.journal.create` to enter the value at once. Somebody else posts it.
+- Cancelling the bookings of a home together needs `amenity.booking.approve`, as for each single one.

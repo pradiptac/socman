@@ -15,6 +15,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/endpoint"
+	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
@@ -40,7 +41,12 @@ const (
 	FromPayerPayment = "payer_payment"
 	// A step of a fixed deposit.
 	FromFixedDeposit = "fixed_deposit"
-	manual           = "manual"
+	// What staff earned in a month, and that it was paid out.
+	FromPayroll        = "payroll"
+	FromPayrollPayment = "payroll_payment"
+	// The value of the store at the end of a month.
+	FromStore = "store"
+	manual    = "manual"
 )
 
 // Line is one side of an entry: a debit or a credit of one account.
@@ -111,12 +117,49 @@ func PostOrDraft(ctx context.Context, q *dbgen.Queries, p *authorization.Princip
 		id, err = Post(ctx, q, b, e)
 		return id, true, err
 	}
-	if id, err = q.CreateJournal(ctx, dbgen.CreateJournalParams{
+	id, err = draft(ctx, q, b, e)
+	return id, false, err
+}
+
+func draft(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, e Entry) (uuid.UUID, error) {
+	id, err := q.CreateJournal(ctx, dbgen.CreateJournalParams{
 		TenantID: b.TenantID, SocietyID: b.SocietyID, BookID: b.ID, PostedOn: e.On, SourceType: e.Source, SourceID: &e.SourceID, Narration: e.Narration, CreatedBy: e.By,
-	}); err != nil {
-		return id, false, err
+	})
+	if err != nil {
+		return id, err
 	}
-	return id, false, addLines(ctx, q, id, e.Lines)
+	return id, addLines(ctx, q, id, e.Lines)
+}
+
+// Propose writes an entry that the application worked out. It waits until somebody else than the person in whose name
+// it was made has posted it, whatever the amount, and those who can are told. The caller holds the lock on the book.
+func Propose(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, e Entry) (uuid.UUID, error) {
+	if err := OpenOn(ctx, q, b.ID, e.On); err != nil {
+		return uuid.Nil, err
+	}
+	id, err := draft(ctx, q, b, e)
+	if database.Violated(err) == "journals_one_proposed" {
+		return id, apperr.Conflict("ALREADY_WAITING", "An entry for this is already waiting to be posted.")
+	}
+	if err != nil {
+		return id, err
+	}
+	a := notification.Announcement{
+		SocietyID: b.SocietyID, Topic: notification.Bills, ClubID: b.ClubID, AccountWide: b.ClubID == nil, Except: e.By, Permission: authorization.JournalPost,
+		Title: "An entry waits to be posted: " + e.Narration, Path: "/entries/" + id.String(), SubjectType: "journal", SubjectID: id,
+	}
+	if b.ClubID != nil {
+		a.Permission = InClub(a.Permission)
+	}
+	return id, notification.Announce(ctx, q, b.TenantID, a)
+}
+
+// proposed are the sources of entries that the application works out.
+var proposed = []string{FromPayroll, FromPayrollPayment, FromStore}
+
+// Undoable says whether an entry is corrected by itself. Others follow from a bill or a payment, which is corrected instead.
+func Undoable(source string) bool {
+	return source == manual || source == FromFixedDeposit || source == FromPayroll || source == FromPayrollPayment
 }
 
 func addLines(ctx context.Context, q *dbgen.Queries, journalID uuid.UUID, lines []Line) error {
@@ -420,7 +463,7 @@ func (s *Service) UpdateJournal(ctx context.Context, p *authorization.Principal,
 			return errNotYours
 		}
 		if j.SourceType != manual {
-			return apperr.Conflict("NOT_MANUAL", "This entry belongs to a fixed deposit. Discard it and enter it there again.")
+			return apperr.Conflict("NOT_MANUAL", "This entry was worked out from something else. Discard it and make it there again.")
 		}
 		if err := in.check(ctx, q, b); err != nil {
 			return err
@@ -444,10 +487,11 @@ type Seen struct {
 }
 
 func mayPost(p *authorization.Principal, b dbgen.FinanceBook, j dbgen.FinanceJournal, total int64) bool {
-	return j.CreatedBy != p.UserID || total <= b.OwnEntryLimitMinor
+	return j.CreatedBy != p.UserID || total <= b.OwnEntryLimitMinor && !slices.Contains(proposed, j.SourceType)
 }
 
-// PostJournal makes an entry final. Above the book's limit, that takes someone else than its author.
+// PostJournal makes an entry final. Above the book's limit, and for what the application proposed, that takes someone
+// else than its author.
 func (s *Service) PostJournal(ctx context.Context, p *authorization.Principal, id uuid.UUID, in Seen) error {
 	return s.changeDraft(ctx, p, id, authorization.JournalPost, func(q *dbgen.Queries, b dbgen.FinanceBook, j dbgen.FinanceJournal) error {
 		lines, err := q.ListJournalLines(ctx, id)

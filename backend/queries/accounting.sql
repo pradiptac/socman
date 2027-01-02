@@ -90,6 +90,16 @@ SELECT * FROM finance.accounts WHERE id = @id;
 -- name: AccountFor :one
 SELECT id FROM finance.accounts WHERE book_id = @book_id AND purpose = @purpose;
 
+-- name: AddAccountFor :one
+-- The account that the application needs for a purpose, in a book that came without it. The caller holds the book.
+INSERT INTO finance.accounts (tenant_id, society_id, book_id, code, name, type, purpose)
+SELECT b.tenant_id, b.society_id, b.id, (SELECT min(n)::text FROM generate_series(@from_code::int, @from_code::int + 399) n
+        WHERE NOT EXISTS (SELECT 1 FROM finance.accounts a WHERE a.book_id = b.id AND a.code = n::text)),
+    CASE WHEN EXISTS (SELECT 1 FROM finance.accounts a WHERE a.book_id = b.id AND lower(a.name) = lower(@name::text))
+        THEN @name::text || ' (made by itself)' ELSE @name::text END, @type, @purpose
+FROM finance.books b WHERE b.id = @book_id
+RETURNING id;
+
 -- name: UpdateAccount :execrows
 UPDATE finance.accounts SET name = @name, status = @status, version = version + 1 WHERE id = @id AND version = @version;
 
@@ -335,3 +345,10 @@ ORDER BY j.number, l.position;
 
 -- name: PeriodStatusOn :one
 SELECT status FROM finance.periods WHERE book_id = @book_id AND @day::date BETWEEN starts_on AND ends_on;
+
+-- name: StandingEntries :many
+-- Entries that the application proposed about something and that count: waiting, or posted and not undone.
+SELECT j.id, j.source_type, j.number, j.posted_on, j.status FROM finance.journals j
+WHERE j.source_id = @source_id::uuid AND j.source_type = ANY (@kinds::text[]) AND j.status <> 'discarded'
+    AND NOT EXISTS (SELECT 1 FROM finance.journals r WHERE r.reverses_id = j.id AND r.status = 'posted')
+ORDER BY j.created_at;

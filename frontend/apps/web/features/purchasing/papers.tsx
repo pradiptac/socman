@@ -17,6 +17,7 @@ import type {
 } from "@/lib/api/client";
 import { optionalDay, text } from "@/lib/forms";
 import { formatDate, formatDay, today } from "@/lib/format";
+import { say, t } from "@/lib/language";
 
 import { StateBadge } from "./frame";
 import { bankStates, documentKinds } from "./words";
@@ -53,19 +54,19 @@ export function Documents({
   };
   return (
     <Section
-      title="Documents"
+      title={t("Documents")}
       action={
         add && (
           <Button onClick={() => setOpen({ name: "add" })}>
             <Plus aria-hidden />
-            Add a document
+            {t("Add a document")}
           </Button>
         )
       }
     >
       <Panel>
         {documents.length === 0 ? (
-          <Empty>No documents yet.</Empty>
+          <Empty>{t("No documents yet.")}</Empty>
         ) : (
           <ul className="divide-y divide-border">
             {documents.map((document) => {
@@ -77,30 +78,35 @@ export function Documents({
                 >
                   <div>
                     <p className="font-medium">
-                      {document.title} {over && <Badge attention>No longer valid</Badge>}
+                      {document.title} {over && <Badge attention>{t("No longer valid")}</Badge>}
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {documentKinds[document.kind]}
-                      {document.expires_on && `, valid until ${formatDay(document.expires_on)}`}
+                      {document.expires_on &&
+                        t(", valid until {expires_on}", {
+                          expires_on: formatDay(document.expires_on),
+                        })}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-x-4">
                     {document.file_name ? (
                       <OpenFile
-                        words="Download"
+                        words={t("Download")}
                         about={document.title}
                         read={() => read(document.id)}
                       />
                     ) : (
                       add && (
                         <Button variant="quiet" onClick={() => setOpen({ name: "file", document })}>
-                          Add the file<span className="sr-only">: {document.title}</span>
+                          {t("Add the file")}
+                          <span className="sr-only">: {document.title}</span>
                         </Button>
                       )
                     )}
                     {remove && (
                       <Button variant="quiet" onClick={() => setOpen({ name: "remove", document })}>
-                        Remove<span className="sr-only">: {document.title}</span>
+                        {t("Remove")}
+                        <span className="sr-only">: {document.title}</span>
                       </Button>
                     )}
                   </div>
@@ -112,18 +118,18 @@ export function Documents({
       </Panel>
       {open?.name === "add" && add && (
         <FormDialog
-          title="Add a document"
+          title={t("Add a document")}
           schema={z.object({
             kind: z.enum(["registration", "tax", "licence", "insurance", "other"]),
             title: text(120),
             expires_on: optionalDay,
           })}
           defaults={{ kind: "registration", title: "", expires_on: "" }}
-          save="Next, choose the file"
+          save={t("Next, choose the file")}
           onClose={close}
           onSave={async (body) => {
             const { data } = await add(body);
-            await finish("The document was added.", {
+            await finish(t("The document was added."), {
               name: "file",
               document: { id: data.id, title: body.title },
             });
@@ -131,14 +137,14 @@ export function Documents({
         >
           {(form) => (
             <>
-              <Select form={form} name="kind" label="Kind" options={kinds} />
-              <Input form={form} name="title" label="Name" />
+              <Select form={form} name="kind" label={t("Kind")} options={kinds} />
+              <Input form={form} name="title" label={t("Name")} />
               <Input
                 form={form}
                 name="expires_on"
                 type="date"
-                label="Valid until (optional)"
-                hint="Someone is reminded before that day."
+                label={t("Valid until (optional)")}
+                hint={t("Someone is reminded before that day.")}
               />
             </>
           )}
@@ -147,25 +153,25 @@ export function Documents({
       {open?.name === "file" && (
         <FileDialog
           title={open.document.title}
-          save="Add file"
+          save={t("Add file")}
           onClose={close}
           onSend={async (form) => {
             await send(open.document.id, form);
-            await finish("The file was added.");
+            await finish(t("The file was added."));
           }}
         />
       )}
       {open?.name === "remove" && remove && (
         <ActionDialog
-          title={`Remove “${open.document.title}”?`}
-          confirm="Remove"
+          title={t("Remove “{title}”?", { title: open.document.title })}
+          confirm={t("Remove")}
           onClose={close}
           onSave={async () => {
             await remove(open.document.id);
-            await finish("The document was removed.");
+            await finish(t("The document was removed."));
           }}
         >
-          <p>Its file goes as well.</p>
+          <p>{t("Its file goes as well.")}</p>
         </ActionDialog>
       )}
     </Section>
@@ -175,7 +181,10 @@ export function Documents({
 export const accountNumber = z
   .string()
   .trim()
-  .regex(/^[\dA-Za-z][\dA-Za-z -]{4,40}[\dA-Za-z]$/, "Enter the account number as it is printed.");
+  .regex(
+    /^[\dA-Za-z][\dA-Za-z -]{4,40}[\dA-Za-z]$/,
+    say("Enter the account number as it is printed."),
+  );
 
 /** People type the number in groups or without them. */
 const plain = (number: string) => number.replace(/[\s-]/g, "").toUpperCase();
@@ -202,39 +211,48 @@ export function BankAccounts({
   const earlier = details.length - shown.length;
   return (
     <Section
-      title="Bank details"
+      title={t("Bank details")}
       action={
         add &&
         !waits && (
           <Button onClick={() => setOpen({ name: "add" })}>
-            {shown.length > 0 ? "Change bank details" : "Add bank details"}
+            {shown.length > 0 ? t("Change bank details") : t("Add bank details")}
           </Button>
         )
       }
     >
       <Panel>
         {shown.length === 0 ? (
-          <Empty>No bank details in use, so nothing can be paid by bank transfer.</Empty>
+          <Empty>{t("No bank details in use, so nothing can be paid by bank transfer.")}</Empty>
         ) : (
           <ul className="divide-y divide-border">
             {shown.map((d) => (
               <li key={d.id} className="space-y-2 px-4 py-3">
                 <p>
                   <strong>
-                    {d.bank_name}, account ending in {d.ending}
+                    {t("{bank_name}, account ending in {ending}", {
+                      bank_name: d.bank_name,
+                      ending: d.ending,
+                    })}
                   </strong>{" "}
                   <StateBadge state={bankStates[d.status]} />
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {d.holder}, {d.bank_code}. Entered {d.created_by && `by ${d.created_by} `}on{" "}
-                  {formatDate(d.created_at)}.
+                  {t("{holder}, {bank_code}. Entered {created_by}on {created_at}.", {
+                    holder: d.holder,
+                    bank_code: d.bank_code,
+                    created_by: d.created_by && t("by {created_by} ", { created_by: d.created_by }),
+                    created_at: formatDate(d.created_at),
+                  })}
                 </p>
                 {d.status === "waiting" && !d.has_proof && (
                   <div>
-                    <p>A proof is missing, such as a cancelled cheque or a letter of the bank.</p>
+                    <p>
+                      {t("A proof is missing, such as a cancelled cheque or a letter of the bank.")}
+                    </p>
                     {add && (
                       <Button variant="quiet" onClick={() => setOpen({ name: "proof", id: d.id })}>
-                        Add the proof
+                        {t("Add the proof")}
                       </Button>
                     )}
                   </div>
@@ -247,12 +265,17 @@ export function BankAccounts({
       </Panel>
       {earlier > 0 && (
         <p className="mt-2 text-sm text-muted-foreground">
-          {earlier === 1 ? "1 earlier entry is" : `${earlier} earlier entries are`} no longer used.
+          {t("{value} no longer used.", {
+            value:
+              earlier === 1
+                ? t("1 earlier entry is")
+                : t("{earlier} earlier entries are", { earlier }),
+          })}
         </p>
       )}
       {open?.name === "add" && add && (
         <FormDialog
-          title={shown.length > 0 ? "Change bank details" : "Add bank details"}
+          title={shown.length > 0 ? t("Change bank details") : t("Add bank details")}
           schema={z
             .object({
               holder: text(160),
@@ -263,43 +286,51 @@ export function BankAccounts({
             })
             .refine((v) => plain(v.again) === plain(v.account_number), {
               path: ["again"],
-              message: "The two numbers are not the same.",
+              message: t("The two numbers are not the same."),
             })}
           defaults={{ holder: "", bank_name: "", bank_code: "", account_number: "", again: "" }}
-          save="Next, add the proof"
+          save={t("Next, add the proof")}
           onClose={close}
           onSave={async ({ holder, bank_name, bank_code, account_number }) => {
             const { data } = await add({ holder, bank_name, bank_code, account_number });
             setOpen({ name: "proof", id: data.id });
-            await onDone("The bank details were saved. They count once someone has checked them.");
+            await onDone(
+              t("The bank details were saved. They count once someone has checked them."),
+            );
           }}
         >
           {(form) => (
             <>
               <Notice>
-                Someone else checks new details against a proof. Until then, this vendor is not
-                paid.
+                {t(
+                  "Someone else checks new details against a proof. Until then, this vendor is not paid.",
+                )}
               </Notice>
-              <Input form={form} name="holder" label="Name on the account" />
+              <Input form={form} name="holder" label={t("Name on the account")} />
               <div className="grid items-end gap-4 sm:grid-cols-2">
-                <Input form={form} name="bank_name" label="Bank" />
-                <Input form={form} name="bank_code" label="Bank code" hint="Such as the IFSC." />
+                <Input form={form} name="bank_name" label={t("Bank")} />
+                <Input
+                  form={form}
+                  name="bank_code"
+                  label={t("Bank code")}
+                  hint={t("Such as the IFSC.")}
+                />
               </div>
-              <Input form={form} name="account_number" label="Account number" />
-              <Input form={form} name="again" label="Account number again" />
+              <Input form={form} name="account_number" label={t("Account number")} />
+              <Input form={form} name="again" label={t("Account number again")} />
             </>
           )}
         </FormDialog>
       )}
       {open?.name === "proof" && (
         <FileDialog
-          title="Add a proof of the account"
-          save="Add file"
+          title={t("Add a proof of the account")}
+          save={t("Add file")}
           onClose={close}
           onSend={async (form) => {
             await sendProof(open.id, form);
             close();
-            await onDone("The proof was added. Someone will check it.");
+            await onDone(t("The proof was added. Someone will check it."));
           }}
         />
       )}

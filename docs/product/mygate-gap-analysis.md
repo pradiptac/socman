@@ -3,7 +3,7 @@
 Compared on 26 December 2026: the public list at mygate.com/offerings against our code (database, endpoints and screens),
 not against our plans. MyGate's list is their own advertising. We did not try their product.
 
-**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, Phase 15 bills and money, Phase 17 shared places and the helpdesk, Phase 18 polls and groups, Phase 19 pets, adverts and ratings, Phase 20 the apps, Phase 21 what the app stores ask for, Phase 22 the gaps in the office, Phase 23 money and daily use, and Phase 24 smaller gaps. The tables show the state after it.
+**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, Phase 15 bills and money, Phase 17 shared places and the helpdesk, Phase 18 polls and groups, Phase 19 pets, adverts and ratings, Phase 20 the apps, Phase 21 what the app stores ask for, Phase 22 the gaps in the office, Phase 23 money and daily use, Phase 24 smaller gaps, and Phase 25 pay and spare parts in the accounts and the office in Hindi. The tables show the state after it.
 
 **Yes** works today. **Partly** works in a simpler way. **No** is missing. **Left out** was decided on purpose.
 
@@ -11,11 +11,11 @@ not against our plans. MyGate's list is their own advertising. We did not try th
 
 | Area | What works today | Biggest gaps |
 |---|---|---|
-| Bills and accounts | Monthly bills by unit or area, taxes per charge, late fees, payments in parts, credit used by itself, receipts, reminders, UPI codes, payments that owners report, discounts, deposits, meters with prices in steps, parking fees, bills for shops and others, full books, bank statements read and matched, budget by month, fixed deposits, advances for one purpose, bills from files, purchasing with approvals | Online payment; GST and TDS confirmed by a tax adviser; Tally file tried in Tally |
+| Bills and accounts | Monthly bills by unit or area, taxes per charge, late fees, payments in parts, credit used by itself, receipts, reminders, UPI codes, payments that owners report, discounts, deposits, meters with prices in steps, parking fees, bills for shops and others, full books, bank statements read and matched, budget by month, pay of staff, fixed deposits, advances for one purpose, bills from files, purchasing with approvals | Online payment; GST and TDS confirmed by a tax adviser; Tally file tried in Tally |
 | Messages | Email, SMS and WhatsApp (company still to be chosen), push, delivery reports, notices for all or for chosen buildings, units, owners or tenants, meetings and minutes, documents for all or for one unit | Elections |
 | Amenities | Places of the society and of clubs, slots, capacity, guests, repeated bookings, prices by time, extras, approval, waiting list, limits shared by similar places, holidays, refunds by time, closures, late payers blocked, marking who came, a pause after frequent cancelling, restaurant | |
 | Helpdesk | Photos, teams, kinds in detail, automatic assignment by skill, shift and work, deadlines with alerts on four levels, reopening, ratings, checklists, planned work, reports by building | |
-| Assets and stock | Equipment, manuals, contracts with reminders, meter readings, spare parts with minimum, price and value | Their value in the accounts |
+| Assets and stock | Equipment, manuals, contracts with reminders, meter readings, spare parts with minimum, price and value, also in the accounts | |
 | Gate, for residents | Passes with code and QR, repeated visits, a new code each day, visitors who ask with a code at the gate, answer from the phone, helpers with attendance, search, ratings and a record of their pay, parcels with a code, emergency button, message when a child leaves or a visitor stays too long, passes for things | Automatic phone call, paying helpers through the app |
 | Gate, for guards | Works offline, several visitors at once, blocklist, incidents, shifts, barriers, cards and plate cameras (own standard), alarms, patrols, passes for things, tankers and other visits to the society, desks at buildings, Hindi, Kannada and Marathi | Visitor photos |
 | Vehicles and parking | Register of vehicles, plate lookup by office and guard, parking places of units and visitors, with a fee | |

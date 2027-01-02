@@ -2,6 +2,7 @@
 
 import { SearchField } from "@/components/search-field";
 import { api, call } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
 export type PickedUnit = { id: string; code: string; owner_names?: string };
@@ -17,10 +18,10 @@ export function UnitPicker(field: {
   return (
     <SearchField
       {...field}
-      label={field.label ?? "Unit"}
-      placeholder="Unit number or name of the owner"
-      list="Units found"
-      another="Choose another unit"
+      label={field.label ?? t("Unit")}
+      placeholder={t("Unit number or name of the owner")}
+      list={t("Units found")}
+      another={t("Choose another unit")}
       queryKey={["unit-search", societyId]}
       search={async (search): Promise<PickedUnit[]> =>
         (

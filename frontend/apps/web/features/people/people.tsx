@@ -29,6 +29,7 @@ import { contextLabel } from "@/lib/contexts";
 import { email, showErrors, text, useIdempotencyKey } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
 import { useClubs } from "@/features/clubs/data";
+import { say, t } from "@/lib/language";
 import { belongsToClub, belongsToGate, isRoleOf, teamOf, useRoles } from "@/lib/roles";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
@@ -58,19 +59,22 @@ export function People() {
   return (
     <>
       <PageHeader
-        title="People"
+        title={t("People")}
         intro={
           me.context.kind === "tenant"
-            ? `Staff of ${place}. Each society keeps its own list.`
+            ? t("Staff of {place}. Each society keeps its own list.", { place })
             : me.context.kind === "society"
-              ? `Everyone who works for ${place} or helps to run it. Owners and occupants are under Residents.`
-              : `Everyone who can sign in to ${place}.`
+              ? t(
+                  "Everyone who works for {place} or helps to run it. Owners and occupants are under Residents.",
+                  { place },
+                )
+              : t("Everyone who can sign in to {place}.", { place })
         }
         action={
           mayManage && (
             <Button variant="primary" onClick={() => setOpen({ name: "invite" })}>
               <Plus aria-hidden />
-              Invite someone
+              {t("Invite someone")}
             </Button>
           )
         }
@@ -84,15 +88,15 @@ export function People() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>Nobody has been added yet.</Empty>
+              <Empty>{t("Nobody has been added yet.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Added</th>
+                    <th scope="col">{t("Name")}</th>
+                    <th scope="col">{t("Added")}</th>
                     <th scope="col">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t("Actions")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -105,27 +109,30 @@ export function People() {
                           <p className="font-semibold">
                             {member.display_name}
                             {self && (
-                              <span className="font-normal text-muted-foreground"> (you)</span>
+                              <span className="font-normal text-muted-foreground">
+                                {" "}
+                                {t("(you)")}
+                              </span>
                             )}
                           </p>
                           <p className="text-sm break-all text-muted-foreground">{member.email}</p>
                           {member.from_company && (
                             <p className="mt-1">
-                              <Badge>Sent by the management company</Badge>
+                              <Badge>{t("Sent by the management company")}</Badge>
                             </p>
                           )}
                           {member.added_by_company && (
                             <p className="mt-1">
-                              <Badge>Added by the management company</Badge>
+                              <Badge>{t("Added by the management company")}</Badge>
                             </p>
                           )}
                           {member.pending && (
                             <p className="mt-1">
-                              <Badge attention>Has not set a password yet</Badge>
+                              <Badge attention>{t("Has not set a password yet")}</Badge>
                             </p>
                           )}
                         </td>
-                        <td data-label="Added">{formatDate(member.created_at)}</td>
+                        <td data-label={t("Added")}>{formatDate(member.created_at)}</td>
                         <td className="sm:text-right">
                           {!self && (
                             <div className="flex flex-wrap gap-x-4 sm:justify-end">
@@ -134,8 +141,11 @@ export function People() {
                                   variant="quiet"
                                   onClick={() => setOpen({ name: "role", member })}
                                 >
-                                  Give a role
-                                  <span className="sr-only"> to {member.display_name}</span>
+                                  {t("Give a role")}
+                                  <span className="sr-only">
+                                    {" "}
+                                    {t("to {display_name}", { display_name: member.display_name })}
+                                  </span>
                                 </Button>
                               )}
                               {mayManage && (
@@ -143,7 +153,8 @@ export function People() {
                                   variant="quiet"
                                   onClick={() => setOpen({ name: "remove", member })}
                                 >
-                                  Remove<span className="sr-only"> {member.display_name}</span>
+                                  {t("Remove")}
+                                  <span className="sr-only"> {member.display_name}</span>
                                 </Button>
                               )}
                             </div>
@@ -166,7 +177,10 @@ export function People() {
           onClose={close}
           onDone={(name) =>
             finish(
-              `${name} was added to ${place}. Someone new to CommunityOS gets an email to set a password; anyone else will find ${place} in their workspaces.`,
+              t(
+                "{name} was added to {place}. Someone new to CommunityOS gets an email to set a password; anyone else will find {place2} in their workspaces.",
+                { name, place, place2: place },
+              ),
             )
           }
         />
@@ -176,7 +190,14 @@ export function People() {
           member={open.member}
           place={place}
           onClose={close}
-          onDone={(role) => finish(`${open.member.display_name} now has the role ${role}.`)}
+          onDone={(role) =>
+            finish(
+              t("{display_name} now has the role {role}.", {
+                display_name: open.member.display_name,
+                role,
+              }),
+            )
+          }
         />
       )}
       {open?.name === "remove" && (
@@ -184,7 +205,14 @@ export function People() {
           member={open.member}
           place={place}
           onClose={close}
-          onDone={() => finish(`${open.member.display_name} was removed from ${place}.`)}
+          onDone={() =>
+            finish(
+              t("{display_name} was removed from {place}.", {
+                display_name: open.member.display_name,
+                place,
+              }),
+            )
+          }
         />
       )}
     </>
@@ -226,11 +254,11 @@ function usePlaces(roles: Role[]) {
         department_id: (inTeam && values.department_id) || null,
         club_id: inClub ? values.club_id : null,
         missing: (atGate && !values.gate_id
-          ? { field: "gate_id", message: "Choose the gate." }
+          ? { field: "gate_id", message: t("Choose the gate.") }
           : needsTeam && !values.department_id
-            ? { field: "department_id", message: "Choose the team." }
+            ? { field: "department_id", message: t("Choose the team.") }
             : inClub && !values.club_id
-              ? { field: "club_id", message: "Choose the club." }
+              ? { field: "club_id", message: t("Choose the club.") }
               : undefined) as
           { field: "gate_id" | "department_id" | "club_id"; message: string } | undefined,
       };
@@ -263,10 +291,10 @@ function PlaceFields({
   return (
     <>
       {places.atGate && (
-        <Field label="Gate" error={errors.gate_id?.message}>
+        <Field label={t("Gate")} error={errors.gate_id?.message}>
           {(props) => (
             <select {...props} {...gate}>
-              <option value="">Choose a gate</option>
+              <option value="">{t("Choose a gate")}</option>
               {options(places.gates)}
             </select>
           )}
@@ -274,23 +302,23 @@ function PlaceFields({
       )}
       {places.inTeam && (
         <Field
-          label="Maintenance team"
-          hint="It gets the requests that this person sees."
+          label={t("Maintenance team")}
+          hint={t("It gets the requests that this person sees.")}
           error={errors.department_id?.message}
         >
           {(props) => (
             <select {...props} {...team}>
-              <option value="">{places.needsTeam ? "Choose a team" : "All teams"}</option>
+              <option value="">{places.needsTeam ? t("Choose a team") : t("All teams")}</option>
               {options(places.teams)}
             </select>
           )}
         </Field>
       )}
       {places.inClub && (
-        <Field label="Club" error={errors.club_id?.message}>
+        <Field label={t("Club")} error={errors.club_id?.message}>
           {(props) => (
             <select {...props} {...club}>
-              <option value="">Choose a club</option>
+              <option value="">{t("Choose a club")}</option>
               {options(places.clubs)}
             </select>
           )}
@@ -353,20 +381,20 @@ function Invite({
     }
   });
   return (
-    <Dialog title={`Invite someone to ${place}`} onClose={onClose}>
+    <Dialog title={t("Invite someone to {place}", { place })} onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <FormError message={errors.root?.message} />
-        <Field label="Name" error={errors.display_name?.message}>
+        <Field label={t("Name")} error={errors.display_name?.message}>
           {(props) => <input autoComplete="off" {...props} {...register("display_name")} />}
         </Field>
-        <Field label="Email" error={errors.email?.message}>
+        <Field label={t("Email")} error={errors.email?.message}>
           {(props) => <input type="email" autoComplete="off" {...props} {...register("email")} />}
         </Field>
         {withRoles && (
           <fieldset>
-            <legend className="font-medium">Roles</legend>
+            <legend className="font-medium">{t("Roles")}</legend>
             <p className="mb-2 text-sm text-muted-foreground">
-              Without a role this person can sign in but sees nothing here.
+              {t("Without a role this person can sign in but sees nothing here.")}
             </p>
             <Loaded query={roles}>
               {(list) => (
@@ -404,7 +432,7 @@ function Invite({
         />
         <DialogActions onCancel={onClose}>
           <Button type="submit" variant="primary" busy={isSubmitting}>
-            Invite
+            {t("Invite")}
           </Button>
         </DialogActions>
       </form>
@@ -413,7 +441,7 @@ function Invite({
 }
 
 const roleForm = z.object({
-  role: z.string().min(1, "Choose a role."),
+  role: z.string().min(1, say("Choose a role.")),
   gate_id: z.string(),
   department_id: z.string(),
   club_id: z.string(),
@@ -460,16 +488,19 @@ function GiveRole({
     }
   });
   return (
-    <Dialog title={`Give ${member.display_name} a role`} onClose={onClose}>
+    <Dialog
+      title={t("Give {display_name} a role", { display_name: member.display_name })}
+      onClose={onClose}
+    >
       <Loaded query={roles}>
         {(list) => (
           <form onSubmit={submit} noValidate className="space-y-4">
-            <p>The role applies in {place} only.</p>
+            <p>{t("The role applies in {place} only.", { place })}</p>
             <FormError message={errors.root?.message} />
-            <Field label="Role" error={errors.role?.message}>
+            <Field label={t("Role")} error={errors.role?.message}>
               {(props) => (
                 <select {...props} {...register("role")}>
-                  <option value="">Choose a role</option>
+                  <option value="">{t("Choose a role")}</option>
                   {list.map((role) => (
                     <option key={role.code} value={role.code}>
                       {role.name}
@@ -486,15 +517,15 @@ function GiveRole({
               club={register("club_id")}
             />
             <Field
-              label="Last day (optional)"
-              hint="The role ends by itself after this day."
+              label={t("Last day (optional)")}
+              hint={t("The role ends by itself after this day.")}
               error={errors.until?.message}
             >
               {(props) => <input type="date" {...props} {...register("until")} />}
             </Field>
             <DialogActions onCancel={onClose}>
               <Button type="submit" variant="primary" busy={isSubmitting}>
-                Give role
+                {t("Give role")}
               </Button>
             </DialogActions>
           </form>
@@ -526,14 +557,16 @@ function RemoveMember({
   });
   return (
     <ConfirmDialog
-      title={`Remove ${member.display_name}?`}
-      confirm="Remove person"
+      title={t("Remove {display_name}?", { display_name: member.display_name })}
+      confirm={t("Remove person")}
       mutation={remove}
       onClose={onClose}
     >
       <p>
-        They lose access to {place} and every role they have here. Records they made stay. You can
-        invite them again later.
+        {t(
+          "They lose access to {place} and every role they have here. Records they made stay. You can invite them again later.",
+          { place },
+        )}
       </p>
     </ConfirmDialog>
   );

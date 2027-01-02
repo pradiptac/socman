@@ -928,6 +928,21 @@ func (q *Queries) LeavePlaceGroup(ctx context.Context, groupID uuid.UUID) error 
 	return err
 }
 
+const leaveWaitingOf = `-- name: LeaveWaitingOf :exec
+UPDATE amenity.waiting SET status = 'left' WHERE place_id = $1 AND unit_id = $2 AND status IN ('waiting', 'offered')
+`
+
+type LeaveWaitingOfParams struct {
+	PlaceID uuid.UUID
+	UnitID  uuid.UUID
+}
+
+// The entries of a home at a place whose row the caller holds.
+func (q *Queries) LeaveWaitingOf(ctx context.Context, arg LeaveWaitingOfParams) error {
+	_, err := q.db.Exec(ctx, leaveWaitingOf, arg.PlaceID, arg.UnitID)
+	return err
+}
+
 const leaveWaitingOfOthers = `-- name: LeaveWaitingOfOthers :execrows
 UPDATE amenity.waiting w SET status = 'left' WHERE w.place_id = $1 AND w.unit_id = $2 AND w.status IN ('waiting', 'offered')
     AND NOT EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = w.unit_id AND h.since = w.household_since)
@@ -1081,6 +1096,48 @@ func (q *Queries) ListHeldTimes(ctx context.Context, placeID uuid.UUID) ([]ListH
 			&i.StartsAt,
 			&i.EndsAt,
 			&i.OfferedUntil,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHomeBookings = `-- name: ListHomeBookings :many
+SELECT id, place_id, starts_at, status FROM amenity.bookings WHERE unit_id = $1 AND id = ANY ($2::uuid[]) ORDER BY place_id, starts_at, id
+`
+
+type ListHomeBookingsParams struct {
+	UnitID uuid.UUID
+	Ids    []uuid.UUID
+}
+
+type ListHomeBookingsRow struct {
+	ID       uuid.UUID
+	PlaceID  uuid.UUID
+	StartsAt time.Time
+	Status   string
+}
+
+// Those of one home among some, in the order in which they are locked everywhere: the place, then its bookings.
+func (q *Queries) ListHomeBookings(ctx context.Context, arg ListHomeBookingsParams) ([]ListHomeBookingsRow, error) {
+	rows, err := q.db.Query(ctx, listHomeBookings, arg.UnitID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListHomeBookingsRow{}
+	for rows.Next() {
+		var i ListHomeBookingsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlaceID,
+			&i.StartsAt,
+			&i.Status,
 		); err != nil {
 			return nil, err
 		}

@@ -8,6 +8,7 @@ import { Done, FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, PageHeader, Panel, Section } from "@/components/ui";
 import { api, call, type LeaveType, type Workplace } from "@/lib/api/client";
 import { text } from "@/lib/forms";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -17,12 +18,14 @@ import { dayCount } from "./words";
 
 export function StaffSettings() {
   return (
-    <InWorkplace title="Staff settings">
+    <InWorkplace title={t("Staff settings")}>
       {(place) => (
         <>
           <PageHeader
-            title="Staff settings"
-            intro={`The kinds of leave at ${place.name}, and how many days everyone has in a year.`}
+            title={t("Staff settings")}
+            intro={t("The kinds of leave at {name}, and how many days everyone has in a year.", {
+              name: place.name,
+            })}
           />
           <LeaveTypes place={place} />
         </>
@@ -53,12 +56,12 @@ function LeaveTypes({ place }: { place: Workplace }) {
     <>
       <Done message={done} />
       <Section
-        title="Kinds of leave"
+        title={t("Kinds of leave")}
         action={
           manages && (
             <Button onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add a kind
+              {t("Add a kind")}
             </Button>
           )
         }
@@ -67,7 +70,7 @@ function LeaveTypes({ place }: { place: Workplace }) {
           {(rows) => (
             <Panel>
               {rows.length === 0 ? (
-                <Empty>None yet. Without any, nobody can ask for leave.</Empty>
+                <Empty>{t("None yet. Without any, nobody can ask for leave.")}</Empty>
               ) : (
                 <ul className="divide-y divide-border">
                   {rows.map((type) => (
@@ -77,18 +80,20 @@ function LeaveTypes({ place }: { place: Workplace }) {
                     >
                       <div>
                         <p className="font-medium">
-                          {type.name} {type.status === "closed" && <Badge>No longer offered</Badge>}
+                          {type.name}{" "}
+                          {type.status === "closed" && <Badge>{t("No longer offered")}</Badge>}
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {type.days_per_year === null
-                            ? "No limit"
-                            : `${dayCount(type.days_per_year)} a year`}
-                          , {type.paid ? "paid" : "not paid"}
+                            ? t("No limit")
+                            : t("{value} a year", { value: dayCount(type.days_per_year) })}
+                          , {type.paid ? "paid" : t("not paid")}
                         </p>
                       </div>
                       {manages && (
                         <Button variant="quiet" onClick={() => show({ name: "edit", type })}>
-                          Change<span className="sr-only"> {type.name}</span>
+                          {t("Change")}
+                          <span className="sr-only"> {type.name}</span>
                         </Button>
                       )}
                     </li>
@@ -99,8 +104,9 @@ function LeaveTypes({ place }: { place: Workplace }) {
           )}
         </Loaded>
         <p className="mt-2 max-w-prose text-sm text-muted-foreground">
-          Laws may ask for a minimum. Check the numbers with someone who knows the rules where you
-          are.
+          {t(
+            "Laws may ask for a minimum. Check the numbers with someone who knows the rules where you are.",
+          )}
         </p>
       </Section>
       {open && (
@@ -118,7 +124,7 @@ function LeaveTypes({ place }: { place: Workplace }) {
 const perYear = z
   .string()
   .trim()
-  .regex(/^(\d{1,3}(\.5)?)?$/, "Enter days, such as 12 or 7.5.")
+  .regex(/^(\d{1,3}(\.5)?)?$/, say("Enter days, such as 12 or 7.5."))
   .transform((value) => (value ? Number(value) : null));
 
 function TypeForm({
@@ -135,7 +141,7 @@ function TypeForm({
   const { societyId } = useCurrent();
   return (
     <FormDialog
-      title={type ? `Change “${type.name}”` : "Add a kind of leave"}
+      title={type ? t("Change “{name}”", { name: type.name }) : t("Add a kind of leave")}
       schema={z.object({
         name: text(60),
         days_per_year: perYear,
@@ -148,7 +154,7 @@ function TypeForm({
         paid: type?.paid === false ? "no" : "yes",
         status: type?.status ?? "active",
       }}
-      save="Save"
+      save={t("Save")}
       onClose={onClose}
       onSave={async ({ status, ...body }) => {
         if (type) {
@@ -166,36 +172,36 @@ function TypeForm({
             }),
           );
         }
-        await onDone(`“${body.name}” was saved.`);
+        await onDone(t("“{name}” was saved.", { name: body.name }));
       }}
     >
       {(form) => (
         <>
-          <Input form={form} name="name" label="Name" />
+          <Input form={form} name="name" label={t("Name")} />
           <Input
             form={form}
             name="days_per_year"
             inputMode="decimal"
-            label="Days in a year (optional)"
-            hint="Leave it empty for no limit."
+            label={t("Days in a year (optional)")}
+            hint={t("Leave it empty for no limit.")}
           />
           <Select
             form={form}
             name="paid"
-            label="Paid?"
+            label={t("Paid?")}
             options={[
-              ["yes", "Yes"],
-              ["no", "No"],
+              ["yes", t("Yes")],
+              ["no", t("No")],
             ]}
           />
           {type && (
             <Select
               form={form}
               name="status"
-              label="Offered?"
+              label={t("Offered?")}
               options={[
-                ["active", "Yes"],
-                ["closed", "No longer"],
+                ["active", t("Yes")],
+                ["closed", t("No longer")],
               ]}
             />
           )}

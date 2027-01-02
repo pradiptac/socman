@@ -17,6 +17,7 @@ import {
 import { api, call, type Book } from "@/lib/api/client";
 import { chosen, day, month, text } from "@/lib/forms";
 import { formatDay, formatMoney, today } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -34,27 +35,31 @@ export function Billing() {
   const { open, done, show, close, finish } = useDialogs<{ name: "month" | "extra" }>();
   const creates = may("finance.invoice.create");
   return (
-    <InBook title="Monthly bills">
+    <InBook title={t("Monthly bills")}>
       {(book) => (
         <>
           <PageHeader
-            title="Monthly bills"
-            intro="Prepare the bills of a month from the charges below, look through them, and ask someone else to approve them. Only then do owners get them."
+            title={t("Monthly bills")}
+            intro={t(
+              "Prepare the bills of a month from the charges below, look through them, and ask someone else to approve them. Only then do owners get them.",
+            )}
             action={
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 {may("finance.meter.record") && (
                   <Link href="/meters" className="link">
-                    Meters
+                    {t("Meters")}
                   </Link>
                 )}
                 {creates && (
                   <div className="flex flex-wrap items-center gap-3">
                     <Link href="/bring-in?list=bills" className="link">
-                      From Excel
+                      {t("From Excel")}
                     </Link>
-                    <Button onClick={() => show({ name: "extra" })}>Prepare extra bills</Button>
+                    <Button onClick={() => show({ name: "extra" })}>
+                      {t("Prepare extra bills")}
+                    </Button>
                     <Button variant="primary" onClick={() => show({ name: "month" })}>
-                      Prepare a month
+                      {t("Prepare a month")}
                     </Button>
                   </div>
                 )}
@@ -88,25 +93,25 @@ function Runs({ book }: { book: Book }) {
   );
   const money = (minor: number) => formatMoney(minor, book.currency);
   return (
-    <Section title="Bills by month">
+    <Section title={t("Bills by month")}>
       <Loaded query={runs}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>No bills were prepared yet. Add the charges first.</Empty>
+              <Empty>{t("No bills were prepared yet. Add the charges first.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">For</th>
-                    <th scope="col">Date</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Bills</th>
+                    <th scope="col">{t("For")}</th>
+                    <th scope="col">{t("Date")}</th>
+                    <th scope="col">{t("Status")}</th>
+                    <th scope="col">{t("Bills")}</th>
                     <th scope="col" className="amount">
-                      Total
+                      {t("Total")}
                     </th>
                     <th scope="col" className="amount">
-                      Paid
+                      {t("Paid")}
                     </th>
                   </tr>
                 </thead>
@@ -118,17 +123,17 @@ function Runs({ book }: { book: Book }) {
                           {run.title}
                         </Link>
                       </td>
-                      <td data-label="Date">{formatDay(run.issue_on)}</td>
-                      <td data-label="Status">
+                      <td data-label={t("Date")}>{formatDay(run.issue_on)}</td>
+                      <td data-label={t("Status")}>
                         <Badge attention={run.status === "draft" || run.status === "in_review"}>
                           {runStatus[run.status]}
                         </Badge>
                       </td>
-                      <td data-label="Bills">{run.bills}</td>
-                      <td data-label="Total" className="amount">
+                      <td data-label={t("Bills")}>{run.bills}</td>
+                      <td data-label={t("Total")} className="amount">
                         {money(run.total_minor)}
                       </td>
-                      <td data-label="Paid" className="amount">
+                      <td data-label={t("Paid")} className="amount">
                         {run.status === "published" ? money(run.paid_minor) : ""}
                       </td>
                     </tr>
@@ -136,7 +141,7 @@ function Runs({ book }: { book: Book }) {
                 </tbody>
               </table>
             )}
-            <LoadMore query={runs} words="Show earlier months" />
+            <LoadMore query={runs} words={t("Show earlier months")} />
           </Panel>
         )}
       </Loaded>
@@ -150,10 +155,10 @@ const optionalDue = z.string().transform((value) => value || null);
 function PrepareMonth({ book, onClose, onDone }: Prepare) {
   return (
     <FormDialog
-      title="Prepare the bills of a month"
+      title={t("Prepare the bills of a month")}
       schema={monthForm}
       defaults={{ month: typedMonth(today()), issue_on: today(), due_on: "" }}
-      save="Prepare bills"
+      save={t("Prepare bills")}
       onClose={onClose}
       onSave={async (body, key) => {
         const { data } = await call(
@@ -171,15 +176,17 @@ function PrepareMonth({ book, onClose, onDone }: Prepare) {
             form={form}
             name="month"
             type="month"
-            label="Month"
-            hint="Every charge of this month goes on the bills. Such as 2026-04."
+            label={t("Month")}
+            hint={t("Every charge of this month goes on the bills. Such as 2026-04.")}
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input form={form} name="issue_on" type="date" label="Date of the bills" />
-            <Input form={form} name="due_on" type="date" label="Pay by (optional)" />
+            <Input form={form} name="issue_on" type="date" label={t("Date of the bills")} />
+            <Input form={form} name="due_on" type="date" label={t("Pay by (optional)")} />
           </div>
           <p className="text-sm text-muted-foreground">
-            Without a day to pay by, they are due {book.due_days} days after their date.
+            {t("Without a day to pay by, they are due {due_days} days after their date.", {
+              due_days: book.due_days,
+            })}
           </p>
         </>
       )}
@@ -191,7 +198,7 @@ const monthForm = z.object({ month, issue_on: day, due_on: optionalDue });
 const extraForm = z.object({
   title: text(80),
   description: text(200),
-  account_id: chosen("Choose an account."),
+  account_id: chosen(say("Choose an account.")),
   units: text(200_000),
   issue_on: day,
   due_on: optionalDue,
@@ -203,7 +210,7 @@ function PrepareExtra({ book, onClose, onDone }: Prepare) {
   if (!accounts.data) return null;
   return (
     <FormDialog
-      title="Prepare extra bills"
+      title={t("Prepare extra bills")}
       schema={extraForm}
       defaults={{
         title: "",
@@ -213,7 +220,7 @@ function PrepareExtra({ book, onClose, onDone }: Prepare) {
         issue_on: today(),
         due_on: "",
       }}
-      save="Prepare bills"
+      save={t("Prepare bills")}
       onClose={onClose}
       onSave={async ({ title, description, account_id, units, ...dates }, key) => {
         const extra = [
@@ -230,36 +237,38 @@ function PrepareExtra({ book, onClose, onDone }: Prepare) {
     >
       {(form) => (
         <>
-          <p>For what does not come every month, or what was unpaid before you began here.</p>
+          <p>
+            {t("For what does not come every month, or what was unpaid before you began here.")}
+          </p>
           <Input
             form={form}
             name="title"
-            label="Name of the bills"
-            hint="Such as: Painting of 2026."
+            label={t("Name of the bills")}
+            hint={t("Such as: Painting of 2026.")}
           />
           <Input
             form={form}
             name="description"
-            label="Line on the bill"
-            hint="Such as: Your share of painting the stairs."
+            label={t("Line on the bill")}
+            hint={t("Such as: Your share of painting the stairs.")}
           />
           <Select
             form={form}
             name="account_id"
-            label="Account"
-            hint="Use “Opening balances” for what was unpaid before the books began."
-            empty="Choose one"
+            label={t("Account")}
+            hint={t("Use “Opening balances” for what was unpaid before the books began.")}
+            empty={t("Choose one")}
             options={billable(accounts.data)}
           />
           <TextArea
             form={form}
             name="units"
-            label={`Units and amounts in ${book.currency}`}
-            hint={unitAmountsHint}
+            label={t("Units and amounts in {currency}", { currency: book.currency })}
+            hint={unitAmountsHint()}
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input form={form} name="issue_on" type="date" label="Date of the bills" />
-            <Input form={form} name="due_on" type="date" label="Pay by (optional)" />
+            <Input form={form} name="issue_on" type="date" label={t("Date of the bills")} />
+            <Input form={form} name="due_on" type="date" label={t("Pay by (optional)")} />
           </div>
         </>
       )}

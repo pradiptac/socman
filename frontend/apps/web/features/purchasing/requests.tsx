@@ -31,6 +31,7 @@ import {
 import { api, call, type PurchasingPlace, type Requisition } from "@/lib/api/client";
 import { minorUnits, optionalDay, optionalMoney, text } from "@/lib/forms";
 import { formatDateTime, formatDay, formatMoney } from "@/lib/format";
+import { say, t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 
@@ -44,25 +45,25 @@ import { quantity, requestState, requestSteps } from "./words";
 const amountOf = z
   .string()
   .trim()
-  .regex(/^\d{1,7}(\.\d{1,3})?$/, "Enter a number, such as 2 or 2.5.")
+  .regex(/^\d{1,7}(\.\d{1,3})?$/, say("Enter a number, such as 2 or 2.5."))
   .transform(Number)
-  .refine((count) => count > 0, "Enter more than zero.");
+  .refine((count) => count > 0, say("Enter more than zero."));
 
 export function Requests() {
   const { may } = usePlaces();
   const openNew = useOpenNew();
   const { open, show, close } = useDialogs<{ name: "add" }>();
   return (
-    <InPlace title="Requests">
+    <InPlace title={t("Requests")}>
       {(place) => (
         <>
           <PageHeader
-            title="Requests"
-            intro="What somebody needs. Purchasing asks for prices and makes the order."
+            title={t("Requests")}
+            intro={t("What somebody needs. Purchasing asks for prices and makes the order.")}
             action={
               may("requisition.create") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
-                  Ask for something
+                  {t("Ask for something")}
                 </Button>
               )
             }
@@ -96,21 +97,23 @@ function RequestList({ place }: { place: PurchasingPlace }) {
   });
   return (
     <>
-      <OpenOnly all={all} onChange={setAll} words="Show finished requests as well" />
+      <OpenOnly all={all} onChange={setAll} words={t("Show finished requests as well")} />
       <Loaded query={requests}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>{all ? "Nobody has asked for anything yet." : "No request is open."}</Empty>
+              <Empty>
+                {all ? t("Nobody has asked for anything yet.") : t("No request is open.")}
+              </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">What</th>
-                    <th scope="col">Asked by</th>
-                    <th scope="col">Needed by</th>
+                    <th scope="col">{t("What")}</th>
+                    <th scope="col">{t("Asked by")}</th>
+                    <th scope="col">{t("Needed by")}</th>
                     <th scope="col" className="amount">
-                      Estimate
+                      {t("Estimate")}
                     </th>
                   </tr>
                 </thead>
@@ -123,11 +126,11 @@ function RequestList({ place }: { place: PurchasingPlace }) {
                         </Link>{" "}
                         <StateBadge state={requestState(r)} />
                       </td>
-                      <td data-label="Asked by">{r.created_by}</td>
-                      <td data-label="Needed by">
-                        {r.needed_by ? formatDay(r.needed_by) : "No hurry"}
+                      <td data-label={t("Asked by")}>{r.created_by}</td>
+                      <td data-label={t("Needed by")}>
+                        {r.needed_by ? formatDay(r.needed_by) : t("No hurry")}
                       </td>
-                      <td data-label="Estimate" className="amount">
+                      <td data-label={t("Estimate")} className="amount">
                         {formatMoney(r.estimate_minor, place.currency)}
                       </td>
                     </tr>
@@ -186,10 +189,10 @@ export function NewRequest({
   const { accounts, parts } = options.data;
   return (
     <FormDialog
-      title="Ask for something"
+      title={t("Ask for something")}
       schema={requestForm(place.currency)}
       defaults={{ title, reason: "", needed_by: "", account_id: "", items: [emptyItem] }}
-      save="Send to purchasing"
+      save={t("Send to purchasing")}
       onClose={onClose}
       onSave={async (values, key) => {
         const { data } = await call(
@@ -203,16 +206,21 @@ export function NewRequest({
     >
       {(form) => (
         <>
-          <Input form={form} name="title" label="What do you need?" hint="Such as: New pump." />
-          <TextArea form={form} name="reason" label="Why is it needed?" rows={3} />
+          <Input
+            form={form}
+            name="title"
+            label={t("What do you need?")}
+            hint={t("Such as: New pump.")}
+          />
+          <TextArea form={form} name="reason" label={t("Why is it needed?")} rows={3} />
           <Items form={form} currency={place.currency} parts={parts} />
           <div className="grid items-end gap-4 sm:grid-cols-2">
-            <Input form={form} name="needed_by" type="date" label="Needed by (optional)" />
+            <Input form={form} name="needed_by" type="date" label={t("Needed by (optional)")} />
             <Select
               form={form}
               name="account_id"
-              label="Paid from the budget for"
-              empty="Purchasing decides"
+              label={t("Paid from the budget for")}
+              empty={t("Purchasing decides")}
               options={accounts.map((account) => [account.id, account.name])}
             />
           </div>
@@ -237,24 +245,27 @@ function Items({
     .reduce((sum, item) => sum + (minorUnits(item.estimate_minor, currency) ?? 0), 0);
   return (
     <fieldset className="space-y-3">
-      <legend className="font-medium">Things to buy</legend>
+      <legend className="font-medium">{t("Things to buy")}</legend>
       {fields.map((field, i) => (
         <div
           key={field.id}
           role="group"
-          aria-label={`Thing ${i + 1}`}
+          aria-label={t("Thing {i}", { i: i + 1 })}
           className="space-y-2 rounded-md bg-muted p-3"
         >
           {parts.length > 0 && (
             <Select
               form={form}
               name={`items.${i}.part_id`}
-              label="For the store?"
-              hint="Something from the store is added to it when it is delivered."
-              empty="No, for something else"
+              label={t("For the store?")}
+              hint={t("Something from the store is added to it when it is delivered.")}
+              empty={t("No, for something else")}
               options={parts.map((part) => [
                 part.id,
-                `${part.name} (${quantity(part.on_hand, part.unit)} left)`,
+                t("{name} ({value} left)", {
+                  name: part.name,
+                  value: quantity(part.on_hand, part.unit),
+                }),
               ])}
               onPick={(id) => {
                 const part = parts.find((p) => p.id === id);
@@ -264,20 +275,26 @@ function Items({
               }}
             />
           )}
-          <Input form={form} name={`items.${i}.description`} label="What" />
+          <Input form={form} name={`items.${i}.description`} label={t("What")} />
           <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
-            <Input form={form} name={`items.${i}.quantity`} inputMode="decimal" label="How many" />
-            <Input form={form} name={`items.${i}.unit`} label="Unit" />
+            <Input
+              form={form}
+              name={`items.${i}.quantity`}
+              inputMode="decimal"
+              label={t("How many")}
+            />
+            <Input form={form} name={`items.${i}.unit`} label={t("Unit")} />
             <Input
               form={form}
               name={`items.${i}.estimate_minor`}
               inputMode="decimal"
-              label={`About, in ${currency}`}
+              label={t("About, in {currency}", { currency })}
             />
           </div>
           {fields.length > 1 && (
             <Button variant="quiet" onClick={() => remove(i)}>
-              Remove<span className="sr-only"> thing {i + 1}</span>
+              {t("Remove")}
+              <span className="sr-only"> {t("thing {i}", { i: i + 1 })}</span>
             </Button>
           )}
         </div>
@@ -285,10 +302,10 @@ function Items({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button onClick={() => append(emptyItem)}>
           <Plus aria-hidden />
-          Add another thing
+          {t("Add another thing")}
         </Button>
         <p role="status" className="tabular-nums">
-          About {formatMoney(total, currency)} in all
+          {t("About {total} in all", { total: formatMoney(total, currency) })}
         </p>
       </div>
     </fieldset>
@@ -319,29 +336,35 @@ export function RequestDetails({ id }: { id: string }) {
           const pricesOpen = !!r.quotations && !r.quotations.opened;
           return (
             <>
-              <Back href="/purchasing/requests">All requests</Back>
+              <Back href="/purchasing/requests">{t("All requests")}</Back>
               <PageHeader
                 title={r.title}
-                intro={`Request ${r.number}, asked for by ${r.created_by ?? "someone"} on ${formatDateTime(r.created_at)}.`}
+                intro={t("Request {number}, asked for by {created_by} on {created_at}.", {
+                  number: r.number,
+                  created_by: r.created_by ?? t("someone"),
+                  created_at: formatDateTime(r.created_at),
+                })}
                 action={
                   <div className="flex flex-wrap gap-3">
                     {takesBack && may("requisition.create") && (
-                      <Button onClick={() => show({ name: "withdraw" })}>Take back</Button>
+                      <Button onClick={() => show({ name: "withdraw" })}>{t("Take back")}</Button>
                     )}
                     {(decides || buys) && !r.created_by_you && (
-                      <Button onClick={() => show({ name: "decline" })}>Turn down</Button>
+                      <Button onClick={() => show({ name: "decline" })}>{t("Turn down")}</Button>
                     )}
                     {decides && !r.created_by_you && (
                       <Button variant="primary" onClick={() => show({ name: "accept" })}>
-                        Accept
+                        {t("Accept")}
                       </Button>
                     )}
                     {buys && !r.quotations && (
-                      <Button onClick={() => show({ name: "ask" })}>Ask vendors for prices</Button>
+                      <Button onClick={() => show({ name: "ask" })}>
+                        {t("Ask vendors for prices")}
+                      </Button>
                     )}
                     {buys && !pricesOpen && (
                       <Button variant="primary" onClick={() => show({ name: "order" })}>
-                        Make the order
+                        {t("Make the order")}
                       </Button>
                     )}
                   </div>
@@ -350,36 +373,49 @@ export function RequestDetails({ id }: { id: string }) {
               <Done message={done} />
               <div className="space-y-8">
                 {decides && r.created_by_you && (
-                  <Notice>You asked for this, so someone else has to accept it.</Notice>
+                  <Notice>{t("You asked for this, so someone else has to accept it.")}</Notice>
                 )}
                 {r.order_id && (
                   <Notice>
-                    An order was made.{" "}
-                    <Link href={`/purchasing/orders/${r.order_id}`} className="link">
-                      Open the order
-                    </Link>
+                    {tx(
+                      "An order was made. <1>Open the order</1>",
+                      {},
+                      {
+                        1: (inner) => (
+                          <Link href={`/purchasing/orders/${r.order_id}`} className="link">
+                            {inner}
+                          </Link>
+                        ),
+                      },
+                    )}
                   </Notice>
                 )}
                 <Panel className="space-y-5 p-6">
                   <p className="flex flex-wrap items-center gap-x-4">
                     <span className="text-xl font-semibold tabular-nums">
-                      About {formatMoney(r.estimate_minor, r.currency)}
+                      {t("About {estimate_minor}", {
+                        estimate_minor: formatMoney(r.estimate_minor, r.currency),
+                      })}
                     </span>
                     <StateBadge state={[requestSteps[r.status], r.status === "requested"]} />
                   </p>
                   <Prose>{r.reason}</Prose>
                   <Facts
                     items={[
-                      ["Needed by", r.needed_by ? formatDay(r.needed_by) : "No hurry"],
-                      ["Budget", r.account_name ?? "Purchasing decides"],
-                      ...(r.decided_by ? [["Decided by", r.decided_by] as [string, string]] : []),
+                      [t("Needed by"), r.needed_by ? formatDay(r.needed_by) : t("No hurry")],
+                      [t("Budget"), r.account_name ?? t("Purchasing decides")],
+                      ...(r.decided_by
+                        ? [[t("Decided by"), r.decided_by] as [string, string]]
+                        : []),
                     ]}
                   />
                   {r.decision_note && <Prose>{r.decision_note}</Prose>}
                   {r.ticket_id && (
                     <p>
                       <Link href={`/maintenance/${r.ticket_id}`} className="link">
-                        Maintenance request {r.ticket_number}
+                        {t("Maintenance request {ticket_number}", {
+                          ticket_number: r.ticket_number,
+                        })}
                       </Link>
                     </p>
                   )}
@@ -399,26 +435,28 @@ export function RequestDetails({ id }: { id: string }) {
               </div>
               {open?.name === "accept" && (
                 <ActionDialog
-                  title="Accept this request?"
-                  confirm="Accept"
+                  title={t("Accept this request?")}
+                  confirm={t("Accept")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(
                       api.POST("/purchase-requisitions/{requisitionId}/approve", { params }),
                     );
-                    await finish("Accepted. Next, ask vendors for prices or make the order.");
+                    await finish(t("Accepted. Next, ask vendors for prices or make the order."));
                   }}
                 >
                   <p>
-                    This says that it is needed. The order with its price is approved on its own.
+                    {t(
+                      "This says that it is needed. The order with its price is approved on its own.",
+                    )}
                   </p>
                 </ActionDialog>
               )}
               {open?.name === "decline" && (
                 <ReasonDialog
-                  title="Turn down this request?"
-                  confirm="Turn down"
+                  title={t("Turn down this request?")}
+                  confirm={t("Turn down")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
@@ -427,23 +465,23 @@ export function RequestDetails({ id }: { id: string }) {
                         body: { reason },
                       }),
                     );
-                    await finish("The request was turned down.");
+                    await finish(t("The request was turned down."));
                   }}
                 />
               )}
               {open?.name === "withdraw" && (
                 <ActionDialog
-                  title="Take back this request?"
-                  confirm="Take back"
+                  title={t("Take back this request?")}
+                  confirm={t("Take back")}
                   onClose={close}
                   onSave={async () => {
                     await call(
                       api.POST("/purchase-requisitions/{requisitionId}/withdraw", { params }),
                     );
-                    await finish("You took the request back.");
+                    await finish(t("You took the request back."));
                   }}
                 >
-                  <p>Nothing will be bought. You can ask again later.</p>
+                  <p>{t("Nothing will be bought. You can ask again later.")}</p>
                 </ActionDialog>
               )}
               {open?.name === "ask" && <AskForPrices request={r} onClose={close} onDone={finish} />}
@@ -464,15 +502,15 @@ export function RequestDetails({ id }: { id: string }) {
 
 function Wanted({ request }: { request: Requisition }) {
   return (
-    <Section title="Things to buy">
+    <Section title={t("Things to buy")}>
       <Panel>
         <table className="table">
           <thead>
             <tr>
-              <th scope="col">What</th>
-              <th scope="col">How many</th>
+              <th scope="col">{t("What")}</th>
+              <th scope="col">{t("How many")}</th>
               <th scope="col" className="amount">
-                Estimate
+                {t("Estimate")}
               </th>
             </tr>
           </thead>
@@ -481,10 +519,12 @@ function Wanted({ request }: { request: Requisition }) {
               <tr key={item.id}>
                 <td>
                   {item.description}
-                  {item.part_id && <p className="text-sm text-muted-foreground">For the store</p>}
+                  {item.part_id && (
+                    <p className="text-sm text-muted-foreground">{t("For the store")}</p>
+                  )}
                 </td>
-                <td data-label="How many">{quantity(item.quantity, item.unit)}</td>
-                <td data-label="Estimate" className="amount">
+                <td data-label={t("How many")}>{quantity(item.quantity, item.unit)}</td>
+                <td data-label={t("Estimate")} className="amount">
                   {formatMoney(item.estimate_minor, request.currency)}
                 </td>
               </tr>

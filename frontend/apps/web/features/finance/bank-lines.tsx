@@ -32,6 +32,7 @@ import {
 } from "@/lib/api/client";
 import { minorUnits } from "@/lib/forms";
 import { formatDate, formatDay, formatMoney, typedMoney } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
 
@@ -41,9 +42,15 @@ import { UnitPicker, type PickedUnit } from "./unit-picker";
 import { methods } from "./words";
 
 const states = {
-  new: "Still to match",
-  matched: "Matched",
-  set_aside: "Set aside",
+  get new() {
+    return t("Still to match");
+  },
+  get matched() {
+    return t("Matched");
+  },
+  get set_aside() {
+    return t("Set aside");
+  },
 } as const;
 type State = keyof typeof states;
 
@@ -59,19 +66,21 @@ export function BankStatementLines({ id }: { id: string }) {
   const [state, setState] = useState<State>("new");
   const works = may("finance.bank.reconcile");
   return (
-    <InBook title="Bank and cash">
+    <InBook title={t("Bank and cash")}>
       {(book) => (
         <>
           <Account bookId={book.id} id={id}>
             {(name) => (
               <PageHeader
-                title={`Statement of ${name}`}
-                intro="Bring in the file of your bank. For each line, the app suggests what it could be, and you confirm it. Nothing counts without you."
+                title={t("Statement of {name}", { name })}
+                intro={t(
+                  "Bring in the file of your bank. For each line, the app suggests what it could be, and you confirm it. Nothing counts without you.",
+                )}
                 action={
                   works && (
                     <Button variant="primary" onClick={() => show({ name: "add" })}>
                       <Plus aria-hidden />
-                      Bring in a statement
+                      {t("Bring in a statement")}
                     </Button>
                   )
                 }
@@ -81,10 +90,10 @@ export function BankStatementLines({ id }: { id: string }) {
           <Done message={done} />
           <div className="space-y-10">
             <Section
-              title="Lines of the bank"
+              title={t("Lines of the bank")}
               action={
                 <select
-                  aria-label="Which lines"
+                  aria-label={t("Which lines")}
                   className="control w-auto"
                   value={state}
                   onChange={(event) => setState(event.target.value as State)}
@@ -115,8 +124,8 @@ export function BankStatementLines({ id }: { id: string }) {
           </div>
           {open?.name === "add" && (
             <FileDialog
-              title="Bring in a statement"
-              save="Read the file"
+              title={t("Bring in a statement")}
+              save={t("Read the file")}
               kind="table"
               onClose={close}
               onSend={async (form) => {
@@ -129,21 +138,30 @@ export function BankStatementLines({ id }: { id: string }) {
                 );
                 setState("new");
                 await finish(
-                  `${data.lines === 1 ? "1 line is" : `${data.lines} lines are`} new.${data.known > 0 ? ` ${data.known} were here already and are left out.` : ""}`,
+                  t("{value} new.{value2}", {
+                    value:
+                      data.lines === 1
+                        ? t("1 line is")
+                        : t("{lines} lines are", { lines: data.lines }),
+                    value2:
+                      data.known > 0
+                        ? t(" {known} were here already and are left out.", { known: data.known })
+                        : "",
+                  }),
                 );
               }}
             >
               <p>
-                Download it from your bank as Excel or CSV. It needs a line with headings such as
-                Date, Description, Withdrawal and Deposit. Days are read with the day before the
-                month.
+                {t(
+                  "Download it from your bank as Excel or CSV. It needs a line with headings such as Date, Description, Withdrawal and Deposit. Days are read with the day before the month.",
+                )}
               </p>
             </FileDialog>
           )}
           {open?.name === "remove" && (
             <ActionDialog
-              title={`Remove ${open.file.file_name}?`}
-              confirm="Remove"
+              title={t("Remove {file_name}?", { file_name: open.file.file_name })}
+              confirm={t("Remove")}
               onClose={close}
               onSave={async () => {
                 await call(
@@ -151,16 +169,16 @@ export function BankStatementLines({ id }: { id: string }) {
                     params: { path: { bankStatementId: open.file.id } },
                   }),
                 );
-                await finish("The statement and its lines were removed.");
+                await finish(t("The statement and its lines were removed."));
               }}
             >
-              <p>Its lines disappear. The books stay as they are.</p>
+              <p>{t("Its lines disappear. The books stay as they are.")}</p>
             </ActionDialog>
           )}
           {open?.name === "aside" && (
             <ReasonDialog
-              title="Set this line aside?"
-              confirm="Set aside"
+              title={t("Set this line aside?")}
+              confirm={t("Set aside")}
               onClose={close}
               onSave={async (reason) => {
                 await call(
@@ -169,10 +187,10 @@ export function BankStatementLines({ id }: { id: string }) {
                     body: { reason },
                   }),
                 );
-                await finish("The line was set aside.");
+                await finish(t("The line was set aside."));
               }}
             >
-              <p>For a line that needs nothing in the books. You can open it again.</p>
+              <p>{t("For a line that needs nothing in the books. You can open it again.")}</p>
             </ReasonDialog>
           )}
           {open?.name === "record" && (
@@ -207,8 +225,8 @@ function Account({
         if (!account) {
           return (
             <PageHeader
-              title="Bank and cash"
-              intro="This account does not exist or you cannot see it."
+              title={t("Bank and cash")}
+              intro={t("This account does not exist or you cannot see it.")}
             />
           );
         }
@@ -228,9 +246,15 @@ function Account({
 }
 
 const nothing: Record<State, string> = {
-  new: "Every line is dealt with. Bring in the next statement.",
-  matched: "No line is matched yet.",
-  set_aside: "No line is set aside.",
+  get new() {
+    return t("Every line is dealt with. Bring in the next statement.");
+  },
+  get matched() {
+    return t("No line is matched yet.");
+  },
+  get set_aside() {
+    return t("No line is set aside.");
+  },
 };
 
 function Lines({
@@ -272,7 +296,7 @@ function Lines({
         : call(api.POST("/bank-lines/{bankLineId}/reopen", { params })));
     },
     onSuccess: (_, { entry }) =>
-      onDone(entry ? "The line and the entry belong together." : "The line is open again."),
+      onDone(entry ? t("The line and the entry belong together.") : t("The line is open again.")),
   });
   return (
     <>
@@ -299,7 +323,7 @@ function Lines({
                       </div>
                       <p className="amount font-semibold">
                         <span className="sr-only">
-                          {line.amount_minor > 0 ? "Came in" : "Went out"}:{" "}
+                          {line.amount_minor > 0 ? t("Came in") : t("Went out")}:{" "}
                         </span>
                         {formatMoney(line.amount_minor, currency)}
                       </p>
@@ -323,7 +347,10 @@ function Lines({
                                 <span key={entry.journal_id}>
                                   {i > 0 && ", "}
                                   <Link href={`/entries/${entry.journal_id}`} className="link">
-                                    Entry {entry.number}: {entry.narration}
+                                    {t("Entry {number}: {narration}", {
+                                      number: entry.number,
+                                      narration: entry.narration,
+                                    })}
                                   </Link>
                                 </span>
                               ))
@@ -340,7 +367,8 @@ function Lines({
                             busy={change.isPending && change.variables.line.id === line.id}
                             onClick={() => change.mutate({ line })}
                           >
-                            Open it again<span className="sr-only">: {line.description}</span>
+                            {t("Open it again")}
+                            <span className="sr-only">: {line.description}</span>
                           </Button>
                         )}
                       </div>
@@ -349,7 +377,7 @@ function Lines({
                 ))}
               </ul>
             )}
-            <LoadMore query={lines} words="Show earlier lines" />
+            <LoadMore query={lines} words={t("Show earlier lines")} />
           </Panel>
         )}
       </Loaded>
@@ -358,19 +386,35 @@ function Lines({
 }
 
 const reasons: Record<BankLineSuggestion["because"][number], string> = {
-  reference: "same number",
-  amount: "same amount",
-  unit: "names the unit",
-  day: "same days",
+  get reference() {
+    return t("same number");
+  },
+  get amount() {
+    return t("same amount");
+  },
+  get unit() {
+    return t("names the unit");
+  },
+  get day() {
+    return t("same days");
+  },
 };
 
 const suggested: Record<
   BankLineSuggestion["kind"],
   (from: BankLineSuggestion, money: string) => string
 > = {
-  entry: (from) => `Entry ${from.number} in the books: ${from.text}`,
-  claim: (from, money) => `${from.payer} reported ${money} for ${from.unit_code}, ${from.text}`,
-  bill: (from, money) => `${from.text} of ${from.unit_code}, ${money} open`,
+  entry: (from) =>
+    t("Entry {number} in the books: {text}", { number: from.number, text: from.text }),
+  claim: (from, money) =>
+    t("{payer} reported {money} for {unit_code}, {text}", {
+      payer: from.payer,
+      money,
+      unit_code: from.unit_code,
+      text: from.text,
+    }),
+  bill: (from, money) =>
+    t("{text} of {unit_code}, {money} open", { text: from.text, unit_code: from.unit_code, money }),
 };
 
 function NewLine({
@@ -419,7 +463,8 @@ function NewLine({
                     busy={busy && from.kind === "entry"}
                     onClick={() => (from.kind === "entry" ? onMatch(from.id) : onRecord(from))}
                   >
-                    That is it<span className="sr-only">: {words}</span>
+                    {t("That is it")}
+                    <span className="sr-only">: {words}</span>
                   </Button>
                 )}
               </li>
@@ -431,16 +476,22 @@ function NewLine({
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
           {incoming && records && (
             <Button variant="quiet" onClick={() => onRecord()}>
-              Record it as a payment<span className="sr-only">: {line.description}</span>
+              {t("Record it as a payment")}
+              <span className="sr-only">: {line.description}</span>
             </Button>
           )}
           {!incoming && (
             <Link href="/expenses" className="link">
-              Record an expense<span className="sr-only"> for {line.description}</span>
+              {t("Record an expense")}
+              <span className="sr-only">
+                {" "}
+                {t("for {description}", { description: line.description })}
+              </span>
             </Link>
           )}
           <Button variant="quiet" onClick={onAside}>
-            Set aside<span className="sr-only">: {line.description}</span>
+            {t("Set aside")}
+            <span className="sr-only">: {line.description}</span>
           </Button>
         </div>
       )}
@@ -468,18 +519,18 @@ function Files({
   });
   if (!files.data?.length) return null;
   return (
-    <Section title="Statements that were brought in">
+    <Section title={t("Statements that were brought in")}>
       <Panel>
         <table className="table">
           <thead>
             <tr>
-              <th scope="col">File</th>
-              <th scope="col">Days</th>
-              <th scope="col">Lines</th>
-              <th scope="col">Brought in by</th>
+              <th scope="col">{t("File")}</th>
+              <th scope="col">{t("Days")}</th>
+              <th scope="col">{t("Lines")}</th>
+              <th scope="col">{t("Brought in by")}</th>
               {onRemove && (
                 <th scope="col">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t("Actions")}</span>
                 </th>
               )}
             </tr>
@@ -488,21 +539,26 @@ function Files({
             {files.data.map((file) => (
               <tr key={file.id}>
                 <td className="break-all">{file.file_name}</td>
-                <td data-label="Days">
-                  {formatDay(file.first_day)} to {formatDay(file.last_day)}
+                <td data-label={t("Days")}>
+                  {t("{first_day} to {last_day}", {
+                    first_day: formatDay(file.first_day),
+                    last_day: formatDay(file.last_day),
+                  })}
                 </td>
-                <td data-label="Lines">
+                <td data-label={t("Lines")}>
                   {file.lines}
-                  {file.new_lines > 0 && `, ${file.new_lines} still to match`}
+                  {file.new_lines > 0 &&
+                    t(", {new_lines} still to match", { new_lines: file.new_lines })}
                 </td>
-                <td data-label="Brought in by">
+                <td data-label={t("Brought in by")}>
                   {file.created_by}, {formatDate(file.created_at)}
                 </td>
                 {onRemove && (
                   <td className="sm:text-right">
                     {file.new_lines === file.lines && (
                       <Button variant="quiet" onClick={() => onRemove(file)}>
-                        Remove<span className="sr-only"> {file.file_name}</span>
+                        {t("Remove")}
+                        <span className="sr-only"> {file.file_name}</span>
                       </Button>
                     )}
                   </td>
@@ -577,8 +633,8 @@ function RecordLine({
     onSuccess: () =>
       onDone(
         parts.length === 1
-          ? "The payment was recorded, and the line is matched."
-          : `${parts.length} payments were recorded, and the line is matched.`,
+          ? t("The payment was recorded, and the line is matched.")
+          : t("{count} payments were recorded, and the line is matched.", { count: parts.length }),
       ),
   });
   const change = (key: number, more: Partial<Part>) =>
@@ -587,7 +643,7 @@ function RecordLine({
     ? save.error.details.map((detail) => detail.message).join(" ") || errorMessage(save.error)
     : undefined;
   return (
-    <Dialog title="Record this payment" onClose={onClose}>
+    <Dialog title={t("Record this payment")} onClose={onClose}>
       <form
         noValidate
         className="space-y-5"
@@ -598,34 +654,45 @@ function RecordLine({
         }}
       >
         <p>
-          {formatMoney(line.amount_minor, currency)} came in on {formatDay(line.happened_on)}:{" "}
-          <span className="break-words">{line.description}</span>
+          {tx(
+            "{amount_minor} came in on {happened_on}: <1>{description}</1>",
+            {
+              amount_minor: formatMoney(line.amount_minor, currency),
+              happened_on: formatDay(line.happened_on),
+              description: line.description,
+            },
+            { 1: (inner) => <span className="break-words">{inner}</span> },
+          )}
         </p>
         <FormError message={problem} />
         {parts.map((part, i) => (
           <fieldset key={part.key} className="space-y-4">
             {parts.length > 1 && (
               <legend className="flex w-full items-center justify-between font-semibold">
-                Payment {i + 1}
+                {t("Payment {i}", { i: i + 1 })}
                 {i > 0 && (
                   <Button
                     variant="quiet"
                     onClick={() => setParts(parts.filter((other) => other.key !== part.key))}
                   >
-                    Remove<span className="sr-only"> payment {i + 1}</span>
+                    {t("Remove")}
+                    <span className="sr-only"> {t("payment {i}", { i: i + 1 })}</span>
                   </Button>
                 )}
               </legend>
             )}
             {part.claim ? (
               <p>
-                For {part.unit?.code}. It confirms the report with the number{" "}
-                <span className="font-semibold break-all">{part.claim.reference}</span>.
+                {tx(
+                  "For {code}. It confirms the report with the number <1>{reference}</1>.",
+                  { code: part.unit?.code, reference: part.claim.reference },
+                  { 1: (inner) => <span className="font-semibold break-all">{inner}</span> },
+                )}
               </p>
             ) : (
               <UnitPicker
                 value={part.unit}
-                error={tried && !part.unit ? "Choose a unit." : undefined}
+                error={tried && !part.unit ? t("Choose a unit.") : undefined}
                 onChange={(unit) =>
                   change(part.key, {
                     unit,
@@ -637,8 +704,8 @@ function RecordLine({
             )}
             <div className="grid items-end gap-4 sm:grid-cols-2">
               <Field
-                label="Paid by"
-                error={tried && !part.payer.trim() ? "This is required." : undefined}
+                label={t("Paid by")}
+                error={tried && !part.payer.trim() ? t("This is required.") : undefined}
               >
                 {(props) => (
                   <input
@@ -651,8 +718,8 @@ function RecordLine({
                 )}
               </Field>
               <Field
-                label={`Amount in ${currency}`}
-                error={tried && !minors[i] ? "Enter more than zero." : undefined}
+                label={t("Amount in {currency}", { currency })}
+                error={tried && !minors[i] ? t("Enter more than zero.") : undefined}
               >
                 {(props) => (
                   <input
@@ -685,10 +752,10 @@ function RecordLine({
             }}
           >
             <Plus aria-hidden />
-            It paid for another unit as well
+            {t("It paid for another unit as well")}
           </Button>
         )}
-        <Field label="How">
+        <Field label={t("How")}>
           {(props) => (
             <select
               {...props}
@@ -705,14 +772,16 @@ function RecordLine({
         </Field>
         <p role="status" className={left === 0 ? "text-sm text-muted-foreground" : "font-medium"}>
           {left === 0
-            ? "Together this is what the bank says."
+            ? t("Together this is what the bank says.")
             : left > 0
-              ? `${formatMoney(left, currency)} is not given to a unit yet.`
-              : `This is ${formatMoney(-left, currency)} more than the bank says.`}
+              ? t("{left} is not given to a unit yet.", { left: formatMoney(left, currency) })
+              : t("This is {value} more than the bank says.", {
+                  value: formatMoney(-left, currency),
+                })}
         </p>
         <DialogActions onCancel={onClose}>
           <Button type="submit" variant="primary" busy={save.isPending}>
-            Record payment
+            {t("Record payment")}
           </Button>
         </DialogActions>
       </form>

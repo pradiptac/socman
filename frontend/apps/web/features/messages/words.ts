@@ -95,16 +95,22 @@ const examples: Record<string, string> = {
   },
   due_date: "10 May 2026",
 };
-const noticeTitle = "Water off on Tuesday";
+const noticeTitle = () => t("Water off on Tuesday");
 
 export const places: Record<string, string> = {
-  unit: "the unit",
-  title: "the title of the bill or notice",
-  due_date: "the day it is due",
+  get unit() {
+    return t("the unit");
+  },
+  get title() {
+    return t("the title of the bill or notice");
+  },
+  get due_date() {
+    return t("the day it is due");
+  },
 };
 
 export function example(text: string, kind: MessageTemplate["kind"]): string {
   return text.replace(/\{(\w+)\}/g, (whole, place: string) =>
-    place === "title" && kind.endsWith("notice") ? noticeTitle : (examples[place] ?? whole),
+    place === "title" && kind.endsWith("notice") ? noticeTitle() : (examples[place] ?? whole),
   );
 }

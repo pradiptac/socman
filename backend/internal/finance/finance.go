@@ -104,6 +104,9 @@ func (s *Service) Routes() []httpx.Route {
 
 		shared("GET", "/books/{bookId}/fixed-deposits", authorization.JournalView, endpoint.Get(book, s.FixedDeposits)),
 		shared("POST", "/books/{bookId}/fixed-deposits", authorization.JournalCreate, endpoint.CreateOnce(book, s.AddFixedDeposit)),
+		shared("GET", "/books/{bookId}/store-value", authorization.JournalView, endpoint.Get(book, s.StoreValue)),
+		shared("PUT", "/books/{bookId}/store-value", authorization.BookManage, endpoint.Act(book, s.SwitchStore)),
+		shared("POST", "/books/{bookId}/store-value/entry", authorization.JournalCreate, endpoint.Do(book, s.EnterStore)),
 		shared("GET", "/fixed-deposits/{fixedDepositId}", authorization.JournalView, endpoint.Get(fixed, s.FixedDeposit)),
 		shared("POST", "/fixed-deposits/{fixedDepositId}/interest", authorization.JournalCreate, endpoint.CreateOnce(fixed, s.AddInterest)),
 		shared("POST", "/fixed-deposits/{fixedDepositId}/end", authorization.JournalCreate, endpoint.CreateOnce(fixed, s.EndFixedDeposit)),

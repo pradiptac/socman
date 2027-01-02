@@ -8,6 +8,7 @@ import { Done, FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, PageHeader, Panel } from "@/components/ui";
 import { api, call, type Organization } from "@/lib/api/client";
 import { text } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -34,13 +35,16 @@ export function Companies() {
   return (
     <>
       <PageHeader
-        title="Companies"
-        intro={`Companies of ${me.context.tenant_name}, for those that look after societies under more than one name.`}
+        title={t("Companies")}
+        intro={t(
+          "Companies of {tenant_name}, for those that look after societies under more than one name.",
+          { tenant_name: me.context.tenant_name },
+        )}
         action={
           mayManage && (
             <Button variant="primary" onClick={() => show({ name: "create" })}>
               <Plus aria-hidden />
-              Add company
+              {t("Add company")}
             </Button>
           )
         }
@@ -51,16 +55,18 @@ export function Companies() {
           <Panel>
             {rows.length === 0 ? (
               <Empty>
-                There are no companies. You only need them when societies belong to different ones.
+                {t(
+                  "There are no companies. You only need them when societies belong to different ones.",
+                )}
               </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Company</th>
-                    <th scope="col">Societies</th>
+                    <th scope="col">{t("Company")}</th>
+                    <th scope="col">{t("Societies")}</th>
                     <th scope="col">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t("Actions")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -69,13 +75,14 @@ export function Companies() {
                     <tr key={company.id}>
                       <td>
                         <span className="font-semibold">{company.name}</span>{" "}
-                        {company.status === "archived" && <Badge>Archived</Badge>}
+                        {company.status === "archived" && <Badge>{t("Archived")}</Badge>}
                       </td>
-                      <td data-label="Societies">{company.society_count}</td>
+                      <td data-label={t("Societies")}>{company.society_count}</td>
                       <td className="sm:text-right">
                         {mayManage && (
                           <Button variant="quiet" onClick={() => show({ name: "edit", company })}>
-                            Edit<span className="sr-only"> {company.name}</span>
+                            {t("Edit")}
+                            <span className="sr-only"> {company.name}</span>
                           </Button>
                         )}
                       </td>
@@ -89,10 +96,10 @@ export function Companies() {
       </Loaded>
       {open?.name === "create" && (
         <FormDialog
-          title="Add company"
+          title={t("Add company")}
           schema={z.object({ name: text(200) })}
           defaults={{ name: "" }}
-          save="Add company"
+          save={t("Add company")}
           onClose={close}
           onSave={async (body) => {
             const tenantId = me.context.tenant_id!;
@@ -102,18 +109,20 @@ export function Companies() {
                 body,
               }),
             );
-            await finish(`${body.name} was added. Choose its societies on their own pages.`);
+            await finish(
+              t("{name} was added. Choose its societies on their own pages.", { name: body.name }),
+            );
           }}
         >
-          {(form) => <Input form={form} name="name" label="Company name" />}
+          {(form) => <Input form={form} name="name" label={t("Company name")} />}
         </FormDialog>
       )}
       {open?.name === "edit" && (
         <FormDialog
-          title={`Edit ${open.company.name}`}
+          title={t("Edit {name}", { name: open.company.name })}
           schema={z.object({ name: text(200), status: z.enum(["active", "archived"]) })}
           defaults={{ name: open.company.name, status: open.company.status }}
-          save="Save changes"
+          save={t("Save changes")}
           onClose={close}
           onSave={async (values) => {
             await call(
@@ -122,20 +131,20 @@ export function Companies() {
                 body: { ...values, version: open.company.version },
               }),
             );
-            await finish("Changes saved.");
+            await finish(t("Changes saved."));
           }}
         >
           {(form) => (
             <>
-              <Input form={form} name="name" label="Company name" />
+              <Input form={form} name="name" label={t("Company name")} />
               <Select
                 form={form}
                 name="status"
-                label="Status"
-                hint="No more societies can be given to an archived company."
+                label={t("Status")}
+                hint={t("No more societies can be given to an archived company.")}
                 options={[
-                  ["active", "Active"],
-                  ["archived", "Archived"],
+                  ["active", t("Active")],
+                  ["archived", t("Archived")],
                 ]}
               />
             </>

@@ -4,6 +4,8 @@
 
 - **The application shows what is open and stops nobody.** Before a move-out is recorded or approved, the office sees dues, deposits
   and bookings of the home. Whether a society may hold somebody back is a question of law, and no rule is assumed.
+- **The office can cancel the later bookings of the home together** (added in Phase 25). It chooses them and confirms; nothing is cancelled by itself. They cost nothing, and do not count towards a pause. If one of them cannot be
+  cancelled any more, none is. Bookings that are running or on a bill stay, and so do those at clubs: they belong to a member, not to the home.
 - **Whoever records moves sees totals**, without the right to open bills. They need them for this one decision.
 - **An agreement belongs to a stay, not to a unit**: that of the household which is there for most of its time. The next tenant never sees that of the one before.
 - **Few people see it:** the office, who owns the home now, and the main contact of the household. Others who live there do not,

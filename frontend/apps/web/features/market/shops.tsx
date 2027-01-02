@@ -97,7 +97,7 @@ export function ShopList({ rows }: { rows: ShopListItem[] }) {
             <p className="text-sm break-words text-muted-foreground">
               {shop.mine ? t("Your shop") : shop.owner}
               {", "}
-              {count(shop.items, "thing to order", "things to order")}
+              {count(shop.items, t("thing to order"), t("things to order"))}
             </p>
             {shop.status !== "open" && <p className="font-medium">{shopStates[shop.status]}</p>}
             {shop.status === "open" && !shop.takes_orders && (

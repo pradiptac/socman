@@ -22,6 +22,7 @@ import {
 import { api, call, type ReportedPostItem } from "@/lib/api/client";
 import { text } from "@/lib/forms";
 import { formatDateTime } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -30,8 +31,12 @@ import { MarketTabs } from "./tabs";
 import { reportReasons } from "./words";
 
 const kinds: Record<ReportedPostItem["kind"], string> = {
-  conversation: "Conversation about",
-  notice: "Group notice",
+  get conversation() {
+    return t("Conversation about");
+  },
+  get notice() {
+    return t("Group notice");
+  },
 };
 
 function Rows({ rows }: { rows: ReportedPostItem[] }) {
@@ -44,14 +49,17 @@ function Rows({ rows }: { rows: ReportedPostItem[] }) {
               {kinds[post.kind]}: {post.title}
             </Link>
             {post.removed !== null && (
-              <Badge>{post.removed ? "Removed" : "Nothing was wrong"}</Badge>
+              <Badge>{post.removed ? t("Removed") : t("Nothing was wrong")}</Badge>
             )}
           </p>
           <p>
-            By {post.about}. {reportReasons[post.reason]}.
+            {t("By {about}. {reason}.", { about: post.about, reason: reportReasons[post.reason] })}
           </p>
           <p className="text-sm text-muted-foreground">
-            Reported by {post.reporter}, {formatDateTime(post.created_at)}
+            {t("Reported by {reporter}, {created_at}", {
+              reporter: post.reporter,
+              created_at: formatDateTime(post.created_at),
+            })}
           </p>
         </li>
       ))}
@@ -67,23 +75,29 @@ export function ReportedPosts() {
     <>
       <MarketTabs />
       <PageHeader
-        title="Reported messages"
-        intro="Conversations and group notices that somebody showed to you. Nobody decides about their own."
+        title={t("Reported messages")}
+        intro={t(
+          "Conversations and group notices that somebody showed to you. Nobody decides about their own.",
+        )}
       />
       <div className="space-y-10">
         <Loaded query={waiting}>
           {(rows) => (
             <Panel>
-              {rows.length === 0 ? <Empty>Nothing waits for you.</Empty> : <Rows rows={rows} />}
+              {rows.length === 0 ? (
+                <Empty>{t("Nothing waits for you.")}</Empty>
+              ) : (
+                <Rows rows={rows} />
+              )}
               <LoadMore query={waiting} />
             </Panel>
           )}
         </Loaded>
         <Section
-          title="Decided"
+          title={t("Decided")}
           action={
             !seesDecided && (
-              <Button onClick={() => setSeesDecided(true)}>Show what was decided</Button>
+              <Button onClick={() => setSeesDecided(true)}>{t("Show what was decided")}</Button>
             )
           }
         >
@@ -100,7 +114,11 @@ function Decided() {
     <Loaded query={decided}>
       {(rows) => (
         <Panel>
-          {rows.length === 0 ? <Empty>Nothing was decided yet.</Empty> : <Rows rows={rows} />}
+          {rows.length === 0 ? (
+            <Empty>{t("Nothing was decided yet.")}</Empty>
+          ) : (
+            <Rows rows={rows} />
+          )}
           <LoadMore query={decided} />
         </Panel>
       )}
@@ -135,15 +153,19 @@ export function ReportedPost({ id }: { id: string }) {
               <PageHeader
                 title={post.title}
                 intro={
-                  talk ? "Conversation about an advert" : `Notice to the group ${post.group_name}`
+                  talk
+                    ? t("Conversation about an advert")
+                    : t("Notice to the group {group_name}", { group_name: post.group_name })
                 }
                 action={
                   post.removed === null &&
                   may("community.advert.moderate") && (
                     <div className="flex flex-wrap gap-3">
-                      <Button onClick={() => show({ name: "keep" })}>Nothing is wrong</Button>
+                      <Button onClick={() => show({ name: "keep" })}>
+                        {t("Nothing is wrong")}
+                      </Button>
                       <Button variant="danger" onClick={() => show({ name: "remove" })}>
-                        {talk ? "Stop the conversation" : "Remove the notice"}
+                        {talk ? t("Stop the conversation") : t("Remove the notice")}
                       </Button>
                     </div>
                   )
@@ -153,22 +175,25 @@ export function ReportedPost({ id }: { id: string }) {
               <div className="max-w-3xl space-y-8">
                 {post.removed !== null && post.decided_at && (
                   <Notice>
-                    {post.decided_by} decided on {formatDateTime(post.decided_at)}:{" "}
-                    {post.removed ? "removed" : "nothing was wrong"}.
+                    {t("{decided_by} decided on {decided_at}: {value}.", {
+                      decided_by: post.decided_by,
+                      decided_at: formatDateTime(post.decided_at),
+                      value: post.removed ? t("removed") : t("nothing was wrong"),
+                    })}
                   </Notice>
                 )}
                 <Panel className="space-y-4 p-4 sm:p-6">
                   <Facts
                     items={[
-                      ["Reported by", post.reporter],
-                      ["It is about", post.about],
-                      ["Reason", reportReasons[post.reason]],
-                      ["Reported on", formatDateTime(post.created_at)],
+                      [t("Reported by"), post.reporter],
+                      [t("It is about"), post.about],
+                      [t("Reason"), reportReasons[post.reason]],
+                      [t("Reported on"), formatDateTime(post.created_at)],
                     ]}
                   />
                   {post.words && <Prose>{post.words}</Prose>}
                 </Panel>
-                <Section title={talk ? "What they wrote until then" : "The notice"}>
+                <Section title={talk ? t("What they wrote until then") : t("The notice")}>
                   <Panel className="p-4 sm:p-6">
                     {talk ? (
                       <ol className="space-y-4">
@@ -191,28 +216,28 @@ export function ReportedPost({ id }: { id: string }) {
                 <FormDialog
                   title={
                     open.name === "keep"
-                      ? "Is nothing wrong?"
+                      ? t("Is nothing wrong?")
                       : talk
-                        ? "Stop the conversation?"
-                        : "Remove the notice?"
+                        ? t("Stop the conversation?")
+                        : t("Remove the notice?")
                   }
                   schema={forms[open.name]}
                   defaults={{ reason: "" }}
                   save={
                     open.name === "keep"
-                      ? "Nothing is wrong"
+                      ? t("Nothing is wrong")
                       : talk
-                        ? "Stop the conversation"
-                        : "Remove the notice"
+                        ? t("Stop the conversation")
+                        : t("Remove the notice")
                   }
                   tone={open.name === "keep" ? "primary" : "danger"}
                   onClose={close}
                   onSave={
                     open.name === "keep"
-                      ? decide(false, "It stays, and the report is settled.")
+                      ? decide(false, t("It stays, and the report is settled."))
                       : decide(
                           true,
-                          talk ? "The conversation was stopped." : "The notice was removed.",
+                          talk ? t("The conversation was stopped.") : t("The notice was removed."),
                         )
                   }
                 >
@@ -220,13 +245,19 @@ export function ReportedPost({ id }: { id: string }) {
                     <>
                       <p>
                         {open.name === "keep"
-                          ? "Everything stays as it is. Whoever reported it hears that you have looked."
+                          ? t(
+                              "Everything stays as it is. Whoever reported it hears that you have looked.",
+                            )
                           : talk
-                            ? "Neither of them can write in it any more. The person it is about reads your reason."
-                            : "The group no longer sees it. The person who wrote it reads your reason."}
+                            ? t(
+                                "Neither of them can write in it any more. The person it is about reads your reason.",
+                              )
+                            : t(
+                                "The group no longer sees it. The person who wrote it reads your reason.",
+                              )}
                       </p>
                       {open.name === "remove" && (
-                        <TextArea form={form} name="reason" label="Reason" rows={3} />
+                        <TextArea form={form} name="reason" label={t("Reason")} rows={3} />
                       )}
                     </>
                   )}

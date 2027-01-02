@@ -1,6 +1,7 @@
 # Personal data
 
 **A lawyer has to confirm this page before the first real customer**, above all the periods, the notices to residents and the contract with societies. Nothing here is legal advice.
+All questions in one letter, ready to send: [lawyer.md](../for-experts/lawyer.md).
 
 ## Who is responsible
 
@@ -31,7 +32,7 @@ contract has to say so. For our own customers' contacts and invoices we are resp
 | Small shops and their orders | Selling to neighbours | The shop: people of the society. An order: the two people | No period yet |
 | Requests, photos | Repairs | The household, the team | 3 years |
 | Bills, payments | Accounts | The owner, the accounts office | 8 years |
-| Staff: contract, attendance, leave, pay | Employment | The person, the staff manager; the treasurer sees sums only | No period yet |
+| Staff: contract, attendance, leave, pay | Employment | The person, the staff manager; the treasurer and whoever reads the accounts see sums only | No period yet |
 | Bank accounts of vendors | Paying them | Encrypted. The last 4 digits; the proof for whoever approves | No period yet |
 | Sign-ins, audit trail | Safety, proof | Administrators, the auditor | 1 year outside the database |
 

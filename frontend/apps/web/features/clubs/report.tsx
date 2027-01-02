@@ -9,6 +9,7 @@ import { Empty, Facts, Loaded, PageHeader, Panel, Section } from "@/components/u
 import { PrintButton } from "@/features/finance/sheet";
 import { api, call, type Club, type ClubReport } from "@/lib/api/client";
 import { formatDay, formatMoney, today } from "@/lib/format";
+import { t } from "@/lib/language";
 
 import { InClub } from "./frame";
 import { billKinds, eventKinds, states } from "./words";
@@ -52,8 +53,12 @@ function Figures({ club }: { club: Club }) {
   return (
     <>
       <PageHeader
-        title="Report"
-        intro={`${club.name}, ${formatDay(from)} to ${formatDay(until)}`}
+        title={t("Report")}
+        intro={t("{name}, {from} to {until}", {
+          name: club.name,
+          from: formatDay(from),
+          until: formatDay(until),
+        })}
         action={
           <div className="print:hidden">
             <PrintButton />
@@ -61,7 +66,7 @@ function Figures({ club }: { club: Club }) {
         }
       />
       <div className="mb-8 flex flex-wrap gap-x-6 gap-y-3 print:hidden">
-        {date("from", "From", from)}
+        {date("from", t("From"), from)}
         {date("until", "to", until)}
       </div>
       <Loaded query={report}>{(data) => <Results report={data} club={club} />}</Loaded>
@@ -76,10 +81,10 @@ function Results({ report, club }: { report: ClubReport; club: Club }) {
   const counted = report.memberships.filter((row) => row.count > 0);
   return (
     <div className="space-y-10">
-      <Section title="Memberships today">
+      <Section title={t("Memberships today")}>
         <Panel className="p-6">
           {counted.length === 0 ? (
-            <p className="text-muted-foreground">There are none yet.</p>
+            <p className="text-muted-foreground">{t("There are none yet.")}</p>
           ) : (
             <Facts
               items={[
@@ -90,7 +95,7 @@ function Results({ report, club }: { report: ClubReport; club: Club }) {
                   </span>,
                 ]),
                 [
-                  "With a late bill",
+                  t("With a late bill"),
                   <span key="n" className="text-xl">
                     {report.late}
                   </span>,
@@ -101,10 +106,10 @@ function Results({ report, club }: { report: ClubReport; club: Club }) {
         </Panel>
       </Section>
       {income && (
-        <Section title="What was billed">
+        <Section title={t("What was billed")}>
           <Table
-            empty="Nothing was billed in this time."
-            heads={["For", "Amount"]}
+            empty={t("Nothing was billed in this time.")}
+            heads={[t("For"), t("Amount")]}
             rows={[
               ...income.map((row) => [
                 billKinds[row.kind],
@@ -113,7 +118,7 @@ function Results({ report, club }: { report: ClubReport; club: Club }) {
               ...(income.length > 1
                 ? [
                     [
-                      <strong key="t">Together</strong>,
+                      <strong key="t">{t("Together")}</strong>,
                       <strong key="a">
                         {formatMoney(
                           income.reduce((sum, row) => sum + row.amount_minor, 0),
@@ -126,15 +131,16 @@ function Results({ report, club }: { report: ClubReport; club: Club }) {
             ]}
           />
           <p className="mt-2 text-sm text-muted-foreground">
-            After what was taken off. Expenses, the trial balance and the statements are in the
-            accounts of the club.
+            {t(
+              "After what was taken off. Expenses, the trial balance and the statements are in the accounts of the club.",
+            )}
           </p>
         </Section>
       )}
-      <Section title="Facilities">
+      <Section title={t("Facilities")}>
         <Table
-          empty="There are no facilities yet."
-          heads={["Facility", "Bookings", "Cancelled", "Nobody came", "How full"]}
+          empty={t("There are no facilities yet.")}
+          heads={[t("Facility"), t("Bookings"), t("Cancelled"), t("Nobody came"), t("How full")]}
           rows={report.facilities.map((row) => [
             <Link key="n" href={`/clubs/${club.id}/facilities/${row.id}`} className="link">
               {row.name}
@@ -146,14 +152,15 @@ function Results({ report, club }: { report: ClubReport; club: Club }) {
           ])}
         />
         <p className="mt-2 text-sm text-muted-foreground">
-          How full compares what was booked with all that could be booked in the present opening
-          hours.
+          {t(
+            "How full compares what was booked with all that could be booked in the present opening hours.",
+          )}
         </p>
       </Section>
-      <Section title="Events and classes">
+      <Section title={t("Events and classes")}>
         <Table
-          empty="There was none in this time."
-          heads={["Name", "Times", "Places booked", "Cancelled", "Came"]}
+          empty={t("There was none in this time.")}
+          heads={[t("Name"), t("Times"), t("Places booked"), t("Cancelled"), t("Came")]}
           rows={report.events.map((row) => [
             <span key="n">
               <Link href={`/club-events/${row.id}`} className="link">
@@ -162,7 +169,7 @@ function Results({ report, club }: { report: ClubReport; club: Club }) {
               <span className="block text-sm text-muted-foreground">{eventKinds[row.kind]}</span>
             </span>,
             row.times,
-            `${row.taken} of ${row.offered}`,
+            t("{taken} of {offered}", { taken: row.taken, offered: row.offered }),
             row.cancelled,
             row.arrived,
           ])}

@@ -1,8 +1,9 @@
 import type { Browser, Page } from "@playwright/test";
 
 import { expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
+import { readInHindi } from "./hindi";
 
-test.setTimeout(240_000);
+test.setTimeout(420_000);
 
 const phone = { viewport: { width: 360, height: 740 }, hasTouch: true };
 const heading = (page: Page, name: string | RegExp) =>
@@ -230,6 +231,11 @@ test("a pump is asked for, compared, ordered, delivered and paid", async ({ brow
   await expect(treasurer.getByText(/^You see only the sums/)).toBeVisible();
   await expect(treasurer.getByText("Ganesh")).toHaveCount(0);
   await inspect(treasurer, "staff-pay-sums");
+
+  await expect(treasurer.getByRole("region", { name: "In the accounts" })).toBeVisible();
+
+  await readInHindi(pumps, ["/"], true);
+  await readInHindi(manoj, ["/"], true);
 });
 
 test("someone asks for something and follows it on the phone", async ({ browser }) => {

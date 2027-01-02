@@ -10,6 +10,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type PayerBill } from "@/lib/api/client";
 import { chosen, day, money, optionalText } from "@/lib/forms";
 import { formatDay, formatMoney, today, typedMoney } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { AskToUndo } from "./ask-correction";
@@ -49,12 +50,14 @@ export function PayerBillDetails({ id }: { id: string }) {
                 </Link>
                 <div className="flex flex-wrap gap-3">
                   {asks && sent && !bill.correction_id && received.length === 0 && (
-                    <Button onClick={() => show({ name: "cancel" })}>Cancel this bill</Button>
+                    <Button onClick={() => show({ name: "cancel" })}>
+                      {t("Cancel this bill")}
+                    </Button>
                   )}
                   {bill.label && <PrintButton />}
                   {sent && bill.open_minor > 0 && may("finance.payment.record") && (
                     <Button variant="primary" onClick={() => show({ name: "pay" })}>
-                      Record a payment
+                      {t("Record a payment")}
                     </Button>
                   )}
                 </div>
@@ -64,25 +67,36 @@ export function PayerBillDetails({ id }: { id: string }) {
                 {bill.correction_id && (
                   <div className="mb-6">
                     <Notice tone="warning">
-                      Someone asked to cancel this bill.{" "}
-                      <Link href={`/corrections/${bill.correction_id}`} className="link">
-                        See the request
-                      </Link>
+                      {tx(
+                        "Someone asked to cancel this bill. <1>See the request</1>",
+                        {},
+                        {
+                          1: (inner) => (
+                            <Link href={`/corrections/${bill.correction_id}`} className="link">
+                              {inner}
+                            </Link>
+                          ),
+                        },
+                      )}
                     </Notice>
                   </div>
                 )}
               </div>
               <Sheet
                 issuer={bill.issuer}
-                name={bill.label ? `Bill ${bill.label}` : "Bill without a number yet"}
+                name={
+                  bill.label
+                    ? t("Bill {label}", { label: bill.label })
+                    : t("Bill without a number yet")
+                }
                 badge={payerBillStatus(bill)}
                 facts={[
-                  ["For", bill.title],
-                  ["To", bill.bill_to],
+                  [t("For"), bill.title],
+                  [t("To"), bill.bill_to],
                   ...(bill.address
                     ? [
                         [
-                          "Address",
+                          t("Address"),
                           <span key="address" className="whitespace-pre-line">
                             {bill.address}
                           </span>,
@@ -90,10 +104,10 @@ export function PayerBillDetails({ id }: { id: string }) {
                       ]
                     : []),
                   ...(bill.tax_number
-                    ? [["Their tax number", bill.tax_number] as [string, string]]
+                    ? [[t("Their tax number"), bill.tax_number] as [string, string]]
                     : []),
-                  ["Date", formatDay(bill.issue_on)],
-                  ["Pay by", formatDay(bill.due_on)],
+                  [t("Date"), formatDay(bill.issue_on)],
+                  [t("Pay by"), formatDay(bill.due_on)],
                 ]}
               >
                 <Amounts
@@ -102,15 +116,18 @@ export function PayerBillDetails({ id }: { id: string }) {
                       label: line.description,
                       amount: amount(line.amount_minor),
                     })),
-                    { label: "Total", amount: amount(bill.total_minor), strong: true as const },
+                    { label: t("Total"), amount: amount(bill.total_minor), strong: true as const },
                     ...received.map((payment) => ({
-                      label: `Paid by ${paidBy(payment.method)} on ${formatDay(payment.received_on)}`,
+                      label: t("Paid by {value} on {received_on}", {
+                        value: paidBy(payment.method),
+                        received_on: formatDay(payment.received_on),
+                      }),
                       amount: amount(-payment.amount_minor),
                     })),
                     ...(sent
                       ? [
                           {
-                            label: "Left to pay",
+                            label: t("Left to pay"),
                             amount: amount(bill.open_minor),
                             strong: true as const,
                           },
@@ -119,12 +136,12 @@ export function PayerBillDetails({ id }: { id: string }) {
                   ]}
                 />
                 {bill.status === "cancelled" && (
-                  <p className="mt-6">This bill was cancelled. There is nothing to pay.</p>
+                  <p className="mt-6">{t("This bill was cancelled. There is nothing to pay.")}</p>
                 )}
               </Sheet>
               <div className="mt-8 space-y-8 print:hidden">
                 {bill.payments.length > 0 && (
-                  <Section title="Payments">
+                  <Section title={t("Payments")}>
                     <Panel>
                       <ul className="divide-y divide-border">
                         {bill.payments.map((payment) => (
@@ -134,7 +151,7 @@ export function PayerBillDetails({ id }: { id: string }) {
                           >
                             <p>
                               <span className="font-semibold">{amount(payment.amount_minor)}</span>{" "}
-                              {payment.status === "reversed" && <Badge>Undone</Badge>}
+                              {payment.status === "reversed" && <Badge>{t("Undone")}</Badge>}
                               <span className="block text-sm text-muted-foreground">
                                 {[
                                   formatDay(payment.received_on),
@@ -148,7 +165,7 @@ export function PayerBillDetails({ id }: { id: string }) {
                             </p>
                             {payment.correction_id && payment.status === "received" ? (
                               <Link href={`/corrections/${payment.correction_id}`} className="link">
-                                Someone asked to undo it
+                                {t("Someone asked to undo it")}
                               </Link>
                             ) : (
                               asks &&
@@ -157,10 +174,12 @@ export function PayerBillDetails({ id }: { id: string }) {
                                   variant="quiet"
                                   onClick={() => show({ name: "undo", payment })}
                                 >
-                                  Undo
+                                  {t("Undo")}
                                   <span className="sr-only">
                                     {" "}
-                                    the payment of {amount(payment.amount_minor)}
+                                    {t("the payment of {value}", {
+                                      value: amount(payment.amount_minor),
+                                    })}
                                   </span>
                                 </Button>
                               )
@@ -174,13 +193,13 @@ export function PayerBillDetails({ id }: { id: string }) {
                 <ul className="flex flex-wrap gap-x-8 gap-y-2">
                   <li>
                     <Link href={`/payers/bills/${bill.run_id}`} className="link">
-                      Who prepared and approved it
+                      {t("Who prepared and approved it")}
                     </Link>
                   </li>
                   {bill.entry_id && can("finance.journal.view") && (
                     <li>
                       <Link href={`/entries/${bill.entry_id}`} className="link">
-                        Its entry in the books
+                        {t("Its entry in the books")}
                       </Link>
                     </li>
                   )}
@@ -192,7 +211,7 @@ export function PayerBillDetails({ id }: { id: string }) {
                   bookId={bill.book_id}
                   kind="payer_bill"
                   subjectId={bill.id}
-                  title={`Cancel bill ${bill.label}?`}
+                  title={t("Cancel bill {label}?", { label: bill.label })}
                   onClose={close}
                   onDone={finish}
                 />
@@ -202,7 +221,9 @@ export function PayerBillDetails({ id }: { id: string }) {
                   bookId={bill.book_id}
                   kind="payer_payment"
                   subjectId={open.payment.id}
-                  title={`Undo the payment of ${amount(open.payment.amount_minor)}?`}
+                  title={t("Undo the payment of {value}?", {
+                    value: amount(open.payment.amount_minor),
+                  })}
                   onClose={close}
                   onDone={finish}
                 />
@@ -220,13 +241,13 @@ const payForm = (currency: string) =>
     .object({
       amount_minor: money(currency),
       received_on: day,
-      money_account_id: chosen("Choose where the money arrived."),
+      money_account_id: chosen(t("Choose where the money arrived.")),
       method: z.enum(codesOf(methods)),
       reference: optionalText(80),
     })
     .refine((values) => values.method !== "cheque" || values.reference, {
       path: ["reference"],
-      message: "Enter the number of the cheque.",
+      message: t("Enter the number of the cheque."),
     });
 
 function Pay({
@@ -243,7 +264,7 @@ function Pay({
   const usable = accounts.data.filter((account) => account.status === "active");
   return (
     <FormDialog
-      title={`Record a payment for bill ${bill.label}`}
+      title={t("Record a payment for bill {label}", { label: bill.label })}
       schema={payForm(bill.currency)}
       defaults={{
         amount_minor: typedMoney(bill.open_minor, bill.currency),
@@ -252,7 +273,7 @@ function Pay({
         method: "transfer",
         reference: "",
       }}
-      save="Record payment"
+      save={t("Record payment")}
       onClose={onClose}
       onSave={async (body, key) => {
         await call(
@@ -261,7 +282,11 @@ function Pay({
             body,
           }),
         );
-        await onDone(`${formatMoney(body.amount_minor, bill.currency)} was recorded.`);
+        await onDone(
+          t("{amount_minor} was recorded.", {
+            amount_minor: formatMoney(body.amount_minor, bill.currency),
+          }),
+        );
       }}
     >
       {(form) => (
@@ -271,22 +296,24 @@ function Pay({
               form={form}
               name="amount_minor"
               inputMode="decimal"
-              label={`Amount in ${bill.currency}`}
+              label={t("Amount in {currency}", { currency: bill.currency })}
             />
-            <Input form={form} name="received_on" type="date" label="Received on" />
-            <Select form={form} name="method" label="How" options={choices(methods)} />
+            <Input form={form} name="received_on" type="date" label={t("Received on")} />
+            <Select form={form} name="method" label={t("How")} options={choices(methods)} />
             <Select
               form={form}
               name="money_account_id"
-              label="Arrived in"
-              empty="Choose one"
+              label={t("Arrived in")}
+              empty={t("Choose one")}
               options={usable.map((account) => [account.id, account.name])}
             />
           </div>
           <Input
             form={form}
             name="reference"
-            label={form.watch("method") === "cheque" ? "Cheque number" : "Reference (optional)"}
+            label={
+              form.watch("method") === "cheque" ? t("Cheque number") : t("Reference (optional)")
+            }
           />
         </>
       )}

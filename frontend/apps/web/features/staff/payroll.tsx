@@ -5,7 +5,7 @@ import Link from "next/link";
 import { z } from "zod";
 
 import { Big } from "@/components/figures";
-import { ActionDialog, Done, FormDialog, Input, ReasonDialog } from "@/components/forms";
+import { ActionDialog, Done, FormDialog, Input, ReasonDialog, Select } from "@/components/forms";
 import {
   buttonLook,
   Button,
@@ -18,6 +18,7 @@ import {
   Section,
 } from "@/components/ui";
 import { FileLink } from "@/components/file-link";
+import { useMoneyAccounts } from "@/features/finance/data";
 import { Back, StateBadge } from "@/features/purchasing/frame";
 import {
   api,
@@ -27,9 +28,16 @@ import {
   type Payslip,
   type Workplace,
 } from "@/lib/api/client";
-import { month, optionalMoney, optionalText } from "@/lib/forms";
+import { chosen, day, month, optionalMoney, optionalText } from "@/lib/forms";
 import { t } from "@/lib/language";
-import { formatDateTime, formatMoney, formatMonth, today, typedMoney } from "@/lib/format";
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatMonth,
+  today,
+  typedMoney,
+} from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -38,30 +46,34 @@ import { useWorkplaces } from "./data";
 import { InWorkplace, StaffTabs } from "./frame";
 import { payrollStates } from "./words";
 
-const noRules =
-  "Provident fund, insurance and income tax are not worked out here. Give the file to your accountant, and enter what they tell you to add or take off.";
+const noRules = () =>
+  t(
+    "Provident fund, insurance and income tax are not worked out here. Give the file to your accountant, and enter what they tell you to add or take off.",
+  );
 
 export function Payroll() {
   const { may } = useWorkplaces();
   const openNew = useOpenNew();
   const { open, show, close } = useDialogs<{ name: "add" }>();
   return (
-    <InWorkplace title="Pay">
+    <InWorkplace title={t("Pay")}>
       {(place) => (
         <>
           <PageHeader
-            title="Pay"
-            intro="What everyone gets for each month. Someone else approves it before it is paid."
+            title={t("Pay")}
+            intro={t(
+              "What everyone gets for each month. Someone else approves it before it is paid.",
+            )}
             action={
               may("payroll.manage") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
-                  Prepare a month
+                  {t("Prepare a month")}
                 </Button>
               )
             }
           />
           <Runs place={place} />
-          <p className="mt-3 max-w-prose text-sm text-muted-foreground">{noRules}</p>
+          <p className="mt-3 max-w-prose text-sm text-muted-foreground">{noRules()}</p>
           {open && (
             <Prepare
               place={place}
@@ -93,15 +105,15 @@ function Runs({ place }: { place: Workplace }) {
       {(rows) => (
         <Panel>
           {rows.length === 0 ? (
-            <Empty>No month was prepared yet.</Empty>
+            <Empty>{t("No month was prepared yet.")}</Empty>
           ) : (
             <table className="table">
               <thead>
                 <tr>
-                  <th scope="col">Month</th>
-                  <th scope="col">People</th>
+                  <th scope="col">{t("Month")}</th>
+                  <th scope="col">{t("People")}</th>
                   <th scope="col" className="amount">
-                    In all
+                    {t("In all")}
                   </th>
                 </tr>
               </thead>
@@ -114,8 +126,8 @@ function Runs({ place }: { place: Workplace }) {
                       </Link>{" "}
                       <StateBadge state={payrollStates[run.status]} />
                     </td>
-                    <td data-label="People">{run.people}</td>
-                    <td data-label="In all" className="amount">
+                    <td data-label={t("People")}>{run.people}</td>
+                    <td data-label={t("In all")} className="amount">
                       {formatMoney(run.total_minor, place.currency)}
                     </td>
                   </tr>
@@ -141,10 +153,10 @@ function Prepare({
   const { societyId } = useCurrent();
   return (
     <FormDialog
-      title="Prepare a month"
+      title={t("Prepare a month")}
       schema={z.object({ month })}
       defaults={{ month: today().slice(0, 7) }}
-      save="Prepare"
+      save={t("Prepare")}
       onClose={onClose}
       onSave={async (body, key) => {
         const { data } = await call(
@@ -158,10 +170,17 @@ function Prepare({
     >
       {(form) => (
         <>
-          <Input form={form} name="month" type="month" max={today().slice(0, 7)} label="Month" />
+          <Input
+            form={form}
+            name="month"
+            type="month"
+            max={today().slice(0, 7)}
+            label={t("Month")}
+          />
           <p>
-            Everyone who worked here in that month gets a line with their monthly pay, their days
-            and their leave. Nothing is taken off by itself.
+            {t(
+              "Everyone who worked here in that month gets a line with their monthly pay, their days and their leave. Nothing is taken off by itself.",
+            )}
           </p>
         </>
       )}
@@ -170,7 +189,8 @@ function Prepare({
 }
 
 type Open =
-  | { name: "submit" | "withdraw" | "discard" | "approve" | "decline" }
+  | { name: "submit" | "withdraw" | "discard" | "approve" | "decline" | "enter" }
+  | { name: "pay-out"; bookId: string }
   | { name: "edit"; record: PayrollRecord };
 
 export function PayrollDetails({ id }: { id: string }) {
@@ -192,29 +212,32 @@ export function PayrollDetails({ id }: { id: string }) {
           return (
             <>
               {(can("payroll.view") || can("payroll.approve")) && (
-                <Back href="/staff/payroll">All months</Back>
+                <Back href="/staff/payroll">{t("All months")}</Back>
               )}
               <PageHeader
-                title={`Pay for ${formatMonth(run.month)}`}
-                intro={`${run.club_name ? `${run.club_name}. ` : ""}Prepared by ${run.created_by ?? "someone"}.`}
+                title={t("Pay for {month}", { month: formatMonth(run.month) })}
+                intro={t("{value}Prepared by {created_by}.", {
+                  value: run.club_name ? `${run.club_name}. ` : "",
+                  created_by: run.created_by ?? t("someone"),
+                })}
                 action={
                   <div className="flex flex-wrap gap-3">
                     {manages && run.status === "draft" && (
                       <>
-                        <Button onClick={() => show({ name: "discard" })}>Discard</Button>
+                        <Button onClick={() => show({ name: "discard" })}>{t("Discard")}</Button>
                         <Button variant="primary" onClick={() => show({ name: "submit" })}>
-                          Send for approval
+                          {t("Send for approval")}
                         </Button>
                       </>
                     )}
                     {manages && run.status === "waiting" && (
-                      <Button onClick={() => show({ name: "withdraw" })}>Take back</Button>
+                      <Button onClick={() => show({ name: "withdraw" })}>{t("Take back")}</Button>
                     )}
                     {run.can_decide && (
                       <>
-                        <Button onClick={() => show({ name: "decline" })}>Send back</Button>
+                        <Button onClick={() => show({ name: "decline" })}>{t("Send back")}</Button>
                         <Button variant="primary" onClick={() => show({ name: "approve" })}>
-                          Approve
+                          {t("Approve")}
                         </Button>
                       </>
                     )}
@@ -223,7 +246,7 @@ export function PayrollDetails({ id }: { id: string }) {
                         href={`/api/v1/payroll-runs/${run.id}/export`}
                         className={buttonLook("secondary")}
                       >
-                        File for the accountant
+                        {t("File for the accountant")}
                       </FileLink>
                     )}
                   </div>
@@ -238,11 +261,27 @@ export function PayrollDetails({ id }: { id: string }) {
                     <StateBadge state={payrollStates[run.status]} />
                   </p>
                   <p className="mt-2 text-muted-foreground">
-                    For {run.people === 1 ? "1 person" : `${run.people} people`}:{" "}
-                    {money(run.monthly_minor)} monthly pay, {money(run.added_minor)} added,{" "}
-                    {money(run.deducted_minor)} taken off.
+                    {t(
+                      "For {value}: {monthly_minor} monthly pay, {added_minor} added, {deducted_minor} taken off.",
+                      {
+                        value:
+                          run.people === 1
+                            ? t("1 person")
+                            : t("{people} people", { people: run.people }),
+                        monthly_minor: money(run.monthly_minor),
+                        added_minor: money(run.added_minor),
+                        deducted_minor: money(run.deducted_minor),
+                      },
+                    )}
                   </p>
                 </Panel>
+                {run.status === "approved" && (
+                  <InBooks
+                    run={run}
+                    onEnter={() => show({ name: "enter" })}
+                    onPayOut={(bookId) => show({ name: "pay-out", bookId })}
+                  />
+                )}
                 {run.records ? (
                   <Records
                     run={run}
@@ -254,49 +293,58 @@ export function PayrollDetails({ id }: { id: string }) {
                   />
                 ) : (
                   <Notice>
-                    You see only the sums. What each person gets is known to the office for staff.
+                    {t(
+                      "You see only the sums. What each person gets is known to the office for staff.",
+                    )}
                   </Notice>
                 )}
-                <p className="max-w-prose text-sm text-muted-foreground">{noRules}</p>
+                <p className="max-w-prose text-sm text-muted-foreground">{noRules()}</p>
               </div>
               {open?.name === "edit" && (
                 <EditPay run={run} record={open.record} onClose={close} onDone={finish} />
               )}
               {open?.name === "submit" && (
                 <ActionDialog
-                  title="Send this month for approval?"
-                  confirm="Send"
+                  title={t("Send this month for approval?")}
+                  confirm={t("Send")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/payroll-runs/{payrollRunId}/submit", { params }));
-                    await finish("The month waits for approval.");
+                    await finish(t("The month waits for approval."));
                   }}
                 >
                   <p>
-                    {money(run.pay_minor)} for{" "}
-                    {run.people === 1 ? "1 person" : `${run.people} people`}. Until it is approved
-                    or sent back, nobody can change it.
+                    {t(
+                      "{pay_minor} for {value}. Until it is approved or sent back, nobody can change it.",
+                      {
+                        pay_minor: money(run.pay_minor),
+                        value:
+                          run.people === 1
+                            ? t("1 person")
+                            : t("{people} people", { people: run.people }),
+                      },
+                    )}
                   </p>
                 </ActionDialog>
               )}
               {open?.name === "withdraw" && (
                 <ActionDialog
-                  title="Take back this month?"
-                  confirm="Take back"
+                  title={t("Take back this month?")}
+                  confirm={t("Take back")}
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/payroll-runs/{payrollRunId}/withdraw", { params }));
-                    await finish("You can change the month again.");
+                    await finish(t("You can change the month again."));
                   }}
                 >
-                  <p>Then you can change it and send it again.</p>
+                  <p>{t("Then you can change it and send it again.")}</p>
                 </ActionDialog>
               )}
               {open?.name === "discard" && (
                 <ActionDialog
-                  title="Discard this month?"
-                  confirm="Discard"
+                  title={t("Discard this month?")}
+                  confirm={t("Discard")}
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/payroll-runs/{payrollRunId}/discard", { params }));
@@ -304,32 +352,57 @@ export function PayrollDetails({ id }: { id: string }) {
                   }}
                 >
                   <p>
-                    What was added or taken off is lost. Prepare the month again after a change of
-                    leave, attendance or pay.
+                    {t(
+                      "What was added or taken off is lost. Prepare the month again after a change of leave, attendance or pay.",
+                    )}
                   </p>
                 </ActionDialog>
               )}
               {open?.name === "approve" && (
                 <ActionDialog
-                  title="Approve the pay for this month?"
-                  confirm="Approve"
+                  title={t("Approve the pay for this month?")}
+                  confirm={t("Approve")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/payroll-runs/{payrollRunId}/approve", { params }));
-                    await finish("The month is approved. Everyone with a login sees their pay.");
+                    await finish(t("The month is approved. Everyone with a login sees their pay."));
                   }}
                 >
                   <p>
-                    {money(run.pay_minor)} in all. After this, nobody can change it. It pays nobody:
-                    do that at your bank, and enter it in the accounts.
+                    {t(
+                      "{pay_minor} in all. After this, nobody can change it. It pays nobody: do that at your bank. Where books are kept, an entry for the total then waits there until somebody else posts it.",
+                      { pay_minor: money(run.pay_minor) },
+                    )}
                   </p>
                 </ActionDialog>
               )}
+              {open?.name === "enter" && (
+                <ActionDialog
+                  title={t("Put this pay into the books?")}
+                  confirm={t("Make the entry")}
+                  tone="primary"
+                  onClose={close}
+                  onSave={async () => {
+                    await call(api.POST("/payroll-runs/{payrollRunId}/entry", { params }));
+                    await finish(t("The entry waits until somebody else posts it."));
+                  }}
+                >
+                  <p>
+                    {t(
+                      "{pay_minor} as pay of staff that is owed. It counts once somebody else has posted it. Do not do this if somebody entered this pay by hand already: it would count twice.",
+                      { pay_minor: money(run.pay_minor) },
+                    )}
+                  </p>
+                </ActionDialog>
+              )}
+              {open?.name === "pay-out" && (
+                <PaidOut run={run} bookId={open.bookId} onClose={close} onDone={finish} />
+              )}
               {open?.name === "decline" && (
                 <ReasonDialog
-                  title="Send this month back?"
-                  confirm="Send back"
+                  title={t("Send this month back?")}
+                  confirm={t("Send back")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
@@ -338,7 +411,7 @@ export function PayrollDetails({ id }: { id: string }) {
                         body: { reason },
                       }),
                     );
-                    await finish("The office can now change it and send it again.");
+                    await finish(t("The office can now change it and send it again."));
                   }}
                 />
               )}
@@ -350,12 +423,135 @@ export function PayrollDetails({ id }: { id: string }) {
   );
 }
 
+/** What the accounts know about it: first it is owed, then it was paid out. */
+function InBooks({
+  run,
+  onEnter,
+  onPayOut,
+}: {
+  run: PayrollRun;
+  onEnter: () => void;
+  onPayOut: (bookId: string) => void;
+}) {
+  const { book_id, owed, paid, can_enter, can_pay_out, can_view } = run.in_books;
+  const state = (entry: typeof owed, waits: string, done: (day: string) => string) => {
+    if (!entry) return null;
+    const words = entry.status === "draft" ? waits : done(formatDate(entry.posted_on));
+    return (
+      <li>
+        {words}{" "}
+        {can_view && (
+          <Link href={`/entries/${entry.id}`} className="link">
+            {entry.number === null
+              ? t("Open the waiting entry")
+              : t("Open entry {number}", { number: entry.number })}
+          </Link>
+        )}
+      </li>
+    );
+  };
+  return (
+    <Section title={t("In the accounts")}>
+      {!book_id ? (
+        <p>{t("No books are kept here yet, so this pay is in no accounts.")}</p>
+      ) : (
+        <>
+          <ul className="list-disc space-y-1 pl-5">
+            {owed
+              ? state(
+                  owed,
+                  t("An entry for the total waits until somebody else posts it."),
+                  (day) => t("Counted as owed to the staff on {day}.", { day }),
+                )
+              : run.pay_minor > 0 && <li>{t("No entry was made from here.")}</li>}
+            {state(
+              paid,
+              t("The entry that it was paid out waits until somebody else posts it."),
+              (day) => t("Paid out on {day}.", { day }),
+            )}
+          </ul>
+          {(can_enter || can_pay_out) && (
+            <p className="mt-4">
+              {can_enter ? (
+                <Button onClick={onEnter}>{t("Put it into the books")}</Button>
+              ) : (
+                <Button onClick={() => onPayOut(book_id)}>{t("Enter that it was paid out")}</Button>
+              )}
+            </p>
+          )}
+        </>
+      )}
+    </Section>
+  );
+}
+
+function PaidOut({
+  run,
+  bookId,
+  onClose,
+  onDone,
+}: {
+  run: PayrollRun;
+  bookId: string;
+  onClose: () => void;
+  onDone: (message: string) => Promise<unknown>;
+}) {
+  const accounts = useMoneyAccounts(bookId);
+  if (!accounts.data) return null;
+  return (
+    <FormDialog
+      title={t("Enter that it was paid out")}
+      schema={z.object({
+        paid_on: day,
+        money_account_id: chosen(t("Choose where it was paid from.")),
+      })}
+      defaults={{ paid_on: today(), money_account_id: "" }}
+      save={t("Make the entry")}
+      onClose={onClose}
+      onSave={async (body) => {
+        await call(
+          api.POST("/payroll-runs/{payrollRunId}/pay-out", {
+            params: { path: { payrollRunId: run.id } },
+            body,
+          }),
+        );
+        await onDone(t("The entry waits until somebody else posts it."));
+      }}
+    >
+      {(form) => (
+        <>
+          <p>
+            {t(
+              "{pay_minor}, the whole pay of the month. This moves no money: pay at your bank first.",
+              { pay_minor: formatMoney(run.pay_minor, run.currency) },
+            )}
+          </p>
+          <Input form={form} name="paid_on" type="date" max={today()} label={t("Paid on")} />
+          <Select
+            form={form}
+            name="money_account_id"
+            label={t("Paid from")}
+            empty={t("Choose one")}
+            options={accounts.data
+              .filter((account) => account.status === "active")
+              .map((account): [string, string] => [account.id, account.name])}
+          />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
 function Decided({ run }: { run: PayrollRun }) {
   if (run.status === "approved") {
     return (
       <p>
-        Approved by {run.approved_by ?? "someone"}
-        {run.approved_at && ` on ${formatDateTime(run.approved_at)}`}.
+        {t("Approved by {approved_by}{approved_at}.", {
+          approved_by: run.approved_by ?? t("someone"),
+          approved_at:
+            run.approved_at &&
+            t(" on {approved_at}", { approved_at: formatDateTime(run.approved_at) }),
+        })}
       </p>
     );
   }
@@ -363,7 +559,7 @@ function Decided({ run }: { run: PayrollRun }) {
   if (run.status !== "draft" || last?.status !== "rejected") return null;
   return (
     <Notice tone="warning">
-      <p>Sent back by {last.decided_by}:</p>
+      <p>{t("Sent back by {decided_by}:", { decided_by: last.decided_by })}</p>
       {last.reason && <Prose>{last.reason}</Prose>}
     </Notice>
   );
@@ -372,28 +568,28 @@ function Decided({ run }: { run: PayrollRun }) {
 function Records({ run, onEdit }: { run: PayrollRun; onEdit?: (record: PayrollRecord) => void }) {
   const money = (minor: number) => formatMoney(minor, run.currency);
   return (
-    <Section title="People">
+    <Section title={t("People")}>
       <Panel>
         <table className="table">
           <thead>
             <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Days</th>
+              <th scope="col">{t("Name")}</th>
+              <th scope="col">{t("Days")}</th>
               <th scope="col" className="amount">
-                Monthly pay
+                {t("Monthly pay")}
               </th>
               <th scope="col" className="amount">
-                Added
+                {t("Added")}
               </th>
               <th scope="col" className="amount">
-                Taken off
+                {t("Taken off")}
               </th>
               <th scope="col" className="amount">
-                Gets
+                {t("Gets")}
               </th>
               {onEdit && (
                 <th scope="col">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t("Actions")}</span>
                 </th>
               )}
             </tr>
@@ -407,26 +603,33 @@ function Records({ run, onEdit }: { run: PayrollRun; onEdit?: (record: PayrollRe
                   </Link>
                   <p className="text-sm text-muted-foreground">{record.job_title}</p>
                 </td>
-                <td data-label="Days">
-                  Here {record.days_present} of {record.days_expected}
+                <td data-label={t("Days")}>
+                  {t("Here {days_present} of {days_expected}", {
+                    days_present: record.days_present,
+                    days_expected: record.days_expected,
+                  })}
                   <LeaveTaken slip={record} />
                 </td>
-                <td data-label="Monthly pay" className="amount">
-                  {record.monthly_minor === 0 ? "Not entered" : money(record.monthly_minor)}
+                <td data-label={t("Monthly pay")} className="amount">
+                  {record.monthly_minor === 0 ? t("Not entered") : money(record.monthly_minor)}
                 </td>
-                <td data-label="Added" className="amount">
+                <td data-label={t("Added")} className="amount">
                   <WithNote minor={money(record.added_minor)} note={record.added_note} />
                 </td>
-                <td data-label="Taken off" className="amount">
+                <td data-label={t("Taken off")} className="amount">
                   <WithNote minor={money(record.deducted_minor)} note={record.deducted_note} />
                 </td>
-                <td data-label="Gets" className="amount font-semibold">
+                <td data-label={t("Gets")} className="amount font-semibold">
                   {money(record.pay_minor)}
                 </td>
                 {onEdit && (
                   <td>
                     <Button variant="quiet" onClick={() => onEdit(record)}>
-                      Change<span className="sr-only"> the pay of {record.name}</span>
+                      {t("Change")}
+                      <span className="sr-only">
+                        {" "}
+                        {t("the pay of {name}", { name: record.name })}
+                      </span>
                     </Button>
                   </td>
                 )}
@@ -477,7 +680,7 @@ function EditPay({
   const typed = (minor: number) => (minor === 0 ? "" : typedMoney(minor, run.currency));
   return (
     <FormDialog
-      title={`Pay of ${record.name}`}
+      title={t("Pay of {name}", { name: record.name })}
       schema={z
         .object({
           added_minor: amount,
@@ -487,11 +690,11 @@ function EditPay({
         })
         .refine((v) => v.added_minor === 0 || v.added_note, {
           path: ["added_note"],
-          message: "Write down what this is for.",
+          message: t("Write down what this is for."),
         })
         .refine((v) => v.deducted_minor === 0 || v.deducted_note, {
           path: ["deducted_note"],
-          message: "Write down what this is for.",
+          message: t("Write down what this is for."),
         })}
       defaults={{
         added_minor: typed(record.added_minor),
@@ -499,7 +702,7 @@ function EditPay({
         deducted_minor: typed(record.deducted_minor),
         deducted_note: record.deducted_note ?? "",
       }}
-      save="Save"
+      save={t("Save")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -508,22 +711,30 @@ function EditPay({
             body,
           }),
         );
-        await onDone(`The pay of ${record.name} was saved.`);
+        await onDone(t("The pay of {name} was saved.", { name: record.name }));
       }}
     >
       {(form) => (
         <>
           <p>
-            Monthly pay {formatMoney(record.monthly_minor, run.currency)}. Here{" "}
-            {record.days_present} of {record.days_expected} days
-            {record.unpaid_leave > 0 && `, ${record.unpaid_leave} on unpaid leave`}. {record.name}{" "}
-            can read both explanations.
+            {t(
+              "Monthly pay {monthly_minor}. Here {days_present} of {days_expected} days{unpaid_leave}. {name} can read both explanations.",
+              {
+                monthly_minor: formatMoney(record.monthly_minor, run.currency),
+                days_present: record.days_present,
+                days_expected: record.days_expected,
+                unpaid_leave:
+                  record.unpaid_leave > 0 &&
+                  t(", {unpaid_leave} on unpaid leave", { unpaid_leave: record.unpaid_leave }),
+                name: record.name,
+              },
+            )}
           </p>
           <div className="grid items-start gap-4 sm:grid-cols-[10rem_1fr]">
-            <Input form={form} name="added_minor" inputMode="decimal" label="Add" />
-            <Input form={form} name="added_note" label="What for" />
-            <Input form={form} name="deducted_minor" inputMode="decimal" label="Take off" />
-            <Input form={form} name="deducted_note" label="What for" />
+            <Input form={form} name="added_minor" inputMode="decimal" label={t("Add")} />
+            <Input form={form} name="added_note" label={t("What for")} />
+            <Input form={form} name="deducted_minor" inputMode="decimal" label={t("Take off")} />
+            <Input form={form} name="deducted_note" label={t("What for")} />
           </div>
         </>
       )}

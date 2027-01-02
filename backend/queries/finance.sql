@@ -210,6 +210,15 @@ WHERE i.book_id = @book_id AND i.status <> 'draft' AND (i.created_at, i.id) < (@
         SELECT 1 FROM finance.invoice_readers x WHERE x.invoice_id = i.id AND x.user_id = sqlc.narg('only_for')::uuid))
 ORDER BY i.created_at DESC, i.id DESC LIMIT @row_limit;
 
+-- name: ListOwnInvoices :many
+-- What ListInvoices gives with only_for and without a filter. PostgreSQL can keep the plan of this one.
+SELECT i.*, u.code AS unit_code, r.title AS run_title
+FROM finance.invoices i JOIN property.units u ON u.id = i.unit_id JOIN finance.billing_runs r ON r.id = i.run_id
+WHERE i.book_id = @book_id AND i.status <> 'draft' AND (i.created_at, i.id) < (@before_at, @before_id::uuid)
+    AND i.unit_id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = @user_id::uuid))
+    AND EXISTS (SELECT 1 FROM finance.invoice_readers x WHERE x.invoice_id = i.id AND x.user_id = @user_id::uuid)
+ORDER BY i.created_at DESC, i.id DESC LIMIT @row_limit;
+
 -- name: ListOpenInvoices :many
 -- What a unit still owes, oldest first.
 SELECT * FROM finance.invoices WHERE book_id = @book_id AND unit_id = @unit_id AND status = 'published' AND open_minor > 0
@@ -301,7 +310,7 @@ WHERE p.book_id = @book_id AND (p.created_at, p.id) < (@before_at, @before_id::u
 ORDER BY p.created_at DESC, p.id DESC LIMIT @row_limit;
 
 -- name: ListUnitBalances :many
--- What units owe and what they have paid ahead. With only_for, just the units this login owns.
+-- What units owe and what they have paid ahead. Without a unit it leaves out those with nothing to show.
 SELECT u.id, u.code, i.due_minor, i.overdue_minor, i.oldest_due_on, p.credit_minor, p.reserved_minor
 FROM property.units u,
     LATERAL (SELECT COALESCE(sum(i.open_minor), 0)::bigint AS due_minor,
@@ -312,10 +321,23 @@ FROM property.units u,
             COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor) FILTER (WHERE p.purpose_account_id IS NOT NULL), 0)::bigint AS reserved_minor
         FROM finance.payments p WHERE p.book_id = @book_id AND p.unit_id = u.id AND p.status = 'received') p
 WHERE u.society_id = @society_id
-    AND (sqlc.narg('only_for')::uuid IS NULL OR u.id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = sqlc.narg('only_for')::uuid)))
     AND (sqlc.narg('unit_id')::uuid IS NULL OR u.id = sqlc.narg('unit_id')::uuid)
-    AND (sqlc.narg('only_for')::uuid IS NULL AND (i.due_minor > 0 OR p.credit_minor > 0 OR sqlc.narg('unit_id')::uuid IS NOT NULL)
-        OR sqlc.narg('only_for')::uuid IS NOT NULL)
+    AND (i.due_minor > 0 OR p.credit_minor > 0 OR sqlc.narg('unit_id')::uuid IS NOT NULL)
+ORDER BY u.code;
+
+-- name: ListOwnUnitBalances :many
+-- The same for the units that this login owns. It is a query of its own, because PostgreSQL can keep the plan of it.
+SELECT u.id, u.code, i.due_minor, i.overdue_minor, i.oldest_due_on, p.credit_minor, p.reserved_minor
+FROM property.units u,
+    LATERAL (SELECT COALESCE(sum(i.open_minor), 0)::bigint AS due_minor,
+            COALESCE(sum(i.open_minor) FILTER (WHERE i.due_on < @today::date), 0)::bigint AS overdue_minor,
+            min(i.due_on)::date AS oldest_due_on
+        FROM finance.invoices i WHERE i.book_id = @book_id AND i.unit_id = u.id AND i.status = 'published' AND i.open_minor > 0) i,
+    LATERAL (SELECT COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor), 0)::bigint AS credit_minor,
+            COALESCE(sum(p.amount_minor - p.allocated_minor - p.refunded_minor) FILTER (WHERE p.purpose_account_id IS NOT NULL), 0)::bigint AS reserved_minor
+        FROM finance.payments p WHERE p.book_id = @book_id AND p.unit_id = u.id AND p.status = 'received') p
+WHERE u.society_id = @society_id AND u.id = ANY(ARRAY(SELECT o.unit_id FROM property.unit_owners o WHERE o.user_id = @user_id::uuid))
+    AND (sqlc.narg('unit_id')::uuid IS NULL OR u.id = sqlc.narg('unit_id')::uuid)
 ORDER BY u.code;
 
 -- name: ListUnitOwnerLogins :many
@@ -893,3 +915,31 @@ SELECT fixed_deposit_id FROM finance.fixed_deposit_steps WHERE id = @id;
 -- Whether later steps rest on the one that this entry is about. Only placing the money carries others.
 SELECT EXISTS (SELECT 1 FROM finance.fixed_deposit_steps s JOIN finance.counted_deposit_steps c ON c.fixed_deposit_id = s.fixed_deposit_id AND c.id <> s.id
     WHERE s.journal_id = @journal_id AND s.kind = 'placed');
+
+-- name: SetStoreInBooks :exec
+UPDATE finance.books SET store_by = sqlc.narg('store_by')::uuid, store_month = @store_month, version = version + 1 WHERE id = @id;
+
+-- name: ListBooksToValue :many
+-- Books whose store was not worked out for the month that ended last.
+SELECT b.id, b.tenant_id, t.month FROM finance.books b JOIN platform.societies s ON s.id = b.society_id AND s.status NOT IN ('suspended', 'archived')
+JOIN platform.tenants n ON n.id = b.tenant_id AND n.status NOT IN ('suspended', 'closed'),
+    LATERAL (SELECT (date_trunc('month', now() AT TIME ZONE s.timezone) - interval '1 month')::date AS month) t
+WHERE b.store_by IS NOT NULL AND (b.store_month IS NULL OR b.store_month < t.month);
+
+-- name: MarkStoreValued :exec
+UPDATE finance.books SET store_month = @month WHERE id = @id;
+
+-- name: ValueOfStore :one
+-- What was in the store at the end of a day, at the prices of now: what is there now without what moved since.
+SELECT COALESCE(sum(round(x.held * p.price_minor)), 0)::bigint AS value_minor, count(*) FILTER (WHERE x.held > 0 AND p.price_minor IS NULL) AS without_price
+FROM finance.books b JOIN platform.societies s ON s.id = b.society_id
+JOIN maintenance.spare_parts p ON p.society_id = b.society_id AND p.club_id IS NOT DISTINCT FROM b.club_id,
+    LATERAL (SELECT p.on_hand - COALESCE(sum(m.quantity), 0) AS held FROM maintenance.stock_movements m
+        WHERE m.part_id = p.id AND m.created_at >= ((@until::date + 1)::timestamp AT TIME ZONE s.timezone)) x
+WHERE b.id = @book_id;
+
+-- name: BalanceOfPurpose :one
+-- Posted entries until a day, debits above zero.
+SELECT COALESCE(sum(l.debit_minor - l.credit_minor), 0)::bigint AS balance_minor
+FROM finance.accounts a JOIN finance.journal_lines l ON l.account_id = a.id JOIN finance.journals j ON j.id = l.journal_id AND j.status = 'posted'
+WHERE a.book_id = @book_id AND a.purpose = @purpose AND j.posted_on <= @until::date;

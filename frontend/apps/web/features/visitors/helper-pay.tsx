@@ -321,7 +321,7 @@ function Days({ id, pay, writes }: { id: string; pay: Pay; writes: boolean }) {
             );
           })}
         </ul>
-        <p>{count(pay.days_worked, "day of work", "days of work")}</p>
+        <p>{count(pay.days_worked, t("day of work"), t("days of work"))}</p>
       </Panel>
     </Section>
   );

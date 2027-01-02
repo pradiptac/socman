@@ -11,7 +11,7 @@ func TestSay(t *testing.T) {
 		for _, sentence := range []string{
 			"This is required.", "Your visitor has come in", "New notice: Water off",
 			"Your maintenance request 12 was cancelled", "Your leave from 2 March was approved",
-			"This parking place does not exist or you cannot see it.", "The warranty with Cool Air ends on 2 March 2027",
+			"This parking place does not exist or you cannot see it.", "Approved: Order 3: Pump", "The warranty with Cool Air ends on 2 March 2027",
 		} {
 			got := Say(code, sentence)
 			if got == sentence || strings.Contains(got, "{") {

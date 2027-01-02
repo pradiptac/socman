@@ -36,6 +36,7 @@ import {
 } from "@/lib/api/client";
 import { chosen, day, money, month, optionalMonth, text } from "@/lib/forms";
 import { formatDay, formatMoney, formatMonth, today } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 
@@ -52,12 +53,12 @@ type Finish = (message: string) => Promise<unknown>;
 export const payerBillStatus = (
   bill: Pick<PayerBillItem, "status" | "open_minor" | "paid_minor" | "due_on">,
 ): [words: string, attention: boolean] => {
-  if (bill.status === "draft") return ["Waiting for approval", true];
-  if (bill.status === "cancelled") return ["Cancelled", false];
-  if (bill.status === "discarded") return ["Discarded", false];
-  if (bill.open_minor <= 0) return ["Paid", false];
-  if (bill.due_on < today()) return ["Late", true];
-  return [bill.paid_minor > 0 ? "Partly paid" : "Not paid yet", false];
+  if (bill.status === "draft") return [t("Waiting for approval"), true];
+  if (bill.status === "cancelled") return [t("Cancelled"), false];
+  if (bill.status === "discarded") return [t("Discarded"), false];
+  if (bill.open_minor <= 0) return [t("Paid"), false];
+  if (bill.due_on < today()) return [t("Late"), true];
+  return [bill.paid_minor > 0 ? t("Partly paid") : t("Not paid yet"), false];
 };
 
 export function PayerBills({
@@ -74,16 +75,16 @@ export function PayerBills({
     <table className="table">
       <thead>
         <tr>
-          <th scope="col">Bill</th>
-          {names && <th scope="col">To</th>}
-          <th scope="col">Date</th>
-          <th scope="col">Pay by</th>
-          <th scope="col">Status</th>
+          <th scope="col">{t("Bill")}</th>
+          {names && <th scope="col">{t("To")}</th>}
+          <th scope="col">{t("Date")}</th>
+          <th scope="col">{t("Pay by")}</th>
+          <th scope="col">{t("Status")}</th>
           <th scope="col" className="amount">
-            Total
+            {t("Total")}
           </th>
           <th scope="col" className="amount">
-            Not paid yet
+            {t("Not paid yet")}
           </th>
         </tr>
       </thead>
@@ -94,20 +95,27 @@ export function PayerBills({
             <tr key={bill.id}>
               <td>
                 <Link href={`/payer-bills/${bill.id}`} className="link">
-                  {bill.label ?? "No number yet"}
-                  {names ? <span className="sr-only"> for {bill.bill_to}</span> : `, ${bill.title}`}
+                  {bill.label ?? t("No number yet")}
+                  {names ? (
+                    <span className="sr-only">
+                      {" "}
+                      {t("for {bill_to}", { bill_to: bill.bill_to })}
+                    </span>
+                  ) : (
+                    `, ${bill.title}`
+                  )}
                 </Link>
               </td>
-              {names && <td data-label="To">{bill.bill_to}</td>}
-              <td data-label="Date">{formatDay(bill.issue_on)}</td>
-              <td data-label="Pay by">{formatDay(bill.due_on)}</td>
-              <td data-label="Status">
+              {names && <td data-label={t("To")}>{bill.bill_to}</td>}
+              <td data-label={t("Date")}>{formatDay(bill.issue_on)}</td>
+              <td data-label={t("Pay by")}>{formatDay(bill.due_on)}</td>
+              <td data-label={t("Status")}>
                 <Badge attention={attention}>{words}</Badge>
               </td>
-              <td data-label="Total" className="amount">
+              <td data-label={t("Total")} className="amount">
                 {formatMoney(bill.total_minor, currency)}
               </td>
-              <td data-label="Not paid yet" className="amount">
+              <td data-label={t("Not paid yet")} className="amount">
                 {bill.status === "published" ? formatMoney(bill.open_minor, currency) : ""}
               </td>
             </tr>
@@ -157,7 +165,7 @@ export function PayerDetails({ id }: { id: string }) {
             <>
               <p className="mb-4">
                 <Link href="/payers" className="link">
-                  All shops and others
+                  {t("All shops and others")}
                 </Link>
               </p>
               <PageHeader
@@ -167,12 +175,12 @@ export function PayerDetails({ id }: { id: string }) {
                   creates && (
                     <div className="flex flex-wrap gap-3">
                       <Button onClick={() => show({ name: "close", payer })}>
-                        {active ? "Close" : "Open again"}
+                        {active ? t("Close") : t("Open again")}
                       </Button>
-                      <Button onClick={() => show({ name: "change", payer })}>Change</Button>
+                      <Button onClick={() => show({ name: "change", payer })}>{t("Change")}</Button>
                       {active && (
                         <Button variant="primary" onClick={() => show({ name: "bill", payer })}>
-                          Write a bill
+                          {t("Write a bill")}
                         </Button>
                       )}
                     </div>
@@ -182,39 +190,41 @@ export function PayerDetails({ id }: { id: string }) {
               <Done message={done} />
               {!active && (
                 <p className="mb-5">
-                  <Badge>Closed, so there are no new bills</Badge>
+                  <Badge>{t("Closed, so there are no new bills")}</Badge>
                 </p>
               )}
               <div className="space-y-10">
                 <Panel className="space-y-4 p-6">
                   <Facts
                     items={[
-                      ["Address", payer.address ?? "Not entered"],
-                      ["Tax number", payer.tax_number ?? "Not entered"],
+                      [t("Address"), payer.address ?? t("Not entered")],
+                      [t("Tax number"), payer.tax_number ?? t("Not entered")],
                       [
-                        "Talk to",
+                        t("Talk to"),
                         [payer.contact, payer.phone, payer.email].filter(Boolean).join(", ") ||
-                          "Not entered",
+                          t("Not entered"),
                       ],
                     ]}
                   />
                   {payer.note && <Prose>{payer.note}</Prose>}
                 </Panel>
                 <Section
-                  title="Due each month"
+                  title={t("Due each month")}
                   action={
                     creates &&
                     active && (
                       <Button onClick={() => show({ name: "due", payer })}>
                         <Plus aria-hidden />
-                        Add an amount
+                        {t("Add an amount")}
                       </Button>
                     )
                   }
                 >
                   <Panel>
                     {payer.dues.length === 0 ? (
-                      <Empty>Nothing is due each month. You can still write single bills.</Empty>
+                      <Empty>
+                        {t("Nothing is due each month. You can still write single bills.")}
+                      </Empty>
                     ) : (
                       <ul className="divide-y divide-border">
                         {payer.dues.map((due) => {
@@ -230,20 +240,31 @@ export function PayerDetails({ id }: { id: string }) {
                               <div>
                                 <p className="flex flex-wrap items-center gap-x-3">
                                   <span className="font-semibold">{due.name}</span>
-                                  {over && <Badge>Ended</Badge>}
-                                  {due.first_month > thisMonth && <Badge>Not started</Badge>}
+                                  {over && <Badge>{t("Ended")}</Badge>}
+                                  {due.first_month > thisMonth && <Badge>{t("Not started")}</Badge>}
                                 </p>
                                 <p>
                                   {formatMoney(due.amount_minor, payer.currency)}
-                                  {taxed.length > 0 && `, plus ${taxed.join(" and ")}`}
+                                  {taxed.length > 0 &&
+                                    t(", plus {value}", { value: taxed.join(t(" and ")) })}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
-                                  {due.last_month
-                                    ? `${formatMonth(due.first_month)} to ${formatMonth(due.last_month)}`
-                                    : `Since ${formatMonth(due.first_month)}`}
-                                  , goes to {due.account_name}
-                                  {due.billed_until &&
-                                    `, billed until ${formatMonth(due.billed_until)}`}
+                                  {t("{value}, goes to {account_name}{billed_until}", {
+                                    value: due.last_month
+                                      ? t("{first_month} to {last_month}", {
+                                          first_month: formatMonth(due.first_month),
+                                          last_month: formatMonth(due.last_month),
+                                        })
+                                      : t("Since {first_month}", {
+                                          first_month: formatMonth(due.first_month),
+                                        }),
+                                    account_name: due.account_name,
+                                    billed_until:
+                                      due.billed_until &&
+                                      t(", billed until {billed_until}", {
+                                        billed_until: formatMonth(due.billed_until),
+                                      }),
+                                  })}
                                 </p>
                               </div>
                               {creates && !over && (
@@ -253,14 +274,16 @@ export function PayerDetails({ id }: { id: string }) {
                                       variant="quiet"
                                       onClick={() => show({ name: "remove", payer, due })}
                                     >
-                                      Remove<span className="sr-only"> {due.name}</span>
+                                      {t("Remove")}
+                                      <span className="sr-only"> {due.name}</span>
                                     </Button>
                                   )}
                                   <Button
                                     variant="quiet"
                                     onClick={() => show({ name: "end", payer, due })}
                                   >
-                                    End<span className="sr-only"> {due.name}</span>
+                                    {t("End")}
+                                    <span className="sr-only"> {due.name}</span>
                                   </Button>
                                 </div>
                               )}
@@ -271,10 +294,10 @@ export function PayerDetails({ id }: { id: string }) {
                     )}
                   </Panel>
                 </Section>
-                <Section title="Bills">
+                <Section title={t("Bills")}>
                   <Panel>
                     {payer.bills.length === 0 ? (
-                      <Empty>There is no bill yet.</Empty>
+                      <Empty>{t("There is no bill yet.")}</Empty>
                     ) : (
                       <PayerBills rows={payer.bills} currency={payer.currency} />
                     )}
@@ -283,35 +306,43 @@ export function PayerDetails({ id }: { id: string }) {
               </div>
               {open?.name === "change" && (
                 <PayerForm
-                  title={`Change ${open.payer.name}`}
-                  save="Save changes"
+                  title={t("Change {name}", { name: open.payer.name })}
+                  save={t("Save changes")}
                   payer={open.payer}
                   onClose={close}
                   onSave={async (values) => {
                     await save(open.payer, values);
-                    await finish("The details were saved. Bills that were sent stay as they are.");
+                    await finish(
+                      t("The details were saved. Bills that were sent stay as they are."),
+                    );
                   }}
                 />
               )}
               {open?.name === "close" && (
                 <ActionDialog
-                  title={active ? `Close ${payer.name}?` : `Open ${payer.name} again?`}
-                  confirm={active ? "Close" : "Open again"}
+                  title={
+                    active
+                      ? t("Close {name}?", { name: payer.name })
+                      : t("Open {name} again?", { name: payer.name })
+                  }
+                  confirm={active ? t("Close") : t("Open again")}
                   tone={active ? "danger" : "primary"}
                   onClose={close}
                   onSave={async () => {
                     await save(open.payer, { status: active ? "closed" : "active" });
                     await finish(
                       active
-                        ? "It was closed. What is not paid yet stays open."
-                        : "It is open again.",
+                        ? t("It was closed. What is not paid yet stays open.")
+                        : t("It is open again."),
                     );
                   }}
                 >
                   <p>
                     {active
-                      ? "There are no new bills after that. Bills that were sent can still be paid."
-                      : "It gets bills again for what is due each month."}
+                      ? t(
+                          "There are no new bills after that. Bills that were sent can still be paid.",
+                        )
+                      : t("It gets bills again for what is due each month.")}
                   </p>
                 </ActionDialog>
               )}
@@ -338,8 +369,8 @@ export function PayerDetails({ id }: { id: string }) {
               )}
               {open?.name === "remove" && open.due && (
                 <ActionDialog
-                  title={`Remove ${open.due.name}?`}
-                  confirm="Remove"
+                  title={t("Remove {name}?", { name: open.due.name })}
+                  confirm={t("Remove")}
                   onClose={close}
                   onSave={async () => {
                     await call(
@@ -347,10 +378,10 @@ export function PayerDetails({ id }: { id: string }) {
                         params: { path: { payerDueId: open.due!.id } },
                       }),
                     );
-                    await finish(`${open.due!.name} was removed.`);
+                    await finish(t("{name} was removed.", { name: open.due!.name }));
                   }}
                 >
-                  <p>No bill used it yet, so nothing else changes.</p>
+                  <p>{t("No bill used it yet, so nothing else changes.")}</p>
                 </ActionDialog>
               )}
             </>
@@ -382,11 +413,11 @@ function AddDue({
   const offered = added(taxes);
   return (
     <FormDialog
-      title="Add an amount that is due each month"
+      title={t("Add an amount that is due each month")}
       schema={z.object({
         name: text(80),
         amount_minor: money(payer.currency),
-        account_id: chosen("Choose an account."),
+        account_id: chosen(t("Choose an account.")),
         tax_ids: z.array(z.string()),
         first_month: month,
         last_month: optionalMonth,
@@ -399,13 +430,18 @@ function AddDue({
         first_month: typedMonth(today()),
         last_month: "",
       }}
-      save="Add amount"
+      save={t("Add amount")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
           api.POST("/payers/{payerId}/dues", { params: { path: { payerId: payer.id } }, body }),
         );
-        await onDone(`${body.name} is on the bills from ${formatMonth(body.first_month)} on.`);
+        await onDone(
+          t("{name} is on the bills from {first_month} on.", {
+            name: body.name,
+            first_month: formatMonth(body.first_month),
+          }),
+        );
       }}
     >
       {(form) => (
@@ -413,29 +449,29 @@ function AddDue({
           <Input
             form={form}
             name="name"
-            label="What for"
-            hint="It stands on the bill, such as Rent of the shop."
+            label={t("What for")}
+            hint={t("It stands on the bill, such as Rent of the shop.")}
           />
           <Input
             form={form}
             name="amount_minor"
             inputMode="decimal"
-            label={`Amount in ${payer.currency} each month`}
-            hint="Before tax."
+            label={t("Amount in {currency} each month", { currency: payer.currency })}
+            hint={t("Before tax.")}
           />
           <Select
             form={form}
             name="account_id"
-            label="Goes to"
-            empty="Choose an account"
+            label={t("Goes to")}
+            empty={t("Choose an account")}
             options={billable(accounts)}
           />
           {offered.length > 0 && (
-            <Checks form={form} name="tax_ids" label="Taxes on it" options={offered} />
+            <Checks form={form} name="tax_ids" label={t("Taxes on it")} options={offered} />
           )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input form={form} name="first_month" type="month" label="First month" />
-            <Input form={form} name="last_month" type="month" label="Last month (optional)" />
+            <Input form={form} name="first_month" type="month" label={t("First month")} />
+            <Input form={form} name="last_month" type="month" label={t("Last month (optional)")} />
           </div>
         </>
       )}
@@ -446,10 +482,10 @@ function AddDue({
 function EndDue({ due, onClose, onDone }: { due: Due; onClose: () => void; onDone: Finish }) {
   return (
     <FormDialog
-      title={`End ${due.name}`}
+      title={t("End {name}", { name: due.name })}
       schema={z.object({ last_month: month })}
       defaults={{ last_month: typedMonth(due.last_month ?? today()) }}
-      save="End it"
+      save={t("End it")}
       tone="danger"
       onClose={onClose}
       onSave={async (body) => {
@@ -459,7 +495,12 @@ function EndDue({ due, onClose, onDone }: { due: Due; onClose: () => void; onDon
             body,
           }),
         );
-        await onDone(`${due.name} is on no bill after ${formatMonth(body.last_month)}.`);
+        await onDone(
+          t("{name} is on no bill after {last_month}.", {
+            name: due.name,
+            last_month: formatMonth(body.last_month),
+          }),
+        );
       }}
     >
       {(form) => (
@@ -467,8 +508,10 @@ function EndDue({ due, onClose, onDone }: { due: Due; onClose: () => void; onDon
           form={form}
           name="last_month"
           type="month"
-          label="Last month"
-          hint="It is still on the bill of this month. For a new price, end it and add the new amount."
+          label={t("Last month")}
+          hint={t(
+            "It is still on the bill of this month. For a new price, end it and add the new amount.",
+          )}
         />
       )}
     </FormDialog>
@@ -483,7 +526,7 @@ const billForm = (currency: string) =>
     lines: z.array(
       z.object({
         description: text(200),
-        account_id: chosen("Choose an account."),
+        account_id: chosen(t("Choose an account.")),
         amount_minor: money(currency),
         tax_ids: z.array(z.string()),
       }),
@@ -508,10 +551,10 @@ function WriteBill({
 }) {
   return (
     <FormDialog
-      title={`Write a bill for ${payer.name}`}
+      title={t("Write a bill for {name}", { name: payer.name })}
       schema={billForm(payer.currency)}
       defaults={{ title: "", issue_on: today(), due_on: "", lines: [emptyLine] }}
-      save="Ask for approval"
+      save={t("Ask for approval")}
       onClose={onClose}
       onSave={async (values, key) => {
         const { data } = await call(
@@ -525,11 +568,16 @@ function WriteBill({
     >
       {(form) => (
         <>
-          <p>Someone else has to approve it before it counts.</p>
-          <Input form={form} name="title" label="Title" hint="Such as Repair of the shop door." />
+          <p>{t("Someone else has to approve it before it counts.")}</p>
+          <Input
+            form={form}
+            name="title"
+            label={t("Title")}
+            hint={t("Such as Repair of the shop door.")}
+          />
           <div className="grid items-end gap-4 sm:grid-cols-2">
-            <Input form={form} name="issue_on" type="date" label="Date of the bill" />
-            <Input form={form} name="due_on" type="date" label="Pay by (optional)" />
+            <Input form={form} name="issue_on" type="date" label={t("Date of the bill")} />
+            <Input form={form} name="due_on" type="date" label={t("Pay by (optional)")} />
           </div>
           <BillLines
             form={form}
@@ -557,36 +605,42 @@ function BillLines({
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "lines" });
   return (
     <fieldset className="space-y-3">
-      <legend className="font-medium">What the bill is for</legend>
+      <legend className="font-medium">{t("What the bill is for")}</legend>
       {fields.map((field, i) => (
         <div
           key={field.id}
           role="group"
-          aria-label={`Line ${i + 1}`}
+          aria-label={t("Line {i}", { i: i + 1 })}
           className="space-y-2 rounded-md bg-muted p-3"
         >
-          <Input form={form} name={`lines.${i}.description`} label="What for" />
+          <Input form={form} name={`lines.${i}.description`} label={t("What for")} />
           <div className="grid items-start gap-3 sm:grid-cols-2">
             <Input
               form={form}
               name={`lines.${i}.amount_minor`}
               inputMode="decimal"
-              label={`Amount in ${currency}`}
+              label={t("Amount in {currency}", { currency })}
             />
             <Select
               form={form}
               name={`lines.${i}.account_id`}
-              label="Goes to"
-              empty="Choose an account"
+              label={t("Goes to")}
+              empty={t("Choose an account")}
               options={accounts}
             />
           </div>
           {taxes.length > 0 && (
-            <Checks form={form} name={`lines.${i}.tax_ids`} label="Taxes on it" options={taxes} />
+            <Checks
+              form={form}
+              name={`lines.${i}.tax_ids`}
+              label={t("Taxes on it")}
+              options={taxes}
+            />
           )}
           {fields.length > 1 && (
             <Button variant="quiet" onClick={() => remove(i)}>
-              Remove this line<span className="sr-only">, line {i + 1}</span>
+              {t("Remove this line")}
+              <span className="sr-only">{t(", line {i}", { i: i + 1 })}</span>
             </Button>
           )}
         </div>
@@ -594,7 +648,7 @@ function BillLines({
       {fields.length < 20 && (
         <Button onClick={() => append(emptyLine)}>
           <Plus aria-hidden />
-          Add a line
+          {t("Add a line")}
         </Button>
       )}
     </fieldset>

@@ -20,7 +20,7 @@ import {
 } from "@/lib/api/client";
 import { text, wholeNumber } from "@/lib/forms";
 import { formatMoney } from "@/lib/format";
-import { count } from "@/lib/language";
+import { count, say, t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -59,19 +59,19 @@ export function Manage() {
     <>
       <PlaceTabs />
       <PageHeader
-        title="Settings of shared places"
-        intro="What residents can book, when, for how much, and by which rules."
+        title={t("Settings of shared places")}
+        intro={t("What residents can book, when, for how much, and by which rules.")}
       />
       <Done message={done} />
       <div className="space-y-10">
         <Section
-          title="Places"
+          title={t("Places")}
           action={
             manages &&
             settings.data && (
               <Button variant="primary" onClick={() => show({ name: "place" })}>
                 <Plus aria-hidden />
-                Add a place
+                {t("Add a place")}
               </Button>
             )
           }
@@ -80,7 +80,7 @@ export function Manage() {
             {({ items, currency }) => (
               <Panel>
                 {items.length === 0 && (
-                  <Empty>There is none yet. Add the hall, a guest room or a court.</Empty>
+                  <Empty>{t("There is none yet. Add the hall, a guest room or a court.")}</Empty>
                 )}
                 <ul className="divide-y divide-border">
                   {items.map((place) => (
@@ -88,21 +88,30 @@ export function Manage() {
                       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
                         <div>
                           <h3 className="font-semibold">
-                            {place.name} {place.status === "closed" && <Badge>Not in use</Badge>}
+                            {place.name}{" "}
+                            {place.status === "closed" && <Badge>{t("Not in use")}</Badge>}
                           </h3>
                           <p className="text-sm text-muted-foreground">
                             {[
                               priceWords(place, currency),
                               place.deposit_minor > 0 &&
-                                `deposit of ${formatMoney(place.deposit_minor, currency)}`,
+                                t("deposit of {deposit_minor}", {
+                                  deposit_minor: formatMoney(place.deposit_minor, currency),
+                                }),
                               place.needs_approval
-                                ? "the office confirms each booking"
-                                : "booked at once",
-                              place.check_in && "somebody marks who came",
+                                ? t("the office confirms each booking")
+                                : t("booked at once"),
+                              place.check_in && t("somebody marks who came"),
                               place.max_per_month !== null &&
-                                `at most ${count(place.max_per_month, "booking", "bookings")} a month for each home`,
+                                t("at most {value} a month for each home", {
+                                  value: count(place.max_per_month, "booking", "bookings"),
+                                }),
                               place.group_id &&
-                                `shares a limit: ${places.data?.groups.find((group) => group.id === place.group_id)?.name}`,
+                                t("shares a limit: {name}", {
+                                  name: places.data?.groups.find(
+                                    (group) => group.id === place.group_id,
+                                  )?.name,
+                                }),
                             ]
                               .filter(Boolean)
                               .join(", ")}
@@ -116,7 +125,8 @@ export function Manage() {
                                 variant="quiet"
                                 onClick={() => show({ name: "close", place })}
                               >
-                                Close for some time<span className="sr-only"> {place.name}</span>
+                                {t("Close for some time")}
+                                <span className="sr-only"> {place.name}</span>
                               </Button>
                             )}
                             {place.status === "active" && settings.data && (
@@ -124,7 +134,11 @@ export function Manage() {
                                 variant="quiet"
                                 onClick={() => show({ name: "holidays", place })}
                               >
-                                Holidays<span className="sr-only"> of {place.name}</span>
+                                {t("Holidays")}
+                                <span className="sr-only">
+                                  {" "}
+                                  {t("of {name}", { name: place.name })}
+                                </span>
                               </Button>
                             )}
                             {settings.data && (
@@ -132,7 +146,8 @@ export function Manage() {
                                 variant="quiet"
                                 onClick={() => show({ name: "place", place })}
                               >
-                                Edit<span className="sr-only"> {place.name}</span>
+                                {t("Edit")}
+                                <span className="sr-only"> {place.name}</span>
                               </Button>
                             )}
                           </div>
@@ -144,15 +159,17 @@ export function Manage() {
                           className="mt-2 flex flex-wrap items-center gap-x-4 border-l-2 border-warning pl-3"
                         >
                           <span>
-                            Closed {formatSpan(closure.starts_at, closure.ends_at)}:{" "}
-                            {closure.reason}
+                            {t("Closed {starts_at}: {reason}", {
+                              starts_at: formatSpan(closure.starts_at, closure.ends_at),
+                              reason: closure.reason,
+                            })}
                           </span>
                           {manages && (
                             <Button
                               variant="quiet"
                               onClick={() => show({ name: "reopen", place, closure })}
                             >
-                              Open again
+                              {t("Open again")}
                               <span className="sr-only">
                                 {" "}
                                 {place.name}, {closure.reason}
@@ -170,14 +187,17 @@ export function Manage() {
         </Section>
         {places.data && (manages || places.data.groups.length > 0) && (
           <Section
-            title="One limit for similar places"
-            action={manages && <Button onClick={() => show({ name: "group" })}>Add a limit</Button>}
+            title={t("One limit for similar places")}
+            action={
+              manages && <Button onClick={() => show({ name: "group" })}>{t("Add a limit")}</Button>
+            }
           >
             <Panel>
               {places.data.groups.length === 0 && (
                 <Empty>
-                  There is none. With one, two tennis courts can count together, so that a home does
-                  not book its share on each of them.
+                  {t(
+                    "There is none. With one, two tennis courts can count together, so that a home does not book its share on each of them.",
+                  )}
                 </Empty>
               )}
               <ul className="divide-y divide-border">
@@ -189,22 +209,28 @@ export function Manage() {
                     <div>
                       <h3 className="font-semibold">{group.name}</h3>
                       <p className="text-sm text-muted-foreground">
-                        At most {count(group.max_per_month, "booking", "bookings")} a month for each
-                        home, all counted together:{" "}
-                        {places.data.items
-                          .filter((place) => place.group_id === group.id)
-                          .map((place) => place.name)
-                          .join(", ") || "no place yet. Choose it under “Edit” of a place"}
-                        .
+                        {t(
+                          "At most {value} a month for each home, all counted together: {value2}.",
+                          {
+                            value: count(group.max_per_month, "booking", "bookings"),
+                            value2:
+                              places.data.items
+                                .filter((place) => place.group_id === group.id)
+                                .map((place) => place.name)
+                                .join(", ") || t("no place yet. Choose it under “Edit” of a place"),
+                          },
+                        )}
                       </p>
                     </div>
                     {manages && (
                       <div className="flex flex-wrap gap-x-4">
                         <Button variant="quiet" onClick={() => show({ name: "group", group })}>
-                          Edit<span className="sr-only"> {group.name}</span>
+                          {t("Edit")}
+                          <span className="sr-only"> {group.name}</span>
                         </Button>
                         <Button variant="quiet" onClick={() => show({ name: "ungroup", group })}>
-                          Remove<span className="sr-only"> {group.name}</span>
+                          {t("Remove")}
+                          <span className="sr-only"> {group.name}</span>
                         </Button>
                       </div>
                     )}
@@ -217,14 +243,19 @@ export function Manage() {
         <Loaded query={settings}>
           {(current) => (
             <Section
-              title="Homes with late bills"
-              action={manages && <Button onClick={() => show({ name: "late" })}>Change</Button>}
+              title={t("Homes with late bills")}
+              action={
+                manages && <Button onClick={() => show({ name: "late" })}>{t("Change")}</Button>
+              }
             >
               <Panel className="px-4 py-3 sm:px-6">
                 <p>
                   {current.block_late_dues
-                    ? `They cannot book once a bill is more than ${count(current.block_after_days, "day", "days")} late. The office still can book for them.`
-                    : "They can book like everyone else."}
+                    ? t(
+                        "They cannot book once a bill is more than {value} late. The office still can book for them.",
+                        { value: count(current.block_after_days, "day", "days") },
+                      )
+                    : t("They can book like everyone else.")}
                 </p>
               </Panel>
             </Section>
@@ -233,17 +264,28 @@ export function Manage() {
         <Loaded query={settings}>
           {(current) => (
             <Section
-              title="Homes that often cancel late or do not come"
+              title={t("Homes that often cancel late or do not come")}
               action={
-                manages && <Button onClick={() => show({ name: "often" })}>Change rule</Button>
+                manages && (
+                  <Button onClick={() => show({ name: "often" })}>{t("Change rule")}</Button>
+                )
               }
             >
               <div className="space-y-4">
                 <Panel className="px-4 py-3 sm:px-6">
                   <p>
                     {current.pause_on
-                      ? `After ${current.pause_after} times within ${count(current.pause_within_days, "day", "days")}, a home cannot book for ${count(current.pause_days, "day", "days")}. A late cancelling counts, and a booking that was marked as not used. The office still can book for them.`
-                      : "Nothing happens to them. You can let them wait for some days before they book again."}
+                      ? t(
+                          "After {pause_after} times within {value}, a home cannot book for {value2}. A late cancelling counts, and a booking that was marked as not used. The office still can book for them.",
+                          {
+                            pause_after: current.pause_after,
+                            value: count(current.pause_within_days, "day", "days"),
+                            value2: count(current.pause_days, "day", "days"),
+                          },
+                        )
+                      : t(
+                          "Nothing happens to them. You can let them wait for some days before they book again.",
+                        )}
                   </p>
                 </Panel>
                 <Pauses />
@@ -254,7 +296,7 @@ export function Manage() {
       </div>
       {open?.name === "often" && settings.data && (
         <FormDialog
-          title="Homes that often cancel late or do not come"
+          title={t("Homes that often cancel late or do not come")}
           schema={oftenForm}
           defaults={{
             pause_on: settings.data.pause_on,
@@ -262,7 +304,7 @@ export function Manage() {
             pause_within_days: String(settings.data.pause_within_days),
             pause_days: String(settings.data.pause_days),
           }}
-          save="Save changes"
+          save={t("Save changes")}
           onClose={close}
           onSave={async (values) => {
             await call(
@@ -271,7 +313,7 @@ export function Manage() {
                 body: { ...rulesNow(settings.data), ...values },
               }),
             );
-            await finish("The changes were saved.");
+            await finish(t("The changes were saved."));
           }}
         >
           {(form) => (
@@ -279,8 +321,10 @@ export function Manage() {
               <Tick
                 form={form}
                 name="pause_on"
-                label="They cannot book for some days"
-                hint="What happened before you turn this on does not count. Nobody has to pay for it."
+                label={t("They cannot book for some days")}
+                hint={t(
+                  "What happened before you turn this on does not count. Nobody has to pay for it.",
+                )}
               />
               {form.watch("pause_on") && (
                 <div className="grid items-end gap-4 sm:grid-cols-3">
@@ -288,19 +332,19 @@ export function Manage() {
                     form={form}
                     name="pause_after"
                     inputMode="numeric"
-                    label="After how many times"
+                    label={t("After how many times")}
                   />
                   <Input
                     form={form}
                     name="pause_within_days"
                     inputMode="numeric"
-                    label="Within days"
+                    label={t("Within days")}
                   />
                   <Input
                     form={form}
                     name="pause_days"
                     inputMode="numeric"
-                    label="Cannot book for days"
+                    label={t("Cannot book for days")}
                   />
                 </div>
               )}
@@ -315,7 +359,9 @@ export function Manage() {
           income={settings.data.income}
           groups={places.data.groups}
           onClose={close}
-          onDone={() => finish(open.place ? "The changes were saved." : "The place was added.")}
+          onDone={() =>
+            finish(open.place ? t("The changes were saved.") : t("The place was added."))
+          }
         />
       )}
       {open?.name === "holidays" && settings.data && (
@@ -323,7 +369,7 @@ export function Manage() {
           place={open.place}
           known={settings.data.holidays}
           onClose={close}
-          onDone={() => finish(`${open.place.name} is closed on those days.`)}
+          onDone={() => finish(t("{name} is closed on those days.", { name: open.place.name }))}
         />
       )}
       {open?.name === "group" && (
@@ -333,16 +379,16 @@ export function Manage() {
           onDone={() =>
             finish(
               open.group
-                ? "The changes were saved."
-                : "The limit was added. Choose it under “Edit” of each place that it is for.",
+                ? t("The changes were saved.")
+                : t("The limit was added. Choose it under “Edit” of each place that it is for."),
             )
           }
         />
       )}
       {open?.name === "ungroup" && (
         <ActionDialog
-          title={`Remove the limit ${open.group.name}?`}
-          confirm="Remove it"
+          title={t("Remove the limit {name}?", { name: open.group.name })}
+          confirm={t("Remove it")}
           onClose={close}
           onSave={async () => {
             await call(
@@ -350,23 +396,23 @@ export function Manage() {
                 params: { path: { placeGroupId: open.group.id } },
               }),
             );
-            await finish("The limit was removed.");
+            await finish(t("The limit was removed."));
           }}
         >
-          <p>The places stay, each with only its own limit.</p>
+          <p>{t("The places stay, each with only its own limit.")}</p>
         </ActionDialog>
       )}
       {open?.name === "close" && open.place && (
         <CloseFor
           place={open.place}
           onClose={close}
-          onDone={() => finish(`${open.place!.name} is closed in that time.`)}
+          onDone={() => finish(t("{name} is closed in that time.", { name: open.place!.name }))}
         />
       )}
       {open?.name === "reopen" && (
         <ActionDialog
-          title={`Open ${open.place.name} again?`}
-          confirm="Open it again"
+          title={t("Open {name} again?", { name: open.place.name })}
+          confirm={t("Open it again")}
           tone="primary"
           onClose={close}
           onSave={async () => {
@@ -375,24 +421,25 @@ export function Manage() {
                 params: { path: { placeClosureId: open.closure.id } },
               }),
             );
-            await finish("It can be booked again.");
+            await finish(t("It can be booked again."));
           }}
         >
           <p>
-            {formatSpan(open.closure.starts_at, open.closure.ends_at)} can be booked again. Bookings
-            that were cancelled stay cancelled.
+            {t("{starts_at} can be booked again. Bookings that were cancelled stay cancelled.", {
+              starts_at: formatSpan(open.closure.starts_at, open.closure.ends_at),
+            })}
           </p>
         </ActionDialog>
       )}
       {open?.name === "late" && settings.data && (
         <FormDialog
-          title="Homes with late bills"
+          title={t("Homes with late bills")}
           schema={lateForm}
           defaults={{
             block_late_dues: settings.data.block_late_dues,
             block_after_days: String(settings.data.block_after_days),
           }}
-          save="Save changes"
+          save={t("Save changes")}
           onClose={close}
           onSave={async (values) => {
             await call(
@@ -401,7 +448,7 @@ export function Manage() {
                 body: { ...rulesNow(settings.data), ...values },
               }),
             );
-            await finish("The changes were saved.");
+            await finish(t("The changes were saved."));
           }}
         >
           {(form) => (
@@ -409,15 +456,17 @@ export function Manage() {
               <Tick
                 form={form}
                 name="block_late_dues"
-                label="Homes with late bills cannot book"
-                hint="They read only that bookings are paused, because a tenant should not learn what the owner owes."
+                label={t("Homes with late bills cannot book")}
+                hint={t(
+                  "They read only that bookings are paused, because a tenant should not learn what the owner owes.",
+                )}
               />
               {form.watch("block_late_dues") && (
                 <Input
                   form={form}
                   name="block_after_days"
                   inputMode="numeric"
-                  label="Days a bill may be late"
+                  label={t("Days a bill may be late")}
                 />
               )}
             </>
@@ -464,12 +513,16 @@ function Pauses() {
                 className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-6"
               >
                 <span>
-                  <span className="font-semibold">{pause.unit_code}</span> cannot book until{" "}
-                  {lastDayOf(pause)}
+                  {tx(
+                    "<1>{unit_code}</1> cannot book until {value}",
+                    { unit_code: pause.unit_code, value: lastDayOf(pause) },
+                    { 1: (inner) => <span className="font-semibold">{inner}</span> },
+                  )}
                 </span>
                 {may("amenity.booking.approve") && (
                   <Button variant="quiet" onClick={() => show({ name: "lift", pause })}>
-                    Let them book again<span className="sr-only">: {pause.unit_code}</span>
+                    {t("Let them book again")}
+                    <span className="sr-only">: {pause.unit_code}</span>
                   </Button>
                 )}
               </li>
@@ -479,8 +532,8 @@ function Pauses() {
       )}
       {open && (
         <ReasonDialog
-          title={`Let ${open.pause.unit_code} book again?`}
-          confirm="Let them book again"
+          title={t("Let {unit_code} book again?", { unit_code: open.pause.unit_code })}
+          confirm={t("Let them book again")}
           onClose={close}
           onSave={async (reason) => {
             await call(
@@ -489,10 +542,10 @@ function Pauses() {
                 body: { reason },
               }),
             );
-            await finish(`${open.pause.unit_code} can book again.`);
+            await finish(t("{unit_code} can book again.", { unit_code: open.pause.unit_code }));
           }}
         >
-          <p>What counted so far no longer counts for this home.</p>
+          <p>{t("What counted so far no longer counts for this home.")}</p>
         </ReasonDialog>
       )}
     </>
@@ -502,8 +555,8 @@ function Pauses() {
 const lateForm = z.object({ block_late_dues: z.boolean(), block_after_days: wholeNumber(365) });
 
 const closeForm = z.object({
-  starts_at: z.string().min(1, "Choose a day and time."),
-  ends_at: z.string().min(1, "Choose a day and time."),
+  starts_at: z.string().min(1, say("Choose a day and time.")),
+  ends_at: z.string().min(1, say("Choose a day and time.")),
   reason: text(200),
 });
 
@@ -520,10 +573,10 @@ function CloseFor({
   const [booked, setBooked] = useState<{ message: string; at: string }>();
   return (
     <FormDialog
-      title={`Close ${place.name} for some time`}
+      title={t("Close {name} for some time", { name: place.name })}
       schema={closeForm}
       defaults={{ starts_at: "", ends_at: "", reason: "" }}
-      save={booked ? "Close and cancel the bookings" : "Close it"}
+      save={booked ? t("Close and cancel the bookings") : t("Close it")}
       tone="danger"
       onClose={onClose}
       onSave={async (values) => {
@@ -551,17 +604,19 @@ function CloseFor({
     >
       {(form) => (
         <>
-          <Input form={form} name="starts_at" type="datetime-local" label="From" />
-          <Input form={form} name="ends_at" type="datetime-local" label="Until" />
+          <Input form={form} name="starts_at" type="datetime-local" label={t("From")} />
+          <Input form={form} name="ends_at" type="datetime-local" label={t("Until")} />
           <Input
             form={form}
             name="reason"
-            label="Reason"
-            hint="Everyone can read it, such as: Painting."
+            label={t("Reason")}
+            hint={t("Everyone can read it, such as: Painting.")}
           />
           {booked && (
             <Notice tone="warning">
-              {booked.message} Everyone who booked is told and pays nothing.
+              {t("{message} Everyone who booked is told and pays nothing.", {
+                message: booked.message,
+              })}
             </Notice>
           )}
         </>

@@ -34,6 +34,7 @@ import {
 } from "@/lib/api/client";
 import { day, optionalText } from "@/lib/forms";
 import { formatDate, formatDay, formatMoney, today } from "@/lib/format";
+import { say, t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 
@@ -54,12 +55,14 @@ import { orderStates, quantity } from "./words";
 
 export function Orders() {
   return (
-    <InPlace title="Orders">
+    <InPlace title={t("Orders")}>
       {(place) => (
         <>
           <PageHeader
-            title="Orders"
-            intro="What was ordered, from whom and for how much. An order is made from a request."
+            title={t("Orders")}
+            intro={t(
+              "What was ordered, from whom and for how much. An order is made from a request.",
+            )}
           />
           <OrderList place={place} />
         </>
@@ -83,21 +86,21 @@ function OrderList({ place }: { place: PurchasingPlace }) {
   });
   return (
     <>
-      <OpenOnly all={all} onChange={setAll} words="Show finished orders as well" />
+      <OpenOnly all={all} onChange={setAll} words={t("Show finished orders as well")} />
       <Loaded query={orders}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>{all ? "Nothing was ordered yet." : "No order is open."}</Empty>
+              <Empty>{all ? t("Nothing was ordered yet.") : t("No order is open.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Order</th>
-                    <th scope="col">Vendor</th>
-                    <th scope="col">Deliver by</th>
+                    <th scope="col">{t("Order")}</th>
+                    <th scope="col">{t("Vendor")}</th>
+                    <th scope="col">{t("Deliver by")}</th>
                     <th scope="col" className="amount">
-                      Amount
+                      {t("Amount")}
                     </th>
                   </tr>
                 </thead>
@@ -111,14 +114,14 @@ function OrderList({ place }: { place: PurchasingPlace }) {
                         <StateBadge
                           state={
                             order.status === "approved" && order.deliver_by < today()
-                              ? ["Late", true]
+                              ? [t("Late"), true]
                               : orderStates[order.status]
                           }
                         />
                       </td>
-                      <td data-label="Vendor">{order.vendor_name}</td>
-                      <td data-label="Deliver by">{formatDay(order.deliver_by)}</td>
-                      <td data-label="Amount" className="amount">
+                      <td data-label={t("Vendor")}>{order.vendor_name}</td>
+                      <td data-label={t("Deliver by")}>{formatDay(order.deliver_by)}</td>
+                      <td data-label={t("Amount")} className="amount">
                         {formatMoney(order.total_minor, place.currency)}
                       </td>
                     </tr>
@@ -157,61 +160,78 @@ export function OrderDetails({ id }: { id: string }) {
           const billable = (placed || order.status === "received") && may("bill.record");
           const facts: [string, React.ReactNode][] = [
             [
-              "Vendor",
+              t("Vendor"),
               <Link key="vendor" href={`/purchasing/vendors/${order.vendor_id}`} className="link">
                 {order.vendor_name}
               </Link>,
             ],
-            ["Deliver by", formatDay(order.deliver_by)],
-            ["Budget", order.account_name],
-            ...(order.resolution ? [["Resolution", order.resolution] as [string, string]] : []),
+            [t("Deliver by"), formatDay(order.deliver_by)],
+            [t("Budget"), order.account_name],
+            ...(order.resolution ? [[t("Resolution"), order.resolution] as [string, string]] : []),
             ...(placed || order.received_at
               ? [
                   [
-                    "Vendor agreed",
-                    order.confirmed_at ? formatDate(order.confirmed_at) : "Not yet",
+                    t("Vendor agreed"),
+                    order.confirmed_at ? formatDate(order.confirmed_at) : t("Not yet"),
                   ] as [string, string],
                 ]
               : []),
           ];
           return (
             <>
-              <Back href="/purchasing/orders">All orders</Back>
+              <Back href="/purchasing/orders">{t("All orders")}</Back>
               <PageHeader
                 title={order.title}
                 intro={
                   <>
-                    Order {order.number}, made by {order.created_by ?? "someone"} for{" "}
-                    <Link href={`/purchasing/requests/${order.requisition_id}`} className="link">
-                      request {order.requisition_number}
-                    </Link>
-                    .
+                    {tx(
+                      "Order {number}, made by {created_by} for <1>request {requisition_number}</1>.",
+                      {
+                        number: order.number,
+                        created_by: order.created_by ?? t("someone"),
+                        requisition_number: order.requisition_number,
+                      },
+                      {
+                        1: (inner) => (
+                          <Link
+                            href={`/purchasing/requests/${order.requisition_id}`}
+                            className="link"
+                          >
+                            {inner}
+                          </Link>
+                        ),
+                      },
+                    )}
                   </>
                 }
                 action={
                   <div className="flex flex-wrap gap-3">
                     {waiting && manages && (
-                      <Button onClick={() => show({ name: "withdraw" })}>Take back</Button>
+                      <Button onClick={() => show({ name: "withdraw" })}>{t("Take back")}</Button>
                     )}
                     {order.approval.can_decide && (
                       <>
-                        <Button onClick={() => show({ name: "decline" })}>Do not approve</Button>
+                        <Button onClick={() => show({ name: "decline" })}>
+                          {t("Do not approve")}
+                        </Button>
                         <Button variant="primary" onClick={() => show({ name: "approve" })}>
-                          Approve
+                          {t("Approve")}
                         </Button>
                       </>
                     )}
                     {placed && manages && (
                       <Button onClick={() => show({ name: "cancel" })}>
-                        {order.receipts.length > 0 ? "Nothing more is coming" : "Cancel the order"}
+                        {order.receipts.length > 0
+                          ? t("Nothing more is coming")
+                          : t("Cancel the order")}
                       </Button>
                     )}
                     {billable && (
-                      <Button onClick={() => show({ name: "bill" })}>Enter a bill</Button>
+                      <Button onClick={() => show({ name: "bill" })}>{t("Enter a bill")}</Button>
                     )}
                     {placed && may("receipt.record") && (
                       <Button variant="primary" onClick={() => show({ name: "receive" })}>
-                        Something arrived
+                        {t("Something arrived")}
                       </Button>
                     )}
                   </div>
@@ -221,9 +241,13 @@ export function OrderDetails({ id }: { id: string }) {
               <div className="space-y-8">
                 {order.status === "received" && !order.rating && may("receipt.record") && (
                   <Notice>
-                    <p>Everything is here. How well did {order.vendor_name} do?</p>
+                    <p>
+                      {t("Everything is here. How well did {vendor_name} do?", {
+                        vendor_name: order.vendor_name,
+                      })}
+                    </p>
                     <Button variant="quiet" onClick={() => show({ name: "rate" })}>
-                      Rate this order
+                      {t("Rate this order")}
                     </Button>
                   </Notice>
                 )}
@@ -237,10 +261,14 @@ export function OrderDetails({ id }: { id: string }) {
                   <Facts items={facts} />
                   {order.terms && <Prose>{order.terms}</Prose>}
                   {order.choice_reason && (
-                    <Explained title="Why not the lowest price">{order.choice_reason}</Explained>
+                    <Explained title={t("Why not the lowest price")}>
+                      {order.choice_reason}
+                    </Explained>
                   )}
                   {order.few_quotations_reason && (
-                    <Explained title="Why so few prices">{order.few_quotations_reason}</Explained>
+                    <Explained title={t("Why so few prices")}>
+                      {order.few_quotations_reason}
+                    </Explained>
                   )}
                   {waiting && (
                     <BudgetNote
@@ -258,72 +286,79 @@ export function OrderDetails({ id }: { id: string }) {
                 <ApprovalSteps approval={order.approval} bookId={order.book_id} waiting={waiting} />
                 {order.rating !== null && (
                   <Panel className="p-6">
-                    <h2 className="mb-2">Rating</h2>
-                    <p>{order.rating} of 5</p>
+                    <h2 className="mb-2">{t("Rating")}</h2>
+                    <p>{t("{rating} of 5", { rating: order.rating })}</p>
                     {order.rating_note && <Prose>{order.rating_note}</Prose>}
                   </Panel>
                 )}
               </div>
               {open?.name === "approve" && (
                 <ActionDialog
-                  title="Approve this order?"
-                  confirm="Approve"
+                  title={t("Approve this order?")}
+                  confirm={t("Approve")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/purchase-orders/{orderId}/approve", { params }));
-                    await finish("You approved the order.");
+                    await finish(t("You approved the order."));
                   }}
                 >
                   <p>
-                    {formatMoney(order.total_minor, order.currency)} to {order.vendor_name}. After
-                    the last approval, the vendor gets the order.
+                    {t(
+                      "{total_minor} to {vendor_name}. After the last approval, the vendor gets the order.",
+                      {
+                        total_minor: formatMoney(order.total_minor, order.currency),
+                        vendor_name: order.vendor_name,
+                      },
+                    )}
                   </p>
                 </ActionDialog>
               )}
               {open?.name === "decline" && (
                 <ReasonDialog
-                  title="Do not approve this order?"
-                  confirm="Do not approve"
+                  title={t("Do not approve this order?")}
+                  confirm={t("Do not approve")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
                       api.POST("/purchase-orders/{orderId}/decline", { params, body: { reason } }),
                     );
-                    await finish("The order was not approved. Purchasing can make another one.");
+                    await finish(t("The order was not approved. Purchasing can make another one."));
                   }}
                 />
               )}
               {open?.name === "withdraw" && (
                 <ActionDialog
-                  title="Take back this order?"
-                  confirm="Take back"
+                  title={t("Take back this order?")}
+                  confirm={t("Take back")}
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/purchase-orders/{orderId}/withdraw", { params }));
-                    await finish("The order was taken back.");
+                    await finish(t("The order was taken back."));
                   }}
                 >
-                  <p>The vendor never sees it. You can make another order from the request.</p>
+                  <p>
+                    {t("The vendor never sees it. You can make another order from the request.")}
+                  </p>
                 </ActionDialog>
               )}
               {open?.name === "cancel" && (
                 <ReasonDialog
                   title={
                     order.receipts.length > 0
-                      ? "Close this order without the rest?"
-                      : "Cancel this order?"
+                      ? t("Close this order without the rest?")
+                      : t("Cancel this order?")
                   }
-                  confirm={order.receipts.length > 0 ? "Close the order" : "Cancel the order"}
+                  confirm={order.receipts.length > 0 ? t("Close the order") : t("Cancel the order")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
                       api.POST("/purchase-orders/{orderId}/cancel", { params, body: { reason } }),
                     );
-                    await finish("Done. The vendor was told.");
+                    await finish(t("Done. The vendor was told."));
                   }}
                 >
-                  <p>{order.vendor_name} gets a message.</p>
+                  <p>{t("{vendor_name} gets a message.", { vendor_name: order.vendor_name })}</p>
                 </ReasonDialog>
               )}
               {open?.name === "receive" && (
@@ -367,14 +402,14 @@ export function OrderItems({
       <table className="table">
         <thead>
           <tr>
-            <th scope="col">What</th>
-            <th scope="col">How many</th>
-            {received && <th scope="col">Arrived</th>}
+            <th scope="col">{t("What")}</th>
+            <th scope="col">{t("How many")}</th>
+            {received && <th scope="col">{t("Arrived")}</th>}
             <th scope="col" className="amount">
-              Price for one
+              {t("Price for one")}
             </th>
             <th scope="col" className="amount">
-              Amount
+              {t("Amount")}
             </th>
           </tr>
         </thead>
@@ -382,20 +417,20 @@ export function OrderItems({
           {items.map((item) => (
             <tr key={item.id}>
               <td>{item.description}</td>
-              <td data-label="How many">{quantity(item.quantity, item.unit)}</td>
-              {received && <td data-label="Arrived">{quantity(item.received, item.unit)}</td>}
-              <td data-label="Price for one" className="amount">
+              <td data-label={t("How many")}>{quantity(item.quantity, item.unit)}</td>
+              {received && <td data-label={t("Arrived")}>{quantity(item.received, item.unit)}</td>}
+              <td data-label={t("Price for one")} className="amount">
                 {money(item.unit_price_minor)}
               </td>
-              <td data-label="Amount" className="amount">
+              <td data-label={t("Amount")} className="amount">
                 {money(item.amount_minor)}
               </td>
             </tr>
           ))}
           {other > 0 && (
             <tr>
-              <td colSpan={received ? 4 : 3}>Everything else</td>
-              <td data-label="Amount" className="amount">
+              <td colSpan={received ? 4 : 3}>{t("Everything else")}</td>
+              <td data-label={t("Amount")} className="amount">
                 {money(other)}
               </td>
             </tr>
@@ -403,7 +438,7 @@ export function OrderItems({
         </tbody>
         <tfoot>
           <tr>
-            <td colSpan={received ? 4 : 3}>In all</td>
+            <td colSpan={received ? 4 : 3}>{t("In all")}</td>
             <td className="amount">{money(total)}</td>
           </tr>
         </tfoot>
@@ -414,7 +449,7 @@ export function OrderItems({
 
 function Items({ order }: { order: PurchaseOrder }) {
   return (
-    <Section title="Things ordered">
+    <Section title={t("Things ordered")}>
       <OrderItems
         items={order.items}
         other={order.other_minor}
@@ -429,14 +464,20 @@ function Items({ order }: { order: PurchaseOrder }) {
 function Receipts({ order }: { order: PurchaseOrder }) {
   const item = (id: string) => order.items.find((i) => i.id === id);
   return (
-    <Section title="Deliveries">
+    <Section title={t("Deliveries")}>
       <Panel>
         <ul className="divide-y divide-border">
           {order.receipts.map((receipt) => (
             <li key={receipt.id} className="space-y-1 px-4 py-3">
               <p>
-                <strong>{formatDay(receipt.received_on)}</strong>, taken in by{" "}
-                {receipt.received_by ?? "someone"}
+                {tx(
+                  "<1>{received_on}</1>, taken in by {received_by}",
+                  {
+                    received_on: formatDay(receipt.received_on),
+                    received_by: receipt.received_by ?? t("someone"),
+                  },
+                  { 1: (inner) => <strong>{inner}</strong> },
+                )}
               </p>
               <ul className="list-disc pl-5">
                 {receipt.items.map((line) => (
@@ -458,10 +499,14 @@ function Receipts({ order }: { order: PurchaseOrder }) {
 function OrderBills({ order }: { order: PurchaseOrder }) {
   const bills = useVendorBills(order.book_id, { order_id: order.id });
   return (
-    <Section title="Bills">
+    <Section title={t("Bills")}>
       <Loaded query={bills}>
         {(rows) => (
-          <BillTable rows={rows} currency={order.currency} empty="No bill for this order yet." />
+          <BillTable
+            rows={rows}
+            currency={order.currency}
+            empty={t("No bill for this order yet.")}
+          />
         )}
       </Loaded>
     </Section>
@@ -471,7 +516,7 @@ function OrderBills({ order }: { order: PurchaseOrder }) {
 const arrived = z
   .string()
   .trim()
-  .regex(/^(\d{1,7}(\.\d{1,3})?)?$/, "Enter a number, such as 2 or 2.5.")
+  .regex(/^(\d{1,7}(\.\d{1,3})?)?$/, say("Enter a number, such as 2 or 2.5."))
   .transform(Number);
 
 function Receive({
@@ -489,7 +534,7 @@ function Receive({
     Math.round((item.quantity - item.received) * 1000) / 1000;
   return (
     <FormDialog
-      title="What arrived?"
+      title={t("What arrived?")}
       schema={z.object({
         received_on: day,
         note: optionalText(1000),
@@ -500,7 +545,7 @@ function Receive({
         note: "",
         items: open.map((item) => ({ order_item_id: item.id, quantity: String(left(item)) })),
       }}
-      save="Save delivery"
+      save={t("Save delivery")}
       onClose={onClose}
       onSave={async ({ items, ...rest }, key) => {
         await call(
@@ -509,12 +554,14 @@ function Receive({
             body: { ...rest, items: items.filter((item) => item.quantity > 0) },
           }),
         );
-        await onDone("The delivery was saved.");
+        await onDone(t("The delivery was saved."));
       }}
     >
       {(form) => (
         <>
-          <p>Count what is here, and enter only what is in order. Enter 0 for what is missing.</p>
+          <p>
+            {t("Count what is here, and enter only what is in order. Enter 0 for what is missing.")}
+          </p>
           {open.map((item, i) => (
             <Input
               key={item.id}
@@ -522,11 +569,14 @@ function Receive({
               name={`items.${i}.quantity`}
               inputMode="decimal"
               label={item.description}
-              hint={`${quantity(left(item), item.unit)} still to come.${item.part_id ? " Goes into the store." : ""}`}
+              hint={t("{value} still to come.{value2}", {
+                value: quantity(left(item), item.unit),
+                value2: item.part_id ? t(" Goes into the store.") : "",
+              })}
             />
           ))}
-          <Input form={form} name="received_on" type="date" max={today()} label="Arrived on" />
-          <TextArea form={form} name="note" label="Note (optional)" rows={2} />
+          <Input form={form} name="received_on" type="date" max={today()} label={t("Arrived on")} />
+          <TextArea form={form} name="note" label={t("Note (optional)")} rows={2} />
         </>
       )}
     </FormDialog>
@@ -544,13 +594,13 @@ function Rate({
 }) {
   return (
     <FormDialog
-      title={`How well did ${order.vendor_name} do?`}
+      title={t("How well did {vendor_name} do?", { vendor_name: order.vendor_name })}
       schema={z.object({
-        rating: z.string().min(1, "Choose one.").transform(Number),
+        rating: z.string().min(1, t("Choose one.")).transform(Number),
         note: optionalText(500),
       })}
       defaults={{ rating: "", note: "" }}
-      save="Save rating"
+      save={t("Save rating")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -559,7 +609,7 @@ function Rate({
             body,
           }),
         );
-        await onDone("The rating was saved. The vendor does not see it.");
+        await onDone(t("The rating was saved. The vendor does not see it."));
       }}
     >
       {(form) => (
@@ -567,17 +617,17 @@ function Rate({
           <Select
             form={form}
             name="rating"
-            label="Goods, time and price together"
-            empty="Choose one"
+            label={t("Goods, time and price together")}
+            empty={t("Choose one")}
             options={[
-              ["5", "5, very good"],
-              ["4", "4, good"],
-              ["3", "3, acceptable"],
-              ["2", "2, poor"],
-              ["1", "1, very poor"],
+              ["5", t("5, very good")],
+              ["4", t("4, good")],
+              ["3", t("3, acceptable")],
+              ["2", t("2, poor")],
+              ["1", t("1, very poor")],
             ]}
           />
-          <TextArea form={form} name="note" label="Note (optional)" rows={2} />
+          <TextArea form={form} name="note" label={t("Note (optional)")} rows={2} />
         </>
       )}
     </FormDialog>

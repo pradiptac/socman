@@ -1,12 +1,13 @@
 import type { Browser, Page } from "@playwright/test";
 
 import { emailedLink, expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
+import { readInHindi } from "./hindi";
 
 test("a flat from its first owner to the next, and what its owner can see", async ({
   page,
   browser,
 }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(330_000);
   const email = `nina-${Date.now()}@example.com`;
   const secret = "four unrelated words here";
   const menu = page.getByRole("navigation", { name: "Main" });
@@ -165,6 +166,7 @@ test("a flat from its first owner to the next, and what its owner can see", asyn
   await expect(page.getByText("Transferred a unit to new owners: C-101")).toBeVisible();
 
   await keepsAnAgreement(page, browser);
+  await readInHindi(page, ["/"], true);
 });
 
 test("a resident reads their flat on a phone", async ({ browser }) => {
@@ -217,8 +219,11 @@ async function keepsAnAgreement(office: Page, browser: Browser) {
   // Nothing holds a household back. The office only sees what is open.
   await office.getByRole("button", { name: "Record a move-out" }).click();
   await expect(dialog.getByText("You can go on all the same.")).toBeVisible();
+  await dialog.getByRole("button", { name: /^Cancel (1 booking|\d+ bookings)$/ }).click();
+  await expect(dialog.getByText(/^Cancel .* without a charge\?/)).toBeVisible();
   await inspect(office, "move-out-open");
-  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await dialog.getByRole("button", { name: "Keep them" }).click();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
 
   const tenant = await (
     await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true })

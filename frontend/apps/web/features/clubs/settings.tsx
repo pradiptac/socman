@@ -10,7 +10,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type Club, type ClubPlan } from "@/lib/api/client";
 import { optionalMoney, optionalText, text, wholeNumber } from "@/lib/forms";
 import { typedMoney } from "@/lib/format";
-import { count } from "@/lib/language";
+import { count, t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 
@@ -41,16 +41,16 @@ function Settings({ club }: { club: Club }) {
     );
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title={t("Settings")} />
       <Done message={done} />
       <div className="space-y-10">
         <Section
-          title="Plans"
+          title={t("Plans")}
           action={
             manages && (
               <Button onClick={() => show({ name: "plan" })}>
                 <Plus aria-hidden />
-                Add a plan
+                {t("Add a plan")}
               </Button>
             )
           }
@@ -59,7 +59,7 @@ function Settings({ club }: { club: Club }) {
             {(rows) => (
               <Panel>
                 {rows.length === 0 && (
-                  <Empty>There is no plan yet. People can join once there is one.</Empty>
+                  <Empty>{t("There is no plan yet. People can join once there is one.")}</Empty>
                 )}
                 <ul className="divide-y divide-border">
                   {rows.map((plan) => (
@@ -69,15 +69,18 @@ function Settings({ club }: { club: Club }) {
                     >
                       <span>
                         <span className="font-medium">{plan.name}</span>{" "}
-                        {plan.status === "closed" && <Badge>Not offered</Badge>}
+                        {plan.status === "closed" && <Badge>{t("Not offered")}</Badge>}
                         <span className="block text-sm text-muted-foreground">
                           {planPrice(plan, club.currency)}. {planKinds[plan.kind]}
-                          {plan.max_people > 1 && `, at most ${plan.max_people} people`}.
+                          {plan.max_people > 1 &&
+                            t(", at most {max_people} people", { max_people: plan.max_people })}
+                          .
                         </span>
                       </span>
                       {manages && (
                         <Button variant="quiet" onClick={() => show({ name: "plan", plan })}>
-                          Edit<span className="sr-only"> {plan.name}</span>
+                          {t("Edit")}
+                          <span className="sr-only"> {plan.name}</span>
                         </Button>
                       )}
                     </li>
@@ -88,12 +91,12 @@ function Settings({ club }: { club: Club }) {
           </Loaded>
         </Section>
         <Section
-          title="Facilities"
+          title={t("Facilities")}
           action={
             manages && (
               <Button onClick={() => show({ name: "facility" })}>
                 <Plus aria-hidden />
-                Add a facility
+                {t("Add a facility")}
               </Button>
             )
           }
@@ -101,14 +104,14 @@ function Settings({ club }: { club: Club }) {
           <Loaded query={facilities}>
             {(rows) => (
               <Panel>
-                {rows.length === 0 && <Empty>There is none yet.</Empty>}
+                {rows.length === 0 && <Empty>{t("There is none yet.")}</Empty>}
                 <ul className="divide-y divide-border">
                   {rows.map((facility) => (
                     <li key={facility.id} className="px-4 py-3 sm:px-6">
                       <Link href={`/clubs/${club.id}/facilities/${facility.id}`} className="link">
                         {facility.name}
                       </Link>{" "}
-                      {facility.status === "closed" && <Badge>Closed</Badge>}
+                      {facility.status === "closed" && <Badge>{t("Closed")}</Badge>}
                       <span className="block text-sm text-muted-foreground">
                         {facilityKinds[facility.kind]}. {priceWords(facility, club.currency)}.
                       </span>
@@ -120,38 +123,46 @@ function Settings({ club }: { club: Club }) {
           </Loaded>
         </Section>
         <Section
-          title="Rules"
-          action={manages && <Button onClick={() => show({ name: "rules" })}>Edit rules</Button>}
+          title={t("Rules")}
+          action={
+            manages && <Button onClick={() => show({ name: "rules" })}>{t("Edit rules")}</Button>
+          }
         >
           <Panel className="max-w-prose space-y-3 p-6">
             <p>
               {club.accepts_outsiders
-                ? "People from outside the society can join."
-                : "Only residents and owners can join."}
+                ? t("People from outside the society can join.")
+                : t("Only residents and owners can join.")}
             </p>
             <p>
-              Bills are due after {count(club.due_days, "day", "days")}. Someone whose bill is{" "}
-              {count(club.block_after_days, "day", "days")} late cannot book until it is paid.
+              {t(
+                "Bills are due after {value}. Someone whose bill is {value2} late cannot book until it is paid.",
+                {
+                  value: count(club.due_days, "day", "days"),
+                  value2: count(club.block_after_days, "day", "days"),
+                },
+              )}
             </p>
             <p>{cancelRules(club)}</p>
             <p>
-              The first on a waiting list gets a free place by itself until{" "}
-              {count(club.waitlist_until_hours, "hour", "hours")} before the start. After that,
-              whoever is first takes it.
+              {t(
+                "The first on a waiting list gets a free place by itself until {value} before the start. After that, whoever is first takes it.",
+                { value: count(club.waitlist_until_hours, "hour", "hours") },
+              )}
             </p>
           </Panel>
         </Section>
         <Section
-          title="About the club"
-          action={manages && <Button onClick={() => show({ name: "club" })}>Edit</Button>}
+          title={t("About the club")}
+          action={manages && <Button onClick={() => show({ name: "club" })}>{t("Edit")}</Button>}
         >
           <Panel className="p-6">
             <Facts
               items={[
-                ["Name", club.name],
-                ["Status", club.status === "active" ? "Open" : "Closed"],
-                ["Contact", club.contact ?? "Not given"],
-                ["About it", club.description ?? "Nothing written yet"],
+                [t("Name"), club.name],
+                [t("Status"), club.status === "active" ? t("Open") : t("Closed")],
+                [t("Contact"), club.contact ?? t("Not given")],
+                [t("About it"), club.description ?? t("Nothing written yet")],
               ]}
             />
           </Panel>
@@ -162,7 +173,7 @@ function Settings({ club }: { club: Club }) {
           club={club}
           plan={open.plan}
           onClose={close}
-          onDone={() => finish(open.plan ? "The plan was changed." : "The plan was added.")}
+          onDone={() => finish(open.plan ? t("The plan was changed.") : t("The plan was added."))}
         />
       )}
       {open?.name === "facility" && (
@@ -175,7 +186,7 @@ function Settings({ club }: { club: Club }) {
       )}
       {open?.name === "club" && (
         <FormDialog
-          title="Edit the club"
+          title={t("Edit the club")}
           schema={aboutForm}
           defaults={{
             name: club.name,
@@ -183,26 +194,31 @@ function Settings({ club }: { club: Club }) {
             contact: club.contact ?? "",
             status: club.status,
           }}
-          save="Save changes"
+          save={t("Save changes")}
           onClose={close}
           onSave={async (values) => {
             await save(values);
-            await finish("The changes were saved.");
+            await finish(t("The changes were saved."));
           }}
         >
           {(form) => (
             <>
-              <Input form={form} name="name" label="Name" />
-              <TextArea form={form} name="description" label="About the club (optional)" rows={3} />
-              <Input form={form} name="contact" label="How to reach it (optional)" />
+              <Input form={form} name="name" label={t("Name")} />
+              <TextArea
+                form={form}
+                name="description"
+                label={t("About the club (optional)")}
+                rows={3}
+              />
+              <Input form={form} name="contact" label={t("How to reach it (optional)")} />
               <Select
                 form={form}
                 name="status"
-                label="Is it open?"
-                hint="Nobody can join or book in a closed club. What it did stays on record."
+                label={t("Is it open?")}
+                hint={t("Nobody can join or book in a closed club. What it did stays on record.")}
                 options={[
-                  ["active", "Yes"],
-                  ["closed", "No, it is closed"],
+                  ["active", t("Yes")],
+                  ["closed", t("No, it is closed")],
                 ]}
               />
             </>
@@ -211,7 +227,7 @@ function Settings({ club }: { club: Club }) {
       )}
       {open?.name === "rules" && (
         <FormDialog
-          title="Edit rules"
+          title={t("Edit rules")}
           schema={rulesForm}
           defaults={{
             outsiders: club.accepts_outsiders ? "yes" : "no",
@@ -222,11 +238,11 @@ function Settings({ club }: { club: Club }) {
             part_refund_percent: String(club.part_refund_percent),
             waitlist_until_hours: String(club.waitlist_until_hours),
           }}
-          save="Save rules"
+          save={t("Save rules")}
           onClose={close}
           onSave={async ({ outsiders, ...rules }) => {
             await save({ ...rules, accepts_outsiders: outsiders === "yes" });
-            await finish("The rules were changed.");
+            await finish(t("The rules were changed."));
           }}
         >
           {(form) => (
@@ -234,47 +250,52 @@ function Settings({ club }: { club: Club }) {
               <Select
                 form={form}
                 name="outsiders"
-                label="Who can join"
+                label={t("Who can join")}
                 options={[
-                  ["no", "Residents and owners"],
-                  ["yes", "Also people from outside the society"],
+                  ["no", t("Residents and owners")],
+                  ["yes", t("Also people from outside the society")],
                 ]}
               />
               <div className="grid items-end gap-4 sm:grid-cols-2">
-                <Input form={form} name="due_days" inputMode="numeric" label="Days to pay a bill" />
+                <Input
+                  form={form}
+                  name="due_days"
+                  inputMode="numeric"
+                  label={t("Days to pay a bill")}
+                />
                 <Input
                   form={form}
                   name="block_after_days"
                   inputMode="numeric"
-                  label="Days late before bookings stop"
+                  label={t("Days late before bookings stop")}
                 />
                 <Input
                   form={form}
                   name="full_refund_hours"
                   inputMode="numeric"
-                  label="Full refund until, hours before"
+                  label={t("Full refund until, hours before")}
                 />
                 <Input
                   form={form}
                   name="waitlist_until_hours"
                   inputMode="numeric"
-                  label="Waiting list moves up until, hours before"
+                  label={t("Waiting list moves up until, hours before")}
                 />
                 <Input
                   form={form}
                   name="part_refund_hours"
                   inputMode="numeric"
-                  label="Part refund until, hours before"
+                  label={t("Part refund until, hours before")}
                 />
                 <Input
                   form={form}
                   name="part_refund_percent"
                   inputMode="numeric"
-                  label="Percent given back then"
+                  label={t("Percent given back then")}
                 />
               </div>
               <p className="text-sm text-muted-foreground">
-                Bookings made before keep the refund rules that they were made under.
+                {t("Bookings made before keep the refund rules that they were made under.")}
               </p>
             </>
           )}
@@ -328,7 +349,7 @@ function PlanForm({
 }) {
   return (
     <FormDialog
-      title={plan ? `Edit ${plan.name}` : "Add a plan"}
+      title={plan ? t("Edit {name}", { name: plan.name }) : t("Add a plan")}
       schema={z.object({
         name: text(80),
         description: optionalText(500),
@@ -347,7 +368,7 @@ function PlanForm({
         max_people: String(plan?.max_people ?? 1),
         status: plan?.status ?? "active",
       }}
-      save={plan ? "Save changes" : "Add plan"}
+      save={plan ? t("Save changes") : t("Add plan")}
       onClose={onClose}
       onSave={async ({ kind, period, status, ...values }) => {
         const body = {
@@ -371,46 +392,56 @@ function PlanForm({
     >
       {(form) => (
         <>
-          <Input form={form} name="name" label="Name" />
-          <Input form={form} name="description" label="What it includes (optional)" />
+          <Input form={form} name="name" label={t("Name")} />
+          <Input form={form} name="description" label={t("What it includes (optional)")} />
           <div className="grid items-end gap-4 sm:grid-cols-2">
             {!plan && (
               <>
                 <Select
                   form={form}
                   name="kind"
-                  label="For"
+                  label={t("For")}
                   options={choices(planKinds)}
                   onPick={(kind) => form.setValue("max_people", kind === "individual" ? "1" : "5")}
                 />
-                <Select form={form} name="period" label="Runs for" options={choices(periods)} />
+                <Select
+                  form={form}
+                  name="period"
+                  label={t("Runs for")}
+                  options={choices(periods)}
+                />
               </>
             )}
             <Input
               form={form}
               name="price_minor"
               inputMode="decimal"
-              label={`Price in ${club.currency}`}
-              hint="Empty if it is free."
+              label={t("Price in {currency}", { currency: club.currency })}
+              hint={t("Empty if it is free.")}
             />
             {form.watch("kind") !== "individual" && (
-              <Input form={form} name="max_people" inputMode="numeric" label="People at most" />
+              <Input
+                form={form}
+                name="max_people"
+                inputMode="numeric"
+                label={t("People at most")}
+              />
             )}
             {plan && (
               <Select
                 form={form}
                 name="status"
-                label="Can people choose it?"
+                label={t("Can people choose it?")}
                 options={[
-                  ["active", "Yes"],
-                  ["closed", "No longer"],
+                  ["active", t("Yes")],
+                  ["closed", t("No longer")],
                 ]}
               />
             )}
           </div>
           {plan && (
             <p className="text-sm text-muted-foreground">
-              A new price counts from the next renewal. What is billed already stays.
+              {t("A new price counts from the next renewal. What is billed already stays.")}
             </p>
           )}
         </>

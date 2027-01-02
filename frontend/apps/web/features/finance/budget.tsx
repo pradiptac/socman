@@ -9,6 +9,7 @@ import { Badge, Button, Field, Loaded, PageHeader, Panel } from "@/components/ui
 import { api, call, type Book, type Budget } from "@/lib/api/client";
 import { optionalMoney } from "@/lib/forms";
 import { formatMoney, typedMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { useBooks, yearOf } from "./data";
@@ -16,7 +17,7 @@ import { BudgetByMonth } from "./budget-months";
 import { InBook, Sums } from "./frame";
 
 export function BudgetScreen() {
-  return <InBook title="Budget">{(book) => <YearBudget key={book.id} book={book} />}</InBook>;
+  return <InBook title={t("Budget")}>{(book) => <YearBudget key={book.id} book={book} />}</InBook>;
 }
 
 /** What may be spent in a year, beside what was spent and what is ordered but not billed yet. */
@@ -40,13 +41,15 @@ function YearBudget({ book }: { book: Book }) {
   return (
     <>
       <PageHeader
-        title="Budget"
-        intro="What may be spent in a year. A purchase that goes over it gets a warning, and is still possible."
+        title={t("Budget")}
+        intro={t(
+          "What may be spent in a year. A purchase that goes over it gets a warning, and is still possible.",
+        )}
         action={
           query.data &&
           may("finance.budget.manage") && (
             <Button variant="primary" onClick={() => show({ name: "edit", budget: query.data })}>
-              Change the budget
+              {t("Change the budget")}
             </Button>
           )
         }
@@ -54,7 +57,7 @@ function YearBudget({ book }: { book: Book }) {
       <Done message={done} />
       {book.years.length > 1 && (
         <div className="mb-6 w-60">
-          <Field label="Year">
+          <Field label={t("Year")}>
             {(props) => (
               <select value={yearId} onChange={(event) => setYear(event.target.value)} {...props}>
                 {book.years.map((year) => (
@@ -76,27 +79,30 @@ function YearBudget({ book }: { book: Book }) {
               <Sums
                 currency={book.currency}
                 items={[
-                  [`Budget for ${budget.year}`, sum((line) => line.budget_minor ?? 0)],
-                  ["Spent", sum((line) => line.spent_minor)],
-                  ["Ordered, not billed yet", sum((line) => line.promised_minor)],
+                  [
+                    t("Budget for {year}", { year: budget.year }),
+                    sum((line) => line.budget_minor ?? 0),
+                  ],
+                  [t("Spent"), sum((line) => line.spent_minor)],
+                  [t("Ordered, not billed yet"), sum((line) => line.promised_minor)],
                 ]}
               />
               <Panel>
                 <table className="table">
                   <thead>
                     <tr>
-                      <th scope="col">Account</th>
+                      <th scope="col">{t("Account")}</th>
                       <th scope="col" className="amount">
-                        Budget
+                        {t("Budget")}
                       </th>
                       <th scope="col" className="amount">
-                        Spent
+                        {t("Spent")}
                       </th>
                       <th scope="col" className="amount">
-                        Ordered
+                        {t("Ordered")}
                       </th>
                       <th scope="col" className="amount">
-                        Left
+                        {t("Left")}
                       </th>
                     </tr>
                   </thead>
@@ -110,18 +116,20 @@ function YearBudget({ book }: { book: Book }) {
                         <tr key={line.account_id}>
                           <td>
                             {line.code} {line.name}{" "}
-                            {left !== null && left < 0 && <Badge attention>Over budget</Badge>}
+                            {left !== null && left < 0 && (
+                              <Badge attention>{t("Over budget")}</Badge>
+                            )}
                           </td>
-                          <td data-label="Budget" className="amount">
-                            {line.budget_minor === null ? "None" : money(line.budget_minor)}
+                          <td data-label={t("Budget")} className="amount">
+                            {line.budget_minor === null ? t("None") : money(line.budget_minor)}
                           </td>
-                          <td data-label="Spent" className="amount">
+                          <td data-label={t("Spent")} className="amount">
                             {money(line.spent_minor)}
                           </td>
-                          <td data-label="Ordered" className="amount">
+                          <td data-label={t("Ordered")} className="amount">
                             {money(line.promised_minor)}
                           </td>
-                          <td data-label="Left" className="amount font-semibold">
+                          <td data-label={t("Left")} className="amount font-semibold">
                             {left === null ? "" : money(left)}
                           </td>
                         </tr>
@@ -153,7 +161,7 @@ function EditBudget({
 }) {
   return (
     <FormDialog
-      title={`Budget for ${budget.year}`}
+      title={t("Budget for {year}", { year: budget.year })}
       schema={z.object({
         lines: z.array(
           z.object({ account_id: z.string(), amount_minor: optionalMoney(book.currency) }),
@@ -166,7 +174,7 @@ function EditBudget({
             line.budget_minor === null ? "" : typedMoney(line.budget_minor, book.currency),
         })),
       }}
-      save="Save budget"
+      save={t("Save budget")}
       onClose={onClose}
       onSave={async ({ lines }) => {
         await call(
@@ -175,13 +183,15 @@ function EditBudget({
             body: { year_id: budget.year_id, lines },
           }),
         );
-        await onDone(`The budget for ${budget.year} was saved.`);
+        await onDone(t("The budget for {year} was saved.", { year: budget.year }));
       }}
     >
       {(form) => (
         <>
           <p>
-            Amounts for the whole year in {book.currency}. Leave an account empty for no budget.
+            {t("Amounts for the whole year in {currency}. Leave an account empty for no budget.", {
+              currency: book.currency,
+            })}
           </p>
           {budget.lines.map((line, i) => (
             <Input

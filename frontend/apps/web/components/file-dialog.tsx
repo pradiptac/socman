@@ -29,9 +29,9 @@ const kinds = {
     accept: ".xlsx,.csv",
     fits: (file: File) => /\.(xlsx|csv)$/i.test(file.name),
     megabytes: 5,
-    hint: () => "Excel (.xlsx) or CSV, up to 5 MB.",
-    wrong: () => "Choose an Excel workbook (.xlsx) or a CSV file.",
-    large: () => "Choose a file of at most 5 MB.",
+    hint: () => t("Excel (.xlsx) or CSV, up to 5 MB."),
+    wrong: () => t("Choose an Excel workbook (.xlsx) or a CSV file."),
+    large: () => t("Choose a file of at most 5 MB."),
   },
 };
 

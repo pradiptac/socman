@@ -37,6 +37,8 @@ type BookingAhead struct {
 	PlaceName string    `json:"place_name"`
 	StartsAt  time.Time `json:"starts_at"`
 	Status    string    `json:"status"`
+	// Billed ones are paid for on a bill, which has to be lowered instead.
+	Billed bool `json:"billed"`
 }
 
 // Leaving is for those who record who lives where. They see totals here, and not the bills or the book.

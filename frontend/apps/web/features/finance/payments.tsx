@@ -29,24 +29,26 @@ export function Payments() {
   const [typed, setTyped] = useState("");
   const search = useDeferredValue(typed.trim());
   return (
-    <InBook title="Payments">
+    <InBook title={t("Payments")}>
       {(book) => (
         <>
           <PageHeader
-            title="Payments"
-            intro="What units have paid. A payment settles the oldest bill first, and the rest counts for the next."
+            title={t("Payments")}
+            intro={t(
+              "What units have paid. A payment settles the oldest bill first, and the rest counts for the next.",
+            )}
             action={
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Link href="/payment-reports" className="link">
-                  Reported payments
+                  {t("Reported payments")}
                 </Link>
                 <Link href="/deposits" className="link">
-                  Deposits
+                  {t("Deposits")}
                 </Link>
                 {may("finance.payment.record") && (
                   <Button variant="primary" onClick={() => show({ name: "pay" })}>
                     <Plus aria-hidden />
-                    Record a payment
+                    {t("Record a payment")}
                   </Button>
                 )}
               </div>
@@ -56,8 +58,8 @@ export function Payments() {
           <ReportsWaiting bookId={book.id} />
           <input
             type="search"
-            aria-label="Search payments"
-            placeholder="Number, unit, name or reference"
+            aria-label={t("Search payments")}
+            placeholder={t("Number, unit, name or reference")}
             className="control mb-4 max-w-sm"
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
@@ -80,9 +82,9 @@ function Found({ bookId, currency, search }: { bookId: string; currency: string;
             rows={rows}
             currency={currency}
             units
-            empty={search ? "No payment matches." : "No payment is recorded yet."}
+            empty={search ? t("No payment matches.") : t("No payment is recorded yet.")}
           />
-          <LoadMore query={payments} words="Show earlier payments" />
+          <LoadMore query={payments} words={t("Show earlier payments")} />
         </Panel>
       )}
     </Loaded>
@@ -113,12 +115,12 @@ export function Receipt({ id }: { id: string }) {
             <>
               <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
                 <Link href={office ? "/payments" : "/my-bills"} className="link">
-                  {office ? "All payments" : t("Your bills")}
+                  {office ? t("All payments") : t("Your bills")}
                 </Link>
                 <div className="flex flex-wrap gap-3">
                   {asks && payment.refunded_minor === 0 && (
                     <Button onClick={() => show({ name: "undo", payment })}>
-                      Undo this payment
+                      {t("Undo this payment")}
                     </Button>
                   )}
                   {may("finance.payment.record") &&
@@ -126,11 +128,13 @@ export function Receipt({ id }: { id: string }) {
                     payment.status === "received" &&
                     payment.purpose && (
                       <Button onClick={() => show({ name: "free", payment })}>
-                        Use it for every bill
+                        {t("Use it for every bill")}
                       </Button>
                     )}
                   {asks && payment.left_minor > 0 && (
-                    <Button onClick={() => show({ name: "refund", payment })}>Pay back</Button>
+                    <Button onClick={() => show({ name: "refund", payment })}>
+                      {t("Pay back")}
+                    </Button>
                   )}
                   <PrintButton />
                 </div>
@@ -140,10 +144,17 @@ export function Receipt({ id }: { id: string }) {
                 {office && waits && (
                   <div className="mb-6">
                     <Notice tone="warning">
-                      A correction of this payment waits for a decision.{" "}
-                      <Link href={`/corrections/${waits}`} className="link">
-                        See the request
-                      </Link>
+                      {tx(
+                        "A correction of this payment waits for a decision. <1>See the request</1>",
+                        {},
+                        {
+                          1: (inner) => (
+                            <Link href={`/corrections/${waits}`} className="link">
+                              {inner}
+                            </Link>
+                          ),
+                        },
+                      )}
                     </Notice>
                   </div>
                 )}
@@ -215,16 +226,19 @@ export function Receipt({ id }: { id: string }) {
               </Sheet>
               {office && (
                 <div className="mt-8 print:hidden">
-                  <Section title="In the books">
+                  <Section title={t("In the books")}>
                     <ul className="space-y-2">
                       <li>
-                        {payment.recorded_by} recorded it in “{payment.money_account}”.
-                        {payment.note && ` Note: ${payment.note}`}
+                        {t("{recorded_by} recorded it in “{money_account}”.{note}", {
+                          recorded_by: payment.recorded_by,
+                          money_account: payment.money_account,
+                          note: payment.note && t(" Note: {note}", { note: payment.note }),
+                        })}
                       </li>
                       {payment.entry_id && can("finance.journal.view") && (
                         <li>
                           <Link href={`/entries/${payment.entry_id}`} className="link">
-                            Its entry
+                            {t("Its entry")}
                           </Link>
                         </li>
                       )}
@@ -237,20 +251,21 @@ export function Receipt({ id }: { id: string }) {
                   bookId={payment.book_id}
                   kind="payment"
                   subjectId={payment.id}
-                  title={`Undo payment ${payment.number}?`}
+                  title={t("Undo payment {number}?", { number: payment.number })}
                   onClose={close}
                   onDone={finish}
                 >
                   <p>
-                    Such as for a cheque that was returned, or a payment of another unit. The bills
-                    it settled are open again.
+                    {t(
+                      "Such as for a cheque that was returned, or a payment of another unit. The bills it settled are open again.",
+                    )}
                   </p>
                 </AskToUndo>
               )}
               {open?.name === "free" && (
                 <ActionDialog
-                  title="Use this money for every bill?"
-                  confirm="Use it for every bill"
+                  title={t("Use this money for every bill?")}
+                  confirm={t("Use it for every bill")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
@@ -259,12 +274,14 @@ export function Receipt({ id }: { id: string }) {
                         params: { path: { paymentId: payment.id } },
                       }),
                     );
-                    await finish("It counts for every bill now.");
+                    await finish(t("It counts for every bill now."));
                   }}
                 >
                   <p>
-                    It was kept for “{payment.purpose}”. What is left pays the oldest open bills at
-                    once. The owners get a message.
+                    {t(
+                      "It was kept for “{purpose}”. What is left pays the oldest open bills at once. The owners get a message.",
+                      { purpose: payment.purpose },
+                    )}
                   </p>
                 </ActionDialog>
               )}
@@ -277,8 +294,10 @@ export function Receipt({ id }: { id: string }) {
                   onDone={finish}
                 >
                   <p>
-                    {money(open.payment.left_minor)} of this payment settled no bill yet. Send the
-                    money only after someone else has approved it.
+                    {t(
+                      "{left_minor} of this payment settled no bill yet. Send the money only after someone else has approved it.",
+                      { left_minor: money(open.payment.left_minor) },
+                    )}
                   </p>
                 </PayBack>
               )}

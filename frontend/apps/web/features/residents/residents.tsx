@@ -9,6 +9,7 @@ import { FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { optionalEmail, optionalText, text } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -30,21 +31,23 @@ export function Residents() {
   return (
     <>
       <PageHeader
-        title="Residents"
-        intro={`Everyone who owns or lives in a unit of ${me.context.society_name}, now or earlier.`}
+        title={t("Residents")}
+        intro={t("Everyone who owns or lives in a unit of {society_name}, now or earlier.", {
+          society_name: me.context.society_name,
+        })}
         action={
           mayAdd && (
             <Button variant="primary" onClick={() => setAdding(true)}>
               <Plus aria-hidden />
-              Add resident
+              {t("Add resident")}
             </Button>
           )
         }
       />
       <input
         type="search"
-        aria-label="Search residents by name or email"
-        placeholder="Search by name or email"
+        aria-label={t("Search residents by name or email")}
+        placeholder={t("Search by name or email")}
         className="control mb-4 max-w-sm"
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
@@ -55,16 +58,18 @@ export function Residents() {
             {rows.length === 0 ? (
               <Empty>
                 {search
-                  ? "Nobody matches this search."
-                  : "The register is empty. Add owners and occupants here, then link them to their units."}
+                  ? t("Nobody matches this search.")
+                  : t(
+                      "The register is empty. Add owners and occupants here, then link them to their units.",
+                    )}
               </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Units today</th>
-                    <th scope="col">Contact</th>
+                    <th scope="col">{t("Name")}</th>
+                    <th scope="col">{t("Units today")}</th>
+                    <th scope="col">{t("Contact")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -76,12 +81,12 @@ export function Residents() {
                         </Link>
                         {resident.kind === "organisation" && (
                           <p className="mt-1">
-                            <Badge>Organisation</Badge>
+                            <Badge>{t("Organisation")}</Badge>
                           </p>
                         )}
                       </td>
-                      <td data-label="Units today">{resident.current_units || "None"}</td>
-                      <td data-label="Contact" className="break-all">
+                      <td data-label={t("Units today")}>{resident.current_units || t("None")}</td>
+                      <td data-label={t("Contact")} className="break-all">
                         {[resident.email, resident.phone].filter(Boolean).map((line) => (
                           <span key={line} className="sm:block">
                             {line}{" "}
@@ -93,16 +98,16 @@ export function Residents() {
                 </tbody>
               </table>
             )}
-            <LoadMore query={residents} words="Show more residents" />
+            <LoadMore query={residents} words={t("Show more residents")} />
           </Panel>
         )}
       </Loaded>
       {adding && (
         <FormDialog
-          title="Add resident"
+          title={t("Add resident")}
           schema={newResident}
           defaults={{ kind: "person", display_name: "", email: "", phone: "" }}
-          save="Add resident"
+          save={t("Add resident")}
           onClose={() => setAdding(false)}
           onSave={async (body, key) => {
             const { data } = await call(
@@ -119,21 +124,21 @@ export function Residents() {
               <Select
                 form={form}
                 name="kind"
-                label="Kind"
+                label={t("Kind")}
                 options={[
-                  ["person", "Person"],
-                  ["organisation", "Company or other organisation"],
+                  ["person", t("Person")],
+                  ["organisation", t("Company or other organisation")],
                 ]}
               />
-              <Input form={form} name="display_name" label="Name" />
+              <Input form={form} name="display_name" label={t("Name")} />
               <Input
                 form={form}
                 name="email"
                 type="email"
-                label="Email (optional)"
-                hint="Needed only if this person will sign in."
+                label={t("Email (optional)")}
+                hint={t("Needed only if this person will sign in.")}
               />
-              <Input form={form} name="phone" type="tel" label="Phone (optional)" />
+              <Input form={form} name="phone" type="tel" label={t("Phone (optional)")} />
             </>
           )}
         </FormDialog>

@@ -107,8 +107,10 @@ export const howOften = ({ every, unit }: Pick<MaintenancePlan, "every" | "unit"
     : t("Every {every} {unit}", { every, unit: planUnits[unit] });
 
 /** "4 hours", "1 day". */
-export const targetWords = ({ amount, unit }: Deadlines["reply"]) =>
-  `${amount} ${amount === 1 ? unit.slice(0, -1) : unit}`;
+export function targetWords({ amount, unit }: Deadlines["reply"]): string {
+  if (unit === "hours") return amount === 1 ? t("1 hour") : t("{amount} hours", { amount });
+  return amount === 1 ? t("1 day") : t("{amount} days", { amount });
+}
 
 const number = numbers({ maximumFractionDigits: 3 });
 export const count = (quantity: number, unit = "") => `${number.format(quantity)} ${unit}`.trim();
@@ -118,7 +120,9 @@ export function duration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return (
-    [hours && `${hours} h`, rest && t("{rest} min", { rest })].filter(Boolean).join(" ") || "0 min"
+    [hours && t("{hours} h", { hours }), rest && t("{rest} min", { rest })]
+      .filter(Boolean)
+      .join(" ") || t("{rest} min", { rest: 0 })
   );
 }
 

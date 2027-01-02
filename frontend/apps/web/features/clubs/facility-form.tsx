@@ -8,12 +8,13 @@ import { choices } from "@/features/property/words";
 import { api, call, type ClubFacility, type ClubResource } from "@/lib/api/client";
 import { optionalMoney, optionalText, text, wholeNumber } from "@/lib/forms";
 import { typedMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 
 import { dayHours, facilityKinds, readHours, weekdays } from "./words";
 
 type Row = { id: string | null; name: string; capacity: string; status: ClubResource["status"] };
 const between = (from: number, to: number) =>
-  wholeNumber(to).refine((n) => n >= from, `Enter a number from ${from} to ${to}.`);
+  wholeNumber(to).refine((n) => n >= from, t("Enter a number from {from} to {to}.", { from, to }));
 // The week starts on Monday here, as at the door of most clubs.
 const week = [1, 2, 3, 4, 5, 6, 0];
 
@@ -34,7 +35,7 @@ const facilityForm = (currency: string) =>
     resources: z
       .custom<Row[]>()
       .refine((rows) => rows.every((row) => row.name.trim() && /^[1-9]\d*$/.test(row.capacity)), {
-        message: "Enter a name and a number of people on each line.",
+        message: t("Enter a name and a number of people on each line."),
       }),
   });
 
@@ -54,14 +55,14 @@ export function FacilityForm({
 }) {
   return (
     <FormDialog
-      title={facility ? `Edit ${facility.name}` : "Add a facility"}
+      title={facility ? t("Edit {name}", { name: facility.name }) : t("Add a facility")}
       schema={facilityForm(currency).superRefine((values, ctx) => {
         values.hours.forEach((typed, weekday) => {
           if (!readHours(typed)) {
             ctx.addIssue({
               code: "custom",
               path: ["hours", weekday],
-              message: "Enter times such as 6-22, or 6-10, 16-21:30.",
+              message: t("Enter times such as 6-22, or 6-10, 16-21:30."),
             });
           }
         });
@@ -86,7 +87,7 @@ export function FacilityForm({
           status,
         })) ?? [{ id: null, name: "", capacity: "4", status: "active" }],
       }}
-      save={facility ? "Save changes" : "Add facility"}
+      save={facility ? t("Save changes") : t("Add facility")}
       onClose={onClose}
       onSave={async ({ kind, status, ...values }) => {
         const body = {
@@ -123,7 +124,7 @@ export function FacilityForm({
     >
       {(form) => {
         const table = form.watch("kind") === "restaurant";
-        const thing = table ? "table" : "court, lane or room";
+        const thing = table ? t("table") : t("court, lane or room");
         const rows = form.watch("resources");
         const wrong = form.formState.errors.resources?.message as string | undefined;
         const setRows = (next: Row[]) =>
@@ -133,30 +134,37 @@ export function FacilityForm({
         return (
           <>
             <div className="grid items-end gap-4 sm:grid-cols-[1fr_12rem]">
-              <Input form={form} name="name" label="Name" />
+              <Input form={form} name="name" label={t("Name")} />
               {!facility && (
-                <Select form={form} name="kind" label="Kind" options={choices(facilityKinds)} />
+                <Select
+                  form={form}
+                  name="kind"
+                  label={t("Kind")}
+                  options={choices(facilityKinds)}
+                />
               )}
             </div>
-            <TextArea form={form} name="description" label="About it (optional)" rows={2} />
+            <TextArea form={form} name="description" label={t("About it (optional)")} rows={2} />
             <fieldset className="space-y-2">
-              <legend className="font-medium">What can be booked</legend>
+              <legend className="font-medium">{t("What can be booked")}</legend>
               <p className="text-sm text-muted-foreground">
-                Each {thing}, and for how many people it is. A pool or gym is one line with its
-                number of places.
+                {t(
+                  "Each {thing}, and for how many people it is. A pool or gym is one line with its number of places.",
+                  { thing },
+                )}
               </p>
               {rows.map((row, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2">
                   <input
-                    aria-label={`Name ${i + 1}`}
+                    aria-label={t("Name {i}", { i: i + 1 })}
                     aria-invalid={!!wrong && !row.name.trim()}
-                    placeholder={table ? "Table 1" : "Court 1"}
+                    placeholder={table ? t("Table 1") : t("Court 1")}
                     className="control min-w-32 flex-1"
                     value={row.name}
                     onChange={(event) => change(i, { name: event.target.value })}
                   />
                   <input
-                    aria-label={`People ${i + 1}`}
+                    aria-label={t("People {i}", { i: i + 1 })}
                     aria-invalid={!!wrong && !(Number(row.capacity) >= 1)}
                     inputMode="numeric"
                     className="control w-20"
@@ -173,7 +181,7 @@ export function FacilityForm({
                           change(i, { status: event.target.checked ? "active" : "closed" })
                         }
                       />
-                      In use
+                      {t("In use")}
                     </label>
                   ) : (
                     rows.length > 1 && (
@@ -181,7 +189,8 @@ export function FacilityForm({
                         variant="quiet"
                         onClick={() => setRows(rows.filter((_, at) => at !== i))}
                       >
-                        Remove<span className="sr-only"> line {i + 1}</span>
+                        {t("Remove")}
+                        <span className="sr-only"> {t("line {i}", { i: i + 1 })}</span>
                       </Button>
                     )
                   )}
@@ -202,13 +211,13 @@ export function FacilityForm({
                   ])
                 }
               >
-                Add another
+                {t("Add another")}
               </Button>
             </fieldset>
             <fieldset className="space-y-2">
-              <legend className="font-medium">Opening hours</legend>
+              <legend className="font-medium">{t("Opening hours")}</legend>
               <p className="text-sm text-muted-foreground">
-                Such as 6-22, or 6-10, 16-21:30. Leave a day empty if it is closed.
+                {t("Such as 6-22, or 6-10, 16-21:30. Leave a day empty if it is closed.")}
               </p>
               <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
                 {week.map((weekday) => (
@@ -229,15 +238,15 @@ export function FacilityForm({
                 form={form}
                 name="slot_minutes"
                 inputMode="numeric"
-                label="Minutes of one booking"
+                label={t("Minutes of one booking")}
               />
               <Select
                 form={form}
                 name="whole"
-                label="One booking takes"
+                label={t("One booking takes")}
                 options={[
-                  ["whole", `The whole ${thing}`],
-                  ["person", "One place for each person"],
+                  ["whole", t("The whole {thing}", { thing })],
+                  ["person", t("One place for each person")],
                 ]}
               />
               <Input
@@ -246,51 +255,51 @@ export function FacilityForm({
                 inputMode="decimal"
                 label={
                   form.watch("whole") === "whole"
-                    ? `Price in ${currency}`
-                    : `Price for a member in ${currency}`
+                    ? t("Price in {currency}", { currency })
+                    : t("Price for a member in {currency}", { currency })
                 }
-                hint="Empty if it is free."
+                hint={t("Empty if it is free.")}
               />
               <Input
                 form={form}
                 name="guest_fee_minor"
                 inputMode="decimal"
-                label={`Price for each guest in ${currency}`}
+                label={t("Price for each guest in {currency}", { currency })}
               />
               <Input
                 form={form}
                 name="max_guests"
                 inputMode="numeric"
-                label="Guests a member can bring"
+                label={t("Guests a member can bring")}
               />
               <Input
                 form={form}
                 name="book_ahead_days"
                 inputMode="numeric"
-                label="Days ahead it can be booked"
+                label={t("Days ahead it can be booked")}
               />
               <Input
                 form={form}
                 name="max_open"
                 inputMode="numeric"
-                label="Bookings a membership can have at once"
-                hint="Empty if there is no limit."
+                label={t("Bookings a membership can have at once")}
+                hint={t("Empty if there is no limit.")}
               />
               {facility && (
                 <Select
                   form={form}
                   name="status"
-                  label="Is it in use?"
+                  label={t("Is it in use?")}
                   options={[
-                    ["active", "Yes"],
-                    ["closed", "No, it is closed for good"],
+                    ["active", t("Yes")],
+                    ["closed", t("No, it is closed for good")],
                   ]}
                 />
               )}
             </div>
             {facility && (
               <p className="text-sm text-muted-foreground">
-                New hours and prices count for new bookings. What is booked stays as it is.
+                {t("New hours and prices count for new bookings. What is booked stays as it is.")}
               </p>
             )}
           </>

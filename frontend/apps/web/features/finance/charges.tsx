@@ -13,6 +13,7 @@ import { choices, codesOf, unitTypes, uses } from "@/features/property/words";
 import { api, call, type Book, type Charge } from "@/lib/api/client";
 import { chosen, month, optionalMoney, optionalMonth, text } from "@/lib/forms";
 import { formatMonth, today, typedMoney } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { writeUnitAmounts } from "@/lib/unit-amounts";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -50,12 +51,12 @@ export function Charges({ book, onDone }: { book: Book; onDone: Finish }) {
   return (
     <>
       <Section
-        title="Charges on every monthly bill"
+        title={t("Charges on every monthly bill")}
         action={
           manages && (
             <Button onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add a charge
+              {t("Add a charge")}
             </Button>
           )
         }
@@ -64,7 +65,7 @@ export function Charges({ book, onDone }: { book: Book; onDone: Finish }) {
           {(rows) => (
             <Panel>
               {rows.length === 0 ? (
-                <Empty>There is no charge yet, so monthly bills would be empty.</Empty>
+                <Empty>{t("There is no charge yet, so monthly bills would be empty.")}</Empty>
               ) : (
                 <ul className="divide-y divide-border">
                   {rows.map((charge) => {
@@ -80,24 +81,48 @@ export function Charges({ book, onDone }: { book: Book; onDone: Finish }) {
                         <div>
                           <p className="flex flex-wrap items-center gap-x-3">
                             <span className="font-semibold">{charge.name}</span>
-                            {over && <Badge>Ended</Badge>}
-                            {charge.first_month > thisMonth && <Badge>Not started</Badge>}
+                            {over && <Badge>{t("Ended")}</Badge>}
+                            {charge.first_month > thisMonth && <Badge>{t("Not started")}</Badge>}
                           </p>
                           <p>
                             {chargeAmount(charge, book.currency)}
                             {charge.unit_types &&
-                              `, only for: ${charge.unit_types.map((type) => unitTypes[type].toLowerCase()).join(", ")}`}
+                              t(", only for: {value}", {
+                                value: charge.unit_types
+                                  .map((type) => unitTypes[type].toLowerCase())
+                                  .join(", "),
+                              })}
                             {charge.occupancy &&
-                              `, only homes that are: ${charge.occupancy.map((use) => uses[use].toLowerCase()).join(", ")}`}
+                              t(", only homes that are: {value}", {
+                                value: charge.occupancy
+                                  .map((use) => uses[use].toLowerCase())
+                                  .join(", "),
+                              })}
                             {charge.building_ids &&
-                              `, only in: ${charge.building_ids.map((id) => buildings.data?.find((b) => b.id === id)?.name ?? "another building").join(", ")}`}
-                            {taxed.length > 0 && `, plus ${taxed.join(" and ")}`}
+                              t(", only in: {value}", {
+                                value: charge.building_ids
+                                  .map(
+                                    (id) =>
+                                      buildings.data?.find((b) => b.id === id)?.name ??
+                                      t("another building"),
+                                  )
+                                  .join(", "),
+                              })}
+                            {taxed.length > 0 &&
+                              t(", plus {value}", { value: taxed.join(t(" and ")) })}
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            {charge.last_month
-                              ? `${formatMonth(charge.first_month)} to ${formatMonth(charge.last_month)}`
-                              : `Since ${formatMonth(charge.first_month)}`}
-                            , goes to {charge.account_name}
+                            {t("{value}, goes to {account_name}", {
+                              value: charge.last_month
+                                ? t("{first_month} to {last_month}", {
+                                    first_month: formatMonth(charge.first_month),
+                                    last_month: formatMonth(charge.last_month),
+                                  })
+                                : t("Since {first_month}", {
+                                    first_month: formatMonth(charge.first_month),
+                                  }),
+                              account_name: charge.account_name,
+                            })}
                           </p>
                         </div>
                         {manages && !over && (
@@ -106,11 +131,13 @@ export function Charges({ book, onDone }: { book: Book; onDone: Finish }) {
                               variant="quiet"
                               onClick={() => show({ name: "change", charge })}
                             >
-                              Change<span className="sr-only"> {charge.name}</span>
+                              {t("Change")}
+                              <span className="sr-only"> {charge.name}</span>
                             </Button>
                             {!charge.last_month && (
                               <Button variant="quiet" onClick={() => show({ name: "end", charge })}>
-                                End<span className="sr-only"> {charge.name}</span>
+                                {t("End")}
+                                <span className="sr-only"> {charge.name}</span>
                               </Button>
                             )}
                           </div>
@@ -139,7 +166,7 @@ const chargeForm = (currency: string) =>
   z
     .object({
       name: text(80),
-      account_id: chosen("Choose an account."),
+      account_id: chosen(t("Choose an account.")),
       method: z.enum(codesOf(chargeMethods)),
       amount_minor: optionalMoney(currency),
       steps: z.array(z.object({ above: z.string(), price: optionalMoney(currency) })),
@@ -154,11 +181,11 @@ const chargeForm = (currency: string) =>
     })
     .refine((values) => values.method === "by_unit" || values.amount_minor, {
       path: ["amount_minor"],
-      message: "Enter more than zero.",
+      message: t("Enter more than zero."),
     })
     .refine((values) => values.method !== "by_meter" || values.meter_id, {
       path: ["meter_id"],
-      message: "Choose what is counted.",
+      message: t("Choose what is counted."),
     })
     .superRefine(({ method, steps }, ctx) => {
       if (method !== "by_meter") return;
@@ -167,19 +194,19 @@ const chargeForm = (currency: string) =>
         const before = i ? (readMilli(steps[i - 1]!.above) ?? 0) : 0;
         if (!above || above <= before) {
           const message = i
-            ? "Enter a number above the one before."
-            : "Enter a number, such as 10 or 12.5.";
+            ? t("Enter a number above the one before.")
+            : t("Enter a number, such as 10 or 12.5.");
           ctx.addIssue({ code: "custom", path: ["steps", i, "above"], message });
         }
         if (!step.price) {
-          const message = "Enter more than zero.";
+          const message = t("Enter more than zero.");
           ctx.addIssue({ code: "custom", path: ["steps", i, "price"], message });
         }
       });
     })
     .refine((values) => values.method !== "by_unit" || values.units.trim(), {
       path: ["units"],
-      message: "Enter at least one unit.",
+      message: t("Enter at least one unit."),
     });
 
 function ChargeForm({
@@ -210,7 +237,7 @@ function ChargeForm({
   const next = typedMonth(today());
   return (
     <FormDialog
-      title={charge ? `Change ${charge.name}` : "Add a charge"}
+      title={charge ? t("Change {name}", { name: charge.name }) : t("Add a charge")}
       schema={chargeForm(currency)}
       defaults={{
         name: charge?.name ?? "",
@@ -231,7 +258,7 @@ function ChargeForm({
           charge && typedMonth(charge.first_month) > next ? typedMonth(charge.first_month) : next,
         last_month: charge?.last_month ? typedMonth(charge.last_month) : "",
       }}
-      save={charge ? "Save changes" : "Add charge"}
+      save={charge ? t("Save changes") : t("Add charge")}
       onClose={onClose}
       onSave={async (
         {
@@ -272,7 +299,9 @@ function ChargeForm({
               body: { ...body, version: charge.version },
             }),
           );
-          return onDone(`${values.name} was changed. Bills that were sent stay as they are.`);
+          return onDone(
+            t("{name} was changed. Bills that were sent stay as they are.", { name: values.name }),
+          );
         }
         await call(
           api.POST("/books/{bookId}/charges", {
@@ -280,7 +309,7 @@ function ChargeForm({
             body,
           }),
         );
-        return onDone(`${values.name} was added.`);
+        return onDone(t("{name} was added.", { name: values.name }));
       }}
     >
       {(form) => {
@@ -290,36 +319,48 @@ function ChargeForm({
             <Input
               form={form}
               name="name"
-              label="Name"
-              hint="It stands on the bill, such as Water."
+              label={t("Name")}
+              hint={t("It stands on the bill, such as Water.")}
             />
-            <Select form={form} name="method" label="How much" options={choices(chargeMethods)} />
+            <Select
+              form={form}
+              name="method"
+              label={t("How much")}
+              options={choices(chargeMethods)}
+            />
             {method === "by_meter" &&
               (meters.data?.length ? (
                 <Select
                   form={form}
                   name="meter_id"
-                  label="What is counted"
-                  empty="Choose one"
+                  label={t("What is counted")}
+                  empty={t("Choose one")}
                   options={meters.data.map((meter) => [
                     meter.id,
-                    `${meter.name}, in ${meter.measure}`,
+                    t("{name}, in {measure}", { name: meter.name, measure: meter.measure }),
                   ])}
                 />
               ) : (
                 <Notice tone="warning">
-                  There are no meters yet.{" "}
-                  <Link href="/meters" className="link">
-                    Add what is counted first
-                  </Link>
+                  {tx(
+                    "There are no meters yet. <1>Add what is counted first</1>",
+                    {},
+                    {
+                      1: (inner) => (
+                        <Link href="/meters" className="link">
+                          {inner}
+                        </Link>
+                      ),
+                    },
+                  )}
                 </Notice>
               ))}
             {method === "by_unit" ? (
               <TextArea
                 form={form}
                 name="units"
-                label={`Units and amounts in ${currency}`}
-                hint={unitAmountsHint}
+                label={t("Units and amounts in {currency}", { currency })}
+                hint={unitAmountsHint()}
               />
             ) : (
               <>
@@ -329,17 +370,23 @@ function ChargeForm({
                   inputMode="decimal"
                   label={
                     method === "by_meter"
-                      ? `Price in ${currency}`
-                      : `Amount in ${currency} each month`
+                      ? t("Price in {currency}", { currency })
+                      : t("Amount in {currency} each month", { currency })
                   }
                   hint={
                     method === "per_unit"
                       ? undefined
                       : method === "by_meter"
-                        ? "For one of what the meter counts, such as 1,000 litres. A bill charges what was used between the last two readings."
+                        ? t(
+                            "For one of what the meter counts, such as 1,000 litres. A bill charges what was used between the last two readings.",
+                          )
                         : method === "per_parking"
-                          ? "For one parking place. A home pays for each one that is given to it under “Parking”."
-                          : "For one square foot or square metre. The area comes from the details of the unit."
+                          ? t(
+                              "For one parking place. A home pays for each one that is given to it under “Parking”.",
+                            )
+                          : t(
+                              "For one square foot or square metre. The area comes from the details of the unit.",
+                            )
                   }
                 />
                 {method === "by_meter" && (
@@ -354,22 +401,24 @@ function ChargeForm({
                 <Checks
                   form={form}
                   name="unit_types"
-                  label="Only for some kinds of units (optional)"
-                  hint="With none ticked, all units pay it."
+                  label={t("Only for some kinds of units (optional)")}
+                  hint={t("With none ticked, all units pay it.")}
                   options={choices(unitTypes)}
                 />
                 <Checks
                   form={form}
                   name="occupancy"
-                  label="Only for homes that are used in some way (optional)"
-                  hint="What counts is who lives there on the date of the bill. The owner still gets the bill."
+                  label={t("Only for homes that are used in some way (optional)")}
+                  hint={t(
+                    "What counts is who lives there on the date of the bill. The owner still gets the bill.",
+                  )}
                   options={choices(uses)}
                 />
                 {(buildings.data?.length ?? 0) > 1 && (
                   <Checks
                     form={form}
                     name="building_ids"
-                    label="Only in some buildings (optional)"
+                    label={t("Only in some buildings (optional)")}
                     options={buildings.data!.map((building) => [building.id, building.name])}
                   />
                 )}
@@ -378,15 +427,15 @@ function ChargeForm({
             <Select
               form={form}
               name="account_id"
-              label="Goes to"
-              empty="Choose an account"
+              label={t("Goes to")}
+              empty={t("Choose an account")}
               options={billable(accounts.data)}
             />
             {offered.length > 0 && (
               <Checks
                 form={form}
                 name="tax_ids"
-                label="Taxes on it"
+                label={t("Taxes on it")}
                 options={offered.map((tax) => [tax.id, tax.name])}
               />
             )}
@@ -395,10 +444,15 @@ function ChargeForm({
                 form={form}
                 name="first_month"
                 type="month"
-                label={charge ? "From month" : "First month"}
-                hint={charge && "Earlier bills stay as they are."}
+                label={charge ? t("From month") : t("First month")}
+                hint={charge && t("Earlier bills stay as they are.")}
               />
-              <Input form={form} name="last_month" type="month" label="Last month (optional)" />
+              <Input
+                form={form}
+                name="last_month"
+                type="month"
+                label={t("Last month (optional)")}
+              />
             </div>
           </>
         );
@@ -422,16 +476,17 @@ function PriceSteps({
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "steps" });
   return (
     <fieldset className="space-y-3">
-      <legend className="font-medium">Another price for high use (optional)</legend>
+      <legend className="font-medium">{t("Another price for high use (optional)")}</legend>
       <p className="text-sm text-muted-foreground">
-        The price above counts up to the first step. What one bill charges beyond it costs the price
-        of the step.
+        {t(
+          "The price above counts up to the first step. What one bill charges beyond it costs the price of the step.",
+        )}
       </p>
       {fields.map((field, i) => (
         <div
           key={field.id}
           role="group"
-          aria-label={`Step ${i + 1}`}
+          aria-label={t("Step {i}", { i: i + 1 })}
           className="space-y-2 rounded-md bg-muted p-3"
         >
           <div className="grid grid-cols-2 items-start gap-3">
@@ -439,24 +494,25 @@ function PriceSteps({
               form={form}
               name={`steps.${i}.above`}
               inputMode="decimal"
-              label={measure ? `Above, in ${measure}` : "Above"}
+              label={measure ? t("Above, in {measure}", { measure }) : t("Above")}
             />
             <Input
               form={form}
               name={`steps.${i}.price`}
               inputMode="decimal"
-              label={`Price in ${currency}`}
+              label={t("Price in {currency}", { currency })}
             />
           </div>
           <Button variant="quiet" onClick={() => remove(i)}>
-            Remove this step<span className="sr-only">, step {i + 1}</span>
+            {t("Remove this step")}
+            <span className="sr-only">{t(", step {i}", { i: i + 1 })}</span>
           </Button>
         </div>
       ))}
       {fields.length < 10 && (
         <Button onClick={() => append({ above: "", price: "" })}>
           <Plus aria-hidden />
-          Add a step
+          {t("Add a step")}
         </Button>
       )}
     </fieldset>
@@ -476,10 +532,10 @@ function EndCharge({
 }) {
   return (
     <FormDialog
-      title={`End ${charge.name}`}
+      title={t("End {name}", { name: charge.name })}
       schema={endForm}
       defaults={{ last_month: typedMonth(today()) }}
-      save="End charge"
+      save={t("End charge")}
       tone="danger"
       onClose={onClose}
       onSave={async ({ last_month }) => {
@@ -489,7 +545,12 @@ function EndCharge({
             body: { last_month, version: charge.version },
           }),
         );
-        await onDone(`${charge.name} is on no bill after ${formatMonth(last_month)}.`);
+        await onDone(
+          t("{name} is on no bill after {last_month}.", {
+            name: charge.name,
+            last_month: formatMonth(last_month),
+          }),
+        );
       }}
     >
       {(form) => (
@@ -497,8 +558,8 @@ function EndCharge({
           form={form}
           name="last_month"
           type="month"
-          label="Last month"
-          hint="It is still on the bills of this month."
+          label={t("Last month")}
+          hint={t("It is still on the bills of this month.")}
         />
       )}
     </FormDialog>

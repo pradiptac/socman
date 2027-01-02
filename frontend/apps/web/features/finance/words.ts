@@ -90,12 +90,33 @@ export const sources: Record<Entry["source"], string> = {
   get deposit() {
     return t("Deposit");
   },
-  fixed_deposit: "Fixed deposit",
-  payer_bill: "Bill for a shop or other",
-  payer_payment: "Payment of a shop or other",
-  vendor_bill: "Bill of a vendor",
-  vendor_bill_cancelled: "Bill of a vendor, cancelled",
-  vendor_payment: "Payment to a vendor",
+  get fixed_deposit() {
+    return t("Fixed deposit");
+  },
+  get payroll() {
+    return t("Pay of staff");
+  },
+  get payroll_payment() {
+    return t("Pay of staff, paid out");
+  },
+  get store() {
+    return t("Value of the store");
+  },
+  get payer_bill() {
+    return t("Bill for a shop or other");
+  },
+  get payer_payment() {
+    return t("Payment of a shop or other");
+  },
+  get vendor_bill() {
+    return t("Bill of a vendor");
+  },
+  get vendor_bill_cancelled() {
+    return t("Bill of a vendor, cancelled");
+  },
+  get vendor_payment() {
+    return t("Payment to a vendor");
+  },
   get club_bill() {
     return t("Bill of the club");
   },
@@ -132,8 +153,12 @@ export const chargeMethods: Record<Charge["method"], string> = {
   get by_unit() {
     return t("An amount for each unit that you choose");
   },
-  by_meter: "By use, from the readings of a meter",
-  per_parking: "For each parking place of a home",
+  get by_meter() {
+    return t("By use, from the readings of a meter");
+  },
+  get per_parking() {
+    return t("For each parking place of a home");
+  },
 };
 
 export function chargeAmount(charge: Charge, currency: string): string {
@@ -147,16 +172,23 @@ export function chargeAmount(charge: Charge, currency: string): string {
       return t("{amount} for each square metre", { amount });
     case "by_meter":
       return (
-        `${amount} for each ${charge.measure}, by the readings of “${charge.meter}”` +
+        t("{amount} for each {measure}, by the readings of “{meter}”", {
+          amount,
+          measure: charge.measure,
+          meter: charge.meter,
+        }) +
         (charge.steps ?? [])
-          .map(
-            (step) =>
-              `. Above ${showMilli(step.above_milli)} ${charge.measure} on one bill: ${formatMoney(step.price_minor, currency)}`,
+          .map((step) =>
+            t(". Above {value} {measure} on one bill: {price_minor}", {
+              value: showMilli(step.above_milli),
+              measure: charge.measure,
+              price_minor: formatMoney(step.price_minor, currency),
+            }),
           )
           .join("")
       );
     case "per_parking":
-      return `${amount} for each parking place`;
+      return t("{amount} for each parking place", { amount });
     case "by_unit": {
       const count = charge.units?.length ?? 0;
       return t("Set for {value}", {
@@ -172,7 +204,10 @@ export const problems: Record<BillingProblem["kind"], (problem: BillingProblem) 
       charge: problem.charge,
     }),
   no_reading: (problem) =>
-    `“${problem.charge}” goes by use, but there are not two readings to compare. Nothing is charged for it.`,
+    t(
+      "“{charge}” goes by use, but there are not two readings to compare. Nothing is charged for it.",
+      { charge: problem.charge },
+    ),
   no_owner: () => t("No owner is recorded, so the bill names nobody."),
   nothing_to_pay: () => t("There is nothing to charge, so this unit gets no bill."),
   too_much: () => t("The amount is too large. Check the area of the unit and the charges."),
@@ -206,13 +241,27 @@ const asked: Record<Correction["kind"], string> = {
   get journal() {
     return t("Undo entry");
   },
-  credit_note: "Credit note for bill",
-  discount: "Discount on bill",
-  deposit: "Undo deposit",
-  deposit_return: "Pay back deposit",
-  deposit_keep: "Keep from deposit",
-  payer_bill: "Cancel bill",
-  payer_payment: "Undo payment",
+  get credit_note() {
+    return t("Credit note for bill");
+  },
+  get discount() {
+    return t("Discount on bill");
+  },
+  get deposit() {
+    return t("Undo deposit");
+  },
+  get deposit_return() {
+    return t("Pay back deposit");
+  },
+  get deposit_keep() {
+    return t("Keep from deposit");
+  },
+  get payer_bill() {
+    return t("Cancel bill");
+  },
+  get payer_payment() {
+    return t("Undo payment");
+  },
 };
 export const correctionTitle = (c: Pick<CorrectionListItem, "kind" | "subject_label">) =>
   `${asked[c.kind]} ${c.subject_label}`;
@@ -251,10 +300,18 @@ export const billName = (bill: { label: string | null; title: string }) =>
     : t("Bill {number}, {title}", { number: bill.label, title: bill.title });
 
 export const payerKinds: Record<Payer["kind"], string> = {
-  shop: "Shop",
-  tower: "Mobile tower",
-  advert: "Advertising board",
-  other: "Somebody else",
+  get shop() {
+    return t("Shop");
+  },
+  get tower() {
+    return t("Mobile tower");
+  },
+  get advert() {
+    return t("Advertising board");
+  },
+  get other() {
+    return t("Somebody else");
+  },
 };
 
 /** Accounts grow on one side. Turned to that side, a usual balance is above zero. */

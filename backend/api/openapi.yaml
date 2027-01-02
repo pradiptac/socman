@@ -8700,6 +8700,29 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /units/{unitId}/place-bookings/cancel:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelHomeBookings
+      tags: [Shared places]
+      summary: Cancel several bookings of a home that moves out
+      description: 'Without a charge, and all of them or none. `ALREADY_BILLED` when one is on a bill.'
+      x-access: permitted
+      x-permission: amenity.booking.approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HomeCancellation'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
   /place-bookings/{placeBookingId}/cancel:
     parameters:
       - {name: placeBookingId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -12129,6 +12152,70 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /books/{bookId}/store-value:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getStoreValue
+      tags: [Accounts]
+      summary: Show the value of the store and of the books
+      description: 'For the end of the month that ended last, at the prices of now.'
+      x-access: permitted
+      x-permission: finance.journal.view
+      x-club-permission: club.accounting.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StoreValue'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: switchStoreValue
+      tags: [Accounts]
+      summary: Switch on or off that the store goes into the books
+      description: 'While it is on, an entry for the value of the store is proposed after the end of each month. It is off at first.'
+      x-access: permitted
+      x-permission: finance.book.manage
+      x-club-permission: club.accounting.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StoreSwitch'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /books/{bookId}/store-value/entry:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: enterStoreValue
+      tags: [Accounts]
+      summary: Propose the entry for the store now
+      description: 'For the month that ended last. The entry waits until somebody else posts it.'
+      x-access: permitted
+      x-permission: finance.journal.create
+      x-club-permission: club.accounting.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /fixed-deposits/{fixedDepositId}/remove:
     parameters:
       - {name: fixedDepositId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -17721,6 +17808,43 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /payroll-runs/{payrollRunId}/entry:
+    parameters:
+      - {name: payrollRunId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: enterPayroll
+      tags: [Staff]
+      summary: Put an approved month into the books
+      description: 'Approval does this by itself. This is for a month whose entry was discarded or undone, or that was approved before books were kept. Needs the right to read the pay and to write entries in the book. The entry waits until somebody else posts it.'
+      x-access: signed_in
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /payroll-runs/{payrollRunId}/pay-out:
+    parameters:
+      - {name: payrollRunId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: payOutPayroll
+      tags: [Staff]
+      summary: Enter that the staff were paid
+      description: 'Proposes the entry for the whole total. It pays nobody. Possible once the entry of what is owed was posted. Needs the right to read the pay and to write entries in the book.'
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PayrollPayOut'}
       responses:
         '204': {description: Done}
         '400': {$ref: '#/components/responses/BadRequest'}
@@ -24634,12 +24758,13 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [id, place_name, starts_at, status]
+            required: [id, place_name, starts_at, status, billed]
             properties:
               id: {type: string, format: uuid}
               place_name: {type: string}
               starts_at: {type: string, format: date-time}
               status: {type: string, enum: [requested, booked]}
+              billed: {type: boolean, description: It is on a bill and cannot be cancelled before that is lowered}
     RentalAgreement:
       type: object
       additionalProperties: false
@@ -25228,7 +25353,7 @@ components:
         code: {type: string}
         name: {type: string}
         type: {type: string, enum: [asset, liability, equity, income, expense]}
-        purpose: {type: [string, 'null'], enum: [dues, credit, opening, vendors, late_fee, money, membership, booking, event, restaurant, null, deposits, payers, fixed_deposits], description: What the application uses it for}
+        purpose: {type: [string, 'null'], enum: [dues, credit, opening, vendors, late_fee, money, membership, booking, event, restaurant, null, deposits, payers, fixed_deposits, pay, pay_owed, store, store_used], description: What the application uses it for}
         status: {type: string, enum: [active, closed]}
         balance_minor: {type: integer, format: int64, description: Above zero for more debits than credits}
         version: {type: integer}
@@ -25293,7 +25418,7 @@ components:
         posted_on: {type: string, format: date}
         narration: {type: string}
         status: {type: string, enum: [draft, posted, discarded]}
-        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry, vendor_bill, vendor_bill_cancelled, vendor_payment, deposit, payer_bill, payer_payment, fixed_deposit], description: What it came from}
+        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry, vendor_bill, vendor_bill_cancelled, vendor_payment, deposit, payer_bill, payer_payment, fixed_deposit, payroll, payroll_payment, store], description: What it came from}
         total_minor: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
     NewEntryLine:
@@ -25334,7 +25459,7 @@ components:
         posted_on: {type: string, format: date}
         narration: {type: string}
         status: {type: string, enum: [draft, posted, discarded]}
-        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry, vendor_bill, vendor_bill_cancelled, vendor_payment, deposit, payer_bill, payer_payment, fixed_deposit], description: What it came from}
+        source: {type: string, enum: [manual, invoice, payment, settlement, expense, correction, club_bill, club_entry, vendor_bill, vendor_bill_cancelled, vendor_payment, deposit, payer_bill, payer_payment, fixed_deposit, payroll, payroll_payment, store], description: What it came from}
         total_minor: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
         source_id: {type: [string, 'null'], format: uuid}
@@ -28005,7 +28130,7 @@ components:
     PayrollRun:
       type: object
       additionalProperties: false
-      required: [id, club_id, club_name, currency, month, status, created_by, approved_by, approved_at, people, monthly_minor, added_minor, deducted_minor, pay_minor, records, decisions, can_decide, can]
+      required: [id, club_id, club_name, currency, month, status, created_by, approved_by, approved_at, people, monthly_minor, added_minor, deducted_minor, pay_minor, records, decisions, can_decide, can, in_books]
       properties:
         id: {type: string, format: uuid}
         club_id: {type: [string, 'null'], format: uuid}
@@ -28025,6 +28150,58 @@ components:
         decisions: {type: array, items: {$ref: '#/components/schemas/Decision'}}
         can_decide: {type: boolean}
         can: {type: array, items: {type: string}, description: Lists what the reader may do. Records is null for whoever only approves the total}
+        in_books: {$ref: '#/components/schemas/PayrollInBooks'}
+    PayrollInBooks:
+      type: object
+      additionalProperties: false
+      required: [book_id, owed, paid, can_enter, can_pay_out, can_view]
+      properties:
+        book_id: {type: [string, 'null'], format: uuid, description: Null as long as no books are kept here}
+        owed: {anyOf: [{$ref: '#/components/schemas/PayrollEntry'}, {type: 'null'}], description: The entry that the pay is owed}
+        paid: {anyOf: [{$ref: '#/components/schemas/PayrollEntry'}, {type: 'null'}], description: The entry that it was paid out}
+        can_enter: {type: boolean}
+        can_pay_out: {type: boolean}
+        can_view: {type: boolean, description: Whether the reader can open the entries}
+    PayrollEntry:
+      type: object
+      additionalProperties: false
+      required: [id, number, posted_on, status]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: [integer, 'null']}
+        posted_on: {type: string, format: date}
+        status: {type: string, enum: [draft, posted]}
+    PayrollPayOut:
+      type: object
+      additionalProperties: false
+      required: [paid_on, money_account_id]
+      properties:
+        paid_on: {type: string, format: date}
+        money_account_id: {type: string, format: uuid}
+    StoreValue:
+      type: object
+      additionalProperties: false
+      required: [on, month, value_minor, without_price, book_minor, entry_id]
+      properties:
+        on: {type: boolean}
+        month: {type: string, format: date, description: The month that ended last}
+        value_minor: {type: integer, format: int64, description: What was in the store at its end}
+        without_price: {type: integer, description: Parts that are there and count as nothing because they have no price}
+        book_minor: {type: integer, format: int64, description: The value in the books at its end}
+        entry_id: {type: [string, 'null'], format: uuid, description: The entry that waits to be posted}
+    StoreSwitch:
+      type: object
+      additionalProperties: false
+      required: [on]
+      properties:
+        on: {type: boolean}
+    HomeCancellation:
+      type: object
+      additionalProperties: false
+      required: [booking_ids, reason]
+      properties:
+        booking_ids: {type: array, minItems: 1, maxItems: 200, items: {type: string, format: uuid}}
+        reason: {type: string, maxLength: 500}
     PayrollRunListItem:
       type: object
       additionalProperties: false

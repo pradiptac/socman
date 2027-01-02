@@ -1,6 +1,6 @@
 # Is it ready?
 
-State of 2026-12-27.
+State of 2027-01-02.
 
 **Ready for a pilot rehearsal with invented data. Not yet for real people and real money.** The software does what it should and was tested hard. What is missing cannot be written in code: a hosting
 company, an independent security test, an accountant, a lawyer, and two people who get the alerts.
@@ -14,8 +14,8 @@ company, an independent security test, an accountant, a lawyer, and two people w
 | 1. Choose a hosting company in India with a managed PostgreSQL 18, storage with versions and object lock, and email | Owner | Everything below needs it |
 | 2. Name two people for alerts, and who leads when something serious happens | Owner | An alert that nobody gets is none |
 | 3. Independent security test, and correct what it finds | Owner orders it | Our own review is no proof |
-| 4. Accountant confirms [how the books work](../decisions/ADR-0003-accounting-boundary.md) | Owner | Before any real money |
-| 5. Lawyer confirms [personal data](../security/privacy.md): periods, notices, contracts, whom to tell of an incident | Owner | The law |
+| 4. Accountant answers [the questions about the books](../for-experts/accountant.md) | Owner | Before any real money |
+| 5. Lawyer answers [the questions about personal data and contracts](../for-experts/lawyer.md) | Owner | The law |
 | 6. Lawyer looks at the messages about children who leave alone. Do not offer them before | Owner | Special rules for data of children |
 | 7. Set it up there with room for 1,000 people at once, practise [disaster recovery](../runbooks/disaster-recovery.md) with a clock, and repeat the [load test](load-test.md) | We, with the two people | The numbers here come from one small machine |
 | 8. Enter prices and what stands on our invoices | Owner | Those in the seed are invented |
@@ -43,6 +43,7 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 | Apps for Android | Yes, on a simulated phone. **Messages through Google and Apple not tried, iPhone app not compiled** | `app.spec.ts`, `push` unit tests, `TestMessagesInTheApps` |
 | Failed messages are seen | Yes | Delivery screen, alert `WorkGaveUp` |
 | Reports agree with the records | Yes | `TestReportsAgree`, `migrate check` |
+| A whole month of a society with 200 homes, and the books agree at its end | Yes, with invented people | `trial_month_test.go` |
 
 ### Security
 
@@ -82,8 +83,8 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 
 | Aim | Measured | |
 |---|---|---|
-| 95 of 100 ordinary answers within 500 ms, with 1,000 people | **Missed: 1.16 s** over ten minutes on one small machine, which also ran the test. Met with 750 people: 78 ms | [Load test](load-test.md). Repeat with the provider |
-| 99 of 100 within 1.5 s | **Missed: 1.61 s**. With 750 people: 153 ms | The same |
+| 95 of 100 ordinary answers within 500 ms, with 1,000 people | Met: 132 ms over ten minutes on one small machine, which also ran the test | [Load test](load-test.md). Repeat with the provider |
+| 99 of 100 within 1.5 s | Met: 198 ms | The same |
 | No payment recorded twice | None | |
 | At most 15 minutes lost in a disaster | A few seconds in the drill, with the log sent every 5 s. In operation every 5 minutes | Repeat with the provider |
 | Running again within 4 hours | Seconds for a small database in the drill | Repeat with the provider and real size |
@@ -95,12 +96,14 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 - No real SMS or WhatsApp company, no online payment, no real device, and messages on phones not tried on real ones.
 - An app belongs to one installation. A customer with its own server needs an app of its own, or uses the browser.
 - Nothing is deleted at the end of its period until the lawyer has confirmed the periods.
-- Pay has no deductions and is not posted to the accounts. Tax that is kept back from vendors is typed in, not worked out. No GST on our own invoices.
+- Pay has no deductions. What was approved goes into the accounts, as an entry that a second person posts. The application pays nobody. Tax that is kept back from vendors is typed in, not worked out. No GST on our own invoices.
 - A visit counts as entered even if the barrier did not open. Cheap gate cards can be copied.
 - A new `ENCRYPTION_KEY` means that devices and cards have to be connected again.
 - Customers' own domains only with an installation of their own. No name or logo of a customer yet.
-- Hindi, Kannada and Marathi were not yet read by native speakers. Office screens, SMS and WhatsApp are in English only.
-- Bookings of shared places carry no tax. They stay when a household moves out, until the office cancels them.
+- Hindi, Kannada and Marathi were not yet read by [native speakers](../for-experts/translators.md). Office screens are in English and Hindi, SMS and WhatsApp in English only. Some texts of the server stay English, such as
+  the names of accounts and the headings of Excel files.
+- Bookings of shared places carry no tax. When a household moves out, the office sees the later ones and cancels them together. Those of a club belong to the member and stay.
+- The value of the store is worked out with the prices of now. It is off until a society turns it on with its accountant.
 - Polls are no legal votes. There are no elections until a lawyer has read the bylaws. Whoever reads the database directly while a secret poll is open, or a backup from that time, could find out who chose what.
 - Nobody checks adverts before they appear; reports find what is wrong. The app takes no money for them. The sentence that guards read to helpers was not seen by a lawyer.
 - Small shops: the app checks no licence. **The lawyer has to say what a society and we must do when residents sell food.** Pay of household help is a note of the home and no proof.

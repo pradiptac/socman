@@ -1,5 +1,6 @@
 import type { Report } from "@/lib/api/client";
 import { formatDay, formatMoney, formatMonth } from "@/lib/format";
+import { t } from "@/lib/language";
 
 type Cell = Report["rows"][number][number];
 type Column = Report["columns"][number];
@@ -27,8 +28,16 @@ export function shown(cell: Cell | undefined, kind: Column["kind"], currency: st
 export const isNumber = (kind: Column["kind"]) => !["text", "date", "month"].includes(kind);
 
 export const fileStates = {
-  waiting: "Being written",
-  ready: "Ready",
-  failed: "Could not be written. Ask for it again.",
-  refused: "You may no longer have this report.",
+  get waiting() {
+    return t("Being written");
+  },
+  get ready() {
+    return t("Ready");
+  },
+  get failed() {
+    return t("Could not be written. Ask for it again.");
+  },
+  get refused() {
+    return t("You may no longer have this report.");
+  },
 };

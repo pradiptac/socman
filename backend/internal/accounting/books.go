@@ -3,6 +3,7 @@ package accounting
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -197,6 +198,12 @@ const (
 	Payers = "payers"
 	// FixedDeposits is money that lies at a bank until a day.
 	FixedDeposits = "fixed_deposits"
+	// StaffPay is what staff earned, and PayOwed what of it was not paid out yet.
+	StaffPay = "pay"
+	PayOwed  = "pay_owed"
+	// Store is the value of the parts that are there, and StoreUsed what it went down by.
+	Store     = "store"
+	StoreUsed = "store_used"
 )
 
 type starting struct{ code, name, kind, purpose string }
@@ -206,9 +213,11 @@ var clubChart = []starting{
 	{"1100", "Owed by members", "asset", Dues},
 	{"1200", "Deposits paid", "asset", ""},
 	{"1300", "Fixed deposits", "asset", FixedDeposits},
+	{"1400", "Parts in the store", "asset", Store},
 	{"2100", "Owed to members", "liability", Credit},
 	{"2200", "Bills to pay", "liability", ""},
 	{"2250", "Owed to vendors", "liability", Vendors},
+	{"2260", "Pay owed to staff", "liability", PayOwed},
 	{"2300", "Deposits held", "liability", ""},
 	{"2400", "Taxes to pay", "liability", ""},
 	{"3100", "Opening balances", "equity", Opening},
@@ -219,9 +228,10 @@ var clubChart = []starting{
 	{"4400", "Restaurant", "income", Restaurant},
 	{"4500", "Interest from the bank", "income", ""},
 	{"4900", "Other income", "income", ""},
-	{"5100", "Staff and coaches", "expense", ""},
+	{"5100", "Staff and coaches", "expense", StaffPay},
 	{"5200", "Cleaning", "expense", ""},
 	{"5300", "Repairs and maintenance", "expense", ""},
+	{"5350", "Used from the store", "expense", StoreUsed},
 	{"5400", "Electricity and water", "expense", ""},
 	{"5500", "Office and administration", "expense", ""},
 	{"5600", "Bank charges", "expense", ""},
@@ -235,9 +245,11 @@ var chart = []starting{
 	{"1150", "Owed by others", "asset", Payers},
 	{"1200", "Deposits paid", "asset", ""},
 	{"1300", "Fixed deposits", "asset", FixedDeposits},
+	{"1400", "Parts in the store", "asset", Store},
 	{"2100", "Paid ahead by units", "liability", Credit},
 	{"2200", "Bills to pay", "liability", ""},
 	{"2250", "Owed to vendors", "liability", Vendors},
+	{"2260", "Pay owed to staff", "liability", PayOwed},
 	{"2300", "Deposits held", "liability", Deposits},
 	{"2400", "Taxes to pay", "liability", ""},
 	{"3100", "Opening balances", "equity", Opening},
@@ -246,13 +258,35 @@ var chart = []starting{
 	{"4200", "Late fees", "income", LateFee},
 	{"4300", "Interest from the bank", "income", ""},
 	{"4900", "Other income", "income", ""},
+	{"5050", "Pay of staff", "expense", StaffPay},
 	{"5100", "Security", "expense", ""},
 	{"5200", "Cleaning", "expense", ""},
 	{"5300", "Repairs and maintenance", "expense", ""},
+	{"5350", "Used from the store", "expense", StoreUsed},
 	{"5400", "Electricity and water", "expense", ""},
 	{"5500", "Office and administration", "expense", ""},
 	{"5600", "Bank charges", "expense", ""},
 	{"5900", "Other expenses", "expense", ""},
+}
+
+// AccountOf finds the account that a book has for a purpose. A book that an older release opened can be without it, and
+// gets it now. The caller holds the book.
+func AccountOf(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, purpose string) (uuid.UUID, error) {
+	id, err := q.AccountFor(ctx, dbgen.AccountForParams{BookID: b.ID, Purpose: &purpose})
+	if !database.IsNoRows(err) {
+		return id, err
+	}
+	for _, a := range chart {
+		if a.purpose != purpose {
+			continue
+		}
+		code, err := strconv.ParseInt(a.code, 10, 32)
+		if err != nil {
+			return id, err
+		}
+		return q.AddAccountFor(ctx, dbgen.AddAccountForParams{BookID: b.ID, FromCode: int32(code), Name: a.name, Type: a.kind, Purpose: &purpose})
+	}
+	return id, err
 }
 
 // OpenBook starts the books of a society with a chart of accounts, a cash box and one financial year.

@@ -31,6 +31,7 @@ import { Back } from "@/features/purchasing/frame";
 import { api, call, type Employee, type Workplace } from "@/lib/api/client";
 import { day, money, optionalDay, text } from "@/lib/forms";
 import { formatDate, formatDateTime, formatDay, formatMoney, today } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { EnterTime } from "./attendance";
@@ -73,24 +74,29 @@ export function EmployeeDetails({ id }: { id: string }) {
           const works = !employee.left_on || employee.left_on >= today();
           return (
             <>
-              <Back href="/staff/people">All staff</Back>
+              <Back href="/staff/people">{t("All staff")}</Back>
               <PageHeader
                 title={employee.name}
-                intro={`${employee.job_title}, number ${employee.number}`}
+                intro={t("{job_title}, number {number}", {
+                  job_title: employee.job_title,
+                  number: employee.number,
+                })}
                 action={
                   manages && (
                     <div className="flex flex-wrap gap-3">
                       {others && works && (
                         <Button onClick={() => show({ name: "end" })}>
-                          {employee.left_on ? "Change the last day" : "Record that they leave"}
+                          {employee.left_on
+                            ? t("Change the last day")
+                            : t("Record that they leave")}
                         </Button>
                       )}
                       {works && employee.login !== "active" && employee.email && (
                         <Button onClick={() => show({ name: "invite" })}>
-                          {employee.login === "none" ? "Give them a login" : "Invite again"}
+                          {employee.login === "none" ? t("Give them a login") : t("Invite again")}
                         </Button>
                       )}
-                      <Button onClick={() => show({ name: "edit" })}>Edit</Button>
+                      <Button onClick={() => show({ name: "edit" })}>{t("Edit")}</Button>
                     </div>
                   )
                 }
@@ -100,15 +106,15 @@ export function EmployeeDetails({ id }: { id: string }) {
                 {employee.left_on && (
                   <Notice tone="warning">
                     <p>
-                      {works ? "Last day" : "Left on"} {formatDay(employee.left_on)}
+                      {works ? t("Last day") : t("Left on")} {formatDay(employee.left_on)}
                       {employee.left_reason && `: ${employee.left_reason}`}.{" "}
                       {works
-                        ? "The day after, their login stops working here."
-                        : "Their login no longer works here."}
+                        ? t("The day after, their login stops working here.")
+                        : t("Their login no longer works here.")}
                     </p>
                     {manages && others && works && (
                       <Button variant="quiet" onClick={() => show({ name: "stay" })}>
-                        They stay after all
+                        {t("They stay after all")}
                       </Button>
                     )}
                   </Notice>
@@ -170,9 +176,15 @@ export function EmployeeDetails({ id }: { id: string }) {
 }
 
 const logins: Record<Employee["login"], string> = {
-  none: "None",
-  invited: "Invited, not used yet",
-  active: "Yes",
+  get none() {
+    return t("None");
+  },
+  get invited() {
+    return t("Invited, not used yet");
+  },
+  get active() {
+    return t("Yes");
+  },
 };
 
 function About({ employee }: { employee: Employee }) {
@@ -180,15 +192,15 @@ function About({ employee }: { employee: Employee }) {
     <Panel className="p-6">
       <Facts
         items={[
-          ["Works", employmentKinds[employee.kind]],
-          ["Since", formatDay(employee.joined_on)],
-          ["For", employee.club_name ?? "The society"],
-          ["Team", employee.department_name ?? "None"],
-          ["Supervisor", employee.supervisor_name ?? "Nobody"],
-          ["Free every week", daysOff(employee.days_off)],
-          ["Phone", employee.phone ?? "Not recorded"],
-          ["Email", employee.email ?? "Not recorded"],
-          ["Login", logins[employee.login]],
+          [t("Works"), employmentKinds[employee.kind]],
+          [t("Since"), formatDay(employee.joined_on)],
+          [t("For"), employee.club_name ?? t("The society")],
+          [t("Team"), employee.department_name ?? t("None")],
+          [t("Supervisor"), employee.supervisor_name ?? t("Nobody")],
+          [t("Free every week"), daysOff(employee.days_off)],
+          [t("Phone"), employee.phone ?? t("Not recorded")],
+          [t("Email"), employee.email ?? t("Not recorded")],
+          [t("Login"), logins[employee.login]],
         ]}
       />
     </Panel>
@@ -208,23 +220,34 @@ function Pay({ employee, onAdd }: { employee: Employee; onAdd?: () => void }) {
       ).data,
   });
   return (
-    <Section title="Pay" action={onAdd && <Button onClick={onAdd}>Change the pay</Button>}>
+    <Section
+      title={t("Pay")}
+      action={onAdd && <Button onClick={onAdd}>{t("Change the pay")}</Button>}
+    >
       <Loaded query={rates}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>No pay is recorded yet.</Empty>
+              <Empty>{t("No pay is recorded yet.")}</Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((rate) => (
                   <li key={rate.id} className="px-4 py-3">
-                    <strong className="tabular-nums">
-                      {formatMoney(rate.monthly_minor, employee.currency)}
-                    </strong>{" "}
-                    a month from {formatDay(rate.from_on)}
-                    <span className="block text-sm text-muted-foreground">
-                      Entered by {rate.created_by ?? "someone"} on {formatDate(rate.created_at)}
-                    </span>
+                    {tx(
+                      "<1>{monthly_minor}</1> a month from {from_on}<2>Entered by {created_by} on {created_at}</2>",
+                      {
+                        monthly_minor: formatMoney(rate.monthly_minor, employee.currency),
+                        from_on: formatDay(rate.from_on),
+                        created_by: rate.created_by ?? t("someone"),
+                        created_at: formatDate(rate.created_at),
+                      },
+                      {
+                        1: (inner) => <strong className="tabular-nums">{inner}</strong>,
+                        2: (inner) => (
+                          <span className="block text-sm text-muted-foreground">{inner}</span>
+                        ),
+                      },
+                    )}
                   </li>
                 ))}
               </ul>
@@ -261,14 +284,14 @@ function Attendance({
   });
   return (
     <Section
-      title="Attendance in the last 31 days"
-      action={onAdd && <Button onClick={onAdd}>Enter a time</Button>}
+      title={t("Attendance in the last 31 days")}
+      action={onAdd && <Button onClick={onAdd}>{t("Enter a time")}</Button>}
     >
       <Loaded query={query}>
         {({ days, events }) => (
           <Panel>
             {days.length === 0 && events.length === 0 ? (
-              <Empty>No times were recorded.</Empty>
+              <Empty>{t("No times were recorded.")}</Empty>
             ) : (
               <>
                 <ul className="divide-y divide-border">
@@ -277,14 +300,14 @@ function Attendance({
                       <span className="font-medium">{formatWeekday(day.day)}</span>
                       <span className="tabular-nums">
                         {hoursOf(day)}, {duration(day.minutes)}{" "}
-                        {day.unfinished && <Badge attention>Never checked out</Badge>}
+                        {day.unfinished && <Badge attention>{t("Never checked out")}</Badge>}
                       </span>
                     </li>
                   ))}
                 </ul>
                 <details className="border-t border-border px-4 py-3">
                   <summary className="cursor-pointer font-medium text-primary">
-                    Every time with who entered it
+                    {t("Every time with who entered it")}
                   </summary>
                   <ul className="mt-2 divide-y divide-border">
                     {events.map((event) => (
@@ -293,7 +316,7 @@ function Attendance({
                         className="flex flex-wrap items-center justify-between gap-x-6 py-2"
                       >
                         <span className={event.cancelled_reason ? "text-muted-foreground" : ""}>
-                          {event.kind === "in" ? "Came" : "Left"}{" "}
+                          {event.kind === "in" ? t("Came") : t("Left")}{" "}
                           {formatDateTime(event.happened_at)}
                           <span className="block text-sm text-muted-foreground">
                             {enteredBy(event)}
@@ -301,14 +324,16 @@ function Attendance({
                           </span>
                           {event.cancelled_reason && (
                             <span className="block text-sm">
-                              Taken out by {event.cancelled_by ?? "someone"}:{" "}
-                              {event.cancelled_reason}
+                              {t("Taken out by {cancelled_by}: {cancelled_reason}", {
+                                cancelled_by: event.cancelled_by ?? t("someone"),
+                                cancelled_reason: event.cancelled_reason,
+                              })}
                             </span>
                           )}
                         </span>
                         {cancels && !event.cancelled_reason && (
                           <Button variant="quiet" onClick={() => setWrong(event.id)}>
-                            Take out
+                            {t("Take out")}
                             <span className="sr-only"> {atClock(event.happened_at)}</span>
                           </Button>
                         )}
@@ -323,8 +348,8 @@ function Attendance({
       </Loaded>
       {wrong && (
         <ReasonDialog
-          title="Take out this time?"
-          confirm="Take out"
+          title={t("Take out this time?")}
+          confirm={t("Take out")}
           onClose={() => setWrong(undefined)}
           onSave={async (reason) => {
             await call(
@@ -334,7 +359,7 @@ function Attendance({
               }),
             );
             setWrong(undefined);
-            await onDone("The time no longer counts. It stays in the list with your reason.");
+            await onDone(t("The time no longer counts. It stays in the list with your reason."));
           }}
         />
       )}
@@ -364,7 +389,10 @@ function LeaveOf({
       ).data,
   });
   return (
-    <Section title="Leave" action={onAdd && <Button onClick={onAdd}>Enter leave</Button>}>
+    <Section
+      title={t("Leave")}
+      action={onAdd && <Button onClick={onAdd}>{t("Enter leave")}</Button>}
+    >
       <Loaded query={query}>
         {(leave) => (
           <Panel>
@@ -376,7 +404,7 @@ function LeaveOf({
                   ? (request) =>
                       request.status === "approved" && (
                         <Button variant="quiet" onClick={() => setOpen(request.id)}>
-                          Cancel this leave
+                          {t("Cancel this leave")}
                         </Button>
                       )
                   : undefined
@@ -418,19 +446,19 @@ function Papers({
   };
   return (
     <Section
-      title="Documents"
+      title={t("Documents")}
       action={
         onAdd && (
           <Button onClick={onAdd}>
             <Plus aria-hidden />
-            Add a document
+            {t("Add a document")}
           </Button>
         )
       }
     >
       <Panel>
         {documents.length === 0 ? (
-          <Empty>No documents yet.</Empty>
+          <Empty>{t("No documents yet.")}</Empty>
         ) : (
           <ul className="divide-y divide-border">
             {documents.map((document) => (
@@ -442,18 +470,21 @@ function Papers({
                   <p className="font-medium">
                     {document.title}{" "}
                     {document.expires_on && document.expires_on < today() && (
-                      <Badge attention>No longer valid</Badge>
+                      <Badge attention>{t("No longer valid")}</Badge>
                     )}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {paperKinds[document.kind]}
-                    {document.expires_on && `, valid until ${formatDay(document.expires_on)}`}
+                    {document.expires_on &&
+                      t(", valid until {expires_on}", {
+                        expires_on: formatDay(document.expires_on),
+                      })}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-x-4">
                   {document.file_name ? (
                     <OpenFile
-                      words="Download"
+                      words={t("Download")}
                       about={document.title}
                       read={() =>
                         call(
@@ -466,13 +497,15 @@ function Papers({
                   ) : (
                     onAdd && (
                       <Button variant="quiet" onClick={() => setOpen({ name: "file", document })}>
-                        Add the file<span className="sr-only">: {document.title}</span>
+                        {t("Add the file")}
+                        <span className="sr-only">: {document.title}</span>
                       </Button>
                     )
                   )}
                   {onAdd && (
                     <Button variant="quiet" onClick={() => setOpen({ name: "remove", document })}>
-                      Remove<span className="sr-only">: {document.title}</span>
+                      {t("Remove")}
+                      <span className="sr-only">: {document.title}</span>
                     </Button>
                   )}
                 </div>
@@ -484,7 +517,7 @@ function Papers({
       {open?.name === "file" && (
         <FileDialog
           title={open.document.title}
-          save="Add file"
+          save={t("Add file")}
           onClose={close}
           onSend={async (form) => {
             await call(
@@ -494,14 +527,14 @@ function Papers({
                 bodySerializer: () => form,
               }),
             );
-            await finish("The file was added.");
+            await finish(t("The file was added."));
           }}
         />
       )}
       {open?.name === "remove" && (
         <ActionDialog
-          title={`Remove “${open.document.title}”?`}
-          confirm="Remove"
+          title={t("Remove “{title}”?", { title: open.document.title })}
+          confirm={t("Remove")}
           onClose={close}
           onSave={async () => {
             await call(
@@ -509,10 +542,10 @@ function Papers({
                 params: { path: { documentId: open.document.id } },
               }),
             );
-            await finish("The document was removed.");
+            await finish(t("The document was removed."));
           }}
         >
-          <p>Its file goes as well.</p>
+          <p>{t("Its file goes as well.")}</p>
         </ActionDialog>
       )}
     </Section>
@@ -540,53 +573,55 @@ function Dialogs({
           place={place}
           employee={employee}
           onClose={close}
-          onDone={() => finish("The details were saved.")}
+          onDone={() => finish(t("The details were saved."))}
         />
       );
     case "invite":
       return (
         <ActionDialog
-          title={`Send ${employee.name} an invitation?`}
-          confirm="Send invitation"
+          title={t("Send {name} an invitation?", { name: employee.name })}
+          confirm={t("Send invitation")}
           tone="primary"
           onClose={close}
           onSave={async () => {
             await call(api.POST("/employees/{employeeId}/invite", { params }));
-            await finish(`${employee.name} gets an email.`);
+            await finish(t("{name} gets an email.", { name: employee.name }));
           }}
         >
           <p>
-            With their login they check in and out, see their shifts and pay, and ask for leave.
-            They see nothing about others.
+            {t(
+              "With their login they check in and out, see their shifts and pay, and ask for leave. They see nothing about others.",
+            )}
           </p>
         </ActionDialog>
       );
     case "end":
       return (
         <FormDialog
-          title={`${employee.name} leaves`}
+          title={t("{name} leaves", { name: employee.name })}
           schema={z.object({ left_on: day, reason: text(500) })}
           defaults={{ left_on: employee.left_on ?? today(), reason: employee.left_reason ?? "" }}
-          save="Save last day"
+          save={t("Save last day")}
           tone="danger"
           onClose={close}
           onSave={async (body) => {
             await call(api.POST("/employees/{employeeId}/end", { params, body }));
-            await finish("The last day was saved.");
+            await finish(t("The last day was saved."));
           }}
         >
           {(form) => (
             <>
               <p>
-                The day after, they are signed out everywhere, and their roles, shifts and leave
-                here end. Their records stay.
+                {t(
+                  "The day after, they are signed out everywhere, and their roles, shifts and leave here end. Their records stay.",
+                )}
               </p>
-              <Input form={form} name="left_on" type="date" label="Last day" />
+              <Input form={form} name="left_on" type="date" label={t("Last day")} />
               <TextArea
                 form={form}
                 name="reason"
-                label="Reason"
-                hint="Only the office sees it."
+                label={t("Reason")}
+                hint={t("Only the office sees it.")}
                 rows={2}
               />
             </>
@@ -596,8 +631,8 @@ function Dialogs({
     case "stay":
       return (
         <ActionDialog
-          title={`${employee.name} stays?`}
-          confirm="They stay"
+          title={t("{name} stays?", { name: employee.name })}
+          confirm={t("They stay")}
           tone="primary"
           onClose={close}
           onSave={async () => {
@@ -607,10 +642,10 @@ function Dialogs({
                 body: { left_on: null, reason: null },
               }),
             );
-            await finish("The last day was taken back.");
+            await finish(t("The last day was taken back."));
           }}
         >
-          <p>Shifts and leave after the last day have to be planned again.</p>
+          <p>{t("Shifts and leave after the last day have to be planned again.")}</p>
         </ActionDialog>
       );
     case "time":
@@ -620,20 +655,20 @@ function Dialogs({
         <EnterLeave
           id={employee.id}
           onClose={close}
-          onDone={() => finish("The leave was entered and is approved.")}
+          onDone={() => finish(t("The leave was entered and is approved."))}
         />
       );
     case "pay":
       return (
         <FormDialog
-          title="Change the pay"
+          title={t("Change the pay")}
           schema={z.object({ from_on: day, monthly_minor: money(employee.currency) })}
           defaults={{ from_on: `${today().slice(0, 7)}-01`, monthly_minor: "" }}
-          save="Save pay"
+          save={t("Save pay")}
           onClose={close}
           onSave={async (body) => {
             await call(api.POST("/employees/{employeeId}/pay-rates", { params, body }));
-            await finish("The pay was saved.");
+            await finish(t("The pay was saved."));
           }}
         >
           {(form) => (
@@ -642,9 +677,9 @@ function Dialogs({
                 form={form}
                 name="monthly_minor"
                 inputMode="decimal"
-                label={`Pay for a month in ${employee.currency}`}
+                label={t("Pay for a month in {currency}", { currency: employee.currency })}
               />
-              <Input form={form} name="from_on" type="date" label="From" />
+              <Input form={form} name="from_on" type="date" label={t("From")} />
             </>
           )}
         </FormDialog>
@@ -652,7 +687,7 @@ function Dialogs({
     case "document":
       return (
         <FormDialog
-          title="Add a document"
+          title={t("Add a document")}
           schema={z.object({
             kind: z.enum([
               "contract",
@@ -666,28 +701,33 @@ function Dialogs({
             expires_on: optionalDay,
           })}
           defaults={{ kind: "contract", title: "", expires_on: "" }}
-          save="Add document"
+          save={t("Add document")}
           onClose={close}
           onSave={async (body) => {
             await call(api.POST("/employees/{employeeId}/documents", { params, body }));
-            await finish("The document was added. Now add its file.");
+            await finish(t("The document was added. Now add its file."));
           }}
         >
           {(form) => (
             <>
-              <Select form={form} name="kind" label="Kind" options={Object.entries(paperKinds)} />
+              <Select
+                form={form}
+                name="kind"
+                label={t("Kind")}
+                options={Object.entries(paperKinds)}
+              />
               <Input
                 form={form}
                 name="title"
-                label="Name"
-                hint="Do not write the number of an identity document here."
+                label={t("Name")}
+                hint={t("Do not write the number of an identity document here.")}
               />
               <Input
                 form={form}
                 name="expires_on"
                 type="date"
-                label="Valid until (optional)"
-                hint="The office is reminded before that day."
+                label={t("Valid until (optional)")}
+                hint={t("The office is reminded before that day.")}
               />
             </>
           )}
@@ -718,8 +758,8 @@ function EnterLeave({
   if (!leave.data) return null;
   return (
     <AskForLeave
-      title="Enter leave"
-      save="Save leave"
+      title={t("Enter leave")}
+      save={t("Save leave")}
       balances={leave.data.balances}
       onClose={onClose}
       onSave={async (body, key) => {

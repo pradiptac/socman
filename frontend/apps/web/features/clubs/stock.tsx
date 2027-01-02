@@ -1,6 +1,7 @@
 "use client";
 
 import { Store } from "@/features/maintenance/parts";
+import { t } from "@/lib/language";
 
 import { InClub, useMayIn } from "./frame";
 import { useClub } from "./data";
@@ -11,8 +12,11 @@ export function ClubStock({ id }: { id: string }) {
     <InClub id={id}>
       {(club) => (
         <Store
-          title="Stock"
-          intro={`What ${club.name} has in store. Orders that arrive are added by themselves; take out what was used.`}
+          title={t("Stock")}
+          intro={t(
+            "What {name} has in store. Orders that arrive are added by themselves; take out what was used.",
+            { name: club.name },
+          )}
           noun="thing"
           clubId={club.id}
           manages={may("maintenance.part.manage")}

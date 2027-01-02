@@ -28,6 +28,7 @@ import {
 } from "@/lib/api/client";
 import { useIdempotencyKey } from "@/lib/forms";
 import { formatDate, formatDay } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
 import { fileStates, isNumber, shown } from "./words";
@@ -68,8 +69,10 @@ export function Reports() {
   return (
     <>
       <PageHeader
-        title="Reports"
-        intro="Worked out from the records each time you look. You can take them along for Excel, or hear each month that they are there."
+        title={t("Reports")}
+        intro={t(
+          "Worked out from the records each time you look. You can take them along for Excel, or hear each month that they are there.",
+        )}
       />
       <Loaded query={offers}>
         {(items) => {
@@ -78,7 +81,7 @@ export function Reports() {
             <div className="space-y-8">
               {places.length === 0 && (
                 <Panel>
-                  <Empty>There are no reports for your role.</Empty>
+                  <Empty>{t("There are no reports for your role.")}</Empty>
                 </Panel>
               )}
               {places.map((place) => (
@@ -93,7 +96,7 @@ export function Reports() {
                               <Link href={address(offer)} className="link">
                                 {offer.name}
                               </Link>
-                              {offer.monthly && <Badge>Each month</Badge>}
+                              {offer.monthly && <Badge>{t("Each month")}</Badge>}
                             </p>
                             <p className="text-sm text-muted-foreground">{offer.about}</p>
                           </li>
@@ -115,7 +118,9 @@ export function Reports() {
 }
 
 const span = ({ from, until }: Pick<Report, "from" | "until">) =>
-  from === until ? formatDay(until) : `${formatDay(from)} to ${formatDay(until)}`;
+  from === until
+    ? formatDay(until)
+    : t("{from} to {until}", { from: formatDay(from), until: formatDay(until) });
 
 function Files({
   query,
@@ -126,7 +131,7 @@ function Files({
 }) {
   if (query.data?.length === 0) return null;
   return (
-    <Section title="Your files">
+    <Section title={t("Your files")}>
       <Loaded query={query}>
         {(files) => (
           <Panel>
@@ -160,11 +165,11 @@ function FileAction({ file }: { file: ReportExport }) {
     <div className="flex flex-wrap items-center gap-x-4">
       {file.expires_at && (
         <span className="text-sm text-muted-foreground">
-          Kept until {formatDate(file.expires_at)}
+          {t("Kept until {expires_at}", { expires_at: formatDate(file.expires_at) })}
         </span>
       )}
       <OpenFile
-        words="Download"
+        words={t("Download")}
         about={`${file.name}, ${span(file)}`}
         read={() =>
           call(
@@ -209,7 +214,7 @@ export function ReportDetails({ report }: { report: string }) {
     <>
       <p className="mb-3 print:hidden">
         <Link href="/reports" className="link">
-          All reports
+          {t("All reports")}
         </Link>
       </p>
       {query.error && query.data && <FormError message={errorMessage(query.error)} />}
@@ -272,21 +277,21 @@ function Sheet({
   const cell = (value: Report["rows"][number][number] | undefined, at: number) =>
     shown(value, report.columns[at]!.kind, report.currency);
   const about = {
-    now: `As of ${formatDay(report.until)}`,
+    now: t("As of {until}", { until: formatDay(report.until) }),
     span: span(report),
-    year: `The financial year that ${formatDay(report.until)} is in`,
+    year: t("The financial year that {until} is in", { until: formatDay(report.until) }),
   }[report.period];
   const amounts = report.columns.some((column) => column.kind === "money");
   return (
     <>
       <PageHeader
         title={report.name}
-        intro={`${report.place}. ${about}${amounts ? `, amounts in ${report.currency}` : ""}.`}
+        intro={`${report.place}. ${about}${amounts ? t(", amounts in {currency}", { currency: report.currency }) : ""}.`}
         action={
           <div className="flex flex-wrap items-center gap-3 print:hidden">
             {offer?.can_export && !me.context.read_only && (
               <Button busy={take.isPending} onClick={() => take.mutate()}>
-                Make a file for Excel
+                {t("Make a file for Excel")}
               </Button>
             )}
             <PrintButton />
@@ -304,7 +309,7 @@ function Sheet({
             role="status"
             className="flex flex-wrap items-center gap-x-4 rounded-lg border border-primary/25 bg-primary-soft px-4 py-2"
           >
-            <p>{mine.status === "ready" ? "Your file is ready." : "Your file"}</p>
+            <p>{mine.status === "ready" ? t("Your file is ready.") : t("Your file")}</p>
             <FileAction file={mine} />
           </div>
         )}
@@ -319,7 +324,7 @@ function Sheet({
       </div>
       <Panel>
         {report.rows.length === 0 ? (
-          <Empty>Nothing was recorded in this time.</Empty>
+          <Empty>{t("Nothing was recorded in this time.")}</Empty>
         ) : (
           <div role="region" aria-label={report.name} tabIndex={0} className="overflow-x-auto">
             <table className="table">
@@ -378,8 +383,10 @@ function Sheet({
       {offer && (
         <Panel className="mt-6 max-w-prose print:hidden">
           <Toggle
-            label="Tell me each month"
-            hint="On the first of the month you get a message with a link to this report. It opens after signing in."
+            label={t("Tell me each month")}
+            hint={t(
+              "On the first of the month you get a message with a link to this report. It opens after signing in.",
+            )}
             checked={(monthly.isPending ? monthly.variables : undefined) ?? offer.monthly}
             disabled={me.context.read_only}
             onChange={(next) => monthly.mutate(next)}

@@ -8,6 +8,7 @@ import { Badge, Button, Dialog, Empty, Loaded, LoadMore, PageHeader, Panel } fro
 import { api, call, type SparePart } from "@/lib/api/client";
 import { optionalMoney, optionalText, text } from "@/lib/forms";
 import { formatDateTime, formatMoney, typedMoney } from "@/lib/format";
+import { say, t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -25,8 +26,10 @@ export function Parts() {
     <>
       <MaintenanceTabs />
       <Store
-        title="Spare parts"
-        intro="What is in the store. Parts that are taken for a job are recorded on the page of that job."
+        title={t("Spare parts")}
+        intro={t(
+          "What is in the store. Parts that are taken for a job are recorded on the page of that job.",
+        )}
         noun="part"
         manages={may("maintenance.part.manage")}
       />
@@ -61,7 +64,7 @@ export function Store({
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
-              Add a {noun}
+              {noun === "part" ? t("Add a part") : t("Add a thing")}
             </Button>
           )
         }
@@ -72,32 +75,35 @@ export function Store({
           <Panel>
             {manages && rows.some((part) => part.value_minor !== null) && (
               <p className="border-b border-border px-4 py-3">
-                What is in the store is worth{" "}
-                <strong className="tabular-nums">
-                  {formatMoney(
-                    rows.reduce((sum, part) => sum + (part.value_minor ?? 0), 0),
-                    currency,
-                  )}
-                </strong>
-                {unpriced(rows)}. The accounts do not use this.
+                {tx(
+                  "What is in the store is worth <1>{value}</1>{value2}. The accounts do not use this.",
+                  {
+                    value: formatMoney(
+                      rows.reduce((sum, part) => sum + (part.value_minor ?? 0), 0),
+                      currency,
+                    ),
+                    value2: unpriced(rows),
+                  },
+                  { 1: (inner) => <strong className="tabular-nums">{inner}</strong> },
+                )}
               </p>
             )}
             {rows.length === 0 ? (
-              <Empty>There is nothing in the list yet.</Empty>
+              <Empty>{t("There is nothing in the list yet.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">{clubId ? "What" : "Part"}</th>
-                    <th scope="col">In the store</th>
-                    <th scope="col">Place</th>
+                    <th scope="col">{clubId ? t("What") : t("Part")}</th>
+                    <th scope="col">{t("In the store")}</th>
+                    <th scope="col">{t("Place")}</th>
                     {manages && (
                       <th scope="col" className="amount">
-                        Worth
+                        {t("Worth")}
                       </th>
                     )}
                     <th scope="col">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t("Actions")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -112,19 +118,20 @@ export function Store({
                     return (
                       <tr key={part.id}>
                         <td className="font-semibold">
-                          {part.name} {part.status === "retired" && <Badge>No longer used</Badge>}
+                          {part.name}{" "}
+                          {part.status === "retired" && <Badge>{t("No longer used")}</Badge>}
                         </td>
-                        <td data-label="In the store">
+                        <td data-label={t("In the store")}>
                           {count(part.on_hand, part.unit)}{" "}
                           {part.status === "active" && part.on_hand < part.minimum && (
-                            <Badge attention>Running low</Badge>
+                            <Badge attention>{t("Running low")}</Badge>
                           )}
                         </td>
-                        <td data-label="Place">{part.place ?? "Not recorded"}</td>
+                        <td data-label={t("Place")}>{part.place ?? t("Not recorded")}</td>
                         {manages && (
-                          <td data-label="Worth" className="amount">
+                          <td data-label={t("Worth")} className="amount">
                             {part.value_minor === null
-                              ? "No price"
+                              ? t("No price")
                               : formatMoney(part.value_minor, currency)}
                           </td>
                         )}
@@ -132,13 +139,13 @@ export function Store({
                           <div className="flex flex-wrap gap-x-4 sm:justify-end">
                             {manages && part.status === "active" && (
                               <>
-                                {button("receive", "Add stock")}
-                                {clubId && button("take", "Take out")}
-                                {button("count", "Correct")}
+                                {button("receive", t("Add stock"))}
+                                {clubId && button("take", t("Take out"))}
+                                {button("count", t("Correct"))}
                               </>
                             )}
-                            {manages && button("edit", "Edit")}
-                            {button("history", "History")}
+                            {manages && button("edit", t("Edit"))}
+                            {button("history", t("History"))}
                           </div>
                         </td>
                       </tr>
@@ -170,21 +177,23 @@ export function Store({
 const quantity = z
   .string()
   .trim()
-  .regex(/^\d{1,7}(\.\d{1,3})?$/, "Enter a number, such as 2 or 1.5.")
+  .regex(/^\d{1,7}(\.\d{1,3})?$/, say("Enter a number, such as 2 or 1.5."))
   .transform(Number);
 
 /** How many things are in the store without a price, because the sum leaves them out. */
 function unpriced(rows: SparePart[]) {
   const count = rows.filter((part) => part.on_hand > 0 && part.price_minor === null).length;
   if (count === 0) return "";
-  return count === 1 ? ", without 1 that has no price" : `, without ${count} that have no price`;
+  return count === 1
+    ? t(", without 1 that has no price")
+    : t(", without {count} that have no price", { count });
 }
 
 const partForm = (currency: string) =>
   z.object({
     price_minor: optionalMoney(currency).refine(
       (minor) => minor !== 0,
-      "Enter more than zero, or leave it empty.",
+      t("Enter more than zero, or leave it empty."),
     ),
     name: text(120),
     unit: text(20),
@@ -206,7 +215,13 @@ function PartForm({
   const { currency } = me.context;
   return (
     <FormDialog
-      title={part ? `Edit ${part.name}` : `Add a ${noun}`}
+      title={
+        part
+          ? t("Edit {name}", { name: part.name })
+          : noun === "part"
+            ? t("Add a part")
+            : t("Add a thing")
+      }
       schema={partForm(currency)}
       defaults={{
         name: part?.name ?? "",
@@ -216,7 +231,7 @@ function PartForm({
         price_minor: part?.price_minor ? typedMoney(part.price_minor, currency) : "",
         status: part?.status ?? "active",
       }}
-      save={part ? "Save changes" : `Add ${noun}`}
+      save={part ? t("Save changes") : noun === "part" ? t("Add part") : t("Add thing")}
       onClose={onClose}
       onSave={async ({ status, ...body }) => {
         if (part) {
@@ -226,7 +241,7 @@ function PartForm({
               body: { ...body, status, version: part.version },
             }),
           );
-          return onDone("The changes were saved.");
+          return onDone(t("The changes were saved."));
         }
         await call(
           clubId
@@ -236,43 +251,50 @@ function PartForm({
                 body,
               }),
         );
-        return onDone(`${body.name} was added. Use “Add stock” for what is in the store.`);
+        return onDone(
+          t("{name} was added. Use “Add stock” for what is in the store.", { name: body.name }),
+        );
       }}
     >
       {(form) => (
         <>
-          <Input form={form} name="name" label="Name" />
+          <Input form={form} name="name" label={t("Name")} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
               form={form}
               name="unit"
-              label="Counted in"
-              hint="Such as pieces, metres or litres."
+              label={t("Counted in")}
+              hint={t("Such as pieces, metres or litres.")}
             />
             <Input
               form={form}
               name="minimum"
               inputMode="decimal"
-              label="Smallest stock"
-              hint="Below it, you get a message."
+              label={t("Smallest stock")}
+              hint={t("Below it, you get a message.")}
             />
           </div>
-          <Input form={form} name="place" label="Place (optional)" hint="Such as Shelf 3." />
+          <Input
+            form={form}
+            name="place"
+            label={t("Place (optional)")}
+            hint={t("Such as Shelf 3.")}
+          />
           <Input
             form={form}
             name="price_minor"
             inputMode="decimal"
-            label={`Price of one in ${currency} (optional)`}
-            hint="It shows what the store is worth. The accounts do not use it."
+            label={t("Price of one in {currency} (optional)", { currency })}
+            hint={t("It shows what the store is worth. The accounts do not use it.")}
           />
           {part && (
             <Select
               form={form}
               name="status"
-              label="Use"
+              label={t("Use")}
               options={[
-                ["active", "In use"],
-                ["retired", "No longer used"],
+                ["active", t("In use")],
+                ["retired", t("No longer used")],
               ]}
             />
           )}
@@ -284,24 +306,40 @@ function PartForm({
 
 const moving = {
   receive: {
-    title: (name: string) => `Add stock of ${name}`,
-    amount: "Received",
-    hint: "Such as the number of the delivery.",
-    save: "Add stock",
+    title: (name: string) => t("Add stock of {name}", { name }),
+    get amount() {
+      return t("Received");
+    },
+    get hint() {
+      return t("Such as the number of the delivery.");
+    },
+    get save() {
+      return t("Add stock");
+    },
     sent: "received",
   },
   take: {
-    title: (name: string) => `Take out ${name}`,
-    amount: "Used",
-    hint: "Such as what it was for.",
-    save: "Take out",
+    title: (name: string) => t("Take out {name}", { name }),
+    get amount() {
+      return t("Used");
+    },
+    get hint() {
+      return t("Such as what it was for.");
+    },
+    get save() {
+      return t("Take out");
+    },
     sent: "taken",
   },
   count: {
-    title: (name: string) => `How much ${name} is there really?`,
-    amount: "Counted",
+    title: (name: string) => t("How much {name} is there really?", { name }),
+    get amount() {
+      return t("Counted");
+    },
     hint: undefined,
-    save: "Correct",
+    get save() {
+      return t("Correct");
+    },
     sent: "counted",
   },
 } as const;
@@ -324,22 +362,22 @@ function Move({ part, kind, onClose, onDone }: Saved & { part: SparePart; kind: 
             body: { ...values, kind: words.sent },
           }),
         );
-        await onDone(`The stock of ${part.name} was updated.`);
+        await onDone(t("The stock of {name} was updated.", { name: part.name }));
       }}
     >
       {(form) => (
         <>
-          <p>{count(part.on_hand, part.unit)} are recorded.</p>
+          <p>{t("{value} are recorded.", { value: count(part.on_hand, part.unit) })}</p>
           <Input
             form={form}
             name="quantity"
             inputMode="decimal"
-            label={`${words.amount}, in ${part.unit}`}
+            label={t("{amount}, in {unit}", { amount: words.amount, unit: part.unit })}
           />
           <Input
             form={form}
             name="note"
-            label={kind === "count" ? "Why it was wrong" : "Note (optional)"}
+            label={kind === "count" ? t("Why it was wrong") : t("Note (optional)")}
             hint={words.hint}
           />
         </>
@@ -358,12 +396,12 @@ function Movements({ part, onClose }: { part: SparePart; onClose: () => void }) 
     ),
   );
   return (
-    <Dialog title={`History of ${part.name}`} onClose={onClose}>
+    <Dialog title={t("History of {name}", { name: part.name })} onClose={onClose}>
       <Loaded query={movements}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>Nothing has been recorded yet.</Empty>
+              <Empty>{t("Nothing has been recorded yet.")}</Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((row) => (
@@ -375,13 +413,20 @@ function Movements({ part, onClose }: { part: SparePart; onClose: () => void }) 
                           (can("maintenance.ticket.assign") ? (
                             <>
                               {" "}
-                              for{" "}
-                              <Link href={`/maintenance/${row.ticket_id}`} className="link">
-                                job {row.ticket_number}
-                              </Link>
+                              {tx(
+                                "for <1>job {ticket_number}</1>",
+                                { ticket_number: row.ticket_number },
+                                {
+                                  1: (inner) => (
+                                    <Link href={`/maintenance/${row.ticket_id}`} className="link">
+                                      {inner}
+                                    </Link>
+                                  ),
+                                },
+                              )}
                             </>
                           ) : (
-                            ` for job ${row.ticket_number}`
+                            t(" for job {ticket_number}", { ticket_number: row.ticket_number })
                           ))}
                       </span>
                       <span>
@@ -402,7 +447,7 @@ function Movements({ part, onClose }: { part: SparePart; onClose: () => void }) 
         )}
       </Loaded>
       <div className="mt-6 flex justify-end">
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={onClose}>{t("Close")}</Button>
       </div>
     </Dialog>
   );

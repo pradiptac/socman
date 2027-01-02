@@ -47,6 +47,11 @@ What they owe is not among the dues of homes. It is on the account "Owed by othe
 
 Enter it for the year. Below it you see each month beside what was spent. Choose an account to plan more for one month, such as painting in May; the others share what is left.
 
+## Pay of staff, and parts in the store
+
+- **Pay:** once a month is approved, an entry with the total waits under Entries. Somebody else posts it. When the money has left the bank, open the month under Staff, Pay, "Enter that it was paid out", and somebody else posts that too.
+- **Parts:** ask your accountant first. Then Settings, "Store in the accounts", "Switch on". After each month an entry waits that brings the books to what is in the store. Parts without a price count as nothing.
+
 ## Less to pay
 
 Open the bill, "Take something off": a discount or a credit note, with a reason that the owner reads. Above the limit a second person approves.

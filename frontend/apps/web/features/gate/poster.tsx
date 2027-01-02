@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Button, Notice } from "@/components/ui";
 import type { Gate } from "@/lib/api/client";
 import { canPrint, print } from "@/lib/app";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
 /** Nobody knows which language a visitor reads, so the sheet has all of them. */
@@ -22,16 +23,17 @@ export function Poster({ gate, token, onBack }: { gate: Gate; token: string; onB
     <>
       <div className="mb-6 space-y-4 print:hidden">
         <div className="flex flex-wrap gap-3">
-          <Button onClick={onBack}>Back to the gates</Button>
+          <Button onClick={onBack}>{t("Back to the gates")}</Button>
           {canPrint() && (
             <Button variant="primary" onClick={print}>
-              Print the code
+              {t("Print the code")}
             </Button>
           )}
         </div>
         <Notice tone="warning">
-          This code is shown only until you leave this page. Put it up where visitors stand and the
-          guard sees them.
+          {t(
+            "This code is shown only until you leave this page. Put it up where visitors stand and the guard sees them.",
+          )}
         </Notice>
       </div>
       <div className="mx-auto max-w-xl rounded-lg border border-border bg-card p-8 text-center print:border-0">
@@ -41,7 +43,7 @@ export function Poster({ gate, token, onBack }: { gate: Gate; token: string; onB
           value={`${window.location.origin}/ask#${token}`}
           size={320}
           marginSize={2}
-          title={`QR code for visitors at ${gate.name}`}
+          title={t("QR code for visitors at {name}", { name: gate.name })}
           className="mx-auto my-6 h-auto max-w-full"
         />
         {lines.map(([lang, words]) => (

@@ -74,7 +74,8 @@ func LoadGrants(ctx context.Context, q *dbgen.Queries, p *Principal) error {
 			TenantID: deref(r.TenantID), SocietyID: deref(r.SocietyID), ScopeID: deref(r.ScopeID),
 		})
 	}
-	if p.TenantID == uuid.Nil {
+	// Few people are denied anything, so most requests need no second question. Without a grant there is nothing to deny.
+	if p.TenantID == uuid.Nil || len(rows) == 0 || !rows[0].HasDenies {
 		return nil
 	}
 	denies, err := q.ListDenies(ctx, dbgen.ListDeniesParams{UserID: p.UserID, TenantID: p.TenantID, SocietyID: Ref(p.SocietyID)})

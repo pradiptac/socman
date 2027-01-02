@@ -232,6 +232,10 @@ SELECT count(*) FROM amenity.waiting w WHERE w.unit_id = @unit_id AND w.status I
 UPDATE amenity.waiting w SET status = 'left' WHERE w.place_id = @place_id AND w.unit_id = @unit_id AND w.status IN ('waiting', 'offered')
     AND NOT EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = w.unit_id AND h.since = w.household_since);
 
+-- name: LeaveWaitingOf :exec
+-- The entries of a home at a place whose row the caller holds.
+UPDATE amenity.waiting SET status = 'left' WHERE place_id = @place_id AND unit_id = @unit_id AND status IN ('waiting', 'offered');
+
 -- name: QueueWaitingPlaces :exec
 -- Runs across all customers. A place whose last look is still to come gets no second one.
 INSERT INTO integrations.outbox_events (tenant_id, aggregate_type, aggregate_id, event_type)
@@ -328,3 +332,7 @@ SELECT b.id, p.name AS place_name, u.code AS unit_code, b.starts_at, b.ends_at, 
 FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id AND p.check_in JOIN property.units u ON u.id = b.unit_id
 WHERE b.society_id = @society_id AND b.status = 'booked' AND b.ends_at > @from_time::timestamptz AND b.starts_at < @until_time::timestamptz
 ORDER BY b.starts_at, p.name, u.code LIMIT 500;
+
+-- name: ListHomeBookings :many
+-- Those of one home among some, in the order in which they are locked everywhere: the place, then its bookings.
+SELECT id, place_id, starts_at, status FROM amenity.bookings WHERE unit_id = @unit_id AND id = ANY (@ids::uuid[]) ORDER BY place_id, starts_at, id;

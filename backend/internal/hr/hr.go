@@ -99,6 +99,8 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/payroll-runs/{payrollRunId}/discard", pay, endpoint.Do(run, s.DiscardPayroll)),
 		route("POST", "/payroll-runs/{payrollRunId}/approve", approvePay, endpoint.Do(run, s.ApprovePayroll)),
 		route("POST", "/payroll-runs/{payrollRunId}/decline", approvePay, endpoint.Act(run, s.DeclinePayroll)),
+		either("POST", "/payroll-runs/{payrollRunId}/entry", endpoint.Do(run, s.EnterPayroll)),
+		either("POST", "/payroll-runs/{payrollRunId}/pay-out", endpoint.Act(run, s.PayOutPayroll)),
 		route("GET", "/payroll-runs/{payrollRunId}/export", authorization.PayrollView, s.exportPayroll(run)),
 		route("PUT", "/payroll-records/{payrollRecordId}", pay, endpoint.Act(record, s.SetPay)),
 

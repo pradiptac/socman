@@ -12,6 +12,7 @@ import { api, call, errorMessage, type UploadReport } from "@/lib/api/client";
 import { app } from "@/lib/app";
 import { useIdempotencyKey } from "@/lib/forms";
 import { formatMoney, today } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { seesDues } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 
@@ -38,13 +39,15 @@ export function BringIn() {
   return (
     <>
       <PageHeader
-        title="Bring in lists"
-        intro="Start with what you have in Excel. Every row is checked first, and nothing is saved until the whole file is right."
+        title={t("Bring in lists")}
+        intro={t(
+          "Start with what you have in Excel. Every row is checked first, and nothing is saved until the whole file is right.",
+        )}
       />
       {kind && (
         <div className="space-y-10">
           <fieldset>
-            <legend className="mb-2 font-medium">What do you bring in?</legend>
+            <legend className="mb-2 font-medium">{t("What do you bring in?")}</legend>
             <div className="flex flex-wrap gap-3">
               {kinds.map((k) => (
                 <label
@@ -181,51 +184,64 @@ function Upload({ kind }: { kind: Kind }) {
   if (ofMoney && books.data && !book) {
     return (
       <Notice>
-        The society has no books yet.{" "}
-        <Link href="/book-settings" className="link">
-          Open them first
-        </Link>
-        {kind === "dues"
-          ? ", and then bring in what is unpaid."
-          : kind === "bills"
-            ? ", and then bring in the bills."
-            : ", and then bring in the payments."}
+        {tx(
+          "The society has no books yet. <1>Open them first</1>{value}",
+          {
+            value:
+              kind === "dues"
+                ? t(", and then bring in what is unpaid.")
+                : kind === "bills"
+                  ? t(", and then bring in the bills.")
+                  : t(", and then bring in the payments."),
+          },
+          {
+            1: (inner) => (
+              <Link href="/book-settings" className="link">
+                {inner}
+              </Link>
+            ),
+          },
+        )}
       </Notice>
     );
   }
   return (
     <div className="space-y-8">
       <Section
-        title="1. Fill in the table"
+        title={t("1. Fill in the table")}
         // The app from a store keeps no files.
         action={
           !app() && (
             <Button onClick={() => save(kind)}>
               <Download aria-hidden />
-              Get the empty table
+              {t("Get the empty table")}
             </Button>
           )
         }
       >
         <p className="mb-3 max-w-prose text-muted-foreground">
-          {table.intro} Replace the rows that show how it is meant. Your own Excel file works too if
-          its first row has these headings, in any order.
+          {t(
+            "{intro} Replace the rows that show how it is meant. Your own Excel file works too if its first row has these headings, in any order.",
+            { intro: table.intro },
+          )}
         </p>
         <Panel>
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Heading</th>
-                <th scope="col">What goes there</th>
+                <th scope="col">{t("Heading")}</th>
+                <th scope="col">{t("What goes there")}</th>
               </tr>
             </thead>
             <tbody>
               {table.columns.map(([name, about, required]) => (
                 <tr key={name}>
-                  <td className="font-semibold whitespace-nowrap">{name}</td>
+                  <td lang="en" className="font-semibold whitespace-nowrap">
+                    {name}
+                  </td>
                   <td>
                     {about}
-                    {required && <span className="text-muted-foreground"> Required.</span>}
+                    {required && <span className="text-muted-foreground"> {t("Required.")}</span>}
                   </td>
                 </tr>
               ))}
@@ -233,10 +249,13 @@ function Upload({ kind }: { kind: Kind }) {
           </table>
         </Panel>
       </Section>
-      <Section title="2. Check your file">
+      <Section title={t("2. Check your file")}>
         <Panel className="space-y-4 p-6">
           {kind === "dues" && (
-            <Field label="Date of the bills" hint="The day on which your books here begin.">
+            <Field
+              label={t("Date of the bills")}
+              hint={t("The day on which your books here begin.")}
+            >
               {(props) => (
                 <input
                   type="date"
@@ -256,9 +275,9 @@ function Upload({ kind }: { kind: Kind }) {
               <div className="grid items-end gap-4 sm:grid-cols-3">
                 {(
                   [
-                    ["Month", "month", month, setMonth],
-                    ["Date of the bills", "date", issueOn, setIssueOn],
-                    ["Pay by (optional)", "date", dueOn, setDueOn],
+                    [t("Month"), "month", month, setMonth],
+                    [t("Date of the bills"), "date", issueOn, setIssueOn],
+                    [t("Pay by (optional)"), "date", dueOn, setDueOn],
                   ] as const
                 ).map(([label, type, value, set]) => (
                   <Field key={label} label={label}>
@@ -278,16 +297,16 @@ function Upload({ kind }: { kind: Kind }) {
                 ))}
               </div>
               <p className="text-sm text-muted-foreground">
-                A month has either these bills or those that CommunityOS prepares. Bookings of
-                shared places and readings of meters are not in your file. They go on the next bills
-                that are prepared here.
+                {t(
+                  "A month has either these bills or those that CommunityOS prepares. Bookings of shared places and readings of meters are not in your file. They go on the next bills that are prepared here.",
+                )}
               </p>
             </>
           )}
           {kind === "payments" && (
             <Field
-              label="Where the money arrived"
-              hint="Use one file for each bank account or cash box."
+              label={t("Where the money arrived")}
+              hint={t("Use one file for each bank account or cash box.")}
             >
               {(props) => (
                 <select
@@ -299,7 +318,7 @@ function Upload({ kind }: { kind: Kind }) {
                     send.reset();
                   }}
                 >
-                  <option value="">Choose one</option>
+                  <option value="">{t("Choose one")}</option>
                   {(accounts.data ?? [])
                     .filter((row) => row.status === "active")
                     .map((row) => (
@@ -312,8 +331,11 @@ function Upload({ kind }: { kind: Kind }) {
             </Field>
           )}
           <Field
-            label="Your file"
-            hint={`Excel (.xlsx) or CSV, up to 5 MB and ${kind === "payments" ? "1,000" : "3,000"} rows. The file itself is not kept.`}
+            label={t("Your file")}
+            hint={t(
+              "Excel (.xlsx) or CSV, up to 5 MB and {value} rows. The file itself is not kept.",
+              { value: kind === "payments" ? "1,000" : "3,000" },
+            )}
             error={problem}
           >
             {(props) => (
@@ -339,33 +361,42 @@ function Upload({ kind }: { kind: Kind }) {
                   setProblem(undefined);
                   send.reset();
                   if (!file) return;
-                  if (file.size > 5 * 1024 * 1024) setProblem("Choose a file of at most 5 MB.");
+                  if (file.size > 5 * 1024 * 1024) setProblem(t("Choose a file of at most 5 MB."));
                   else if (!/\.(xlsx|csv)$/i.test(file.name))
-                    setProblem("Choose an Excel workbook (.xlsx) or a CSV file.");
+                    setProblem(t("Choose an Excel workbook (.xlsx) or a CSV file."));
                   else send.mutate({ file, save: false });
                 }}
               />
             )}
           </Field>
-          {send.isPending && !send.variables.save && <p role="status">Checking every row…</p>}
+          {send.isPending && !send.variables.save && (
+            <p role="status">{t("Checking every row…")}</p>
+          )}
           <FormError message={send.error ? errorMessage(send.error) : undefined} />
           {report && report.problem_count > 0 && (
             <Problems report={report} name={result.file.name} />
           )}
           {report?.saved && (
             <Notice tone="done">
-              Saved: {brings(report, money)}.{" "}
+              {t("Saved: {value}.", { value: brings(report, money) })}{" "}
               {report.run_id && (
                 <>
-                  The bills count once someone else approved them.{" "}
-                  <Link href={`/billing/${report.run_id}`} className="link">
-                    Look at the bills
-                  </Link>
+                  {tx(
+                    "The bills count once someone else approved them. <1>Look at the bills</1>",
+                    {},
+                    {
+                      1: (inner) => (
+                        <Link href={`/billing/${report.run_id}`} className="link">
+                          {inner}
+                        </Link>
+                      ),
+                    },
+                  )}
                 </>
               )}
               {kind === "payments" && (
                 <Link href="/payments" className="link">
-                  Look at the payments
+                  {t("Look at the payments")}
                 </Link>
               )}
             </Notice>
@@ -375,7 +406,11 @@ function Upload({ kind }: { kind: Kind }) {
               <p className="flex items-start gap-3">
                 <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
                 <span>
-                  <strong>{result.file.name} is right.</strong> It brings {brings(report, money)}.
+                  {tx(
+                    "<1>{name} is right.</1> It brings {value}.",
+                    { name: result.file.name, value: brings(report, money) },
+                    { 1: (inner) => <strong>{inner}</strong> },
+                  )}
                 </span>
               </p>
               {report.brings.owners > 0 && (
@@ -387,8 +422,9 @@ function Upload({ kind }: { kind: Kind }) {
                     onChange={(event) => setChecked(event.target.checked)}
                   />
                   <span>
-                    We compared these owners with their papers. They can then sign in and see their
-                    unit without another check.
+                    {t(
+                      "We compared these owners with their papers. They can then sign in and see their unit without another check.",
+                    )}
                   </span>
                 </label>
               )}
@@ -397,11 +433,11 @@ function Upload({ kind }: { kind: Kind }) {
                 disabled={report.brings.owners > 0 && !checked}
                 onClick={() => send.mutate({ file: result.file, save: true })}
               >
-                Save all of it
+                {t("Save all of it")}
               </Button>
             </div>
           )}
-          {send.isPending && send.variables.save && <p role="status">Saving…</p>}
+          {send.isPending && send.variables.save && <p role="status">{t("Saving…")}</p>}
         </Panel>
       </Section>
     </div>
@@ -413,25 +449,27 @@ function Problems({ report, name }: { report: UploadReport; name: string }) {
   return (
     <div className="space-y-3">
       <Notice tone="warning">
-        {name} has {count === 1 ? "1 mistake" : `${count} mistakes`}, so nothing was saved. Correct
-        your file and choose it again.
+        {t("{name} has {value}, so nothing was saved. Correct your file and choose it again.", {
+          name,
+          value: count === 1 ? t("1 mistake") : t("{count} mistakes", { count }),
+        })}
       </Notice>
       <table className="table">
-        <caption className="sr-only">Mistakes in {name}</caption>
+        <caption className="sr-only">{t("Mistakes in {name}", { name })}</caption>
         <thead>
           <tr>
-            <th scope="col">Row</th>
-            <th scope="col">Column</th>
-            <th scope="col">What to correct</th>
+            <th scope="col">{t("Row")}</th>
+            <th scope="col">{t("Column")}</th>
+            <th scope="col">{t("What to correct")}</th>
           </tr>
         </thead>
         <tbody>
           {report.problems.map((problem, i) => (
             <tr key={i}>
-              <td data-label="Row" className="tabular-nums">
+              <td data-label={t("Row")} className="tabular-nums">
                 {problem.row}
               </td>
-              <td data-label="Column">{problem.column}</td>
+              <td data-label={t("Column")}>{problem.column}</td>
               <td>{problem.message}</td>
             </tr>
           ))}
@@ -439,7 +477,9 @@ function Problems({ report, name }: { report: UploadReport; name: string }) {
       </table>
       {count > report.problems.length && (
         <p className="text-muted-foreground">
-          These are the first {report.problems.length}. The rest shows after they are corrected.
+          {t("These are the first {count}. The rest shows after they are corrected.", {
+            count: report.problems.length,
+          })}
         </p>
       )}
     </div>

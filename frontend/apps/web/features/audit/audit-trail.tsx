@@ -3,6 +3,7 @@
 import { Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
@@ -17,21 +18,23 @@ export function AuditTrail() {
   return (
     <>
       <PageHeader
-        title="Audit trail"
-        intro="Who changed what, and what was refused. Nobody can edit or delete these entries."
+        title={t("Audit trail")}
+        intro={t(
+          "Who changed what, and what was refused. Nobody can edit or delete these entries.",
+        )}
       />
       <Loaded query={events}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>Nothing has happened here yet.</Empty>
+              <Empty>{t("Nothing has happened here yet.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">When</th>
-                    <th scope="col">Who</th>
-                    <th scope="col">What</th>
+                    <th scope="col">{t("When")}</th>
+                    <th scope="col">{t("Who")}</th>
+                    <th scope="col">{t("What")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -42,7 +45,7 @@ export function AuditTrail() {
                           {formatDateTime(event.occurred_at)}
                         </time>
                       </td>
-                      <td data-label="Who">{actor(event)}</td>
+                      <td data-label={t("Who")}>{actor(event)}</td>
                       <td>
                         <p
                           className={`font-medium ${event.outcome === "success" ? "" : "text-destructive"}`}

@@ -44,6 +44,7 @@ import {
 } from "@/lib/api/client";
 import { chosen, day, minorUnits, money, optionalMoney, optionalText, text } from "@/lib/forms";
 import { formatDay, formatMoney, formatShare, today, typedMoney } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -67,16 +68,18 @@ export function Bills() {
   const openNew = useOpenNew();
   const { open, show, close } = useDialogs<{ name: "add" }>();
   return (
-    <InPlace title="Bills of vendors">
+    <InPlace title={t("Bills of vendors")}>
       {(place) => (
         <>
           <PageHeader
-            title="Bills of vendors"
-            intro="Someone approves each bill before it is paid. Then it counts in the accounts."
+            title={t("Bills of vendors")}
+            intro={t(
+              "Someone approves each bill before it is paid. Then it counts in the accounts.",
+            )}
             action={
               may("bill.record") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
-                  Enter a bill
+                  {t("Enter a bill")}
                 </Button>
               )
             }
@@ -101,14 +104,14 @@ function BillList({ place }: { place: PurchasingPlace }) {
   const bills = useVendorBills(place.book_id, { open: !all || undefined });
   return (
     <>
-      <OpenOnly all={all} onChange={setAll} words="Show finished bills as well" />
+      <OpenOnly all={all} onChange={setAll} words={t("Show finished bills as well")} />
       <Loaded query={bills}>
         {(rows) => (
           <BillTable
             rows={rows}
             currency={place.currency}
             showVendor
-            empty={all ? "There is no bill yet." : "No bill is waiting or unpaid."}
+            empty={all ? t("There is no bill yet.") : t("No bill is waiting or unpaid.")}
           />
         )}
       </Loaded>
@@ -138,18 +141,18 @@ export function BillTable({
         <table className="table">
           <thead>
             <tr>
-              <th scope="col">Bill</th>
-              {showVendor && <th scope="col">Vendor</th>}
-              <th scope="col">Pay by</th>
+              <th scope="col">{t("Bill")}</th>
+              {showVendor && <th scope="col">{t("Vendor")}</th>}
+              <th scope="col">{t("Pay by")}</th>
               <th scope="col" className="amount">
-                Amount
+                {t("Amount")}
               </th>
               <th scope="col" className="amount">
-                Paid
+                {t("Paid")}
               </th>
               {action && (
                 <th scope="col">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t("Actions")}</span>
                 </th>
               )}
             </tr>
@@ -168,12 +171,12 @@ export function BillTable({
                   <StateBadge state={billState(bill, today())} />
                   <p className="text-sm text-muted-foreground">{bill.description}</p>
                 </td>
-                {showVendor && <td data-label="Vendor">{bill.vendor_name}</td>}
-                <td data-label="Pay by">{formatDay(bill.due_on)}</td>
-                <td data-label="Amount" className="amount">
+                {showVendor && <td data-label={t("Vendor")}>{bill.vendor_name}</td>}
+                <td data-label={t("Pay by")}>{formatDay(bill.due_on)}</td>
+                <td data-label={t("Amount")} className="amount">
                   {formatMoney(bill.total_minor, currency)}
                 </td>
-                <td data-label="Paid" className="amount">
+                <td data-label={t("Paid")} className="amount">
                   {formatMoney(bill.paid_minor, currency)}
                 </td>
                 {action && <td>{action(bill)}</td>}
@@ -222,11 +225,11 @@ export function NewBill({
   const left = Math.max(0, agreed - (source?.record.billed_minor ?? 0));
   return (
     <FormDialog
-      title="Enter a bill"
+      title={t("Enter a bill")}
       schema={z.object({
         ...billForm(currency),
-        vendor_id: chosen("Choose a vendor."),
-        account_id: source ? z.string() : chosen("Choose an account."),
+        vendor_id: chosen(t("Choose a vendor.")),
+        account_id: source ? z.string() : chosen(t("Choose an account.")),
         resolution_id: z.string().transform((value) => value || null),
       })}
       defaults={{
@@ -239,7 +242,7 @@ export function NewBill({
         account_id: "",
         resolution_id: "",
       }}
-      save="Save bill"
+      save={t("Save bill")}
       onClose={onClose}
       onSave={async (body, key) => {
         const { data } = await call(
@@ -262,18 +265,25 @@ export function NewBill({
           <>
             {source ? (
               <p>
-                From <strong>{source.record.vendor_name}</strong> for{" "}
-                {source.kind === "order" ? "order" : "contract"} {source.record.number}. Up to{" "}
-                {formatMoney(left, currency)} can still be billed.
+                {tx(
+                  "From <1>{vendor_name}</1> for {value} {number}. Up to {left} can still be billed.",
+                  {
+                    vendor_name: source.record.vendor_name,
+                    value: source.kind === "order" ? t("order") : t("contract"),
+                    number: source.record.number,
+                    left: formatMoney(left, currency),
+                  },
+                  { 1: (inner) => <strong>{inner}</strong> },
+                )}
               </p>
             ) : (
               <>
-                <p>For something without an order or contract, such as electricity.</p>
+                <p>{t("For something without an order or contract, such as electricity.")}</p>
                 <Select
                   form={form}
                   name="vendor_id"
-                  label="Vendor"
-                  empty="Choose one"
+                  label={t("Vendor")}
+                  empty={t("Choose one")}
                   options={vendors.map((vendor) => [vendor.id, vendor.name])}
                 />
               </>
@@ -283,8 +293,8 @@ export function NewBill({
               <Select
                 form={form}
                 name="account_id"
-                label="Paid from the budget for"
-                empty="Choose one"
+                label={t("Paid from the budget for")}
+                empty={t("Choose one")}
                 options={accounts.map((account) => [account.id, account.name])}
               />
             )}
@@ -292,8 +302,8 @@ export function NewBill({
               <Select
                 form={form}
                 name="resolution_id"
-                label="Resolution that allows this"
-                empty="Choose one"
+                label={t("Resolution that allows this")}
+                empty={t("Choose one")}
                 options={resolutions.map((resolution) => [resolution.id, resolution.name])}
               />
             )}
@@ -323,17 +333,23 @@ export function BillFields<T extends BillFieldValues>({
   return (
     <>
       <div className="grid items-end gap-4 sm:grid-cols-2">
-        <Input form={form} name="vendor_number" label="Number on the bill" />
+        <Input form={form} name="vendor_number" label={t("Number on the bill")} />
         <Input
           form={form}
           name="total_minor"
           inputMode="decimal"
-          label={`Amount in ${currency}, with taxes`}
+          label={t("Amount in {currency}, with taxes", { currency })}
         />
-        <Input form={form} name="billed_on" type="date" max={today()} label="Date of the bill" />
-        <Input form={form} name="due_on" type="date" label="Pay by" />
+        <Input
+          form={form}
+          name="billed_on"
+          type="date"
+          max={today()}
+          label={t("Date of the bill")}
+        />
+        <Input form={form} name="due_on" type="date" label={t("Pay by")} />
       </div>
-      <Input form={form} name="description" label="What it is for" />
+      <Input form={form} name="description" label={t("What it is for")} />
     </>
   );
 }
@@ -343,6 +359,7 @@ type Open =
   | { name: "undo"; payment: VendorBill["payments"][number] };
 
 export function BillDetails({ id }: { id: string }) {
+  const { can } = useCurrent();
   const { open, done, show, close, finish } = useDialogs<Open>();
   const params = { path: { billId: id } };
   const query = useQuery({
@@ -361,21 +378,23 @@ export function BillDetails({ id }: { id: string }) {
           const amount = (minor: number) => formatMoney(minor, bill.currency);
           return (
             <>
-              <Back href="/purchasing/bills">All bills of vendors</Back>
+              <Back href="/purchasing/bills">{t("All bills of vendors")}</Back>
               <PageHeader
-                title={`Bill ${bill.vendor_number}`}
-                intro={`${bill.description}. ${bill.by_vendor ? "Sent by the vendor." : `Entered by ${bill.created_by ?? "someone"}.`}`}
+                title={t("Bill {vendor_number}", { vendor_number: bill.vendor_number })}
+                intro={`${bill.description}. ${bill.by_vendor ? t("Sent by the vendor.") : t("Entered by {created_by}.", { created_by: bill.created_by ?? t("someone") })}`}
                 action={
                   <div className="flex flex-wrap gap-3">
                     {waiting && may("bill.record") && !bill.by_vendor && (
-                      <Button onClick={() => show({ name: "withdraw" })}>Take back</Button>
+                      <Button onClick={() => show({ name: "withdraw" })}>{t("Take back")}</Button>
                     )}
                     {bill.approval.can_decide && (
                       <>
-                        <Button onClick={() => show({ name: "decline" })}>Do not approve</Button>
+                        <Button onClick={() => show({ name: "decline" })}>
+                          {t("Do not approve")}
+                        </Button>
                         {bill.file_name && (
                           <Button variant="primary" onClick={() => show({ name: "approve" })}>
-                            Approve
+                            {t("Approve")}
                           </Button>
                         )}
                       </>
@@ -384,12 +403,14 @@ export function BillDetails({ id }: { id: string }) {
                       bill.paid_minor === 0 &&
                       !bill.created_by_you &&
                       may("bill.approve") && (
-                        <Button onClick={() => show({ name: "cancel" })}>Cancel the bill</Button>
+                        <Button onClick={() => show({ name: "cancel" })}>
+                          {t("Cancel the bill")}
+                        </Button>
                       )}
                     {payable && may("bill.pay") && !bill.bank_waiting && (
                       <Button variant="primary" onClick={() => show({ name: "pay" })}>
                         <Plus aria-hidden />
-                        Record a payment
+                        {t("Record a payment")}
                       </Button>
                     )}
                   </div>
@@ -399,27 +420,35 @@ export function BillDetails({ id }: { id: string }) {
               <div className="space-y-8">
                 {waiting && !bill.file_name && (
                   <Notice tone="warning">
-                    <p>The bill itself is missing. Nobody can approve it without.</p>
+                    <p>{t("The bill itself is missing. Nobody can approve it without.")}</p>
                     {may("bill.record") && (
                       <Button variant="quiet" onClick={() => show({ name: "file" })}>
-                        Add a photo or PDF
+                        {t("Add a photo or PDF")}
                       </Button>
                     )}
                   </Notice>
                 )}
                 {bill.mismatch_minor > 0 && waiting && (
                   <Notice tone="warning">
-                    This is {amount(bill.mismatch_minor)} more than what has arrived so far. Who
-                    approves it writes down why.
+                    {t(
+                      "This is {value} more than what has arrived so far. Who approves it writes down why.",
+                      { value: amount(bill.mismatch_minor) },
+                    )}
                   </Notice>
                 )}
                 {payable && bill.bank_waiting && (
                   <Notice tone="warning">
-                    New bank details of this vendor wait for approval. Nothing is paid until someone
-                    has checked them.{" "}
-                    <Link href={`/purchasing/vendors/${bill.vendor_id}`} className="link">
-                      See the vendor
-                    </Link>
+                    {tx(
+                      "New bank details of this vendor wait for approval. Nothing is paid until someone has checked them. <1>See the vendor</1>",
+                      {},
+                      {
+                        1: (inner) => (
+                          <Link href={`/purchasing/vendors/${bill.vendor_id}`} className="link">
+                            {inner}
+                          </Link>
+                        ),
+                      },
+                    )}
                   </Notice>
                 )}
                 <Panel className="space-y-5 p-6">
@@ -430,15 +459,17 @@ export function BillDetails({ id }: { id: string }) {
                   >
                     {bill.file_name && (
                       <OpenFile
-                        words="Open the bill"
+                        words={t("Open the bill")}
                         read={() => call(api.GET("/vendor-bills/{billId}/file", { params }))}
                       />
                     )}
                   </Headline>
                   {bill.reason && <Prose>{bill.reason}</Prose>}
-                  <Facts items={factsOf(bill)} />
+                  <Facts items={factsOf(bill, can("finance.journal.view"))} />
                   {bill.mismatch_reason && (
-                    <Explained title="Why more than has arrived">{bill.mismatch_reason}</Explained>
+                    <Explained title={t("Why more than has arrived")}>
+                      {bill.mismatch_reason}
+                    </Explained>
                   )}
                   {waiting && (
                     <BudgetNote
@@ -449,7 +480,7 @@ export function BillDetails({ id }: { id: string }) {
                   )}
                 </Panel>
                 {(bill.payments.length > 0 || bill.status === "approved") && (
-                  <Section title="Payments">
+                  <Section title={t("Payments")}>
                     <Payments
                       bill={bill}
                       undo={
@@ -462,8 +493,8 @@ export function BillDetails({ id }: { id: string }) {
               </div>
               {open?.name === "file" && (
                 <FileDialog
-                  title="Add the bill"
-                  save="Add file"
+                  title={t("Add the bill")}
+                  save={t("Add file")}
                   onClose={close}
                   onSend={async (form) => {
                     await call(
@@ -473,57 +504,59 @@ export function BillDetails({ id }: { id: string }) {
                         bodySerializer: () => form,
                       }),
                     );
-                    await finish("The bill was added. Now someone can approve it.");
+                    await finish(t("The bill was added. Now someone can approve it."));
                   }}
                 />
               )}
               {open?.name === "approve" && <Approve bill={bill} onClose={close} onDone={finish} />}
               {open?.name === "decline" && (
                 <ReasonDialog
-                  title="Do not approve this bill?"
-                  confirm="Do not approve"
+                  title={t("Do not approve this bill?")}
+                  confirm={t("Do not approve")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
                       api.POST("/vendor-bills/{billId}/decline", { params, body: { reason } }),
                     );
-                    await finish("The bill was not approved.");
+                    await finish(t("The bill was not approved."));
                   }}
                 />
               )}
               {open?.name === "withdraw" && (
                 <ActionDialog
-                  title="Take back this bill?"
-                  confirm="Take back"
+                  title={t("Take back this bill?")}
+                  confirm={t("Take back")}
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/vendor-bills/{billId}/withdraw", { params }));
-                    await finish("The bill was taken back.");
+                    await finish(t("The bill was taken back."));
                   }}
                 >
-                  <p>Use this when something was entered wrongly. Then enter it again.</p>
+                  <p>{t("Use this when something was entered wrongly. Then enter it again.")}</p>
                 </ActionDialog>
               )}
               {open?.name === "cancel" && (
                 <ReasonDialog
-                  title="Cancel this bill?"
-                  confirm="Cancel the bill"
+                  title={t("Cancel this bill?")}
+                  confirm={t("Cancel the bill")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
                       api.POST("/vendor-bills/{billId}/cancel", { params, body: { reason } }),
                     );
-                    await finish("The bill was cancelled.");
+                    await finish(t("The bill was cancelled."));
                   }}
                 >
-                  <p>A second entry in the accounts takes back the first one.</p>
+                  <p>{t("A second entry in the accounts takes back the first one.")}</p>
                 </ReasonDialog>
               )}
               {open?.name === "pay" && <Pay bill={bill} onClose={close} onDone={finish} />}
               {open?.name === "undo" && (
                 <ReasonDialog
-                  title={`Undo the payment of ${amount(open.payment.amount_minor)}?`}
-                  confirm="Undo the payment"
+                  title={t("Undo the payment of {value}?", {
+                    value: amount(open.payment.amount_minor),
+                  })}
+                  confirm={t("Undo the payment")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
@@ -532,10 +565,10 @@ export function BillDetails({ id }: { id: string }) {
                         body: { reason },
                       }),
                     );
-                    await finish("The payment was undone.");
+                    await finish(t("The payment was undone."));
                   }}
                 >
-                  <p>For a payment that was entered by mistake or that came back.</p>
+                  <p>{t("For a payment that was entered by mistake or that came back.")}</p>
                 </ReasonDialog>
               )}
             </>
@@ -546,40 +579,40 @@ export function BillDetails({ id }: { id: string }) {
   );
 }
 
-function factsOf(bill: VendorBill): [string, ReactNode][] {
+function factsOf(bill: VendorBill, seesEntries: boolean): [string, ReactNode][] {
   const facts: [string, ReactNode][] = [
     [
-      "Vendor",
+      t("Vendor"),
       <Link key="vendor" href={`/purchasing/vendors/${bill.vendor_id}`} className="link">
         {bill.vendor_name}
       </Link>,
     ],
-    ["Date of the bill", formatDay(bill.billed_on)],
-    ["Pay by", formatDay(bill.due_on)],
-    ["Budget", bill.account_name],
+    [t("Date of the bill"), formatDay(bill.billed_on)],
+    [t("Pay by"), formatDay(bill.due_on)],
+    [t("Budget"), bill.account_name],
   ];
   if (bill.order_id) {
     facts.push([
-      "For",
+      t("For"),
       <Link key="order" href={`/purchasing/orders/${bill.order_id}`} className="link">
-        Order {bill.order_number}
+        {t("Order {order_number}", { order_number: bill.order_number })}
       </Link>,
     ]);
   }
   if (bill.contract_id) {
     facts.push([
-      "For",
+      t("For"),
       <Link key="contract" href={`/purchasing/contracts/${bill.contract_id}`} className="link">
-        Contract {bill.contract_number}
+        {t("Contract {contract_number}", { contract_number: bill.contract_number })}
       </Link>,
     ]);
   }
-  if (bill.resolution) facts.push(["Resolution", bill.resolution]);
-  if (bill.entry_id) {
+  if (bill.resolution) facts.push([t("Resolution"), bill.resolution]);
+  if (bill.entry_id && seesEntries) {
     facts.push([
-      "Accounts",
+      t("Accounts"),
       <Link key="entry" href={`/entries/${bill.entry_id}`} className="link">
-        Open the entry
+        {t("Open the entry")}
       </Link>,
     ]);
   }
@@ -596,7 +629,7 @@ function Payments({
   if (bill.payments.length === 0) {
     return (
       <Panel>
-        <Empty>Nothing was paid yet.</Empty>
+        <Empty>{t("Nothing was paid yet.")}</Empty>
       </Panel>
     );
   }
@@ -605,15 +638,15 @@ function Payments({
       <table className="table">
         <thead>
           <tr>
-            <th scope="col">Day</th>
-            <th scope="col">How</th>
-            <th scope="col">Recorded by</th>
+            <th scope="col">{t("Day")}</th>
+            <th scope="col">{t("How")}</th>
+            <th scope="col">{t("Recorded by")}</th>
             <th scope="col" className="amount">
-              Amount
+              {t("Amount")}
             </th>
             {undo && (
               <th scope="col">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t("Actions")}</span>
               </th>
             )}
           </tr>
@@ -623,27 +656,36 @@ function Payments({
             <tr key={payment.id}>
               <td>
                 {formatDay(payment.paid_on)}{" "}
-                {payment.kind === "undo" && <Badge>Undoes a payment</Badge>}
-                {payment.undone && <Badge>Undone</Badge>}
+                {payment.kind === "undo" && <Badge>{t("Undoes a payment")}</Badge>}
+                {payment.undone && <Badge>{t("Undone")}</Badge>}
               </td>
-              <td data-label="How">
-                {methods[payment.method]} from {payment.money_account}
-                {payment.bank_ending && ` to the account ending in ${payment.bank_ending}`}
+              <td data-label={t("How")}>
+                {t("{method} from {money_account}{bank_ending}", {
+                  method: methods[payment.method],
+                  money_account: payment.money_account,
+                  bank_ending:
+                    payment.bank_ending &&
+                    t(" to the account ending in {bank_ending}", {
+                      bank_ending: payment.bank_ending,
+                    }),
+                })}
                 {payment.reference && (
                   <span className="block text-sm text-muted-foreground">
-                    Reference {payment.reference}
+                    {t("Reference {reference}", { reference: payment.reference })}
                   </span>
                 )}
                 {payment.reason && <span className="block text-sm">{payment.reason}</span>}
               </td>
-              <td data-label="Recorded by">{payment.recorded_by ?? "Someone"}</td>
-              <td data-label="Amount" className="amount">
+              <td data-label={t("Recorded by")}>{payment.recorded_by ?? t("Someone")}</td>
+              <td data-label={t("Amount")} className="amount">
                 {payment.kind === "undo" && "−"}
                 {formatMoney(payment.amount_minor, bill.currency)}
                 {payment.withheld_minor > 0 && (
                   <span className="text-sm text-muted-foreground sm:block">
                     {" "}
-                    of which {formatMoney(payment.withheld_minor, bill.currency)} tax kept back
+                    {t("of which {withheld_minor} tax kept back", {
+                      withheld_minor: formatMoney(payment.withheld_minor, bill.currency),
+                    })}
                   </span>
                 )}
               </td>
@@ -651,7 +693,8 @@ function Payments({
                 <td>
                   {payment.kind === "payment" && !payment.undone && !payment.by_you && (
                     <Button variant="quiet" onClick={() => undo(payment)}>
-                      Undo<span className="sr-only"> the payment</span>
+                      {t("Undo")}
+                      <span className="sr-only"> {t("the payment")}</span>
                     </Button>
                   )}
                 </td>
@@ -678,10 +721,10 @@ function Approve({
   const more = bill.mismatch_minor > 0;
   return (
     <FormDialog
-      title="Approve this bill?"
+      title={t("Approve this bill?")}
       schema={z.object({ mismatch_reason: more ? text(500) : optionalText(500) })}
       defaults={{ mismatch_reason: "" }}
-      save="Approve"
+      save={t("Approve")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -690,21 +733,28 @@ function Approve({
             body,
           }),
         );
-        await onDone("You approved the bill.");
+        await onDone(t("You approved the bill."));
       }}
     >
       {(form) => (
         <>
           <p>
-            {formatMoney(bill.total_minor, bill.currency)} to {bill.vendor_name}. Compare it with
-            the bill in the file. After the last approval, it can be paid.
+            {t(
+              "{total_minor} to {vendor_name}. Compare it with the bill in the file. After the last approval, it can be paid.",
+              {
+                total_minor: formatMoney(bill.total_minor, bill.currency),
+                vendor_name: bill.vendor_name,
+              },
+            )}
           </p>
           {more && (
             <TextArea
               form={form}
               name="mismatch_reason"
-              label="Why more than has arrived?"
-              hint={`It is ${formatMoney(bill.mismatch_minor, bill.currency)} more.`}
+              label={t("Why more than has arrived?")}
+              hint={t("It is {mismatch_minor} more.", {
+                mismatch_minor: formatMoney(bill.mismatch_minor, bill.currency),
+              })}
               rows={2}
             />
           )}
@@ -731,30 +781,30 @@ function Pay({ bill, onClose, onDone }: { bill: VendorBill; onClose: () => void;
     <FormDialog
       // An account that was approved a moment ago changes how one pays, so the form starts again.
       key={to ? to.ending : "none"}
-      title="Record a payment"
+      title={t("Record a payment")}
       schema={z
         .object({
           amount_minor: money(bill.currency).refine(
             (amount) => amount <= left,
-            "This is more than what is left to pay.",
+            t("This is more than what is left to pay."),
           ),
           paid_on: day,
           method: z.enum(["transfer", "upi", "cheque", "cash", "other"]),
-          money_account_id: chosen("Choose where the money came from."),
+          money_account_id: chosen(t("Choose where the money came from.")),
           reference: optionalText(80),
           withheld_tax_id: z.string(),
           withheld_minor: optionalMoney(bill.currency),
         })
         .refine((values) => !values.withheld_tax_id || values.withheld_minor, {
           path: ["withheld_minor"],
-          message: "Enter how much was kept back.",
+          message: t("Enter how much was kept back."),
         })
         .refine(
           (values) =>
             !values.withheld_tax_id ||
             !values.withheld_minor ||
             values.withheld_minor < values.amount_minor,
-          { path: ["withheld_minor"], message: "This is as much as the whole payment." },
+          { path: ["withheld_minor"], message: t("This is as much as the whole payment.") },
         )}
       defaults={{
         withheld_tax_id: "",
@@ -765,7 +815,7 @@ function Pay({ bill, onClose, onDone }: { bill: VendorBill; onClose: () => void;
         money_account_id: usable.length === 1 ? usable[0]!.id : "",
         reference: "",
       }}
-      save="Save payment"
+      save={t("Save payment")}
       onClose={onClose}
       onSave={async ({ withheld_tax_id, withheld_minor, ...payment }, key) => {
         const body = withheld_tax_id
@@ -777,20 +827,28 @@ function Pay({ bill, onClose, onDone }: { bill: VendorBill; onClose: () => void;
             body,
           }),
         );
-        await onDone("The payment was saved. The vendor was told.");
+        await onDone(t("The payment was saved. The vendor was told."));
       }}
     >
       {(form) => (
         <>
-          <p>This records money that you have already paid. It does not move any.</p>
+          <p>{t("This records money that you have already paid. It does not move any.")}</p>
           {to ? (
             <Notice>
-              Approved account: {to.holder}, {to.bank_name}, {to.bank_code}, ending in{" "}
-              <strong>{to.ending}</strong>. Do not pay to another one.
+              {tx(
+                "Approved account: {holder}, {bank_name}, {bank_code}, ending in <1>{ending}</1>. Do not pay to another one.",
+                {
+                  holder: to.holder,
+                  bank_name: to.bank_name,
+                  bank_code: to.bank_code,
+                  ending: to.ending,
+                },
+                { 1: (inner) => <strong>{inner}</strong> },
+              )}
             </Notice>
           ) : (
             <Notice tone="warning">
-              This vendor has no approved bank details, so a bank transfer is not possible.
+              {t("This vendor has no approved bank details, so a bank transfer is not possible.")}
             </Notice>
           )}
           <div className="grid items-end gap-4 sm:grid-cols-2">
@@ -798,31 +856,31 @@ function Pay({ bill, onClose, onDone }: { bill: VendorBill; onClose: () => void;
               form={form}
               name="amount_minor"
               inputMode="decimal"
-              label={`Amount in ${bill.currency}`}
+              label={t("Amount in {currency}", { currency: bill.currency })}
             />
-            <Input form={form} name="paid_on" type="date" max={today()} label="Paid on" />
+            <Input form={form} name="paid_on" type="date" max={today()} label={t("Paid on")} />
             <Select
               form={form}
               name="method"
-              label="How"
+              label={t("How")}
               options={Object.entries(methods).filter(([kind]) => to || kind !== "transfer")}
             />
             <Select
               form={form}
               name="money_account_id"
-              label="From"
-              empty="Choose one"
+              label={t("From")}
+              empty={t("Choose one")}
               options={usable.map((account) => [account.id, account.name])}
             />
           </div>
-          <Input form={form} name="reference" label="Reference (optional)" />
+          <Input form={form} name="reference" label={t("Reference (optional)")} />
           {withheld.length > 0 && (
             <div className="grid items-end gap-4 sm:grid-cols-2">
               <Select
                 form={form}
                 name="withheld_tax_id"
-                label="Tax kept back"
-                empty="None"
+                label={t("Tax kept back")}
+                empty={t("None")}
                 options={withheld.map((tax) => [
                   tax.id,
                   `${tax.name}, ${formatShare(tax.rate_basis_points)}`,
@@ -833,16 +891,16 @@ function Pay({ bill, onClose, onDone }: { bill: VendorBill; onClose: () => void;
                   form={form}
                   name="withheld_minor"
                   inputMode="decimal"
-                  label={`Kept back in ${bill.currency}`}
+                  label={t("Kept back in {currency}", { currency: bill.currency })}
                 />
               )}
             </div>
           )}
           {form.watch("withheld_tax_id") && (
             <p className="text-sm text-muted-foreground">
-              The amount above settles the bill. The vendor gets it without the part kept back,
-              which the society owes to the tax office. Your tax adviser says on which amount it is
-              worked out.
+              {t(
+                "The amount above settles the bill. The vendor gets it without the part kept back, which the society owes to the tax office. Your tax adviser says on which amount it is worked out.",
+              )}
             </p>
           )}
         </>

@@ -102,11 +102,13 @@ export function PersonField({
   const { societyId } = useCurrent();
   return (
     <SearchField
-      label="Who looks after it"
-      hint="A resident with a login. They write to the group, start its polls and decide who joins."
-      placeholder="Name or unit"
-      list="People found"
-      another="Choose someone else"
+      label={t("Who looks after it")}
+      hint={t(
+        "A resident with a login. They write to the group, start its polls and decide who joins.",
+      )}
+      placeholder={t("Name or unit")}
+      list={t("People found")}
+      another={t("Choose someone else")}
       queryKey={["unit-people", societyId]}
       search={async (q) =>
         (
@@ -146,14 +148,14 @@ function NewGroupDialog({
   const [missing, setMissing] = useState(false);
   return (
     <FormDialog
-      title="Make a group"
+      title={t("Make a group")}
       schema={newGroup}
       defaults={{ name: "", description: "", building_id: "", asks_first: false }}
-      save="Make the group"
+      save={t("Make the group")}
       onClose={onClose}
       onSave={async (values) => {
         setMissing(!lead);
-        if (!lead) throw new ApiError(0, "LEAD", "Choose who looks after the group.");
+        if (!lead) throw new ApiError(0, "LEAD", t("Choose who looks after the group."));
         const body = { ...values, lead_id: lead.user_id };
         const { data } = await call(
           api.POST("/societies/{societyId}/groups", {
@@ -166,29 +168,39 @@ function NewGroupDialog({
     >
       {(form) => (
         <>
-          <Input form={form} name="name" label="Name" hint="Such as Tower A or Badminton." />
-          <TextArea form={form} name="description" label="What it is for (optional)" rows={2} />
+          <Input
+            form={form}
+            name="name"
+            label={t("Name")}
+            hint={t("Such as Tower A or Badminton.")}
+          />
+          <TextArea
+            form={form}
+            name="description"
+            label={t("What it is for (optional)")}
+            rows={2}
+          />
           <Select
             form={form}
             name="building_id"
-            label="Who belongs to it"
-            empty="Whoever joins"
+            label={t("Who belongs to it")}
+            empty={t("Whoever joins")}
             options={(buildings.data ?? []).map((building) => [
               building.id,
-              `Everyone of ${building.name}`,
+              t("Everyone of {name}", { name: building.name }),
             ])}
           />
           {!form.watch("building_id") && (
             <Tick
               form={form}
               name="asks_first"
-              label="Whoever looks after it decides who may join"
+              label={t("Whoever looks after it decides who may join")}
             />
           )}
           <PersonField
             value={lead}
             onChange={setLead}
-            error={missing && !lead ? "Choose someone." : undefined}
+            error={missing && !lead ? t("Choose someone.") : undefined}
           />
         </>
       )}

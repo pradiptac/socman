@@ -49,6 +49,16 @@ services:
   postgres:
     <<: *common
     image: postgres:18-alpine
+    # How much memory it may use makes the largest difference to its speed: see docs/operations/load-test.md.
+    # lib.sh works out the first two from the memory of the server.
+    command:
+      - postgres
+      - -cshared_buffers=${DB_SHARED_BUFFERS:-256MB}
+      - -ceffective_cache_size=${DB_CACHE_SIZE:-1GB}
+      - -cwork_mem=16MB
+      - -cmaintenance_work_mem=128MB
+      - -crandom_page_cost=1.1
+      - -cmax_wal_size=4GB
     environment: {POSTGRES_DB: communityos, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?}"}
     networks: [inside]
     volumes: ["postgres:/var/lib/postgresql"]

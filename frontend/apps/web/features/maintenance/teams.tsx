@@ -10,6 +10,7 @@ import { Badge, Button, Empty, Loaded, PageHeader, Panel } from "@/components/ui
 import { useClubs } from "@/features/clubs/data";
 import { api, call, type Department } from "@/lib/api/client";
 import { text } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -52,13 +53,15 @@ export function Teams() {
     <>
       <MaintenanceTabs />
       <PageHeader
-        title="Teams"
-        intro="A request goes to the team for its kind. The supervisor of the team decides who does it."
+        title={t("Teams")}
+        intro={t(
+          "A request goes to the team for its kind. The supervisor of the team decides who does it.",
+        )}
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add a team
+              {t("Add a team")}
             </Button>
           )
         }
@@ -69,7 +72,9 @@ export function Teams() {
           <Panel>
             {rows.length === 0 ? (
               <Empty>
-                There is no team yet. Until there is one, requests go to the maintenance manager.
+                {t(
+                  "There is no team yet. Until there is one, requests go to the maintenance manager.",
+                )}
               </Empty>
             ) : (
               <ul className="divide-y divide-border">
@@ -77,13 +82,14 @@ export function Teams() {
                   <li key={team.id} className="space-y-2 px-4 py-4">
                     <div className="flex flex-wrap items-center justify-between gap-x-6">
                       <h2>
-                        {team.name} {team.status === "closed" && <Badge>Closed</Badge>}{" "}
+                        {team.name} {team.status === "closed" && <Badge>{t("Closed")}</Badge>}{" "}
                         {clubName(team.club_id) && <Badge>{clubName(team.club_id)}</Badge>}
                       </h2>
                       {manages && (
                         <div className="flex flex-wrap gap-x-4">
                           <Button variant="quiet" onClick={() => show({ name: "rename", team })}>
-                            Rename<span className="sr-only"> {team.name}</span>
+                            {t("Rename")}
+                            <span className="sr-only"> {team.name}</span>
                           </Button>
                           <Button
                             variant="quiet"
@@ -91,7 +97,7 @@ export function Teams() {
                               show({ name: team.status === "active" ? "close" : "open", team })
                             }
                           >
-                            {team.status === "active" ? "Close" : "Open again"}
+                            {team.status === "active" ? t("Close") : t("Open again")}
                             <span className="sr-only"> {team.name}</span>
                           </Button>
                         </div>
@@ -99,10 +105,10 @@ export function Teams() {
                     </div>
                     {team.members.length === 0 ? (
                       <p className="text-muted-foreground">
-                        Nobody works in this team yet.{" "}
+                        {t("Nobody works in this team yet.")}{" "}
                         {can("iam.role.assign") && (
                           <Link href="/people" className="link">
-                            Give someone a role in it
+                            {t("Give someone a role in it")}
                           </Link>
                         )}
                       </p>
@@ -128,10 +134,10 @@ export function Teams() {
 
       {open?.name === "add" && (
         <FormDialog
-          title="Add a team"
+          title={t("Add a team")}
           schema={newTeam}
           defaults={{ name: "", club_id: "" }}
-          save="Add team"
+          save={t("Add team")}
           onClose={close}
           onSave={async (body) => {
             await call(
@@ -141,19 +147,22 @@ export function Teams() {
               }),
             );
             await finish(
-              `${body.name} was added. Give people a role in it under “People”, and choose its kinds of requests under “Settings”.`,
+              t(
+                "{name} was added. Give people a role in it under “People”, and choose its kinds of requests under “Settings”.",
+                { name: body.name },
+              ),
             );
           }}
         >
           {(form) => (
             <>
-              <Input form={form} name="name" label="Name" hint="Such as Plumbing." />
+              <Input form={form} name="name" label={t("Name")} hint={t("Such as Plumbing.")} />
               {!!clubs.data?.length && (
                 <Select
                   form={form}
                   name="club_id"
-                  label="Works for"
-                  empty="The whole society"
+                  label={t("Works for")}
+                  empty={t("The whole society")}
                   options={clubs.data.map((club) => [club.id, club.name])}
                 />
               )}
@@ -163,44 +172,44 @@ export function Teams() {
       )}
       {open?.name === "rename" && (
         <FormDialog
-          title={`Rename ${open.team.name}`}
+          title={t("Rename {name}", { name: open.team.name })}
           schema={named}
           defaults={{ name: open.team.name }}
-          save="Rename"
+          save={t("Rename")}
           onClose={close}
           onSave={async (body) => {
             await change(open.team, body);
-            await finish(`The team is now called ${body.name}.`);
+            await finish(t("The team is now called {name}.", { name: body.name }));
           }}
         >
-          {(form) => <Input form={form} name="name" label="Name" />}
+          {(form) => <Input form={form} name="name" label={t("Name")} />}
         </FormDialog>
       )}
       {open?.name === "close" && (
         <ActionDialog
-          title={`Close ${open.team.name}?`}
-          confirm="Close team"
+          title={t("Close {name}?", { name: open.team.name })}
+          confirm={t("Close team")}
           onClose={close}
           onSave={async () => {
             await change(open.team, { status: "closed" });
-            await finish(`${open.team.name} is closed.`);
+            await finish(t("{name} is closed.", { name: open.team.name }));
           }}
         >
-          <p>Nobody can be added to it, and no kind of request can go to it.</p>
+          <p>{t("Nobody can be added to it, and no kind of request can go to it.")}</p>
         </ActionDialog>
       )}
       {open?.name === "open" && (
         <ActionDialog
-          title={`Open ${open.team.name} again?`}
-          confirm="Open team"
+          title={t("Open {name} again?", { name: open.team.name })}
+          confirm={t("Open team")}
           tone="primary"
           onClose={close}
           onSave={async () => {
             await change(open.team, { status: "active" });
-            await finish(`${open.team.name} is open again.`);
+            await finish(t("{name} is open again.", { name: open.team.name }));
           }}
         >
-          <p>It can take requests again.</p>
+          <p>{t("It can take requests again.")}</p>
         </ActionDialog>
       )}
     </>

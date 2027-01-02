@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import { api, call, type BillingRun } from "@/lib/api/client";
 import { formatDay, formatMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -47,15 +48,15 @@ export function RunDetails({ id }: { id: string }) {
           const mayDecide = may("finance.invoice.approve") && status === "in_review";
           const decides = mayDecide && !waiting?.requested_by_you;
           const steps: [Step, string, boolean][] = [
-            ["discard", "Discard", creates && (status === "draft" || status === "in_review")],
+            ["discard", t("Discard"), creates && (status === "draft" || status === "in_review")],
             [
               "prepare",
-              "Prepare again",
+              t("Prepare again"),
               creates && status === "draft" && !!run.month && !run.from_file,
             ],
-            ["submit", "Ask for approval", creates && status === "draft" && run.bills > 0],
-            ["reject", "Send back", decides],
-            ["approve", "Approve and send", decides],
+            ["submit", t("Ask for approval"), creates && status === "draft" && run.bills > 0],
+            ["reject", t("Send back"), decides],
+            ["approve", t("Approve and send"), decides],
           ];
           const money = (minor: number) => formatMoney(minor, run.currency);
           return (
@@ -63,13 +64,17 @@ export function RunDetails({ id }: { id: string }) {
               {can("finance.invoice.create") && (
                 <p className="mb-4">
                   <Link href="/billing" className="link">
-                    All monthly bills
+                    {t("All monthly bills")}
                   </Link>
                 </p>
               )}
               <PageHeader
-                title={run.month ? `Bills for ${run.title}` : run.title}
-                intro={`Dated ${formatDay(run.issue_on)}, to be paid by ${formatDay(run.due_on)}. Prepared by ${run.created_by}.`}
+                title={run.month ? t("Bills for {title}", { title: run.title }) : run.title}
+                intro={t("Dated {issue_on}, to be paid by {due_on}. Prepared by {created_by}.", {
+                  issue_on: formatDay(run.issue_on),
+                  due_on: formatDay(run.due_on),
+                  created_by: run.created_by,
+                })}
                 action={
                   <div className="flex flex-wrap gap-3">
                     {steps
@@ -97,12 +102,15 @@ export function RunDetails({ id }: { id: string }) {
               <Sums
                 currency={run.currency}
                 items={[
-                  [run.bills === 1 ? "On 1 bill" : `On ${run.bills} bills`, run.total_minor],
+                  [
+                    run.bills === 1 ? t("On 1 bill") : t("On {bills} bills", { bills: run.bills }),
+                    run.total_minor,
+                  ],
                   ...(status === "published"
                     ? ([
-                        ["Paid so far", run.paid_minor],
+                        [t("Paid so far"), run.paid_minor],
                         ...(run.credited_minor > 0
-                          ? [["Taken off again", run.credited_minor]]
+                          ? [[t("Taken off again"), run.credited_minor]]
                           : []),
                       ] as [string, number][])
                     : []),
@@ -111,68 +119,74 @@ export function RunDetails({ id }: { id: string }) {
               <div className="space-y-10">
                 {mayDecide && waiting?.requested_by_you && (
                   <Notice tone="warning">
-                    You asked for this approval, so someone else has to decide.
+                    {t("You asked for this approval, so someone else has to decide.")}
                   </Notice>
                 )}
                 {status !== "discarded" && <Problems run={run} />}
                 <RunBills run={run} money={money} />
-                <Decisions decisions={run.decisions} turnedDown="sent them back" />
+                <Decisions decisions={run.decisions} turnedDown={t("sent them back")} />
               </div>
               {open?.name === "prepare" && (
                 <ActionDialog
-                  title="Prepare these bills again?"
-                  confirm="Prepare again"
+                  title={t("Prepare these bills again?")}
+                  confirm={t("Prepare again")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/billing-runs/{billingRunId}/prepare", { params }));
-                    await finish("The bills were prepared again.");
+                    await finish(t("The bills were prepared again."));
                   }}
                 >
                   <p>
-                    They are worked out anew from the charges, areas and owners as they are recorded
-                    now.
+                    {t(
+                      "They are worked out anew from the charges, areas and owners as they are recorded now.",
+                    )}
                   </p>
                 </ActionDialog>
               )}
               {open?.name === "submit" && (
                 <ActionDialog
-                  title="Ask for approval?"
-                  confirm="Ask for approval"
+                  title={t("Ask for approval?")}
+                  confirm={t("Ask for approval")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/billing-runs/{billingRunId}/submit", { params }));
-                    await finish("The bills now wait for approval.");
+                    await finish(t("The bills now wait for approval."));
                   }}
                 >
-                  <p>Someone else checks them. Nothing goes to the owners before that.</p>
+                  <p>{t("Someone else checks them. Nothing goes to the owners before that.")}</p>
                 </ActionDialog>
               )}
               {open?.name === "approve" && (
                 <ActionDialog
-                  title="Approve and send these bills?"
-                  confirm="Approve and send"
+                  title={t("Approve and send these bills?")}
+                  confirm={t("Approve and send")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/billing-runs/{billingRunId}/approve", { params }));
-                    await finish("The bills were sent.");
+                    await finish(t("The bills were sent."));
                   }}
                 >
                   <p>
-                    {run.bills === 1
-                      ? "1 bill gets its number"
-                      : `${run.bills} bills get their numbers`}
-                    , and the owners get a message. {money(run.total_minor)} is added to what units
-                    owe. After this, a bill can only be cancelled or lowered.
+                    {t(
+                      "{value}, and the owners get a message. {total_minor} is added to what units owe. After this, a bill can only be cancelled or lowered.",
+                      {
+                        value:
+                          run.bills === 1
+                            ? t("1 bill gets its number")
+                            : t("{bills} bills get their numbers", { bills: run.bills }),
+                        total_minor: money(run.total_minor),
+                      },
+                    )}
                   </p>
                 </ActionDialog>
               )}
               {open?.name === "reject" && (
                 <ReasonDialog
-                  title="Send these bills back?"
-                  confirm="Send back"
+                  title={t("Send these bills back?")}
+                  confirm={t("Send back")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
@@ -181,21 +195,21 @@ export function RunDetails({ id }: { id: string }) {
                         body: { reason },
                       }),
                     );
-                    await finish("The office can now change and prepare them again.");
+                    await finish(t("The office can now change and prepare them again."));
                   }}
                 />
               )}
               {open?.name === "discard" && (
                 <ActionDialog
-                  title="Discard these bills?"
-                  confirm="Discard"
+                  title={t("Discard these bills?")}
+                  confirm={t("Discard")}
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/billing-runs/{billingRunId}/discard", { params }));
-                    await finish("The bills were discarded.");
+                    await finish(t("The bills were discarded."));
                   }}
                 >
-                  <p>Nobody gets them. You can prepare new ones for the same month.</p>
+                  <p>{t("Nobody gets them. You can prepare new ones for the same month.")}</p>
                 </ActionDialog>
               )}
             </>
@@ -210,13 +224,13 @@ function Problems({ run }: { run: BillingRun }) {
   if (run.problems.length === 0) return null;
   const alike = Object.groupBy(run.problems, (problem) => problems[problem.kind](problem));
   return (
-    <Section title={run.status === "published" ? "What was missing" : "Please check"}>
+    <Section title={run.status === "published" ? t("What was missing") : t("Please check")}>
       <ul className="divide-y divide-warning rounded-xl border border-warning bg-warning-soft">
         {Object.entries(alike).map(([words, units]) => (
           <li key={words} className="px-4 py-3">
             <p>{words}</p>
             <p className="text-sm">
-              {units!.length === 1 ? "Unit" : `${units!.length} units:`}{" "}
+              {units!.length === 1 ? t("Unit") : t("{count} units:", { count: units!.length })}{" "}
               {units!.map((unit, i) => (
                 <span key={unit.unit_id}>
                   {i > 0 && ", "}
@@ -244,27 +258,27 @@ function RunBills({ run, money }: { run: BillingRun; money: (minor: number) => s
   const sent = run.status === "published";
   if (run.status === "discarded") return null;
   return (
-    <Section title="Bills">
+    <Section title={t("Bills")}>
       <Loaded query={bills}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>There are no bills. Check the charges, and prepare them again.</Empty>
+              <Empty>{t("There are no bills. Check the charges, and prepare them again.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Unit</th>
-                    <th scope="col">To</th>
+                    <th scope="col">{t("Unit")}</th>
+                    <th scope="col">{t("To")}</th>
                     <th scope="col" className="amount">
-                      Late fee
+                      {t("Late fee")}
                     </th>
                     <th scope="col" className="amount">
-                      Total
+                      {t("Total")}
                     </th>
                     {sent && (
                       <th scope="col" className="amount">
-                        Paid
+                        {t("Paid")}
                       </th>
                     )}
                   </tr>
@@ -276,20 +290,22 @@ function RunBills({ run, money }: { run: BillingRun; money: (minor: number) => s
                         <Link href={`/bills/${bill.id}`} className="link">
                           {bill.unit_code}
                           {bill.label !== null && (
-                            <span className="sr-only">, bill {bill.label}</span>
+                            <span className="sr-only">
+                              {t(", bill {label}", { label: bill.label })}
+                            </span>
                           )}
                         </Link>{" "}
-                        {bill.status === "cancelled" && <Badge>Cancelled</Badge>}
+                        {bill.status === "cancelled" && <Badge>{t("Cancelled")}</Badge>}
                       </td>
-                      <td data-label="To">{bill.bill_to ?? "Nobody recorded"}</td>
-                      <td data-label="Late fee" className="amount">
+                      <td data-label={t("To")}>{bill.bill_to ?? t("Nobody recorded")}</td>
+                      <td data-label={t("Late fee")} className="amount">
                         {money(bill.late_fee_minor)}
                       </td>
-                      <td data-label="Total" className="amount">
+                      <td data-label={t("Total")} className="amount">
                         {money(bill.total_minor)}
                       </td>
                       {sent && (
-                        <td data-label="Paid" className="amount">
+                        <td data-label={t("Paid")} className="amount">
                           {money(bill.paid_minor)}
                         </td>
                       )}
@@ -298,7 +314,7 @@ function RunBills({ run, money }: { run: BillingRun; money: (minor: number) => s
                 </tbody>
               </table>
             )}
-            <LoadMore query={bills} words="Show more" />
+            <LoadMore query={bills} words={t("Show more")} />
           </Panel>
         )}
       </Loaded>

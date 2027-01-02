@@ -15,7 +15,7 @@ import {
   type ClubFacility,
 } from "@/lib/api/client";
 import { text } from "@/lib/forms";
-import { count } from "@/lib/language";
+import { count, say, t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { formatSpan } from "./booking-list";
@@ -36,7 +36,9 @@ export function FacilityDetails({ clubId, id }: { clubId: string; id: string }) 
             return facility ? (
               <Details club={club} facility={facility} />
             ) : (
-              <Notice tone="error">This facility does not exist or you cannot see it.</Notice>
+              <Notice tone="error">
+                {t("This facility does not exist or you cannot see it.")}
+              </Notice>
             );
           }}
         </Loaded>
@@ -59,13 +61,15 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
           <div className="flex flex-wrap items-center gap-3">
             {manages && (
               <>
-                <Button onClick={() => show({ name: "close" })}>Close it for some time</Button>
-                <Button onClick={() => show({ name: "edit" })}>Edit</Button>
+                <Button onClick={() => show({ name: "close" })}>
+                  {t("Close it for some time")}
+                </Button>
+                <Button onClick={() => show({ name: "edit" })}>{t("Edit")}</Button>
               </>
             )}
             {facility.status === "active" && (
               <Link href={`/clubs/${club.id}/book?facility=${facility.id}`} className="link">
-                See what is free
+                {t("See what is free")}
               </Link>
             )}
           </div>
@@ -74,29 +78,35 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
       <Done message={done} />
       {facility.status === "closed" && (
         <div className="mb-6">
-          <Notice tone="warning">This is closed for good.</Notice>
+          <Notice tone="warning">{t("This is closed for good.")}</Notice>
         </div>
       )}
       <div className="space-y-10">
         <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
-          <Section title="Opening hours">
+          <Section title={t("Opening hours")}>
             <Panel className="p-6">
               <OpeningTimes facility={facility} />
             </Panel>
           </Section>
-          <Section title="Rules">
+          <Section title={t("Rules")}>
             <Panel className="space-y-2 p-6">
               <p>{priceWords(facility, club.currency)}.</p>
               <p>
                 {facility.max_guests > 0
-                  ? `A member can bring ${count(facility.max_guests, "guest", "guests")}.`
-                  : "Guests cannot come along."}
+                  ? t("A member can bring {value}.", {
+                      value: count(facility.max_guests, "guest", "guests"),
+                    })
+                  : t("Guests cannot come along.")}
               </p>
               <p>
-                It can be booked {count(facility.book_ahead_days, "day", "days")} ahead
-                {facility.max_open !== null &&
-                  `, with at most ${count(facility.max_open, "booking", "bookings")} at once for each membership`}
-                .
+                {t("It can be booked {value} ahead{max_open}.", {
+                  value: count(facility.book_ahead_days, "day", "days"),
+                  max_open:
+                    facility.max_open !== null &&
+                    t(", with at most {value} at once for each membership", {
+                      value: count(facility.max_open, "booking", "bookings"),
+                    }),
+                })}
               </p>
             </Panel>
           </Section>
@@ -104,7 +114,7 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
         {facility.kind === "restaurant" && (
           <Menu facilityId={facility.id} currency={club.currency} manages={manages} />
         )}
-        <Section title="What can be booked">
+        <Section title={t("What can be booked")}>
           <Panel>
             <ul className="divide-y divide-border">
               {facility.resources
@@ -115,10 +125,10 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
                     className="flex flex-wrap justify-between gap-x-6 px-4 py-3 sm:px-6"
                   >
                     <span className="font-medium">
-                      {row.name} {row.status === "closed" && <Badge>Not in use</Badge>}
+                      {row.name} {row.status === "closed" && <Badge>{t("Not in use")}</Badge>}
                     </span>
                     <span className="text-muted-foreground">
-                      for {count(row.capacity, "person", "people")}
+                      {t("for {value}", { value: count(row.capacity, "person", "people") })}
                     </span>
                   </li>
                 ))}
@@ -126,9 +136,9 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
           </Panel>
         </Section>
         {(manages || facility.closures.length > 0) && (
-          <Section title="Closed at other times">
+          <Section title={t("Closed at other times")}>
             <Panel>
-              {facility.closures.length === 0 && <Empty>Nothing is planned.</Empty>}
+              {facility.closures.length === 0 && <Empty>{t("Nothing is planned.")}</Empty>}
               <ul className="divide-y divide-border">
                 {facility.closures.map((closure) => (
                   <li
@@ -143,7 +153,8 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
                     </span>
                     {manages && (
                       <Button variant="quiet" onClick={() => show({ name: "reopen", closure })}>
-                        Open again<span className="sr-only">: {closure.reason}</span>
+                        {t("Open again")}
+                        <span className="sr-only">: {closure.reason}</span>
                       </Button>
                     )}
                   </li>
@@ -159,20 +170,20 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
           currency={club.currency}
           facility={facility}
           onClose={close}
-          onDone={() => finish("The changes were saved.")}
+          onDone={() => finish(t("The changes were saved."))}
         />
       )}
       {open?.name === "close" && (
         <CloseFor
           facility={facility}
           onClose={close}
-          onDone={() => finish("It is closed in that time.")}
+          onDone={() => finish(t("It is closed in that time."))}
         />
       )}
       {open?.name === "reopen" && (
         <ActionDialog
-          title={`Open ${facility.name} again?`}
-          confirm="Open it again"
+          title={t("Open {name} again?", { name: facility.name })}
+          confirm={t("Open it again")}
           tone="primary"
           onClose={close}
           onSave={async () => {
@@ -181,10 +192,14 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
                 params: { path: { facilityClosureId: open.closure.id } },
               }),
             );
-            await finish("It can be booked again.");
+            await finish(t("It can be booked again."));
           }}
         >
-          <p>{formatSpan(open.closure.starts_at, open.closure.ends_at)} can be booked again.</p>
+          <p>
+            {t("{starts_at} can be booked again.", {
+              starts_at: formatSpan(open.closure.starts_at, open.closure.ends_at),
+            })}
+          </p>
         </ActionDialog>
       )}
     </>
@@ -192,8 +207,8 @@ function Details({ club, facility }: { club: Club; facility: ClubFacility }) {
 }
 
 const closeForm = z.object({
-  starts_at: z.string().min(1, "Choose a day and time."),
-  ends_at: z.string().min(1, "Choose a day and time."),
+  starts_at: z.string().min(1, say("Choose a day and time.")),
+  ends_at: z.string().min(1, say("Choose a day and time.")),
   reason: text(200),
 });
 
@@ -212,10 +227,10 @@ function CloseFor({
     `${values.starts_at} ${values.ends_at}`;
   return (
     <FormDialog
-      title={`Close ${facility.name} for some time`}
+      title={t("Close {name} for some time", { name: facility.name })}
       schema={closeForm}
       defaults={{ starts_at: "", ends_at: "", reason: "" }}
-      save={booked ? "Close and cancel the bookings" : "Close it"}
+      save={booked ? t("Close and cancel the bookings") : t("Close it")}
       tone="danger"
       onClose={onClose}
       onSave={async (values) => {
@@ -242,12 +257,14 @@ function CloseFor({
     >
       {(form) => (
         <>
-          <Input form={form} name="starts_at" type="datetime-local" label="From" />
-          <Input form={form} name="ends_at" type="datetime-local" label="Until" />
-          <Input form={form} name="reason" label="Reason" hint="Members can read it." />
+          <Input form={form} name="starts_at" type="datetime-local" label={t("From")} />
+          <Input form={form} name="ends_at" type="datetime-local" label={t("Until")} />
+          <Input form={form} name="reason" label={t("Reason")} hint={t("Members can read it.")} />
           {booked && (
             <Notice tone="warning">
-              {booked.message} Everyone who booked is told and gets the full price back.
+              {t("{message} Everyone who booked is told and gets the full price back.", {
+                message: booked.message,
+              })}
             </Notice>
           )}
         </>

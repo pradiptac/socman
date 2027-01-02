@@ -11,6 +11,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type MaintenancePlan, type NewMaintenancePlan } from "@/lib/api/client";
 import { chosen, day, optionalText, text } from "@/lib/forms";
 import { formatDay, today } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -60,13 +61,15 @@ export function Plans() {
     <>
       <MaintenanceTabs />
       <PageHeader
-        title="Regular work"
-        intro="Services and inspections that come round again. On the morning of the day, the work appears for the team by itself."
+        title={t("Regular work")}
+        intro={t(
+          "Services and inspections that come round again. On the morning of the day, the work appears for the team by itself.",
+        )}
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Plan regular work
+              {t("Plan regular work")}
             </Button>
           )
         }
@@ -77,8 +80,9 @@ export function Plans() {
           <Panel>
             {rows.length === 0 ? (
               <Empty>
-                Nothing is planned yet. Start with what the law or a contract asks for, such as the
-                inspection of a lift.
+                {t(
+                  "Nothing is planned yet. Start with what the law or a contract asks for, such as the inspection of a lift.",
+                )}
               </Empty>
             ) : (
               <PlanList rows={rows} onShow={manages ? show : undefined} />
@@ -97,23 +101,27 @@ export function Plans() {
         <ActionDialog
           title={
             open.name === "pause"
-              ? `Pause “${open.plan.title}”?`
-              : `Go on with “${open.plan.title}”?`
+              ? t("Pause “{title}”?", { title: open.plan.title })
+              : t("Go on with “{title}”?", { title: open.plan.title })
           }
-          confirm={open.name === "pause" ? "Pause" : "Go on"}
+          confirm={open.name === "pause" ? t("Pause") : t("Go on")}
           tone={open.name === "pause" ? "danger" : "primary"}
           onClose={close}
           onSave={async () => {
             await setStatus(open.plan, open.name === "pause" ? "paused" : "active");
             await finish(
-              open.name === "pause" ? "The regular work is paused." : "The regular work goes on.",
+              open.name === "pause"
+                ? t("The regular work is paused.")
+                : t("The regular work goes on."),
             );
           }}
         >
           <p>
             {open.name === "pause"
-              ? "No new work appears until you go on with it. Work that is already there stays."
-              : "The next work appears on the next day that fits, not for the days that have passed."}
+              ? t("No new work appears until you go on with it. Work that is already there stays.")
+              : t(
+                  "The next work appears on the next day that fits, not for the days that have passed.",
+                )}
           </p>
         </ActionDialog>
       )}
@@ -135,12 +143,13 @@ export function PlanList({
           <div className="flex flex-wrap items-center justify-between gap-x-6">
             <p className="flex flex-wrap items-center gap-x-3">
               <span className="font-semibold">{plan.title}</span>
-              {plan.status === "paused" && <Badge>Paused</Badge>}
+              {plan.status === "paused" && <Badge>{t("Paused")}</Badge>}
             </p>
             {onShow && (
               <div className="flex flex-wrap gap-x-4">
                 <Button variant="quiet" onClick={() => onShow({ name: "edit", plan })}>
-                  Edit<span className="sr-only"> {plan.title}</span>
+                  {t("Edit")}
+                  <span className="sr-only"> {plan.title}</span>
                 </Button>
                 <Button
                   variant="quiet"
@@ -148,7 +157,7 @@ export function PlanList({
                     onShow({ name: plan.status === "active" ? "pause" : "resume", plan })
                   }
                 >
-                  {plan.status === "active" ? "Pause" : "Go on"}
+                  {plan.status === "active" ? t("Pause") : t("Go on")}
                   <span className="sr-only"> {plan.title}</span>
                 </Button>
               </div>
@@ -156,16 +165,21 @@ export function PlanList({
           </div>
           <p>
             {howOften(plan)}
-            {plan.status === "active" && `, next on ${formatDay(plan.next_on)}`}
+            {plan.status === "active" &&
+              t(", next on {next_on}", { next_on: formatDay(plan.next_on) })}
           </p>
           <p className="text-sm text-muted-foreground">
             {[
               plan.asset_name,
               plan.place,
               plan.category_name,
-              plan.assignee_name ? `goes to ${plan.assignee_name}` : "the team decides who does it",
+              plan.assignee_name
+                ? t("goes to {assignee_name}", { assignee_name: plan.assignee_name })
+                : t("the team decides who does it"),
               plan.checklist.length > 0 &&
-                (plan.checklist.length === 1 ? "1 step" : `${plan.checklist.length} steps`),
+                (plan.checklist.length === 1
+                  ? t("1 step")
+                  : t("{count} steps", { count: plan.checklist.length })),
             ]
               .filter(Boolean)
               .join(", ")}
@@ -177,7 +191,7 @@ export function PlanList({
 }
 
 const between = (from: number, to: number) => {
-  const message = `Enter a number from ${from} to ${to}.`;
+  const message = t("Enter a number from {from} to {to}.", { from, to });
   return z
     .string()
     .trim()
@@ -188,7 +202,7 @@ const between = (from: number, to: number) => {
 
 const planForm = z.object({
   title: text(120),
-  category_id: chosen("Choose a kind."),
+  category_id: chosen(say("Choose a kind.")),
   place: optionalText(120),
   assignee_id: z.string().transform((value) => value || null),
   every: between(1, 365),
@@ -221,13 +235,13 @@ function PlanForm({
     const members = teams.data.find((row) => row.id === team)?.members ?? [];
     const names = new Map(members.map((member) => [member.user_id, member.display_name]));
     if (plan?.assignee_id && categoryId === plan.category_id) {
-      names.set(plan.assignee_id, plan.assignee_name ?? "Someone who left");
+      names.set(plan.assignee_id, plan.assignee_name ?? t("Someone who left"));
     }
     return [...names];
   };
   return (
     <FormDialog
-      title={plan ? `Edit “${plan.title}”` : "Plan regular work"}
+      title={plan ? t("Edit “{title}”", { title: plan.title }) : t("Plan regular work")}
       schema={planForm}
       defaults={{
         title: plan?.title ?? "",
@@ -241,7 +255,7 @@ function PlanForm({
         instructions: plan?.instructions ?? "",
         checklist: plan?.checklist.join("\n") ?? "",
       }}
-      save={plan ? "Save changes" : "Plan it"}
+      save={plan ? t("Save changes") : t("Plan it")}
       onClose={onClose}
       onSave={async (values, key) => {
         const body: NewMaintenancePlan = { ...values, asset_id: asset?.id ?? null };
@@ -252,7 +266,7 @@ function PlanForm({
               body: { ...body, status: plan.status, version: plan.version },
             }),
           );
-          return onDone("The changes were saved. They count from the next time on.");
+          return onDone(t("The changes were saved. They count from the next time on."));
         }
         await call(
           api.POST("/societies/{societyId}/maintenance-plans", {
@@ -260,7 +274,7 @@ function PlanForm({
             body,
           }),
         );
-        return onDone(`“${values.title}” is planned.`);
+        return onDone(t("“{title}” is planned.", { title: values.title }));
       }}
     >
       {(form) => (
@@ -268,15 +282,15 @@ function PlanForm({
           <Input
             form={form}
             name="title"
-            label="What has to be done"
-            hint="Such as Service the water pump."
+            label={t("What has to be done")}
+            hint={t("Such as Service the water pump.")}
           />
           <Select
             form={form}
             name="category_id"
-            label="Kind of request"
-            hint="It decides which team gets the work."
-            empty="Choose one"
+            label={t("Kind of request")}
+            hint={t("It decides which team gets the work.")}
+            empty={t("Choose one")}
             options={categoryChoices(categories.data, plan?.category_id)}
             onPick={() => form.setValue("assignee_id", "")}
           />
@@ -284,15 +298,15 @@ function PlanForm({
           <Input
             form={form}
             name="place"
-            label={asset ? "Place (optional)" : "Place"}
-            hint="Needed when no equipment is chosen."
+            label={asset ? t("Place (optional)") : t("Place")}
+            hint={t("Needed when no equipment is chosen.")}
           />
           <div className="grid grid-cols-2 gap-4">
-            <Input form={form} name="every" inputMode="numeric" label="Every" />
+            <Input form={form} name="every" inputMode="numeric" label={t("Every")} />
             <Select
               form={form}
               name="unit"
-              label="Days, weeks or months"
+              label={t("Days, weeks or months")}
               options={choices(planUnits)}
             />
             <Input
@@ -300,30 +314,32 @@ function PlanForm({
               name="first_on"
               type="date"
               min={plan ? undefined : today()}
-              label="First on"
+              label={t("First on")}
             />
             <Input
               form={form}
               name="days_to_finish"
               inputMode="numeric"
-              label="Working days to finish"
+              label={t("Working days to finish")}
             />
           </div>
           <Select
             form={form}
             name="assignee_id"
-            label="Who does it"
-            empty="The team decides each time"
+            label={t("Who does it")}
+            empty={t("The team decides each time")}
             options={people(form.watch("category_id"))}
           />
           <TextArea
             form={form}
             name="checklist"
-            label="Checklist (optional)"
-            hint="One step on each line. All of them have to be gone through before the work is finished."
+            label={t("Checklist (optional)")}
+            hint={t(
+              "One step on each line. All of them have to be gone through before the work is finished.",
+            )}
             rows={4}
           />
-          <TextArea form={form} name="instructions" label="Instructions (optional)" rows={3} />
+          <TextArea form={form} name="instructions" label={t("Instructions (optional)")} rows={3} />
         </>
       )}
     </FormDialog>

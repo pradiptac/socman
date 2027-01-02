@@ -218,17 +218,17 @@ export function ShopDetails({ id }: { id: string }) {
                 </Section>
                 {shop.reports !== null && (
                   <Section
-                    title="Reports"
+                    title={t("Reports")}
                     action={
                       <>
                         {can("keep") && (
                           <Button onClick={() => show({ name: "keep" })}>
-                            {shop.status === "removed" ? "Show it again" : "Nothing is wrong"}
+                            {shop.status === "removed" ? t("Show it again") : t("Nothing is wrong")}
                           </Button>
                         )}
                         {can("remove") && (
                           <Button variant="danger" onClick={() => show({ name: "remove" })}>
-                            Remove the shop
+                            {t("Remove the shop")}
                           </Button>
                         )}
                       </>
@@ -236,14 +236,14 @@ export function ShopDetails({ id }: { id: string }) {
                   >
                     <Panel>
                       {shop.report_list.length === 0 && (
-                        <Empty>Nobody has reported this shop.</Empty>
+                        <Empty>{t("Nobody has reported this shop.")}</Empty>
                       )}
                       <ul className="divide-y divide-border">
                         {shop.report_list.map((report) => (
                           <li key={`${report.created_at}${report.name}`} className="px-4 py-3">
                             <p className="flex flex-wrap items-center gap-2">
                               <span className="font-medium">{reportReasons[report.reason]}</span>
-                              {report.decided && <Badge>Looked at</Badge>}
+                              {report.decided && <Badge>{t("Looked at")}</Badge>}
                             </p>
                             {report.words && <Prose>{report.words}</Prose>}
                             <p className="text-sm text-muted-foreground">
@@ -389,32 +389,33 @@ export function ShopDetails({ id }: { id: string }) {
               )}
               {open?.name === "remove" && (
                 <ReasonDialog
-                  title="Remove the shop?"
-                  confirm="Remove the shop"
+                  title={t("Remove the shop?")}
+                  confirm={t("Remove the shop")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(api.POST("/shops/{shopId}/remove", { ...path, body: { reason } }));
-                    await finish("The shop was removed.");
+                    await finish(t("The shop was removed."));
                   }}
                 >
                   <p>
-                    Nobody sees it any more, and its open orders are turned down. The owner reads
-                    your reason.
+                    {t(
+                      "Nobody sees it any more, and its open orders are turned down. The owner reads your reason.",
+                    )}
                   </p>
                 </ReasonDialog>
               )}
               {open?.name === "keep" && (
                 <ActionDialog
-                  title={shop.status === "removed" ? "Show it again?" : "Is nothing wrong?"}
-                  confirm={shop.status === "removed" ? "Show it again" : "Nothing is wrong"}
+                  title={shop.status === "removed" ? t("Show it again?") : t("Is nothing wrong?")}
+                  confirm={shop.status === "removed" ? t("Show it again") : t("Nothing is wrong")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/shops/{shopId}/keep", path));
-                    await finish("The shop can be seen, and the reports are settled.");
+                    await finish(t("The shop can be seen, and the reports are settled."));
                   }}
                 >
-                  <p>The reports so far no longer count.</p>
+                  <p>{t("The reports so far no longer count.")}</p>
                 </ActionDialog>
               )}
             </>

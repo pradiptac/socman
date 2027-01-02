@@ -89,6 +89,21 @@ If something is wrong only later: [take a release back](../runbooks/rollback.md)
 Each api and worker uses up to 12 connections; `pool_max_conns` in the address changes that. All together must stay below `max_connections` of PostgreSQL. **A pooler such as PgBouncer has to work per
 session**, because prepared statements are kept.
 
+### Settings of PostgreSQL
+
+With the ones it comes with, 1,000 people at once wait three times as long ([load test](load-test.md#what-made-it-faster)). For a server of 16 GB that runs nothing else:
+
+| Setting | Value | |
+|---|---|---|
+| `shared_buffers` | A quarter of the memory: `4GB` | A managed database usually sets it by itself. Check |
+| `effective_cache_size` | 70 % of the memory: `11GB` | The same |
+| `work_mem` | `16MB` | |
+| `maintenance_work_mem` | `512MB` | |
+| `random_page_cost` | `1.1` | For disks without moving parts |
+| `max_wal_size` | `4GB` | |
+
+An installation on one server sets them by itself: `infrastructure/dedicated/lib.sh`.
+
 ## Watch
 
 | Signal | Meaning |

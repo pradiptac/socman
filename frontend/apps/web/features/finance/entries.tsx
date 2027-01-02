@@ -12,6 +12,7 @@ import { Badge, Button, Empty, Loaded, LoadMore, Notice, PageHeader, Panel } fro
 import { api, call, type Book, type Entry } from "@/lib/api/client";
 import { chosen, day, minorUnits, optionalMoney, optionalText, text } from "@/lib/forms";
 import { formatDateTime, formatDay, formatMoney, today, typedMoney } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 import { usePages } from "@/lib/use-pages";
@@ -22,9 +23,9 @@ import { InBook } from "./frame";
 import { sources } from "./words";
 
 const views = {
-  posted: ["In the books", { status: "posted" }],
-  draft: ["Not posted yet", { status: "draft" }],
-  manual: ["Written by hand", { status: "posted", manual: true }],
+  posted: [() => t("In the books"), { status: "posted" }],
+  draft: [() => t("Not posted yet"), { status: "draft" }],
+  manual: [() => t("Written by hand"), { status: "posted", manual: true }],
 } as const;
 type View = keyof typeof views;
 
@@ -34,29 +35,31 @@ export function Entries() {
   const { open, show, close } = useDialogs<{ name: "add" }>();
   const [view, setView] = useState<View>("posted");
   return (
-    <InBook title="Entries">
+    <InBook title={t("Entries")}>
       {(book) => (
         <>
           <PageHeader
-            title="Entries"
-            intro="Every movement in the books. Bills, payments and expenses write theirs by themselves."
+            title={t("Entries")}
+            intro={t(
+              "Every movement in the books. Bills, payments and expenses write theirs by themselves.",
+            )}
             action={
               may("finance.journal.create") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
-                  Write an entry
+                  {t("Write an entry")}
                 </Button>
               )
             }
           />
           <select
-            aria-label="Which entries"
+            aria-label={t("Which entries")}
             className="control mb-4 max-w-56"
             value={view}
             onChange={(event) => setView(event.target.value as View)}
           >
             {Object.entries(views).map(([value, [words]]) => (
               <option key={value} value={value}>
-                {words}
+                {words()}
               </option>
             ))}
           </select>
@@ -84,17 +87,17 @@ function EntryList({ book, view }: { book: Book; view: View }) {
         <Panel>
           {rows.length === 0 ? (
             <Empty>
-              {view === "draft" ? "Every entry is posted." : "There are no entries yet."}
+              {view === "draft" ? t("Every entry is posted.") : t("There are no entries yet.")}
             </Empty>
           ) : (
             <table className="table">
               <thead>
                 <tr>
-                  <th scope="col">Entry</th>
-                  <th scope="col">Date</th>
-                  <th scope="col">Comes from</th>
+                  <th scope="col">{t("Entry")}</th>
+                  <th scope="col">{t("Date")}</th>
+                  <th scope="col">{t("Comes from")}</th>
                   <th scope="col" className="amount">
-                    Amount
+                    {t("Amount")}
                   </th>
                 </tr>
               </thead>
@@ -107,11 +110,11 @@ function EntryList({ book, view }: { book: Book; view: View }) {
                         {entry.narration}
                       </Link>
                     </td>
-                    <td data-label="Date" className="whitespace-nowrap">
+                    <td data-label={t("Date")} className="whitespace-nowrap">
                       {formatDay(entry.posted_on)}
                     </td>
-                    <td data-label="Comes from">{sources[entry.source]}</td>
-                    <td data-label="Amount" className="amount">
+                    <td data-label={t("Comes from")}>{sources[entry.source]}</td>
+                    <td data-label={t("Amount")} className="amount">
                       {formatMoney(entry.total_minor, book.currency)}
                     </td>
                   </tr>
@@ -134,21 +137,21 @@ const entryForm = (currency: string) =>
       .array(
         z
           .object({
-            account_id: chosen("Choose an account."),
+            account_id: chosen(t("Choose an account.")),
             debit: optionalMoney(currency),
             credit: optionalMoney(currency),
             note: optionalText(200),
           })
           .refine((line) => !!line.debit !== !!line.credit, {
             path: ["debit"],
-            message: "Enter either a debit or a credit.",
+            message: t("Enter either a debit or a credit."),
           }),
       )
-      .min(2, "An entry needs at least two lines.")
+      .min(2, t("An entry needs at least two lines."))
       .refine(
         (lines) =>
           lines.reduce((sum, line) => sum + (line.debit ?? 0) - (line.credit ?? 0), 0) === 0,
-        "The debits and credits have to be equal.",
+        t("The debits and credits have to be equal."),
       ),
   });
 type EntryFields = z.input<ReturnType<typeof entryForm>>;
@@ -172,7 +175,7 @@ function EntryForm({
   const typed = (minor: number) => (minor ? typedMoney(minor, currency) : "");
   return (
     <FormDialog
-      title={entry ? "Edit this entry" : "Write an entry"}
+      title={entry ? t("Edit this entry") : t("Write an entry")}
       schema={entryForm(currency)}
       defaults={{
         posted_on: entry?.posted_on ?? today(),
@@ -184,7 +187,7 @@ function EntryForm({
           note: line.note ?? "",
         })) ?? [emptyLine, emptyLine],
       }}
-      save={entry ? "Save changes" : "Save as draft"}
+      save={entry ? t("Save changes") : t("Save as draft")}
       onClose={onClose}
       onSave={async ({ lines, ...values }, key) => {
         const body = {
@@ -215,12 +218,12 @@ function EntryForm({
     >
       {(form) => (
         <>
-          <Input form={form} name="posted_on" type="date" label="Date" />
+          <Input form={form} name="posted_on" type="date" label={t("Date")} />
           <Input
             form={form}
             name="narration"
-            label="What happened"
-            hint="Such as: Interest that the bank paid."
+            label={t("What happened")}
+            hint={t("Such as: Interest that the bank paid.")}
           />
           <Lines
             form={form}
@@ -261,29 +264,30 @@ function Lines({
   const problem = debits === credits ? undefined : (wrong?.root?.message ?? wrong?.message);
   return (
     <fieldset className="space-y-3">
-      <legend className="font-medium">Lines</legend>
+      <legend className="font-medium">{t("Lines")}</legend>
       {fields.map((field, i) => (
         <div
           key={field.id}
           role="group"
-          aria-label={`Line ${i + 1}`}
+          aria-label={t("Line {i}", { i: i + 1 })}
           className="space-y-2 rounded-md bg-muted p-3"
         >
           <Select
             form={form}
             name={`lines.${i}.account_id`}
-            label="Account"
-            empty="Choose one"
+            label={t("Account")}
+            empty={t("Choose one")}
             options={accounts}
           />
           <div className="grid grid-cols-2 items-start gap-3">
-            <Input form={form} name={`lines.${i}.debit`} inputMode="decimal" label="Debit" />
-            <Input form={form} name={`lines.${i}.credit`} inputMode="decimal" label="Credit" />
+            <Input form={form} name={`lines.${i}.debit`} inputMode="decimal" label={t("Debit")} />
+            <Input form={form} name={`lines.${i}.credit`} inputMode="decimal" label={t("Credit")} />
           </div>
-          <Input form={form} name={`lines.${i}.note`} label="Note (optional)" />
+          <Input form={form} name={`lines.${i}.note`} label={t("Note (optional)")} />
           {fields.length > 2 && (
             <Button variant="quiet" onClick={() => remove(i)}>
-              Remove this line<span className="sr-only">, line {i + 1}</span>
+              {t("Remove this line")}
+              <span className="sr-only">{t(", line {i}", { i: i + 1 })}</span>
             </Button>
           )}
         </div>
@@ -291,10 +295,13 @@ function Lines({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button onClick={() => append(emptyLine)}>
           <Plus aria-hidden />
-          Add a line
+          {t("Add a line")}
         </Button>
         <p role="status" className="tabular-nums">
-          Debits {formatMoney(debits, currency)}, credits {formatMoney(credits, currency)}
+          {t("Debits {debits}, credits {credits}", {
+            debits: formatMoney(debits, currency),
+            credits: formatMoney(credits, currency),
+          })}
         </p>
       </div>
       {problem && <p className="text-sm font-medium text-destructive">{problem}</p>}
@@ -302,15 +309,20 @@ function Lines({
   );
 }
 
-const places: Partial<Record<Entry["source"], [path: string, words: string]>> = {
-  invoice: ["/bills", "Open the bill"],
-  payment: ["/payments", "Open the payment"],
-  settlement: ["/payments", "Open the payment"],
-  expense: ["/expenses", "Open the expense"],
-  correction: ["/corrections", "Open the correction"],
-  payer_bill: ["/payer-bills", "Open the bill"],
-  fixed_deposit: ["/fixed-deposits", "Open the fixed deposit"],
+const places: Partial<Record<Entry["source"], [path: string, words: () => string]>> = {
+  invoice: ["/bills", () => t("Open the bill")],
+  payment: ["/payments", () => t("Open the payment")],
+  settlement: ["/payments", () => t("Open the payment")],
+  expense: ["/expenses", () => t("Open the expense")],
+  correction: ["/corrections", () => t("Open the correction")],
+  payer_bill: ["/payer-bills", () => t("Open the bill")],
+  fixed_deposit: ["/fixed-deposits", () => t("Open the fixed deposit")],
+  payroll: ["/staff/payroll", () => t("Open the pay of this month")],
+  payroll_payment: ["/staff/payroll", () => t("Open the pay of this month")],
 };
+
+/** These are corrected by themselves. Others follow from a bill or a payment, which is corrected instead. */
+const undoable: Entry["source"][] = ["manual", "fixed_deposit", "payroll", "payroll_payment"];
 
 export function EntryDetails({ id }: { id: string }) {
   const { may } = useBooks();
@@ -324,7 +336,7 @@ export function EntryDetails({ id }: { id: string }) {
     queryFn: async () => (await call(api.GET("/journals/{journalId}", { params }))).data,
   });
   return (
-    <InBook title="Entry">
+    <InBook title={t("Entry")}>
       {(book) => (
         <Loaded query={query}>
           {(entry) => {
@@ -333,7 +345,7 @@ export function EntryDetails({ id }: { id: string }) {
             const posts = draft && may("finance.journal.post");
             const undoes =
               entry.status === "posted" &&
-              (entry.source === "manual" || entry.source === "fixed_deposit") &&
+              undoable.includes(entry.source) &&
               !entry.reversed_by &&
               !entry.correction_id &&
               may("finance.correction.request");
@@ -343,28 +355,34 @@ export function EntryDetails({ id }: { id: string }) {
               <>
                 <p className="mb-4">
                   <Link href="/entries" className="link">
-                    All entries
+                    {t("All entries")}
                   </Link>
                 </p>
                 <PageHeader
-                  title={entry.number === null ? "Entry, not posted yet" : `Entry ${entry.number}`}
+                  title={
+                    entry.number === null
+                      ? t("Entry, not posted yet")
+                      : t("Entry {number}", { number: entry.number })
+                  }
                   intro={entry.narration}
                   action={
                     <div className="flex flex-wrap gap-3">
                       {writes && (
-                        <Button onClick={() => show({ name: "discard", entry })}>Discard</Button>
+                        <Button onClick={() => show({ name: "discard", entry })}>
+                          {t("Discard")}
+                        </Button>
                       )}
                       {writes && entry.created_by_you && entry.source === "manual" && (
-                        <Button onClick={() => show({ name: "edit", entry })}>Edit</Button>
+                        <Button onClick={() => show({ name: "edit", entry })}>{t("Edit")}</Button>
                       )}
                       {posts && entry.can_post && (
                         <Button variant="primary" onClick={() => show({ name: "post", entry })}>
-                          Post
+                          {t("Post")}
                         </Button>
                       )}
                       {undoes && (
                         <Button onClick={() => show({ name: "undo", entry })}>
-                          Undo this entry
+                          {t("Undo this entry")}
                         </Button>
                       )}
                     </div>
@@ -373,43 +391,62 @@ export function EntryDetails({ id }: { id: string }) {
                 <Done message={done} />
                 <div className="space-y-6">
                   {entry.status === "discarded" && (
-                    <Notice>This entry was discarded. It never counted.</Notice>
+                    <Notice>{t("This entry was discarded. It never counted.")}</Notice>
                   )}
                   {posts && !entry.can_post && (
                     <Notice tone="warning">
-                      You wrote this entry, and it is above{" "}
-                      {formatMoney(book.own_entry_limit_minor, book.currency)}, so someone else has
-                      to post it.
+                      {t(
+                        "You wrote this entry, and it is above {own_entry_limit_minor}, so someone else has to post it.",
+                        {
+                          own_entry_limit_minor: formatMoney(
+                            book.own_entry_limit_minor,
+                            book.currency,
+                          ),
+                        },
+                      )}
                     </Notice>
                   )}
                   {entry.reversed_by && (
                     <Notice tone="warning">
-                      This entry was undone by{" "}
-                      <Link href={`/entries/${entry.reversed_by.id}`} className="link">
-                        entry {entry.reversed_by.number}
-                      </Link>
-                      .
+                      {tx(
+                        "This entry was undone by <1>entry {number}</1>.",
+                        { number: entry.reversed_by.number },
+                        {
+                          1: (inner) => (
+                            <Link href={`/entries/${entry.reversed_by?.id}`} className="link">
+                              {inner}
+                            </Link>
+                          ),
+                        },
+                      )}
                     </Notice>
                   )}
                   {entry.correction_id && (
                     <Notice tone="warning">
-                      Someone asked to undo this entry.{" "}
-                      <Link href={`/corrections/${entry.correction_id}`} className="link">
-                        See the request
-                      </Link>
+                      {tx(
+                        "Someone asked to undo this entry. <1>See the request</1>",
+                        {},
+                        {
+                          1: (inner) => (
+                            <Link href={`/corrections/${entry.correction_id}`} className="link">
+                              {inner}
+                            </Link>
+                          ),
+                        },
+                      )}
                     </Notice>
                   )}
                   <Panel>
                     <table className="table">
                       <thead>
                         <tr>
-                          <th scope="col">Account</th>
-                          <th scope="col">Note</th>
+                          <th scope="col">{t("Account")}</th>
+                          <th scope="col">{t("Note")}</th>
                           <th scope="col" className="amount">
-                            Debit
+                            {t("Debit")}
                           </th>
                           <th scope="col" className="amount">
-                            Credit
+                            {t("Credit")}
                           </th>
                         </tr>
                       </thead>
@@ -421,17 +458,17 @@ export function EntryDetails({ id }: { id: string }) {
                                 {line.account_code} {line.account_name}
                               </Link>
                             </td>
-                            <td data-label={line.unit_code || line.note ? "Note" : undefined}>
+                            <td data-label={line.unit_code || line.note ? t("Note") : undefined}>
                               {[line.unit_code, line.note].filter(Boolean).join(", ")}
                             </td>
                             <td
-                              data-label={line.debit_minor ? "Debit" : undefined}
+                              data-label={line.debit_minor ? t("Debit") : undefined}
                               className="amount"
                             >
                               {line.debit_minor ? amount(line.debit_minor) : ""}
                             </td>
                             <td
-                              data-label={line.credit_minor ? "Credit" : undefined}
+                              data-label={line.credit_minor ? t("Credit") : undefined}
                               className="amount"
                             >
                               {line.credit_minor ? amount(line.credit_minor) : ""}
@@ -441,11 +478,11 @@ export function EntryDetails({ id }: { id: string }) {
                       </tbody>
                       <tfoot>
                         <tr>
-                          <td colSpan={2}>Total</td>
-                          <td data-label="Debit" className="amount">
+                          <td colSpan={2}>{t("Total")}</td>
+                          <td data-label={t("Debit")} className="amount">
                             {amount(entry.total_minor)}
                           </td>
-                          <td data-label="Credit" className="amount">
+                          <td data-label={t("Credit")} className="amount">
                             {amount(entry.total_minor)}
                           </td>
                         </tr>
@@ -454,28 +491,40 @@ export function EntryDetails({ id }: { id: string }) {
                   </Panel>
                   <div className="space-y-1">
                     <p>
-                      For {formatDay(entry.posted_on)}. {entry.created_by} wrote it
-                      {entry.posted_at &&
-                        `, and ${entry.posted_by ?? "CommunityOS"} posted it on ${formatDateTime(entry.posted_at)}`}
-                      .
+                      {t("For {posted_on}. {created_by} wrote it{posted_at}.", {
+                        posted_on: formatDay(entry.posted_on),
+                        created_by: entry.created_by,
+                        posted_at:
+                          entry.posted_at &&
+                          t(", and {posted_by} posted it on {posted_at}", {
+                            posted_by: entry.posted_by ?? t("CommunityOS"),
+                            posted_at: formatDateTime(entry.posted_at),
+                          }),
+                      })}
                     </p>
                     {entry.reverses && (
                       <p>
-                        It undoes{" "}
-                        <Link href={`/entries/${entry.reverses.id}`} className="link">
-                          entry {entry.reverses.number}
-                        </Link>
-                        .
+                        {tx(
+                          "It undoes <1>entry {number}</1>.",
+                          { number: entry.reverses.number },
+                          {
+                            1: (inner) => (
+                              <Link href={`/entries/${entry.reverses?.id}`} className="link">
+                                {inner}
+                              </Link>
+                            ),
+                          },
+                        )}
                       </p>
                     )}
                     {place && entry.source_id && (
                       <p>
                         <Link href={`${place[0]}/${entry.source_id}`} className="link">
-                          {place[1]}
+                          {place[1]()}
                         </Link>
                       </p>
                     )}
-                    {draft && <Badge attention>It does not count until it is posted</Badge>}
+                    {draft && <Badge attention>{t("It does not count until it is posted")}</Badge>}
                   </div>
                 </div>
                 {open?.name === "edit" && (
@@ -483,13 +532,13 @@ export function EntryDetails({ id }: { id: string }) {
                     book={book}
                     entry={open.entry}
                     onClose={close}
-                    onDone={() => finish("Changes saved.")}
+                    onDone={() => finish(t("Changes saved."))}
                   />
                 )}
                 {open?.name === "post" && (
                   <ActionDialog
-                    title="Post this entry?"
-                    confirm="Post"
+                    title={t("Post this entry?")}
+                    confirm={t("Post")}
                     tone="primary"
                     onClose={close}
                     onSave={async () => {
@@ -499,25 +548,27 @@ export function EntryDetails({ id }: { id: string }) {
                           body: { version: open.entry.version },
                         }),
                       );
-                      await finish("The entry was posted.");
+                      await finish(t("The entry was posted."));
                     }}
                   >
                     <p>
-                      It gets a number and counts from now on. After this it can only be undone.
+                      {t(
+                        "It gets a number and counts from now on. After this it can only be undone.",
+                      )}
                     </p>
                   </ActionDialog>
                 )}
                 {open?.name === "discard" && (
                   <ActionDialog
-                    title="Discard this entry?"
-                    confirm="Discard"
+                    title={t("Discard this entry?")}
+                    confirm={t("Discard")}
                     onClose={close}
                     onSave={async () => {
                       await call(api.POST("/journals/{journalId}/discard", { params }));
-                      await finish("The entry was discarded.");
+                      await finish(t("The entry was discarded."));
                     }}
                   >
-                    <p>It never counts in the books.</p>
+                    <p>{t("It never counts in the books.")}</p>
                   </ActionDialog>
                 )}
                 {open?.name === "undo" && (
@@ -525,7 +576,7 @@ export function EntryDetails({ id }: { id: string }) {
                     bookId={book.id}
                     kind="journal"
                     subjectId={entry.id}
-                    title={`Undo entry ${entry.number}?`}
+                    title={t("Undo entry {number}?", { number: entry.number })}
                     onClose={close}
                     onDone={finish}
                   />

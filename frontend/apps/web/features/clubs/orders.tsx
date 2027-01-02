@@ -31,6 +31,7 @@ import {
 } from "@/lib/api/client";
 import { optionalText } from "@/lib/forms";
 import { formatDateTime, formatMoney } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 import { usePages } from "@/lib/use-pages";
@@ -63,7 +64,7 @@ function OrderList({ club }: { club: Club }) {
   return (
     <>
       <PageHeader
-        title="Orders"
+        title={t("Orders")}
         action={
           mayIn("club.order.manage") && (
             <div className="flex flex-wrap gap-3">
@@ -73,7 +74,9 @@ function OrderList({ club }: { club: Club }) {
                   variant="primary"
                   onClick={() => show({ name: "add", restaurant })}
                 >
-                  Take an order{restaurants.length > 1 && ` in ${restaurant.name}`}
+                  {t("Take an order{count}", {
+                    count: restaurants.length > 1 && t(" in {name}", { name: restaurant.name }),
+                  })}
                 </Button>
               ))}
             </div>
@@ -82,14 +85,16 @@ function OrderList({ club }: { club: Club }) {
       />
       {facilities.data && restaurants.length === 0 && (
         <div className="mb-6">
-          <Notice>The club has no restaurant yet. A manager adds one under “Settings”.</Notice>
+          <Notice>
+            {t("The club has no restaurant yet. A manager adds one under “Settings”.")}
+          </Notice>
         </div>
       )}
       <Loaded query={orders}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>{all ? "There is no order yet." : "No order is open."}</Empty>
+              <Empty>{all ? t("There is no order yet.") : t("No order is open.")}</Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((order) => (
@@ -97,13 +102,13 @@ function OrderList({ club }: { club: Club }) {
                 ))}
               </ul>
             )}
-            <LoadMore query={orders} words="Show earlier orders" />
+            <LoadMore query={orders} words={t("Show earlier orders")} />
           </Panel>
         )}
       </Loaded>
       <p className="mt-4">
         <Button variant="quiet" onClick={() => setAll(!all)}>
-          {all ? "Show only open orders" : "Show all orders"}
+          {all ? t("Show only open orders") : t("Show all orders")}
         </Button>
       </p>
       {open && (
@@ -120,9 +125,9 @@ function OrderList({ club }: { club: Club }) {
 }
 
 const orderState = (order: Pick<ClubOrderItem, "status" | "open_minor">): [string, boolean] => {
-  if (order.status === "open") return ["Open", true];
-  if (order.status === "cancelled") return ["Cancelled", false];
-  return order.open_minor > 0 ? ["Not paid yet", true] : ["Paid", false];
+  if (order.status === "open") return [t("Open"), true];
+  if (order.status === "cancelled") return [t("Cancelled"), false];
+  return order.open_minor > 0 ? [t("Not paid yet"), true] : [t("Paid"), false];
 };
 
 function OrderRow({ order, currency }: { order: ClubOrderItem; currency: string }) {
@@ -131,11 +136,12 @@ function OrderRow({ order, currency }: { order: ClubOrderItem; currency: string 
     <li className="grid items-center gap-x-6 gap-y-1 px-4 py-3 sm:grid-cols-[1fr_auto_8rem] sm:px-6">
       <span>
         <Link href={`/orders/${order.id}`} className="link">
-          {order.table ?? "To take away"}, {order.customer}
+          {order.table ?? t("To take away")}, {order.customer}
         </Link>
         <span className="block text-sm text-muted-foreground">
           {[
-            order.member_number && `Member ${order.member_number}`,
+            order.member_number &&
+              t("Member {member_number}", { member_number: order.member_number }),
             formatDateTime(order.created_at),
           ]
             .filter(Boolean)
@@ -164,11 +170,11 @@ const orderForm = z
     note: optionalText(300),
     counts: z
       .custom<Record<string, number>>()
-      .refine((counts) => ordered(counts).length > 0, "Add something to the order."),
+      .refine((counts) => ordered(counts).length > 0, say("Add something to the order.")),
   })
   .refine((values) => values.who === "guest" || values.member, {
     path: ["member"],
-    message: "Choose the member.",
+    error: () => t("Choose the member."),
   });
 
 /** Takes an order, or changes one that is not billed yet. */
@@ -192,7 +198,8 @@ function OrderForm({
   // What was ordered keeps its price, and stays in the list when it is sold out or off the menu.
   const kept: ClubDish[] = (order?.items ?? []).map((item) => ({
     id: item.menu_item_id,
-    section: menu.data.find((dish) => dish.id === item.menu_item_id)?.section ?? "Ordered before",
+    section:
+      menu.data.find((dish) => dish.id === item.menu_item_id)?.section ?? t("Ordered before"),
     name: item.name,
     price_minor: item.price_minor,
     description: null,
@@ -209,7 +216,7 @@ function OrderForm({
   );
   return (
     <FormDialog
-      title={order ? "Change the order" : "Take an order"}
+      title={order ? t("Change the order") : t("Take an order")}
       schema={orderForm}
       defaults={{
         resource_id: order ? (order.resource_id ?? "") : "",
@@ -220,14 +227,14 @@ function OrderForm({
           ? {
               id: order.membership_id,
               name: order.customer,
-              about: `member ${order.member_number}`,
+              about: t("member {member_number}", { member_number: order.member_number }),
             }
           : null,
         counts: Object.fromEntries(
           order?.items.map((item) => [item.menu_item_id, item.quantity]) ?? [],
         ),
       }}
-      save={order ? "Save changes" : "Take the order"}
+      save={order ? t("Save changes") : t("Take the order")}
       onClose={onClose}
       onSave={async ({ who, member, counts, ...values }, key) => {
         const body = {
@@ -272,17 +279,17 @@ function OrderForm({
               <Select
                 form={form}
                 name="resource_id"
-                label="Table"
-                empty="To take away"
+                label={t("Table")}
+                empty={t("To take away")}
                 options={tables.map((table) => [table.id!, table.name])}
               />
               <Select
                 form={form}
                 name="who"
-                label="Who pays"
+                label={t("Who pays")}
                 options={[
-                  ["member", "A member"],
-                  ["guest", "Someone else"],
+                  ["member", t("A member")],
+                  ["guest", t("Someone else")],
                 ]}
               />
             </div>
@@ -294,9 +301,9 @@ function OrderForm({
                 onChange={(member) => set("member", member)}
               />
             ) : (
-              <Input form={form} name="customer_name" label="Name (optional)" />
+              <Input form={form} name="customer_name" label={t("Name (optional)")} />
             )}
-            {dishes.length === 0 && <p>There is nothing on the menu.</p>}
+            {dishes.length === 0 && <p>{t("There is nothing on the menu.")}</p>}
             {sections(dishes).map(([name, list]) => (
               <fieldset key={name}>
                 <legend className="font-semibold">{name}</legend>
@@ -311,7 +318,7 @@ function OrderForm({
                 ))}
               </fieldset>
             ))}
-            <Input form={form} name="note" label="Note (optional)" />
+            <Input form={form} name="note" label={t("Note (optional)")} />
             <p className="text-xl font-semibold" aria-live="polite">
               {formatMoney(total, currency)}
             </p>
@@ -343,17 +350,23 @@ function Dish({
       </span>
       <span className="flex items-center gap-1">
         {count > 0 && (
-          <Button aria-label={`One ${dish.name} less`} onClick={() => onChange(count - 1)}>
+          <Button
+            aria-label={t("One {name} less", { name: dish.name })}
+            onClick={() => onChange(count - 1)}
+          >
             −
           </Button>
         )}
         <output
-          aria-label={`Number of ${dish.name}`}
+          aria-label={t("Number of {name}", { name: dish.name })}
           className={`min-w-9 text-center text-lg tabular-nums ${count ? "font-semibold" : "text-muted-foreground"}`}
         >
           {count}
         </output>
-        <Button aria-label={`One ${dish.name} more`} onClick={() => onChange(count + 1)}>
+        <Button
+          aria-label={t("One {name} more", { name: dish.name })}
+          onClick={() => onChange(count + 1)}
+        >
           +
         </Button>
       </span>
@@ -415,16 +428,16 @@ function Order({
   return (
     <>
       <PageHeader
-        title={`${order.table ?? "To take away"}, ${order.customer}`}
+        title={`${order.table ?? t("To take away")}, ${order.customer}`}
         intro={order.restaurant}
         action={
           mayIn("club.order.manage") &&
           order.status === "open" && (
             <div className="flex flex-wrap gap-3">
-              <Button onClick={() => show({ name: "cancel" })}>Cancel the order</Button>
-              <Button onClick={() => show({ name: "edit" })}>Change the order</Button>
+              <Button onClick={() => show({ name: "cancel" })}>{t("Cancel the order")}</Button>
+              <Button onClick={() => show({ name: "edit" })}>{t("Change the order")}</Button>
               <Button variant="primary" onClick={() => show({ name: "bill" })}>
-                Make the bill
+                {t("Make the bill")}
               </Button>
             </div>
           )
@@ -436,30 +449,34 @@ function Order({
           <Facts
             items={[
               [
-                "Status",
+                t("Status"),
                 <Badge key="s" attention={attention}>
                   {words}
                 </Badge>,
               ],
-              ["Taken", `${formatDateTime(order.created_at)}, ${order.taken_by}`],
-              ...((order.member_number ? [["Member", String(order.member_number)]] : []) as [
+              [t("Taken"), `${formatDateTime(order.created_at)}, ${order.taken_by}`],
+              ...((order.member_number ? [[t("Member"), String(order.member_number)]] : []) as [
                 string,
                 string,
               ][]),
             ]}
           />
           {order.note && <p className="break-words">{order.note}</p>}
-          {order.reason && <p>Cancelled: {order.reason}</p>}
+          {order.reason && <p>{t("Cancelled: {reason}", { reason: order.reason })}</p>}
           {order.bill_id && (
             <p>
               <Link href={`/club-bills/${order.bill_id}`} className="link">
-                Bill {order.bill_number}
-                {order.open_minor > 0 && `, ${money(order.open_minor)} to pay`}
+                {t("Bill {bill_number}{open_minor}", {
+                  bill_number: order.bill_number,
+                  open_minor:
+                    order.open_minor > 0 &&
+                    t(", {open_minor} to pay", { open_minor: money(order.open_minor) }),
+                })}
               </Link>
             </p>
           )}
         </Panel>
-        <Section title="Ordered">
+        <Section title={t("Ordered")}>
           <Panel className="px-6 py-3">
             <Amounts
               rows={[
@@ -467,7 +484,7 @@ function Order({
                   label: `${item.quantity} × ${item.name}`,
                   amount: money(item.quantity * item.price_minor),
                 })),
-                { label: "Total", amount: money(order.total_minor), strong: true },
+                { label: t("Total"), amount: money(order.total_minor), strong: true },
               ]}
             />
           </Panel>
@@ -480,34 +497,35 @@ function Order({
           currency={order.currency}
           order={order}
           onClose={close}
-          onDone={() => finish("The order was changed.")}
+          onDone={() => finish(t("The order was changed."))}
         />
       )}
       {open?.name === "bill" && (
         <ActionDialog
-          title={`Make the bill of ${money(order.total_minor)}?`}
-          confirm="Make the bill"
+          title={t("Make the bill of {total_minor}?", { total_minor: money(order.total_minor) })}
+          confirm={t("Make the bill")}
           tone="primary"
           onClose={close}
           onSave={async () => {
             await onBill();
-            await finish("The bill is made. Open it to record the payment.");
+            await finish(t("The bill is made. Open it to record the payment."));
           }}
         >
           <p>
-            After this the order can no longer be changed.
-            {order.membership_id && " The member can also pay it later."}
+            {t("After this the order can no longer be changed.{membership_id}", {
+              membership_id: order.membership_id && t(" The member can also pay it later."),
+            })}
           </p>
         </ActionDialog>
       )}
       {open?.name === "cancel" && (
         <ReasonDialog
-          title="Cancel this order?"
-          confirm="Cancel the order"
+          title={t("Cancel this order?")}
+          confirm={t("Cancel the order")}
           onClose={close}
           onSave={async (reason) => {
             await onCancel(reason);
-            await finish("The order was cancelled.");
+            await finish(t("The order was cancelled."));
           }}
         />
       )}

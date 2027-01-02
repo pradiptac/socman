@@ -112,5 +112,5 @@ func (j Jobs) Sweep(ctx context.Context, q *dbgen.Queries) error {
 	_, throttleErr := q.PurgeExpiredThrottles(ctx)
 	_, devicesErr := q.PurgePushDevices(ctx)
 	codesErr := q.DropOldDayCodes(ctx)
-	return errors.Join(keysErr, throttleErr, devicesErr, codesErr, reporting.RemoveExpired(ctx, q, j.files), subscription.NewDays(ctx, q), finance.PrepareDue(ctx, q), amenity.LookAgain(ctx, q))
+	return errors.Join(keysErr, throttleErr, devicesErr, codesErr, reporting.RemoveExpired(ctx, q, j.files), subscription.NewDays(ctx, q), finance.PrepareDue(ctx, q), finance.ValueDue(ctx, q), amenity.LookAgain(ctx, q))
 }

@@ -96,14 +96,14 @@ const listAuditEvents = `-- name: ListAuditEvents :many
 SELECT e.id, e.society_id, e.action, e.resource_type, e.resource_id, e.outcome, e.request_id, e.metadata,
     e.occurred_at, e.actor_user_id, u.display_name AS actor_name,
     COALESCE(e.metadata ->> 'target', person.display_name, resident.display_name, society.name, tenant.name, '')::text AS target_name
-FROM (SELECT id, tenant_id, society_id, actor_user_id, action, resource_type, resource_id, outcome, request_id, ip_address, user_agent, metadata, occurred_at FROM audit.audit_events a
+FROM (SELECT a.id, a.tenant_id, a.society_id, a.actor_user_id, a.action, a.resource_type, a.resource_id, a.outcome, a.request_id, a.ip_address, a.user_agent, a.metadata, a.occurred_at, (a.metadata ->> 'user_id')::uuid AS person_id FROM audit.audit_events a
     WHERE (a.tenant_id = $1::uuid OR $1::uuid IS NULL AND a.tenant_id IS NULL)
         AND ($2::uuid IS NULL OR a.society_id = $2::uuid)
         AND (a.occurred_at, a.id) < ($3::timestamptz, $4::uuid)
     ORDER BY a.occurred_at DESC, a.id DESC
     LIMIT $5) e
 LEFT JOIN identity.users u ON u.id = e.actor_user_id
-LEFT JOIN identity.users person ON person.id = (e.metadata ->> 'user_id')::uuid
+LEFT JOIN identity.users person ON person.id = e.person_id
 LEFT JOIN resident.residents resident ON e.resource_type = 'resident' AND resident.id = e.resource_id
 LEFT JOIN platform.societies society ON e.resource_type = 'society' AND society.id = e.resource_id
 LEFT JOIN platform.tenants tenant ON e.resource_type = 'tenant' AND tenant.id = e.resource_id
@@ -134,6 +134,7 @@ type ListAuditEventsRow struct {
 }
 
 // A null tenant lists platform events. A null society lists the whole tenant.
+// The ID of the person is worked out in here, or each row would be compared with every login.
 func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams) ([]ListAuditEventsRow, error) {
 	rows, err := q.db.Query(ctx, listAuditEvents,
 		arg.TenantID,

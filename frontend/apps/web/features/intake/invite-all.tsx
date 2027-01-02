@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ActionDialog } from "@/components/forms";
 import { Button, Notice, Section } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
 type Result = { invited: number; skipped: { resident_id: string; name: string; reason: string }[] };
@@ -36,16 +37,21 @@ export function InviteAll() {
   };
 
   return (
-    <Section title="3. Let people in">
+    <Section title={t("3. Let people in")}>
       <p className="mb-3 max-w-prose text-muted-foreground">
-        When everyone is in the register, invite all who have an email address and no login yet.
-        Each gets an email with a link to choose a password.
+        {t(
+          "When everyone is in the register, invite all who have an email address and no login yet. Each gets an email with a link to choose a password.",
+        )}
       </p>
       {result && (
         <div className="mb-3">
           <Notice tone="done">
-            {result.invited === 1 ? "1 invitation is" : `${result.invited} invitations are`} on the
-            way.
+            {t("{value} on the way.", {
+              value:
+                result.invited === 1
+                  ? t("1 invitation is")
+                  : t("{invited} invitations are", { invited: result.invited }),
+            })}
             {result.skipped.length > 0 && (
               <ul className="mt-2 list-disc pl-5">
                 {result.skipped.map((person) => (
@@ -58,20 +64,22 @@ export function InviteAll() {
           </Notice>
         </div>
       )}
-      <Button onClick={() => setAsking(true)}>Invite everyone without a login</Button>
+      <Button onClick={() => setAsking(true)}>{t("Invite everyone without a login")}</Button>
       {asking && (
         <ActionDialog
-          title="Invite everyone without a login?"
-          confirm="Send invitations"
+          title={t("Invite everyone without a login?")}
+          confirm={t("Send invitations")}
           tone="primary"
           onSave={invite}
           onClose={() => setAsking(false)}
         >
           <p>
-            Everyone in the register of {me.context.society_name} with an email address and no login
-            gets an email now.
+            {t(
+              "Everyone in the register of {society_name} with an email address and no login gets an email now.",
+              { society_name: me.context.society_name },
+            )}
           </p>
-          {soFar > 0 && <p role="status">{soFar} sent so far.</p>}
+          {soFar > 0 && <p role="status">{t("{soFar} sent so far.", { soFar })}</p>}
         </ActionDialog>
       )}
     </Section>

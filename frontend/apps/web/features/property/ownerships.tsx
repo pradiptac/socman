@@ -52,28 +52,34 @@ export function Owners({ unit }: { unit: Unit }) {
   const actions = (o: Ownership): ReactNode => {
     const live = o.verification_status !== "rejected" && phase(o) !== "past";
     const pending = o.verification_status === "pending";
-    const button = (words: string, link: string, onClick: () => void) => (
+    const button = (words: string, about: string, onClick: () => void) => (
       <Button key={words} variant="quiet" onClick={onClick}>
         {words}
-        <span className="sr-only">{` ${link} ${o.display_name}`}</span>
+        <span className="sr-only"> {about}</span>
       </Button>
     );
     return (
       <div className="flex flex-wrap gap-x-4 sm:justify-end">
-        {pending && mayVerify && button("Verify", "", () => show({ name: "verify", ownership: o }))}
+        {pending &&
+          mayVerify &&
+          button(t("Verify"), o.display_name, () => show({ name: "verify", ownership: o }))}
         {pending &&
           mayManage &&
-          button(o.proof_file_name ? "Replace proof" : "Attach proof", "for", () =>
-            show({ name: "attach", ownership: o }),
+          button(
+            o.proof_file_name ? t("Replace proof") : t("Attach proof"),
+            t("for {display_name}", { display_name: o.display_name }),
+            () => show({ name: "attach", ownership: o }),
           )}
         {o.proof_file_name && can("property.ownership.verify") && <OpenProof ownership={o} />}
         {live &&
           !pending &&
           mayManage &&
-          button("End", "ownership of", () => show({ name: "end", ownership: o }))}
+          button(t("End"), t("ownership of {display_name}", { display_name: o.display_name }), () =>
+            show({ name: "end", ownership: o }),
+          )}
         {o.verification_status !== "rejected" &&
           mayVerify &&
-          button("Reject", "", () => show({ name: "reject", ownership: o }))}
+          button(t("Reject"), o.display_name, () => show({ name: "reject", ownership: o }))}
       </div>
     );
   };

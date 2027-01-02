@@ -7,6 +7,7 @@ import { ActionDialog, Done, ReasonDialog } from "@/components/forms";
 import { Badge, Button, Loaded, Notice, PageHeader, Panel, Section } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { formatMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { Decisions } from "./corrections";
@@ -40,23 +41,27 @@ export function PayerRunDetails({ id }: { id: string }) {
             <>
               <p className="mb-4">
                 <Link href="/payers" className="link">
-                  All shops and others
+                  {t("All shops and others")}
                 </Link>
               </p>
               <PageHeader
-                title={run.month ? `Bills for shops and others, ${run.title}` : run.title}
-                intro={`Prepared by ${run.created_by}.`}
+                title={
+                  run.month
+                    ? t("Bills for shops and others, {title}", { title: run.title })
+                    : run.title
+                }
+                intro={t("Prepared by {created_by}.", { created_by: run.created_by })}
                 action={
                   waits && (
                     <div className="flex flex-wrap gap-3">
                       {may("finance.invoice.create") && (
-                        <Button onClick={() => show({ name: "withdraw" })}>Take back</Button>
+                        <Button onClick={() => show({ name: "withdraw" })}>{t("Take back")}</Button>
                       )}
                       {decides && !own && (
                         <>
-                          <Button onClick={() => show({ name: "reject" })}>Turn down</Button>
+                          <Button onClick={() => show({ name: "reject" })}>{t("Turn down")}</Button>
                           <Button variant="primary" onClick={() => show({ name: "approve" })}>
-                            Approve
+                            {t("Approve")}
                           </Button>
                         </>
                       )}
@@ -71,11 +76,16 @@ export function PayerRunDetails({ id }: { id: string }) {
               <Sums
                 currency={run.currency}
                 items={[
-                  [run.bills.length === 1 ? "On 1 bill" : `On ${run.bills.length} bills`, total],
+                  [
+                    run.bills.length === 1
+                      ? t("On 1 bill")
+                      : t("On {count} bills", { count: run.bills.length }),
+                    total,
+                  ],
                   ...(sent
                     ? [
                         [
-                          "Not paid yet",
+                          t("Not paid yet"),
                           run.bills.reduce((sum, bill) => sum + bill.open_minor, 0),
                         ] as [string, number],
                       ]
@@ -85,63 +95,67 @@ export function PayerRunDetails({ id }: { id: string }) {
               <div className="space-y-10">
                 {decides && own && (
                   <Notice tone="warning">
-                    You asked for this approval, so someone else has to decide.
+                    {t("You asked for this approval, so someone else has to decide.")}
                   </Notice>
                 )}
-                <Section title="Bills">
+                <Section title={t("Bills")}>
                   <Panel>
                     <PayerBills rows={run.bills} currency={run.currency} names />
                   </Panel>
                 </Section>
-                <Decisions decisions={run.decisions} turnedDown="turned them down" />
+                <Decisions decisions={run.decisions} turnedDown={t("turned them down")} />
               </div>
               {open?.name === "approve" && (
                 <ActionDialog
-                  title="Approve these bills?"
-                  confirm="Approve"
+                  title={t("Approve these bills?")}
+                  confirm={t("Approve")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/payer-runs/{payerRunId}/approve", { params }));
                     await finish(
-                      "The bills have their numbers now. Print them, and hand them over.",
+                      t("The bills have their numbers now. Print them, and hand them over."),
                     );
                   }}
                 >
                   <p>
-                    {run.bills.length === 1
-                      ? "1 bill gets its number"
-                      : `${run.bills.length} bills get their numbers`}
-                    , and {formatMoney(total, run.currency)} is added to what shops and others owe.
-                    The application does not send these bills by itself. After this, a bill can only
-                    be cancelled.
+                    {t(
+                      "{value}, and {total} is added to what shops and others owe. The application does not send these bills by itself. After this, a bill can only be cancelled.",
+                      {
+                        value:
+                          run.bills.length === 1
+                            ? t("1 bill gets its number")
+                            : t("{count} bills get their numbers", { count: run.bills.length }),
+                        total: formatMoney(total, run.currency),
+                      },
+                    )}
                   </p>
                 </ActionDialog>
               )}
               {open?.name === "reject" && (
                 <ReasonDialog
-                  title="Turn these bills down?"
-                  confirm="Turn down"
+                  title={t("Turn these bills down?")}
+                  confirm={t("Turn down")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
                       api.POST("/payer-runs/{payerRunId}/reject", { params, body: { reason } }),
                     );
-                    await finish("The bills were turned down. New ones can be prepared.");
+                    await finish(t("The bills were turned down. New ones can be prepared."));
                   }}
                 />
               )}
               {open?.name === "withdraw" && (
                 <ActionDialog
-                  title="Take these bills back?"
-                  confirm="Take back"
+                  title={t("Take these bills back?")}
+                  confirm={t("Take back")}
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/payer-runs/{payerRunId}/withdraw", { params }));
-                    await finish("The bills were taken back. New ones can be prepared.");
+                    await finish(t("The bills were taken back. New ones can be prepared."));
                   }}
                 >
-                  <p>Nothing was added to what anybody owes.</p>
+                  <p>{t("Nothing was added to what anybody owes.")}</p>
                 </ActionDialog>
               )}
             </>

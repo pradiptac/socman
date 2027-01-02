@@ -1,6 +1,7 @@
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 
 import { expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
+import { readInHindi } from "./hindi";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(120_000);
@@ -340,6 +341,12 @@ test("reports lead to what is behind them, and months close in order", async ({ 
   await tab(treasurer, "Settings");
   await inspect(treasurer, "book-settings");
   const dialog = treasurer.getByRole("dialog");
+  const store = treasurer.getByRole("region", { name: "Store in the accounts" });
+  await store.getByRole("button", { name: "Switch on" }).click();
+  await inspect(treasurer, "book-store-switch");
+  await dialog.getByRole("button", { name: "Switch on" }).click();
+  await expect(store.getByRole("button", { name: "Switch off" })).toBeVisible();
+  await inspect(treasurer, "book-store");
   await treasurer
     .getByRole("button", { name: /^Close / })
     .first()
@@ -922,4 +929,31 @@ test("the office lowers what a home pays for cancelling late", async ({ browser 
   await expect(manoj.getByText("The home was told that it pays less.")).toBeVisible();
   await expect(manoj.getByRole("button", { name: "Lower the costs" })).toHaveCount(0);
   await expect(manoj.getByText("Costs lowered")).toBeVisible();
+});
+
+test("the pay of the staff comes into the books and is paid out", async () => {
+  await treasurer.goto("/staff/payroll");
+  await treasurer
+    .getByRole("row", { name: /Approved/ })
+    .getByRole("link")
+    .click();
+  // The approval made the entry, and somebody else posts it.
+  await treasurer.getByRole("link", { name: "Open the waiting entry" }).click();
+  const dialog = treasurer.getByRole("dialog");
+  await treasurer.getByRole("button", { name: "Post", exact: true }).click();
+  await dialog.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(treasurer.getByRole("button", { name: "Post", exact: true })).toHaveCount(0);
+  await treasurer.goBack();
+  await expect(treasurer.getByText(/^Counted as owed to the staff on/)).toBeVisible();
+  await inspect(treasurer, "staff-pay-in-books");
+  await treasurer.getByRole("button", { name: "Enter that it was paid out" }).click();
+  await dialog.getByLabel(/^Paid from/).selectOption({ index: 1 });
+  await inspect(treasurer, "staff-pay-paid-out");
+  await dialog.getByRole("button", { name: "Make the entry" }).click();
+  await expect(treasurer.getByText(/^The entry that it was paid out waits/)).toBeVisible();
+});
+
+test("the treasurer reads their screens in Hindi", async () => {
+  test.setTimeout(240_000);
+  await readInHindi(treasurer, ["/"], true);
 });

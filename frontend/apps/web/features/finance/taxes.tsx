@@ -10,6 +10,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type Book, type Tax } from "@/lib/api/client";
 import { chosen, share, text } from "@/lib/forms";
 import { formatShare } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -33,12 +34,12 @@ export function Taxes({ book, onDone }: { book: Book; onDone: Finish }) {
   const { open, show, close } = useDialogs<{ name: "tax"; tax?: Tax }>();
   return (
     <Section
-      title="Taxes"
+      title={t("Taxes")}
       action={
         manages && (
           <Button onClick={() => show({ name: "tax" })}>
             <Plus aria-hidden />
-            Add a tax
+            {t("Add a tax")}
           </Button>
         )
       }
@@ -48,8 +49,9 @@ export function Taxes({ book, onDone }: { book: Book; onDone: Finish }) {
           <Panel>
             {rows.length === 0 ? (
               <Empty>
-                No tax is used. Ask your tax adviser whether the society has to charge one on its
-                bills, or keep one back when it pays vendors, and at which rate.
+                {t(
+                  "No tax is used. Ask your tax adviser whether the society has to charge one on its bills, or keep one back when it pays vendors, and at which rate.",
+                )}
               </Empty>
             ) : (
               <ul className="divide-y divide-border">
@@ -63,15 +65,20 @@ export function Taxes({ book, onDone }: { book: Book; onDone: Finish }) {
                         <span className="font-semibold">
                           {tax.name}, {formatShare(tax.rate_basis_points)}
                         </span>
-                        {tax.status === "closed" && <Badge>Not used any more</Badge>}
+                        {tax.status === "closed" && <Badge>{t("Not used any more")}</Badge>}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {taxKinds[tax.kind]}. Goes to {tax.account_name}. Confirmed by: {tax.basis}
+                        {t("{kind}. Goes to {account_name}. Confirmed by: {basis}", {
+                          kind: taxKinds[tax.kind],
+                          account_name: tax.account_name,
+                          basis: tax.basis,
+                        })}
                       </p>
                     </div>
                     {manages && (
                       <Button variant="quiet" onClick={() => show({ name: "tax", tax })}>
-                        Edit<span className="sr-only"> {tax.name}</span>
+                        {t("Edit")}
+                        <span className="sr-only"> {tax.name}</span>
                       </Button>
                     )}
                   </li>
@@ -97,17 +104,21 @@ export function Taxes({ book, onDone }: { book: Book; onDone: Finish }) {
 }
 
 const taxKinds = {
-  added: "Added to bills",
-  withheld: "Kept back when a vendor is paid",
+  get added() {
+    return t("Added to bills");
+  },
+  get withheld() {
+    return t("Kept back when a vendor is paid");
+  },
 } as const;
 
 const taxForm = z.object({
   name: text(60),
   kind: z.enum(codesOf(taxKinds)),
   rate_basis_points: share.refine((points): points is number => points !== null, {
-    message: "Enter a percentage from 0.01 to 100.",
+    error: () => t("Enter a percentage from 0.01 to 100."),
   }),
-  account_id: chosen("Choose an account."),
+  account_id: chosen(say("Choose an account.")),
   basis: text(300),
   status: z.enum(["active", "closed"]),
 });
@@ -127,7 +138,7 @@ function TaxForm({
   if (!accounts.data) return null;
   return (
     <FormDialog
-      title={tax ? `Edit ${tax.name}` : "Add a tax"}
+      title={tax ? t("Edit {name}", { name: tax.name }) : t("Add a tax")}
       schema={taxForm}
       defaults={{
         name: tax?.name ?? "",
@@ -137,7 +148,7 @@ function TaxForm({
         basis: tax?.basis ?? "",
         status: tax?.status ?? "active",
       }}
-      save={tax ? "Save changes" : "Add tax"}
+      save={tax ? t("Save changes") : t("Add tax")}
       onClose={onClose}
       onSave={async ({ status, kind, ...values }) => {
         if (tax) {
@@ -155,28 +166,35 @@ function TaxForm({
             }),
           );
         }
-        await onDone(tax ? "The tax was changed." : `${values.name} was added.`);
+        await onDone(
+          tax ? t("The tax was changed.") : t("{name} was added.", { name: values.name }),
+        );
       }}
     >
       {(form) => (
         <>
-          {!tax && <Select form={form} name="kind" label="Kind" options={choices(taxKinds)} />}
+          {!tax && <Select form={form} name="kind" label={t("Kind")} options={choices(taxKinds)} />}
           <Input
             form={form}
             name="name"
-            label="Name"
+            label={t("Name")}
             hint={
               form.watch("kind") === "added"
-                ? "As it should stand on the bill, such as GST."
-                : "Such as: TDS on contractors."
+                ? t("As it should stand on the bill, such as GST.")
+                : t("Such as: TDS on contractors.")
             }
           />
-          <Input form={form} name="rate_basis_points" inputMode="decimal" label="Rate in percent" />
+          <Input
+            form={form}
+            name="rate_basis_points"
+            inputMode="decimal"
+            label={t("Rate in percent")}
+          />
           <Select
             form={form}
             name="account_id"
-            label="Goes to"
-            empty="Choose an account"
+            label={t("Goes to")}
+            empty={t("Choose an account")}
             options={accounts.data
               .filter(
                 (account) =>
@@ -187,18 +205,20 @@ function TaxForm({
           <TextArea
             form={form}
             name="basis"
-            label="Who confirmed it"
-            hint="CommunityOS does not know the tax rules. Such as: Our accountant, letter of 3 April."
+            label={t("Who confirmed it")}
+            hint={t(
+              "CommunityOS does not know the tax rules. Such as: Our accountant, letter of 3 April.",
+            )}
             rows={2}
           />
           {tax && (
             <Select
               form={form}
               name="status"
-              label="Status"
+              label={t("Status")}
               options={[
-                ["active", "In use"],
-                ["closed", "Not used any more"],
+                ["active", t("In use")],
+                ["closed", t("Not used any more")],
               ]}
             />
           )}

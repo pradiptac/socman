@@ -12,6 +12,7 @@ import { toTime } from "@/features/visitors/schedule";
 import { api, call, type PatrolPoint, type PatrolRouteItem } from "@/lib/api/client";
 import { canPrint, print } from "@/lib/app";
 import { text } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -48,19 +49,21 @@ export function PatrolRouteDetails({ id }: { id: string }) {
               title={route.name}
               intro={
                 <>
-                  {route.status === "closed" && <Badge>No longer walked</Badge>}{" "}
+                  {route.status === "closed" && <Badge>{t("No longer walked")}</Badge>}{" "}
                   {route.due_minutes.length > 0
-                    ? `Due every day at ${route.due_minutes.map(toTime).join(", ")}.`
-                    : "It has no fixed time."}
+                    ? t("Due every day at {value}.", {
+                        value: route.due_minutes.map(toTime).join(", "),
+                      })
+                    : t("It has no fixed time.")}
                 </>
               }
               action={
                 manages && (
                   <div className="flex flex-wrap gap-3">
-                    <Button onClick={() => show({ name: "change", route })}>Change</Button>
+                    <Button onClick={() => show({ name: "change", route })}>{t("Change")}</Button>
                     <Button variant="primary" onClick={() => show({ name: "point" })}>
                       <Plus aria-hidden />
-                      Add a point
+                      {t("Add a point")}
                     </Button>
                   </div>
                 )
@@ -71,11 +74,11 @@ export function PatrolRouteDetails({ id }: { id: string }) {
           <div className="space-y-10">
             {codes.length > 0 && (
               <Section
-                title="Codes to print"
+                title={t("Codes to print")}
                 action={
                   canPrint() && (
                     <Button variant="primary" className="print:hidden" onClick={print}>
-                      Print the codes
+                      {t("Print the codes")}
                     </Button>
                   )
                 }
@@ -83,8 +86,9 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                 <div className="space-y-4">
                   <div className="print:hidden">
                     <Notice tone="warning">
-                      These codes are shown only until you leave this page. Put each one up where
-                      guards can reach it and others hardly see it.
+                      {t(
+                        "These codes are shown only until you leave this page. Put each one up where guards can reach it and others hardly see it.",
+                      )}
                     </Notice>
                   </div>
                   <ul className="grid gap-6 sm:grid-cols-2">
@@ -97,7 +101,7 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                           value={pointCode(code.token)}
                           size={208}
                           marginSize={2}
-                          title={`QR code for ${code.name}`}
+                          title={t("QR code for {name}", { name: code.name })}
                           className="mx-auto"
                         />
                         <p className="mt-3 text-xl font-semibold">{code.name}</p>
@@ -111,10 +115,12 @@ export function PatrolRouteDetails({ id }: { id: string }) {
               </Section>
             )}
             <div className="print:hidden">
-              <Section title="Points">
+              <Section title={t("Points")}>
                 <Panel>
                   {route.points.length === 0 ? (
-                    <Empty>Add the places that a guard has to pass, such as the pump room.</Empty>
+                    <Empty>
+                      {t("Add the places that a guard has to pass, such as the pump room.")}
+                    </Empty>
                   ) : (
                     <ol className="divide-y divide-border">
                       {route.points.map((point) => (
@@ -129,13 +135,18 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                                 variant="quiet"
                                 onClick={() => show({ name: "renew", point })}
                               >
-                                Make a new code<span className="sr-only"> for {point.name}</span>
+                                {t("Make a new code")}
+                                <span className="sr-only">
+                                  {" "}
+                                  {t("for {name}", { name: point.name })}
+                                </span>
                               </Button>
                               <Button
                                 variant="quiet"
                                 onClick={() => show({ name: "remove", point })}
                               >
-                                Remove<span className="sr-only"> {point.name}</span>
+                                {t("Remove")}
+                                <span className="sr-only"> {point.name}</span>
                               </Button>
                             </span>
                           )}
@@ -146,40 +157,47 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                 </Panel>
               </Section>
               <p className="mt-4 max-w-prose text-sm text-muted-foreground">
-                A scan shows that somebody had the code in front of the camera at that time. A
-                photograph of the code would do as well, so look at a point yourself now and then.
+                {t(
+                  "A scan shows that somebody had the code in front of the camera at that time. A photograph of the code would do as well, so look at a point yourself now and then.",
+                )}
               </p>
             </div>
           </div>
 
           {open?.name === "point" && (
             <FormDialog
-              title="Add a point"
+              title={t("Add a point")}
               schema={pointForm}
               defaults={{ name: "" }}
-              save="Add point"
+              save={t("Add point")}
               onClose={close}
               onSave={async (body) => {
                 const { data } = await call(
                   api.POST("/patrol-routes/{patrolRouteId}/points", { ...path, body }),
                 );
                 keep({ ...data, name: body.name });
-                await finish(`${body.name} was added. Print its code before you leave this page.`);
+                await finish(
+                  t("{name} was added. Print its code before you leave this page.", {
+                    name: body.name,
+                  }),
+                );
               }}
             >
-              {(form) => <Input form={form} name="name" label="Place" hint="Such as Pump room." />}
+              {(form) => (
+                <Input form={form} name="name" label={t("Place")} hint={t("Such as Pump room.")} />
+              )}
             </FormDialog>
           )}
           {open?.name === "change" && (
             <FormDialog
-              title={`Change ${open.route.name}`}
+              title={t("Change {name}", { name: open.route.name })}
               schema={changeForm}
               defaults={{
                 name: open.route.name,
                 due_minutes: open.route.due_minutes.map(toTime).join(", "),
                 status: open.route.status,
               }}
-              save="Save changes"
+              save={t("Save changes")}
               onClose={close}
               onSave={async (body) => {
                 await call(
@@ -188,25 +206,27 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                     body: { ...body, version: open.route.version },
                   }),
                 );
-                await finish("Changes saved.");
+                await finish(t("Changes saved."));
               }}
             >
               {(form) => (
                 <>
-                  <Input form={form} name="name" label="Name" />
+                  <Input form={form} name="name" label={t("Name")} />
                   <Input
                     form={form}
                     name="due_minutes"
-                    label="When it is due each day (optional)"
-                    hint="Such as 22:00, 01:00, 04:00. You are told if nobody starts within half an hour."
+                    label={t("When it is due each day (optional)")}
+                    hint={t(
+                      "Such as 22:00, 01:00, 04:00. You are told if nobody starts within half an hour.",
+                    )}
                   />
                   <Select
                     form={form}
                     name="status"
-                    label="Is it walked?"
+                    label={t("Is it walked?")}
                     options={[
-                      ["active", "Yes"],
-                      ["closed", "No longer"],
+                      ["active", t("Yes")],
+                      ["closed", t("No longer")],
                     ]}
                   />
                 </>
@@ -215,8 +235,8 @@ export function PatrolRouteDetails({ id }: { id: string }) {
           )}
           {open?.name === "renew" && (
             <ActionDialog
-              title={`Make a new code for ${open.point.name}?`}
-              confirm="Make a new code"
+              title={t("Make a new code for {name}?", { name: open.point.name })}
+              confirm={t("Make a new code")}
               onClose={close}
               onSave={async () => {
                 const { data } = await call(
@@ -226,17 +246,19 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                 );
                 keep({ ...data, name: open.point.name });
                 await finish(
-                  `Print the new code for ${open.point.name} before you leave this page.`,
+                  t("Print the new code for {name} before you leave this page.", {
+                    name: open.point.name,
+                  }),
                 );
               }}
             >
-              <p>The printed one stops working at once.</p>
+              <p>{t("The printed one stops working at once.")}</p>
             </ActionDialog>
           )}
           {open?.name === "remove" && (
             <ActionDialog
-              title={`Remove ${open.point.name}?`}
-              confirm="Remove point"
+              title={t("Remove {name}?", { name: open.point.name })}
+              confirm={t("Remove point")}
               onClose={close}
               onSave={async () => {
                 await call(
@@ -245,10 +267,10 @@ export function PatrolRouteDetails({ id }: { id: string }) {
                   }),
                 );
                 setCodes((before) => before.filter((code) => code.id !== open.point.id));
-                await finish(`${open.point.name} was removed.`);
+                await finish(t("{name} was removed.", { name: open.point.name }));
               }}
             >
-              <p>Guards no longer have to pass it. Earlier rounds stay as they are.</p>
+              <p>{t("Guards no longer have to pass it. Earlier rounds stay as they are.")}</p>
             </ActionDialog>
           )}
         </>

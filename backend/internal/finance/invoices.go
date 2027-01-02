@@ -74,9 +74,7 @@ func (s *Service) getDues(rec endpoint.Record) httpx.HandlerFunc {
 				return err
 			}
 			out.BookID, out.Currency, out.PaymentDetails = &b.ID, b.Currency, b.PaymentDetails
-			rows, err := q.ListUnitBalances(ctx, dbgen.ListUnitBalancesParams{
-				Today: today, BookID: b.ID, SocietyID: id, UnitID: unit, OnlyFor: onlyOwn(r, p, accounting.At(b)),
-			})
+			rows, err := unitBalances(ctx, q, b, today, unit, onlyOwn(r, p, accounting.At(b)))
 			for _, u := range rows {
 				out.Units = append(out.Units, UnitBalance{u.ID, u.Code, u.DueMinor, u.OverdueMinor, u.CreditMinor, u.ReservedMinor, u.OldestDueOn})
 				out.DueMinor += u.DueMinor
@@ -90,6 +88,31 @@ func (s *Service) getDues(rec endpoint.Record) httpx.HandlerFunc {
 		}
 		return httpx.OK(w, r, http.StatusOK, out)
 	}
+}
+
+// unitBalances gives those of one unit, of all units with something to show, or of all that one login owns.
+func unitBalances(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, today pgtype.Date, unit, ownedBy *uuid.UUID) (rows []dbgen.ListUnitBalancesRow, err error) {
+	if ownedBy == nil {
+		return q.ListUnitBalances(ctx, dbgen.ListUnitBalancesParams{Today: today, BookID: b.ID, SocietyID: b.SocietyID, UnitID: unit})
+	}
+	own, err := q.ListOwnUnitBalances(ctx, dbgen.ListOwnUnitBalancesParams{Today: today, BookID: b.ID, SocietyID: b.SocietyID, UnitID: unit, UserID: *ownedBy})
+	for _, r := range own {
+		rows = append(rows, dbgen.ListUnitBalancesRow(r))
+	}
+	return rows, err
+}
+
+func invoices(ctx context.Context, q *dbgen.Queries, which dbgen.ListInvoicesParams) (rows []dbgen.ListInvoicesRow, err error) {
+	if which.OnlyFor == nil || which.UnitID != nil || which.State != "" || which.Search != "" {
+		return q.ListInvoices(ctx, which)
+	}
+	own, err := q.ListOwnInvoices(ctx, dbgen.ListOwnInvoicesParams{
+		BookID: which.BookID, UserID: *which.OnlyFor, BeforeAt: which.BeforeAt, BeforeID: which.BeforeID, RowLimit: which.RowLimit,
+	})
+	for _, r := range own {
+		rows = append(rows, dbgen.ListInvoicesRow(r))
+	}
+	return rows, err
 }
 
 type InvoiceListItem struct {
@@ -151,7 +174,7 @@ func (s *Service) getInvoices(rec endpoint.Record) httpx.HandlerFunc {
 			if err != nil {
 				return err
 			}
-			rows, err := q.ListInvoices(ctx, dbgen.ListInvoicesParams{
+			rows, err := invoices(ctx, q, dbgen.ListInvoicesParams{
 				BookID: id, UnitID: unit, State: state, Today: today, Search: strings.TrimSpace(r.URL.Query().Get("search")),
 				OnlyFor: onlyOwn(r, p, accounting.At(b)), BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
 			})

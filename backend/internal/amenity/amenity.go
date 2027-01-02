@@ -39,6 +39,7 @@ func (s *Service) Routes() []httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
 	}
 	see, manage := authorization.PlaceView, authorization.PlaceManage
+	unit := endpoint.Record{Param: "unitId", What: "unit"}
 	view, book, approve := authorization.PlaceBookingView, authorization.PlaceBookingCreate, authorization.PlaceBookingApprove
 	return []httpx.Route{
 		route("GET", "/societies/{societyId}/place-settings", manage, endpoint.Get(society, s.Settings)),
@@ -61,6 +62,7 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/societies/{societyId}/place-bookings", view, s.getBookings(society)),
 		route("POST", "/places/{placeId}/bookings", book, endpoint.CreateOnce(place, s.Book)),
 		route("GET", "/place-bookings/{placeBookingId}", view, endpoint.Get(booking, s.Booking)),
+		route("POST", "/units/{unitId}/place-bookings/cancel", approve, endpoint.Act(unit, s.CancelTogether)),
 		route("POST", "/place-bookings/{placeBookingId}/approve", approve, endpoint.Do(booking, s.Approve)),
 		route("POST", "/place-bookings/{placeBookingId}/decline", approve, endpoint.Act(booking, s.Decline)),
 		route("POST", "/place-bookings/{placeBookingId}/attendance", approve, endpoint.Act(booking, s.MarkAttendance)),

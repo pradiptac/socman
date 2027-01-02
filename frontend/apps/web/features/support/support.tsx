@@ -22,20 +22,33 @@ import { api, call, type SupportAccess, type Tenant } from "@/lib/api/client";
 import { useSwitchContext } from "@/lib/contexts";
 import { chosen, text, wholeNumber } from "@/lib/forms";
 import { formatDateTime } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
 
 const states: Record<SupportAccess["status"], string> = {
-  requested: "Waits for an answer",
-  approved: "Open now",
-  declined: "Turned down",
-  withdrawn: "Taken back",
-  ended: "Ended",
-  over: "Over",
+  get requested() {
+    return t("Waits for an answer");
+  },
+  get approved() {
+    return t("Open now");
+  },
+  get declined() {
+    return t("Turned down");
+  },
+  get withdrawn() {
+    return t("Taken back");
+  },
+  get ended() {
+    return t("Ended");
+  },
+  get over() {
+    return t("Over");
+  },
 };
 
-const hours = (n: number) => (n === 1 ? "1 hour" : `${n} hours`);
+const hours = (n: number) => (n === 1 ? t("1 hour") : t("{n} hours", { n }));
 
 type Open = { name: "approve" | "decline" | "end" | "looks"; of: SupportAccess };
 
@@ -51,15 +64,17 @@ export function SupportRequests() {
   return (
     <>
       <PageHeader
-        title="Support access"
-        intro="You can look into a society only after its administrator has agreed, for a day at most. Nothing can be changed, and everything you open is recorded. To ask, open the customer account."
+        title={t("Support access")}
+        intro={t(
+          "You can look into a society only after its administrator has agreed, for a day at most. Nothing can be changed, and everything you open is recorded. To ask, open the customer account.",
+        )}
       />
       <Done message={done} />
       <Loaded query={requests}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>Nobody has asked to look into a society yet.</Empty>
+              <Empty>{t("Nobody has asked to look into a society yet.")}</Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((a) => (
@@ -78,15 +93,19 @@ export function SupportRequests() {
                           })
                         }
                       >
-                        Look inside<span className="sr-only"> {a.society_name}</span>
+                        {t("Look inside")}
+                        <span className="sr-only"> {a.society_name}</span>
                       </Button>
                     )}
                     {can("platform.support.request") &&
                       a.mine &&
                       (a.status === "requested" || a.status === "approved") && (
                         <Button onClick={() => show({ name: "end", of: a })}>
-                          {a.status === "approved" ? "End it" : "Take back"}
-                          <span className="sr-only"> for {a.society_name}</span>
+                          {a.status === "approved" ? t("End it") : t("Take back")}
+                          <span className="sr-only">
+                            {" "}
+                            {t("for {society_name}", { society_name: a.society_name })}
+                          </span>
                         </Button>
                       )}
                     <Looks of={a} onOpen={() => show({ name: "looks", of: a })} />
@@ -103,10 +122,10 @@ export function SupportRequests() {
         <ActionDialog
           title={
             open.of.status === "approved"
-              ? `Stop looking into ${open.of.society_name}?`
-              : "Take back the request?"
+              ? t("Stop looking into {society_name}?", { society_name: open.of.society_name })
+              : t("Take back the request?")
           }
-          confirm={open.of.status === "approved" ? "End it" : "Take back"}
+          confirm={open.of.status === "approved" ? t("End it") : t("Take back")}
           onClose={close}
           onSave={async () => {
             await call(
@@ -114,10 +133,12 @@ export function SupportRequests() {
                 params: { path: { accessId: open.of.id } },
               }),
             );
-            await finish(open.of.status === "approved" ? "It has ended." : "It was taken back.");
+            await finish(
+              open.of.status === "approved" ? t("It has ended.") : t("It was taken back."),
+            );
           }}
         >
-          <p>To look again you have to ask again.</p>
+          <p>{t("To look again you have to ask again.")}</p>
         </ActionDialog>
       )}
     </>
@@ -141,32 +162,52 @@ export function SupportDecisions() {
   return (
     <>
       <PageHeader
-        title="Support access"
-        intro="The support staff of CommunityOS see nothing of your societies unless you agree here. They can never change anything, and you see what they opened."
+        title={t("Support access")}
+        intro={t(
+          "The support staff of CommunityOS see nothing of your societies unless you agree here. They can never change anything, and you see what they opened.",
+        )}
       />
       <Done message={done} />
       <Loaded query={requests}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>Support has never asked to look into one of your societies.</Empty>
+              <Empty>{t("Support has never asked to look into one of your societies.")}</Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((a) => (
-                  <Entry key={a.id} of={a} who={`${a.requested_by_name} for ${a.society_name}`}>
+                  <Entry
+                    key={a.id}
+                    of={a}
+                    who={t("{requested_by_name} for {society_name}", {
+                      requested_by_name: a.requested_by_name,
+                      society_name: a.society_name,
+                    })}
+                  >
                     {decides && a.status === "requested" && (
                       <>
                         <Button variant="primary" onClick={() => show({ name: "approve", of: a })}>
-                          Agree<span className="sr-only"> to {a.requested_by_name}</span>
+                          {t("Agree")}
+                          <span className="sr-only">
+                            {" "}
+                            {t("to {requested_by_name}", {
+                              requested_by_name: a.requested_by_name,
+                            })}
+                          </span>
                         </Button>
                         <Button onClick={() => show({ name: "decline", of: a })}>
-                          Turn down<span className="sr-only"> {a.requested_by_name}</span>
+                          {t("Turn down")}
+                          <span className="sr-only"> {a.requested_by_name}</span>
                         </Button>
                       </>
                     )}
                     {decides && a.status === "approved" && (
                       <Button variant="danger" onClick={() => show({ name: "end", of: a })}>
-                        End it now<span className="sr-only"> for {a.requested_by_name}</span>
+                        {t("End it now")}
+                        <span className="sr-only">
+                          {" "}
+                          {t("for {requested_by_name}", { requested_by_name: a.requested_by_name })}
+                        </span>
                       </Button>
                     )}
                     <Looks of={a} onOpen={() => show({ name: "looks", of: a })} />
@@ -181,48 +222,64 @@ export function SupportDecisions() {
       {open?.name === "looks" && <LookList of={open.of} onClose={close} />}
       {open?.name === "approve" && (
         <ActionDialog
-          title={`Let ${open.of.requested_by_name} look into ${open.of.society_name}?`}
-          confirm="Agree"
+          title={t("Let {requested_by_name} look into {society_name}?", {
+            requested_by_name: open.of.requested_by_name,
+            society_name: open.of.society_name,
+          })}
+          confirm={t("Agree")}
           tone="primary"
           onClose={close}
           onSave={async () => {
             await call(api.POST("/support-access/{accessId}/approve", decision(open.of)));
             await finish(
-              `${open.of.requested_by_name} can look into ${open.of.society_name} for ${hours(open.of.hours)}.`,
+              t("{requested_by_name} can look into {society_name} for {value}.", {
+                requested_by_name: open.of.requested_by_name,
+                society_name: open.of.society_name,
+                value: hours(open.of.hours),
+              }),
             );
           }}
         >
           <p>
-            For {hours(open.of.hours)} from now they can read the records of this society, also
-            names, phone numbers and accounts. They cannot change anything. You can end it at any
-            time.
+            {t(
+              "For {value} from now they can read the records of this society, also names, phone numbers and accounts. They cannot change anything. You can end it at any time.",
+              { value: hours(open.of.hours) },
+            )}
           </p>
         </ActionDialog>
       )}
       {open?.name === "decline" && (
         <ActionDialog
-          title={`Turn down ${open.of.requested_by_name}?`}
-          confirm="Turn down"
+          title={t("Turn down {requested_by_name}?", {
+            requested_by_name: open.of.requested_by_name,
+          })}
+          confirm={t("Turn down")}
           onClose={close}
           onSave={async () => {
             await call(api.POST("/support-access/{accessId}/decline", decision(open.of)));
-            await finish("The request was turned down.");
+            await finish(t("The request was turned down."));
           }}
         >
-          <p>They see nothing, and are told that you turned it down.</p>
+          <p>{t("They see nothing, and are told that you turned it down.")}</p>
         </ActionDialog>
       )}
       {open?.name === "end" && (
         <ActionDialog
-          title={`End the access of ${open.of.requested_by_name}?`}
-          confirm="End it now"
+          title={t("End the access of {requested_by_name}?", {
+            requested_by_name: open.of.requested_by_name,
+          })}
+          confirm={t("End it now")}
           onClose={close}
           onSave={async () => {
             await call(api.POST("/support-access/{accessId}/end", decision(open.of)));
-            await finish("The access has ended.");
+            await finish(t("The access has ended."));
           }}
         >
-          <p>From now on they see nothing of {open.of.society_name}.</p>
+          <p>
+            {t("From now on they see nothing of {society_name}.", {
+              society_name: open.of.society_name,
+            })}
+          </p>
         </ActionDialog>
       )}
     </>
@@ -242,16 +299,27 @@ function Entry({ of: a, who, children }: { of: SupportAccess; who: string; child
       <Prose>{a.reason}</Prose>
       <Facts
         items={[
-          ["Asked", `${formatDateTime(a.requested_at)} by ${a.requested_by_name}`],
-          ["For", hours(a.hours)],
+          [
+            t("Asked"),
+            t("{requested_at} by {requested_by_name}", {
+              requested_at: formatDateTime(a.requested_at),
+              requested_by_name: a.requested_by_name,
+            }),
+          ],
+          [t("For"), hours(a.hours)],
           ...(a.decided_at
-            ? ([["Answered", `${formatDateTime(a.decided_at)} by ${a.decided_by_name}`]] as [
-                string,
-                string,
-              ][])
+            ? ([
+                [
+                  t("Answered"),
+                  t("{decided_at} by {decided_by_name}", {
+                    decided_at: formatDateTime(a.decided_at),
+                    decided_by_name: a.decided_by_name,
+                  }),
+                ],
+              ] as [string, string][])
             : []),
-          ...(until ? ([["Ends", formatDateTime(until)]] as [string, string][]) : []),
-          ...(a.ended_at ? ([["Ended", formatDateTime(a.ended_at)]] as [string, string][]) : []),
+          ...(until ? ([[t("Ends"), formatDateTime(until)]] as [string, string][]) : []),
+          ...(a.ended_at ? ([[t("Ended"), formatDateTime(a.ended_at)]] as [string, string][]) : []),
         ]}
       />
       <div className="flex flex-wrap gap-3">{children}</div>
@@ -261,10 +329,12 @@ function Entry({ of: a, who, children }: { of: SupportAccess; who: string; child
 
 function Looks({ of: a, onOpen }: { of: SupportAccess; onOpen: () => void }) {
   if (!a.decided_at || a.status === "declined") return null;
-  if (a.looks === 0) return <p className="py-2 text-muted-foreground">Nothing was opened.</p>;
+  if (a.looks === 0)
+    return <p className="py-2 text-muted-foreground">{t("Nothing was opened.")}</p>;
   return (
     <Button variant="quiet" onClick={onOpen}>
-      See what was opened<span className="sr-only"> in {a.society_name}</span>
+      {t("See what was opened")}
+      <span className="sr-only"> {t("in {society_name}", { society_name: a.society_name })}</span>
     </Button>
   );
 }
@@ -291,17 +361,20 @@ function LookList({
       ).data,
   });
   return (
-    <Dialog title={`What ${a.requested_by_name} opened`} onClose={onClose}>
+    <Dialog
+      title={t("What {requested_by_name} opened", { requested_by_name: a.requested_by_name })}
+      onClose={onClose}
+    >
       <Loaded query={looks}>
         {(rows) => (
           <ol
-            aria-label="Opened, newest first"
+            aria-label={t("Opened, newest first")}
             tabIndex={0}
             className="max-h-96 divide-y divide-border overflow-y-auto border-y border-border"
           >
             {rows.map((look, i) => (
               <li key={i} className="py-2">
-                <p>{look.what || "A list of the society"}</p>
+                <p>{look.what || t("A list of the society")}</p>
                 <p className="text-sm text-muted-foreground">{formatDateTime(look.at)}</p>
               </li>
             ))}
@@ -309,16 +382,16 @@ function LookList({
         )}
       </Loaded>
       <div className="mt-6 flex justify-end">
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={onClose}>{t("Close")}</Button>
       </div>
     </Dialog>
   );
 }
 
 const askForm = z.object({
-  society_id: chosen("Choose a society."),
+  society_id: chosen(say("Choose a society.")),
   reason: text(500),
-  hours: wholeNumber(24).refine((n) => n >= 1, "Enter 1 to 24 hours."),
+  hours: wholeNumber(24).refine((n) => n >= 1, say("Enter 1 to 24 hours.")),
 });
 
 export function AskSupport({
@@ -338,20 +411,20 @@ export function AskSupport({
   if (!societies.data) return null;
   if (societies.data.length === 0) {
     return (
-      <Dialog title="Ask to look inside" onClose={onClose}>
-        <p>This account has no societies yet.</p>
+      <Dialog title={t("Ask to look inside")} onClose={onClose}>
+        <p>{t("This account has no societies yet.")}</p>
         <div className="mt-6 flex justify-end">
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{t("Close")}</Button>
         </div>
       </Dialog>
     );
   }
   return (
     <FormDialog
-      title="Ask to look inside"
+      title={t("Ask to look inside")}
       schema={askForm}
       defaults={{ society_id: "", reason: "", hours: "2" }}
-      save="Ask"
+      save={t("Ask")}
       onClose={onClose}
       onSave={async (body) => {
         await call(api.POST("/platform/tenants/{tenantId}/support-access", { ...path, body }));
@@ -360,26 +433,28 @@ export function AskSupport({
     >
       {(form) => (
         <>
-          <p>The administrators of {tenant.name} get your request and decide.</p>
+          <p>
+            {t("The administrators of {name} get your request and decide.", { name: tenant.name })}
+          </p>
           <Select
             form={form}
             name="society_id"
-            label="Society"
-            empty="Choose a society"
+            label={t("Society")}
+            empty={t("Choose a society")}
             options={societies.data.map((s) => [s.id, s.name])}
           />
           <TextArea
             form={form}
             name="reason"
-            label="Why you have to look"
-            hint="The customer reads this."
+            label={t("Why you have to look")}
+            hint={t("The customer reads this.")}
             rows={3}
           />
           <Input
             form={form}
             name="hours"
-            label="For how many hours"
-            hint="From the moment they agree. At most 24."
+            label={t("For how many hours")}
+            hint={t("From the moment they agree. At most 24.")}
             inputMode="numeric"
           />
         </>

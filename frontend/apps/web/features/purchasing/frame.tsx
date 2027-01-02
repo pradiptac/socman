@@ -9,6 +9,7 @@ import { Tabs } from "@/components/tabs";
 import { Badge, Loaded, Notice, PageHeader, Panel, Prose } from "@/components/ui";
 import type { PurchaseApproval, PurchaseBudget, PurchasingPlace } from "@/lib/api/client";
 import { formatDateTime, formatMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 import { purchasingScreens } from "@/lib/navigation";
 
 import { usePlaces } from "./data";
@@ -20,12 +21,12 @@ export function PurchasingTabs({ bookId }: { bookId?: string }) {
   return (
     <>
       <OwnerChoice
-        label="Purchases of"
+        label={t("Purchases of")}
         societyId={societyId}
         owners={bookId ? [place] : places}
         value={place}
       />
-      <Tabs label="Purchasing" screens={purchasingScreens(can)} />
+      <Tabs label={t("Purchasing")} screens={purchasingScreens(can)} />
     </>
   );
 }
@@ -49,7 +50,9 @@ export function InPlace({
           ) : (
             <PageHeader
               title={title}
-              intro="Nothing can be bought here yet, because the books are not open. The treasurer opens them under “Accounts”."
+              intro={t(
+                "Nothing can be bought here yet, because the books are not open. The treasurer opens them under “Accounts”.",
+              )}
             />
           )
         }
@@ -128,21 +131,41 @@ export function BudgetNote({
 }) {
   if (!budget || budget.budget_minor === null) return null;
   const money = (minor: number) => formatMoney(minor, currency);
-  const used = `Of ${money(budget.budget_minor)} for ${account} in ${budget.year}, ${money(budget.spent_minor)} is spent and ${money(budget.promised_minor)} is ordered.`;
+  const used = t(
+    "Of {budget_minor} for {account} in {year}, {spent_minor} is spent and {promised_minor} is ordered.",
+    {
+      budget_minor: money(budget.budget_minor),
+      account,
+      year: budget.year,
+      spent_minor: money(budget.spent_minor),
+      promised_minor: money(budget.promised_minor),
+    },
+  );
   return budget.over_minor > 0 ? (
     <Notice tone="warning">
-      <strong>This goes over the budget by {money(budget.over_minor)}.</strong> {used}
+      <strong>
+        {t("This goes over the budget by {over_minor}.", { over_minor: money(budget.over_minor) })}
+      </strong>{" "}
+      {used}
     </Notice>
   ) : (
-    <p className="text-muted-foreground">{used} This fits in the budget.</p>
+    <p className="text-muted-foreground">{t("{used} This fits in the budget.", { used })}</p>
   );
 }
 
 const outcomes = {
-  pending: "Waits",
-  approved: "Approved",
-  rejected: "Not approved",
-  withdrawn: "Taken back",
+  get pending() {
+    return t("Waits");
+  },
+  get approved() {
+    return t("Approved");
+  },
+  get rejected() {
+    return t("Not approved");
+  },
+  get withdrawn() {
+    return t("Taken back");
+  },
 };
 
 /** Who has approved something and who still has to, in their order. */
@@ -159,22 +182,24 @@ export function ApprovalSteps({
   const taken = steps.filter((step) => step.status === "approved").length;
   const ofClub = !!usePlaces(bookId).place?.club_id;
   const whose = (step: number) => {
-    if (ofClub) return step === 0 ? "the club" : "a second person of the club";
-    return step === 0 ? "the treasurer" : "the president";
+    if (ofClub) return step === 0 ? t("the club") : t("a second person of the club");
+    return step === 0 ? t("the treasurer") : t("the president");
   };
   return (
     <Panel className="p-6">
-      <h2 className="mb-3">Approval</h2>
+      <h2 className="mb-3">{t("Approval")}</h2>
       <ol className="space-y-3">
         {steps.map((step, i) => (
           <li key={i} className="rounded-lg bg-muted px-3 py-2">
             <strong>{outcomes[step.status]}</strong>{" "}
             {step.status === "pending" ? (
-              <>for {whose(taken)}</>
+              <>{t("for {value}", { value: whose(taken) })}</>
             ) : (
               <>
-                by {step.decided_by}
-                {step.decided_at && `, ${formatDateTime(step.decided_at)}`}
+                {t("by {decided_by}{decided_at}", {
+                  decided_by: step.decided_by,
+                  decided_at: step.decided_at && `, ${formatDateTime(step.decided_at)}`,
+                })}
               </>
             )}
             {step.reason && <p>{step.reason}</p>}
@@ -182,13 +207,13 @@ export function ApprovalSteps({
         ))}
         {waiting && taken + 1 < approval.needed && (
           <li className="rounded-lg bg-muted px-3 py-2 text-muted-foreground">
-            Then {whose(taken + 1)}
+            {t("Then {value}", { value: whose(taken + 1) })}
           </li>
         )}
       </ol>
       {waiting && (
         <p className="mt-3 text-sm text-muted-foreground">
-          Nobody approves what they asked for or ordered, and nobody approves twice.
+          {t("Nobody approves what they asked for or ordered, and nobody approves twice.")}
         </p>
       )}
     </Panel>

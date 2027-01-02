@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 
 import { expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
+import { readInHindi } from "./hindi";
 
-test.setTimeout(180_000);
+test.setTimeout(300_000);
 
 const phone = { viewport: { width: 360, height: 740 }, hasTouch: true };
 const heading = (page: Page, name: string | RegExp) =>
@@ -158,4 +159,5 @@ test("the office keeps the staff, the roster and the pay", async ({ browser }) =
   await form.getByLabel("Reason").fill("Found work closer to home");
   await form.getByRole("button", { name: "Save last day" }).click();
   await expect(office.getByText("The last day was saved.")).toBeVisible();
+  await readInHindi(office, ["/"], true);
 });

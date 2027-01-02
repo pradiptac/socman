@@ -23,3 +23,5 @@ ADR-0018 says how the books work, ADR-0019 how bills and payments use them, and 
    lasts a year.
 4. Whether and how GST and late fees apply. The application contains no rate and charges neither until someone enters
    it and says who confirmed it.
+
+All questions in one letter, ready to send: [accountant.md](../for-experts/accountant.md).

@@ -874,6 +874,20 @@ func (s *Service) getVisits(w http.ResponseWriter, r *http.Request) error {
 	return httpx.Page(w, r, page)
 }
 
+func visits(ctx context.Context, q *dbgen.Queries, onlyFor *uuid.UUID, which dbgen.ListVisitsParams) (rows []dbgen.ListVisitsRow, err error) {
+	if onlyFor == nil {
+		return q.ListVisits(ctx, which)
+	}
+	own, err := q.ListHouseholdVisits(ctx, dbgen.ListHouseholdVisitsParams{
+		UserID: *onlyFor, SocietyID: which.SocietyID, Waiting: which.Waiting, TooLong: which.TooLong, Since: which.Since,
+		BeforeAt: which.BeforeAt, BeforeID: which.BeforeID, RowLimit: which.RowLimit,
+	})
+	for _, r := range own {
+		rows = append(rows, dbgen.ListVisitsRow(r))
+	}
+	return rows, err
+}
+
 // Visits lists who came, newest first, or only who waits for an answer now. A resident gets the visitors
 // of their household.
 func (s *Service) Visits(ctx context.Context, p *authorization.Principal, societyID uuid.UUID, which Which, c httpx.Cursor) (page httpx.PageOf[VisitListItem], err error) {
@@ -882,8 +896,8 @@ func (s *Service) Visits(ctx context.Context, p *authorization.Principal, societ
 		if err != nil {
 			return err
 		}
-		rows, err := q.ListVisits(ctx, dbgen.ListVisitsParams{
-			SocietyID: societyID, OnlyFor: onlyFor, Waiting: which.Waiting, TooLong: which.TooLong, Since: time.Now().Add(-patience),
+		rows, err := visits(ctx, q, onlyFor, dbgen.ListVisitsParams{
+			SocietyID: societyID, Waiting: which.Waiting, TooLong: which.TooLong, Since: time.Now().Add(-patience),
 			BeforeAt: c.BeforeAt, BeforeID: c.BeforeID, RowLimit: c.Fetch(),
 		})
 		page = httpx.NewPage(rows, c,

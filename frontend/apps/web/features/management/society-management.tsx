@@ -8,6 +8,7 @@ import { Badge, Button, Loaded, Panel, Section } from "@/components/ui";
 import { api, call, type ManagementLink, type Society } from "@/lib/api/client";
 import { text } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -35,26 +36,28 @@ export function SocietyManagement({ society }: { society: Society }) {
       <Done message={done} />
       {inAccount && (companies.data?.length ?? 0) > 0 && (
         <Section
-          title="Company"
+          title={t("Company")}
           action={
             may("tenant.organization.manage") && (
-              <Button onClick={() => show({ name: "place", society })}>Change company</Button>
+              <Button onClick={() => show({ name: "place", society })}>
+                {t("Change company")}
+              </Button>
             )
           }
         >
           <p>
             {company
-              ? `${company.name} looks after this society.`
-              : "No company is chosen for this society."}
+              ? t("{name} looks after this society.", { name: company.name })
+              : t("No company is chosen for this society.")}
           </p>
         </Section>
       )}
       <Section
-        title="Outside management company"
+        title={t("Outside management company")}
         action={
           mayManage &&
           links.data?.every((link) => link.status === "ended") && (
-            <Button onClick={() => show({ name: "offer" })}>Give a company access</Button>
+            <Button onClick={() => show({ name: "offer" })}>{t("Give a company access")}</Button>
           )
         }
       >
@@ -66,8 +69,9 @@ export function SocietyManagement({ society }: { society: Society }) {
               <div className="space-y-4">
                 {!live && (
                   <p>
-                    No outside company has access. If the society hires one, its staff can work here
-                    while all data stays with the society.
+                    {t(
+                      "No outside company has access. If the society hires one, its staff can work here while all data stays with the society.",
+                    )}
                   </p>
                 )}
                 {live && (
@@ -75,15 +79,19 @@ export function SocietyManagement({ society }: { society: Society }) {
                     <p className="flex flex-wrap items-center gap-3">
                       <strong className="font-semibold">{live.company_name}</strong>
                       {live.status === "offered" ? (
-                        <Badge attention>Has not accepted yet</Badge>
+                        <Badge attention>{t("Has not accepted yet")}</Badge>
                       ) : (
-                        <Badge>Has access since {formatDate(live.accepted_at!)}</Badge>
+                        <Badge>
+                          {t("Has access since {accepted_at}", {
+                            accepted_at: formatDate(live.accepted_at!),
+                          })}
+                        </Badge>
                       )}
                     </p>
                     <Staff link={live} />
                     {mayManage && (
                       <Button onClick={() => show({ name: "end", link: live })}>
-                        {live.status === "offered" ? "Take back the offer" : "End access"}
+                        {live.status === "offered" ? t("Take back the offer") : t("End access")}
                       </Button>
                     )}
                   </Panel>
@@ -92,7 +100,11 @@ export function SocietyManagement({ society }: { society: Society }) {
                   <ul className="text-sm text-muted-foreground">
                     {ended.map((link) => (
                       <li key={link.id}>
-                        {link.company_name}, until {formatDate(link.ended_at!)}: {link.end_reason}
+                        {t("{company_name}, until {ended_at}: {end_reason}", {
+                          company_name: link.company_name,
+                          ended_at: formatDate(link.ended_at!),
+                          end_reason: link.end_reason,
+                        })}
                       </li>
                     ))}
                   </ul>
@@ -105,10 +117,10 @@ export function SocietyManagement({ society }: { society: Society }) {
 
       {open?.name === "place" && (
         <FormDialog
-          title={`Which company looks after ${open.society.name}?`}
+          title={t("Which company looks after {name}?", { name: open.society.name })}
           schema={z.object({ organization_id: z.string().transform((id) => id || null) })}
           defaults={{ organization_id: open.society.organization_id ?? "" }}
-          save="Save"
+          save={t("Save")}
           onClose={close}
           onSave={async (body) => {
             await call(
@@ -117,15 +129,15 @@ export function SocietyManagement({ society }: { society: Society }) {
                 body: { ...body, version: open.society.version },
               }),
             );
-            await finish("The company was changed.");
+            await finish(t("The company was changed."));
           }}
         >
           {(form) => (
             <Select
               form={form}
               name="organization_id"
-              label="Company"
-              empty="None"
+              label={t("Company")}
+              empty={t("None")}
               options={(companies.data ?? [])
                 .filter((c) => c.status === "active" || c.id === open.society.organization_id)
                 .map((c) => [c.id, c.name])}
@@ -135,30 +147,32 @@ export function SocietyManagement({ society }: { society: Society }) {
       )}
       {open?.name === "offer" && (
         <FormDialog
-          title="Give a management company access"
+          title={t("Give a management company access")}
           schema={z.object({ company_code: text(50) })}
           defaults={{ company_code: "" }}
-          save="Offer access"
+          save={t("Offer access")}
           onClose={close}
           onSave={async (body) => {
             await call(
               api.POST("/societies/{societyId}/management-links", { params: { path }, body }),
             );
-            await finish("The offer was made. The company gets access when it accepts.");
+            await finish(t("The offer was made. The company gets access when it accepts."));
           }}
         >
           {(form) => (
             <>
               <p>
-                The company chooses which of its people work for {society.name} and in which role.
-                You see them here, and you can end the access at any time.
+                {t(
+                  "The company chooses which of its people work for {name} and in which role. You see them here, and you can end the access at any time.",
+                  { name: society.name },
+                )}
               </p>
               <Input
                 form={form}
                 name="company_code"
                 autoCapitalize="none"
-                label="Company code"
-                hint="Ask the company for the code of its CommunityOS account."
+                label={t("Company code")}
+                hint={t("Ask the company for the code of its CommunityOS account.")}
               />
             </>
           )}
@@ -168,10 +182,12 @@ export function SocietyManagement({ society }: { society: Society }) {
         <ReasonDialog
           title={
             open.link.status === "offered"
-              ? `Take back the offer to ${open.link.company_name}?`
-              : `End the access of ${open.link.company_name}?`
+              ? t("Take back the offer to {company_name}?", {
+                  company_name: open.link.company_name,
+                })
+              : t("End the access of {company_name}?", { company_name: open.link.company_name })
           }
-          confirm={open.link.status === "offered" ? "Take back" : "End access"}
+          confirm={open.link.status === "offered" ? t("Take back") : t("End access")}
           onClose={close}
           onSave={async (reason) => {
             await call(
@@ -180,12 +196,15 @@ export function SocietyManagement({ society }: { society: Society }) {
                 body: { reason },
               }),
             );
-            await finish(`${open.link.company_name} no longer has access.`);
+            await finish(
+              t("{company_name} no longer has access.", { company_name: open.link.company_name }),
+            );
           }}
         >
           <p>
-            Its people lose access to this society at once. What they recorded stays. The company
-            can read your reason.
+            {t(
+              "Its people lose access to this society at once. What they recorded stays. The company can read your reason.",
+            )}
           </p>
         </ReasonDialog>
       )}
@@ -195,12 +214,12 @@ export function SocietyManagement({ society }: { society: Society }) {
 
 function Staff({ link }: { link: ManagementLink }) {
   if (link.status !== "active") return null;
-  if (link.staff.length === 0) return <p>Nobody from the company works here yet.</p>;
+  if (link.staff.length === 0) return <p>{t("Nobody from the company works here yet.")}</p>;
   return (
     <ul>
       {link.staff.map((person) => (
         <li key={person.user_id}>
-          {person.display_name}: {person.role_names || "no role"}
+          {person.display_name}: {person.role_names || t("no role")}
         </li>
       ))}
     </ul>

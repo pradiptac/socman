@@ -17,10 +17,12 @@ translation before customers rely on it. That has not happened yet.**
 - **Digits are 0 to 9** in every language, as on doors, plates and bills. Amounts are grouped as in India.
 - **Another font family of the same kind** (Anek) draws each script. A browser loads only the one it needs.
 
-## Not translated yet
+## The office: English and Hindi
 
-The screens of the office: accounts, purchasing, staff, settings, registers, reports, audit trail. They hold about half of
-all words, and those who use them work in English today. Exports and printed names of accounts are English too.
+Added in Phase 25, as the owner decided. Screens that only the office opens need a translation into Hindi and no other language. They are listed in `frontend/apps/web/words/office.ts`. **Everything that is not in this list needs all
+languages**, so a forgotten new screen fails the test and not the reader. Who reads Kannada or Marathi sees these screens in English.
+
+Still English for everybody: files and their headings (bringing in lists, exports, reports to download), names of accounts in a new book, the poster for the gate, the draft of the privacy page, and what the server says about roles and rights.
 
 ## Adding a language
 

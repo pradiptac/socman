@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Badge, Empty, Loaded, PageHeader, Panel } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { formatDay, today } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
 import { ending } from "./agreements";
@@ -27,8 +28,10 @@ export function RentedHomes() {
   return (
     <>
       <PageHeader
-        title="Rental agreements"
-        intro="Homes that are let today. The office, the owner and the tenant hear of it 60 and 15 days before an agreement ends. Open a home to enter its agreement."
+        title={t("Rental agreements")}
+        intro={t(
+          "Homes that are let today. The office, the owner and the tenant hear of it 60 and 15 days before an agreement ends. Open a home to enter its agreement.",
+        )}
       />
       <Loaded query={homes}>
         {(rows) => {
@@ -43,24 +46,26 @@ export function RentedHomes() {
                   checked={only}
                   onChange={(event) => setOnly(event.target.checked)}
                 />
-                Only those without an agreement or whose agreement ends within 60 days (
-                {open.length})
+                {t(
+                  "Only those without an agreement or whose agreement ends within 60 days ({count})",
+                  { count: open.length },
+                )}
               </label>
               <Panel>
                 {shown.length === 0 ? (
                   <Empty>
                     {rows.length === 0
-                      ? "No home is let at the moment."
-                      : "Nothing needs to be done."}
+                      ? t("No home is let at the moment.")
+                      : t("Nothing needs to be done.")}
                   </Empty>
                 ) : (
                   <table className="table">
                     <thead>
                       <tr>
-                        <th scope="col">Unit</th>
-                        <th scope="col">Tenant</th>
-                        <th scope="col">Agreement until</th>
-                        <th scope="col">Signed copy</th>
+                        <th scope="col">{t("Unit")}</th>
+                        <th scope="col">{t("Tenant")}</th>
+                        <th scope="col">{t("Agreement until")}</th>
+                        <th scope="col">{t("Signed copy")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -71,18 +76,18 @@ export function RentedHomes() {
                               {home.unit_code}
                             </Link>
                           </td>
-                          <td data-label="Tenant">{home.tenant_name || "Not recorded"}</td>
-                          <td data-label="Agreement until">
+                          <td data-label={t("Tenant")}>{home.tenant_name || t("Not recorded")}</td>
+                          <td data-label={t("Agreement until")}>
                             {home.ends_on ? (
                               <>
                                 {formatDay(home.ends_on)} <Ending on={home.ends_on} />
                               </>
                             ) : (
-                              <Badge attention>None entered</Badge>
+                              <Badge attention>{t("None entered")}</Badge>
                             )}
                           </td>
-                          <td data-label="Signed copy">
-                            {home.agreement_id ? (home.has_file ? "Yes" : "Missing") : ""}
+                          <td data-label={t("Signed copy")}>
+                            {home.agreement_id ? (home.has_file ? t("Yes") : t("Missing")) : ""}
                           </td>
                         </tr>
                       ))}
@@ -100,5 +105,5 @@ export function RentedHomes() {
 
 function Ending({ on }: { on: string }) {
   if (ending(on) === null) return null;
-  return <Badge attention>{on < today() ? "Over" : "Ends soon"}</Badge>;
+  return <Badge attention>{on < today() ? t("Over") : t("Ends soon")}</Badge>;
 }

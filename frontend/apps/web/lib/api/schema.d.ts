@@ -5992,6 +5992,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/units/{unitId}/place-bookings/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel several bookings of a home that moves out
+     * @description Without a charge, and all of them or none. `ALREADY_BILLED` when one is on a bill.
+     */
+    post: operations["cancelHomeBookings"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/place-bookings/{placeBookingId}/cancel": {
     parameters: {
       query?: never;
@@ -8117,6 +8139,54 @@ export interface paths {
      * @description The difference to what was placed is interest. It is below zero when the bank took back interest.
      */
     post: operations["endFixedDeposit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/store-value": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show the value of the store and of the books
+     * @description For the end of the month that ended last, at the prices of now.
+     */
+    get: operations["getStoreValue"];
+    /**
+     * Switch on or off that the store goes into the books
+     * @description While it is on, an entry for the value of the store is proposed after the end of each month. It is off at first.
+     */
+    put: operations["switchStoreValue"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/store-value/entry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Propose the entry for the store now
+     * @description For the month that ended last. The entry waits until somebody else posts it.
+     */
+    post: operations["enterStoreValue"];
     delete?: never;
     options?: never;
     head?: never;
@@ -11940,6 +12010,50 @@ export interface paths {
     put?: never;
     /** Send the month back */
     post: operations["declinePayroll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payroll-runs/{payrollRunId}/entry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Put an approved month into the books
+     * @description Approval does this by itself. This is for a month whose entry was discarded or undone, or that was approved before books were kept. Needs the right to read the pay and to write entries in the book. The entry waits until somebody else posts it.
+     */
+    post: operations["enterPayroll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payroll-runs/{payrollRunId}/pay-out": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enter that the staff were paid
+     * @description Proposes the entry for the whole total. It pays nobody. Possible once the entry of what is owed was posted. Needs the right to read the pay and to write entries in the book.
+     */
+    post: operations["payOutPayroll"];
     delete?: never;
     options?: never;
     head?: never;
@@ -18247,6 +18361,8 @@ export interface components {
         starts_at: string;
         /** @enum {string} */
         status: "requested" | "booked";
+        /** @description It is on a bill and cannot be cancelled before that is lowered */
+        billed: boolean;
       }[];
     };
     RentalAgreement: {
@@ -19002,7 +19118,11 @@ export interface components {
         | null
         | "deposits"
         | "payers"
-        | "fixed_deposits";
+        | "fixed_deposits"
+        | "pay"
+        | "pay_owed"
+        | "store"
+        | "store_used";
       /** @enum {string} */
       status: "active" | "closed";
       /**
@@ -19098,7 +19218,10 @@ export interface components {
         | "deposit"
         | "payer_bill"
         | "payer_payment"
-        | "fixed_deposit";
+        | "fixed_deposit"
+        | "payroll"
+        | "payroll_payment"
+        | "store";
       /** Format: int64 */
       total_minor: number;
       /** Format: date-time */
@@ -19158,7 +19281,10 @@ export interface components {
         | "deposit"
         | "payer_bill"
         | "payer_payment"
-        | "fixed_deposit";
+        | "fixed_deposit"
+        | "payroll"
+        | "payroll_payment"
+        | "store";
       /** Format: int64 */
       total_minor: number;
       /** Format: date-time */
@@ -22610,6 +22736,69 @@ export interface components {
       can_decide: boolean;
       /** @description Lists what the reader may do. Records is null for whoever only approves the total */
       can: string[];
+      in_books: components["schemas"]["PayrollInBooks"];
+    };
+    PayrollInBooks: {
+      /**
+       * Format: uuid
+       * @description Null as long as no books are kept here
+       */
+      book_id: string | null;
+      /** @description The entry that the pay is owed */
+      owed: components["schemas"]["PayrollEntry"] | null;
+      /** @description The entry that it was paid out */
+      paid: components["schemas"]["PayrollEntry"] | null;
+      can_enter: boolean;
+      can_pay_out: boolean;
+      /** @description Whether the reader can open the entries */
+      can_view: boolean;
+    };
+    PayrollEntry: {
+      /** Format: uuid */
+      id: string;
+      number: number | null;
+      /** Format: date */
+      posted_on: string;
+      /** @enum {string} */
+      status: "draft" | "posted";
+    };
+    PayrollPayOut: {
+      /** Format: date */
+      paid_on: string;
+      /** Format: uuid */
+      money_account_id: string;
+    };
+    StoreValue: {
+      on: boolean;
+      /**
+       * Format: date
+       * @description The month that ended last
+       */
+      month: string;
+      /**
+       * Format: int64
+       * @description What was in the store at its end
+       */
+      value_minor: number;
+      /** @description Parts that are there and count as nothing because they have no price */
+      without_price: number;
+      /**
+       * Format: int64
+       * @description The value in the books at its end
+       */
+      book_minor: number;
+      /**
+       * Format: uuid
+       * @description The entry that waits to be posted
+       */
+      entry_id: string | null;
+    };
+    StoreSwitch: {
+      on: boolean;
+    };
+    HomeCancellation: {
+      booking_ids: string[];
+      reason: string;
     };
     PayrollRunListItem: {
       /** Format: uuid */
@@ -34900,6 +35089,36 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  cancelHomeBookings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HomeCancellation"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
   cancelPlaceBooking: {
     parameters: {
       query?: never;
@@ -39045,6 +39264,88 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  getStoreValue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["StoreValue"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  switchStoreValue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StoreSwitch"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  enterStoreValue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   removeFixedDeposit: {
@@ -45940,6 +46241,60 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  enterPayroll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  payOutPayroll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payrollRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayrollPayOut"];
       };
     };
     responses: {

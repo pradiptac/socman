@@ -1,11 +1,12 @@
 import { emailedLink, expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
+import { readInHindi } from "./hindi";
 
 // One story, from a new customer to its suspension. It runs in two browsers: platform staff and customer.
 test("platform staff create a customer, whose administrator sets it up", async ({
   page,
   browser,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(150_000);
   const admin = `admin-${Date.now()}@example.com`;
   const chosen = "four unrelated words here";
 
@@ -87,4 +88,5 @@ test("platform staff create a customer, whose administrator sets it up", async (
 
   await page.getByRole("link", { name: "Audit trail" }).click();
   await expect(page.getByText("Reason: Contract ended")).toBeVisible();
+  await readInHindi(page, ["/"], true);
 });

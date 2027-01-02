@@ -26,6 +26,7 @@ import {
 } from "@/lib/api/client";
 import { optionalText, text } from "@/lib/forms";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { say, t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -59,8 +60,11 @@ export function Delivery() {
     <>
       <MessageTabs />
       <PageHeader
-        title="Delivery"
-        intro={`What ${me.context.society_name} sent outside of the app in the last 30 days. In the app every message is there, whatever happened to these.`}
+        title={t("Delivery")}
+        intro={t(
+          "What {society_name} sent outside of the app in the last 30 days. In the app every message is there, whatever happened to these.",
+          { society_name: me.context.society_name },
+        )}
       />
       <Done message={done} />
       <div className="space-y-8">
@@ -68,7 +72,7 @@ export function Delivery() {
           {(rows) =>
             rows.length === 0 ? (
               <Panel>
-                <Empty>Nothing was sent in the last 30 days.</Empty>
+                <Empty>{t("Nothing was sent in the last 30 days.")}</Empty>
               </Panel>
             ) : (
               <Deliveries channels={rows} />
@@ -76,11 +80,11 @@ export function Delivery() {
           }
         </Loaded>
         <Section
-          title="Not delivered"
+          title={t("Not delivered")}
           action={
             mayRetry &&
             !!failed.data?.length && (
-              <Button onClick={() => show({ name: "retry" })}>Send all of them again</Button>
+              <Button onClick={() => show({ name: "retry" })}>{t("Send all of them again")}</Button>
             )
           }
         >
@@ -88,17 +92,17 @@ export function Delivery() {
             {(rows) => (
               <Panel>
                 {rows.length === 0 ? (
-                  <Empty>Everything arrived.</Empty>
+                  <Empty>{t("Everything arrived.")}</Empty>
                 ) : (
                   <table className="table">
                     <thead>
                       <tr>
-                        <th scope="col">Who</th>
-                        <th scope="col">Sent by</th>
-                        <th scope="col">About</th>
-                        <th scope="col">What went wrong</th>
+                        <th scope="col">{t("Who")}</th>
+                        <th scope="col">{t("Sent by")}</th>
+                        <th scope="col">{t("About")}</th>
+                        <th scope="col">{t("What went wrong")}</th>
                         <th scope="col">
-                          <span className="sr-only">Send again</span>
+                          <span className="sr-only">{t("Send again")}</span>
                         </th>
                       </tr>
                     </thead>
@@ -111,17 +115,20 @@ export function Delivery() {
                               {formatDateTime(row.failed_at)}
                             </span>
                           </td>
-                          <td data-label="Sent by">{channels[row.channel]}</td>
-                          <td data-label="About">{topics[row.topic]}</td>
-                          <td data-label="What went wrong">{reasons[row.reason]}</td>
+                          <td data-label={t("Sent by")}>{channels[row.channel]}</td>
+                          <td data-label={t("About")}>{topics[row.topic]}</td>
+                          <td data-label={t("What went wrong")}>{reasons[row.reason]}</td>
                           <td className="sm:text-right">
                             {mayRetry && (
                               <Button
                                 variant="quiet"
                                 onClick={() => show({ name: "retry", one: row })}
                               >
-                                Send again
-                                <span className="sr-only"> to {row.person}</span>
+                                {t("Send again")}
+                                <span className="sr-only">
+                                  {" "}
+                                  {t("to {person}", { person: row.person })}
+                                </span>
                               </Button>
                             )}
                           </td>
@@ -130,7 +137,7 @@ export function Delivery() {
                     </tbody>
                   </table>
                 )}
-                <LoadMore query={failed} words="Show earlier ones" />
+                <LoadMore query={failed} words={t("Show earlier ones")} />
               </Panel>
             )}
           </Loaded>
@@ -138,8 +145,8 @@ export function Delivery() {
       </div>
       {open && (
         <ActionDialog
-          title={open.one ? "Send this message again?" : "Send all of them again?"}
-          confirm="Send again"
+          title={open.one ? t("Send this message again?") : t("Send all of them again?")}
+          confirm={t("Send again")}
           tone="primary"
           onClose={close}
           onSave={async () => {
@@ -151,15 +158,18 @@ export function Delivery() {
             );
             await finish(
               open.one
-                ? "The message is on its way again."
-                : "The messages are on their way again.",
+                ? t("The message is on its way again.")
+                : t("The messages are on their way again."),
             );
           }}
         >
           <p>
             {open.one
-              ? `${open.one.person} gets it by ${channels[open.one.channel]}, if it works this time.`
-              : "Each person gets only what did not arrive before."}
+              ? t("{person} gets it by {channel}, if it works this time.", {
+                  person: open.one.person,
+                  channel: channels[open.one.channel],
+                })
+              : t("Each person gets only what did not arrive before.")}
           </p>
         </ActionDialog>
       )}
@@ -168,7 +178,7 @@ export function Delivery() {
 }
 
 const wording = z.object({
-  title: text(160).refine((value) => !/[\r\n]/.test(value), "Write this in one line."),
+  title: text(160).refine((value) => !/[\r\n]/.test(value), say("Write this in one line.")),
   body: optionalText(2000),
 });
 
@@ -189,8 +199,10 @@ export function Wording() {
     <>
       <MessageTabs />
       <PageHeader
-        title="Wording"
-        intro="Say it in your own words. Messages about sign-in and security always read the same, so that people recognise them."
+        title={t("Wording")}
+        intro={t(
+          "Say it in your own words. Messages about sign-in and security always read the same, so that people recognise them.",
+        )}
       />
       <Done message={done} />
       <Loaded query={query}>
@@ -202,18 +214,21 @@ export function Wording() {
                   <div className="flex flex-wrap items-center justify-between gap-x-6">
                     <h2 className="text-base">
                       {occasions[template.kind]}{" "}
-                      {template.updated_at && <Badge>Your own words</Badge>}
+                      {template.updated_at && <Badge>{t("Your own words")}</Badge>}
                     </h2>
                     {may("communications.message.manage") && (
                       <span className="flex gap-4">
                         {template.updated_at && (
                           <Button variant="quiet" onClick={() => show({ name: "clear", template })}>
-                            Use the usual words
-                            <span className="sr-only"> for {occasions[template.kind]}</span>
+                            {t("Use the usual words")}
+                            <span className="sr-only">
+                              {" "}
+                              {t("for {kind}", { kind: occasions[template.kind] })}
+                            </span>
                           </Button>
                         )}
                         <Button variant="quiet" onClick={() => show({ name: "edit", template })}>
-                          Change
+                          {t("Change")}
                           <span className="sr-only"> {occasions[template.kind]}</span>
                         </Button>
                       </span>
@@ -227,8 +242,12 @@ export function Wording() {
                   )}
                   {template.updated_at && (
                     <p className="text-sm text-muted-foreground">
-                      Changed {template.updated_by && `by ${template.updated_by} `}on{" "}
-                      {formatDate(template.updated_at)}
+                      {t("Changed {updated_by}on {updated_at}", {
+                        updated_by:
+                          template.updated_by &&
+                          t("by {updated_by} ", { updated_by: template.updated_by }),
+                        updated_at: formatDate(template.updated_at),
+                      })}
                     </p>
                   )}
                 </li>
@@ -242,7 +261,7 @@ export function Wording() {
           title={occasions[open.template.kind]}
           schema={wording}
           defaults={{ title: open.template.title, body: open.template.body ?? "" }}
-          save="Save these words"
+          save={t("Save these words")}
           onClose={close}
           onSave={async (body) => {
             await call(
@@ -251,7 +270,7 @@ export function Wording() {
                 body,
               }),
             );
-            await finish("The next messages use these words.");
+            await finish(t("The next messages use these words."));
           }}
         >
           {(form) => (
@@ -259,28 +278,32 @@ export function Wording() {
               <Input
                 form={form}
                 name="title"
-                label="Message"
-                hint="It shows in the app, as the subject of the email, and in an SMS."
+                label={t("Message")}
+                hint={t("It shows in the app, as the subject of the email, and in an SMS.")}
               />
               <TextArea
                 form={form}
                 name="body"
-                label="More words in the email (optional)"
-                hint="Emails can be read by others on the way, so leave out amounts and names."
+                label={t("More words in the email (optional)")}
+                hint={t("Emails can be read by others on the way, so leave out amounts and names.")}
                 rows={4}
               />
               <div className="rounded-md bg-muted px-3 py-2 text-sm">
-                <p>You can write these in, and we fill them in for each person:</p>
+                <p>{t("You can write these in, and we fill them in for each person:")}</p>
                 <ul>
                   {open.template.places.map((place) => (
                     <li key={place}>
-                      <strong>{`{${place}}`}</strong> for {places[place]}
+                      {tx(
+                        "<1>{value}</1> for {place}",
+                        { value: `{${place}}`, place: places[place] },
+                        { 1: (inner) => <strong>{inner}</strong> },
+                      )}
                     </li>
                   ))}
                 </ul>
               </div>
               <div role="status">
-                <p className="text-sm text-muted-foreground">It will read like this:</p>
+                <p className="text-sm text-muted-foreground">{t("It will read like this:")}</p>
                 <p className="font-medium break-words">
                   {example(form.watch("title"), open.template.kind)}
                 </p>
@@ -291,8 +314,8 @@ export function Wording() {
       )}
       {open?.name === "clear" && (
         <ActionDialog
-          title="Use the usual words again?"
-          confirm="Use the usual words"
+          title={t("Use the usual words again?")}
+          confirm={t("Use the usual words")}
           onClose={close}
           onSave={async () => {
             await call(
@@ -300,10 +323,10 @@ export function Wording() {
                 params: { path: { societyId, kind: open.template.kind } },
               }),
             );
-            await finish("The next messages use the usual words.");
+            await finish(t("The next messages use the usual words."));
           }}
         >
-          <p>Your own words are removed. The message then reads:</p>
+          <p>{t("Your own words are removed. The message then reads:")}</p>
           <p className="font-medium">{example(open.template.usual_title, open.template.kind)}</p>
         </ActionDialog>
       )}
@@ -330,16 +353,18 @@ export function MessageChannels() {
   });
   const agreed = (people: number) =>
     people === 0
-      ? "Nobody has agreed to them yet."
+      ? t("Nobody has agreed to them yet.")
       : people === 1
-        ? "1 person agreed to them."
-        : `${people} people agreed to them.`;
+        ? t("1 person agreed to them.")
+        : t("{people} people agreed to them.", { people });
   return (
     <>
       <MessageTabs />
       <PageHeader
-        title="SMS and WhatsApp"
-        intro="Only for what cannot wait: a visitor at the gate, an emergency, or a bill that is 30 days late. Only those who agreed get them, and each of these messages may cost money."
+        title={t("SMS and WhatsApp")}
+        intro={t(
+          "Only for what cannot wait: a visitor at the gate, an emergency, or a bill that is 30 days late. Only those who agreed get them, and each of these messages may cost money.",
+        )}
       />
       <Loaded query={query}>
         {(now) => (
@@ -347,17 +372,20 @@ export function MessageChannels() {
             <FormError message={save.error ? errorMessage(save.error) : undefined} />
             {!now.sms.connected && !now.whatsapp.connected && (
               <Notice>
-                No company that sends these messages is connected yet. Until then, urgent messages
-                come in the app, by email and on devices.
+                {t(
+                  "No company that sends these messages is connected yet. Until then, urgent messages come in the app, by email and on devices.",
+                )}
               </Notice>
             )}
             <Panel className="max-w-2xl divide-y divide-border">
               {(["sms", "whatsapp"] as const).map((name) => (
                 <Toggle
                   key={name}
-                  label={`Send ${channels[name]} messages`}
+                  label={t("Send {name} messages", { name: channels[name] })}
                   hint={
-                    now[name].connected ? agreed(now[name].people) : "Not connected at the moment."
+                    now[name].connected
+                      ? agreed(now[name].people)
+                      : t("Not connected at the moment.")
                   }
                   checked={(save.isPending ? save.variables[name] : undefined) ?? now[name].on}
                   disabled={
@@ -372,7 +400,7 @@ export function MessageChannels() {
               ))}
             </Panel>
             <p role="status" className="text-muted-foreground">
-              {save.isSuccess && "Saved."}
+              {save.isSuccess && t("Saved.")}
             </p>
           </div>
         )}

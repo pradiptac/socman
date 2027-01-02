@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Input, type Form } from "@/components/forms";
 import { minorUnits, money, optionalMoney } from "@/lib/forms";
 import { formatMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 
 import { lineTotal, quantity } from "./words";
 
@@ -50,7 +51,7 @@ export function Prices<T extends PriceFields>({
   const total = totalOf(items, form.watch(), currency);
   return (
     <fieldset className="space-y-3">
-      <legend className="font-medium">Prices in {currency}</legend>
+      <legend className="font-medium">{t("Prices in {currency}", { currency })}</legend>
       <div className="divide-y divide-border rounded-md border border-border px-3">
         {items.map((item, i) => (
           <div key={item.id} className="py-3">
@@ -59,7 +60,9 @@ export function Prices<T extends PriceFields>({
               name={`items.${i}.unit_price_minor`}
               inputMode="decimal"
               label={item.description}
-              hint={`Price for one. They need ${quantity(item.quantity, item.unit)}.`}
+              hint={t("Price for one. They need {value}.", {
+                value: quantity(item.quantity, item.unit),
+              })}
             />
           </div>
         ))}
@@ -68,13 +71,13 @@ export function Prices<T extends PriceFields>({
             form={form}
             name="other_minor"
             inputMode="decimal"
-            label="Everything else (optional)"
-            hint="Delivery, taxes and whatever the prices do not include."
+            label={t("Everything else (optional)")}
+            hint={t("Delivery, taxes and whatever the prices do not include.")}
           />
         </div>
       </div>
       <p role="status" className="text-right text-lg font-semibold tabular-nums">
-        {formatMoney(total, currency)} in all
+        {t("{total} in all", { total: formatMoney(total, currency) })}
       </p>
     </fieldset>
   );

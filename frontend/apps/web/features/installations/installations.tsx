@@ -21,18 +21,29 @@ import { listed } from "@/features/subscription/words";
 import { api, call, type Installation, type PlanCatalogue } from "@/lib/api/client";
 import { chosen, day, optionalText, text, wholeNumber } from "@/lib/forms";
 import { formatDay, today } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
 
 const states: Record<Installation["status"], string> = {
-  planned: "Planned",
-  running: "Running",
-  retired: "No longer runs",
+  get planned() {
+    return t("Planned");
+  },
+  get running() {
+    return t("Running");
+  },
+  get retired() {
+    return t("No longer runs");
+  },
 };
 const upgradeWords: Record<Installation["upgrades"], string> = {
-  each_release: "With each release",
-  on_request: "When the customer asks",
+  get each_release() {
+    return t("With each release");
+  },
+  get on_request() {
+    return t("When the customer asks");
+  },
 };
 
 type Open = { name: "add" } | { name: "change" | "release"; of: Installation };
@@ -54,13 +65,15 @@ export function Installations() {
   return (
     <>
       <PageHeader
-        title="Installations"
-        intro="Customers who asked for a system of their own. Each runs the same release as this one, with its own database, files and keys."
+        title={t("Installations")}
+        intro={t(
+          "Customers who asked for a system of their own. Each runs the same release as this one, with its own database, files and keys.",
+        )}
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add installation
+              {t("Add installation")}
             </Button>
           )
         }
@@ -72,17 +85,20 @@ export function Installations() {
             listed(modules.filter((m) => !m.always && codes.includes(m.code)).map((m) => m.name));
           return (
             <div className="space-y-10">
-              <Section title="This installation">
+              <Section title={t("This installation")}>
                 <Loaded query={here}>
                   {(m) => (
                     <Panel className="p-6">
                       <Facts
                         items={[
-                          ["Release", m.release],
-                          ["Database version", String(m.schema_version)],
-                          ["Kind", m.kind === "shared" ? "For all customers" : "For one customer"],
+                          [t("Release"), m.release],
+                          [t("Database version"), String(m.schema_version)],
+                          [
+                            t("Kind"),
+                            m.kind === "shared" ? t("For all customers") : t("For one customer"),
+                          ],
                           ...(m.kind === "dedicated"
-                            ? ([["Includes", names(m.modules) || "The basics"]] as [
+                            ? ([[t("Includes"), names(m.modules) || t("The basics")]] as [
                                 string,
                                 string,
                               ][])
@@ -97,7 +113,7 @@ export function Installations() {
                 {(rows) =>
                   rows.length === 0 ? (
                     <Panel>
-                      <Empty>No customer has a system of their own.</Empty>
+                      <Empty>{t("No customer has a system of their own.")}</Empty>
                     </Panel>
                   ) : (
                     rows.map((i) => (
@@ -109,16 +125,21 @@ export function Installations() {
                           i.status !== "retired" && (
                             <>
                               <Button onClick={() => show({ name: "release", of: i })}>
-                                Enter a release<span className="sr-only"> for {i.name}</span>
+                                {t("Enter a release")}
+                                <span className="sr-only">
+                                  {" "}
+                                  {t("for {name}", { name: i.name })}
+                                </span>
                               </Button>
                               <Button onClick={() => show({ name: "change", of: i })}>
-                                Change<span className="sr-only"> {i.name}</span>
+                                {t("Change")}
+                                <span className="sr-only"> {i.name}</span>
                               </Button>
                             </>
                           )
                         }
                       >
-                        <Entry of={i} parts={names(i.modules) || "The basics"} />
+                        <Entry of={i} parts={names(i.modules) || t("The basics")} />
                       </Section>
                     ))
                   )
@@ -129,7 +150,9 @@ export function Installations() {
                   modules={modules}
                   onClose={close}
                   onDone={(name) =>
-                    finish(`${name} was added. Set it up as the written procedure says.`)
+                    finish(
+                      t("{name} was added. Set it up as the written procedure says.", { name }),
+                    )
                   }
                 />
               )}
@@ -138,7 +161,7 @@ export function Installations() {
                   of={open.of}
                   modules={modules}
                   onClose={close}
-                  onDone={(name) => finish(`${name} was changed.`)}
+                  onDone={(name) => finish(t("{name} was changed.", { name }))}
                 />
               )}
             </div>
@@ -149,7 +172,7 @@ export function Installations() {
         <EnterRelease
           of={open.of}
           onClose={close}
-          onDone={() => finish(`The release of ${open.of.name} was entered.`)}
+          onDone={() => finish(t("The release of {name} was entered.", { name: open.of.name }))}
         />
       )}
     </>
@@ -169,36 +192,42 @@ function Entry({ of: i, parts }: { of: Installation; parts: string }) {
         </div>
         <Facts
           items={[
-            ["Customer", i.tenant_name],
-            ["Release", latest?.release ?? "None yet"],
-            ["Region", i.region],
-            ["Upgrades", upgradeWords[i.upgrades]],
-            ["Backups are kept", `${i.keep_backups_days} days`],
-            ["Includes", parts],
+            [t("Customer"), i.tenant_name],
+            [t("Release"), latest?.release ?? t("None yet")],
+            [t("Region"), i.region],
+            [t("Upgrades"), upgradeWords[i.upgrades]],
+            [
+              t("Backups are kept"),
+              t("{keep_backups_days} days", { keep_backups_days: i.keep_backups_days }),
+            ],
+            [t("Includes"), parts],
           ]}
         />
         {i.note && <Prose>{i.note}</Prose>}
       </div>
       {i.releases.length > 0 && (
         <table className="table border-t border-border">
-          <caption className="sr-only">Releases of {i.name}</caption>
+          <caption className="sr-only">{t("Releases of {name}", { name: i.name })}</caption>
           <thead>
             <tr>
-              <th scope="col">Release</th>
-              <th scope="col">Database version</th>
-              <th scope="col">Installed</th>
-              <th scope="col">Note</th>
+              <th scope="col">{t("Release")}</th>
+              <th scope="col">{t("Database version")}</th>
+              <th scope="col">{t("Installed")}</th>
+              <th scope="col">{t("Note")}</th>
             </tr>
           </thead>
           <tbody>
             {i.releases.map((r, n) => (
               <tr key={n}>
                 <td className="font-semibold">{r.release}</td>
-                <td data-label="Database version">{r.schema_version}</td>
-                <td data-label="Installed">
-                  {formatDay(r.installed_on)} by {r.by_name}
+                <td data-label={t("Database version")}>{r.schema_version}</td>
+                <td data-label={t("Installed")}>
+                  {t("{installed_on} by {by_name}", {
+                    installed_on: formatDay(r.installed_on),
+                    by_name: r.by_name,
+                  })}
                 </td>
-                <td data-label="Note">{r.note ?? "None"}</td>
+                <td data-label={t("Note")}>{r.note ?? t("None")}</td>
               </tr>
             ))}
           </tbody>
@@ -237,25 +266,30 @@ function DetailFields<T extends Fields>({
   const form = typed as unknown as Form<Fields>;
   return (
     <>
-      <Input form={form} name="name" label="Name" />
+      <Input form={form} name="name" label={t("Name")} />
       <Input
         form={form}
         name="web_address"
-        label="Web address"
-        hint="Such as https://community.example.com"
+        label={t("Web address")}
+        hint={t("Such as https://community.example.com")}
         inputMode="url"
       />
-      <Input form={form} name="region" label="Region" hint="Where its data lies, such as Mumbai." />
+      <Input
+        form={form}
+        name="region"
+        label={t("Region")}
+        hint={t("Where its data lies, such as Mumbai.")}
+      />
       <Checks
         form={form}
         name="modules"
-        label="Includes"
+        label={t("Includes")}
         options={modules.filter((m) => !m.always).map((m) => [m.code, m.name])}
       />
       <Select
         form={form}
         name="upgrades"
-        label="It is upgraded"
+        label={t("It is upgraded")}
         options={[
           ["each_release", upgradeWords.each_release],
           ["on_request", upgradeWords.on_request],
@@ -264,14 +298,14 @@ function DetailFields<T extends Fields>({
       <Input
         form={form}
         name="keep_backups_days"
-        label="Days to keep backups"
+        label={t("Days to keep backups")}
         inputMode="numeric"
       />
       <TextArea
         form={form}
         name="note"
-        label="Note"
-        hint="Never write passwords or keys here."
+        label={t("Note")}
+        hint={t("Never write passwords or keys here.")}
         rows={3}
       />
     </>
@@ -293,7 +327,7 @@ function AddInstallation({
   if (!tenants.data) return null;
   return (
     <FormDialog
-      title="Add installation"
+      title={t("Add installation")}
       schema={addForm}
       defaults={{
         tenant_id: "",
@@ -305,7 +339,7 @@ function AddInstallation({
         keep_backups_days: "30",
         note: "",
       }}
-      save="Add installation"
+      save={t("Add installation")}
       onClose={onClose}
       onSave={async (body) => {
         await call(api.POST("/platform/installations", { body }));
@@ -317,8 +351,8 @@ function AddInstallation({
           <Select
             form={form}
             name="tenant_id"
-            label="Customer"
-            empty="Choose a customer"
+            label={t("Customer")}
+            empty={t("Choose a customer")}
             options={tenants.data.map((t) => [t.id, t.name])}
           />
           {tenants.hasNextPage && (
@@ -327,7 +361,7 @@ function AddInstallation({
               busy={tenants.isFetchingNextPage}
               onClick={() => tenants.fetchNextPage()}
             >
-              Show more customers
+              {t("Show more customers")}
             </Button>
           )}
           <DetailFields form={form} modules={modules} />
@@ -336,7 +370,7 @@ function AddInstallation({
     </FormDialog>
   );
 }
-const addForm = z.object({ tenant_id: chosen("Choose a customer."), ...fields });
+const addForm = z.object({ tenant_id: chosen(say("Choose a customer.")), ...fields });
 
 const changeForm = z.object({ ...fields, status: z.enum(["planned", "running", "retired"]) });
 
@@ -353,7 +387,7 @@ function ChangeInstallation({
 }) {
   return (
     <FormDialog
-      title={`Change ${i.name}`}
+      title={t("Change {name}", { name: i.name })}
       schema={changeForm}
       defaults={{
         name: i.name,
@@ -365,7 +399,7 @@ function ChangeInstallation({
         note: i.note ?? "",
         status: i.status,
       }}
-      save="Save changes"
+      save={t("Save changes")}
       onClose={onClose}
       onSave={async (values) => {
         await call(
@@ -382,12 +416,12 @@ function ChangeInstallation({
           <Select
             form={form}
             name="status"
-            label="State"
+            label={t("State")}
             options={Object.entries(states) as [string, string][]}
           />
           <DetailFields form={form} modules={modules} />
           <p className="text-sm text-muted-foreground">
-            This changes our record only. What runs there is changed on its own server.
+            {t("This changes our record only. What runs there is changed on its own server.")}
           </p>
         </>
       )}
@@ -400,7 +434,7 @@ const releaseForm = z.object({
   schema_version: wholeNumber(100000),
   installed_on: day,
   backup_checked: z.array(z.string()).refine((ticked) => ticked.length > 0, {
-    message: "Make a backup and try it before you upgrade.",
+    error: () => t("Make a backup and try it before you upgrade."),
   }),
   note: optionalText(1000),
 });
@@ -416,7 +450,7 @@ function EnterRelease({
 }) {
   return (
     <FormDialog
-      title={`Release of ${i.name}`}
+      title={t("Release of {name}", { name: i.name })}
       schema={releaseForm}
       defaults={{
         release: "",
@@ -425,7 +459,7 @@ function EnterRelease({
         backup_checked: [],
         note: "",
       }}
-      save="Enter release"
+      save={t("Enter release")}
       onClose={onClose}
       onSave={async (values) => {
         await call(
@@ -439,17 +473,22 @@ function EnterRelease({
     >
       {(form) => (
         <>
-          <p>Copy what the health check on that server shows after the upgrade.</p>
-          <Input form={form} name="release" label="Release" />
-          <Input form={form} name="schema_version" label="Database version" inputMode="numeric" />
-          <Input form={form} name="installed_on" label="Installed on" type="date" />
+          <p>{t("Copy what the health check on that server shows after the upgrade.")}</p>
+          <Input form={form} name="release" label={t("Release")} />
+          <Input
+            form={form}
+            name="schema_version"
+            label={t("Database version")}
+            inputMode="numeric"
+          />
+          <Input form={form} name="installed_on" label={t("Installed on")} type="date" />
           <Checks
             form={form}
             name="backup_checked"
-            label="Backup"
-            options={[["yes", "A backup was made before, and it was tried"]]}
+            label={t("Backup")}
+            options={[["yes", t("A backup was made before, and it was tried")]]}
           />
-          <TextArea form={form} name="note" label="Note" rows={3} />
+          <TextArea form={form} name="note" label={t("Note")} rows={3} />
         </>
       )}
     </FormDialog>

@@ -178,6 +178,38 @@ func (q *Queries) AccountTotals(ctx context.Context, arg AccountTotalsParams) ([
 	return items, nil
 }
 
+const addAccountFor = `-- name: AddAccountFor :one
+INSERT INTO finance.accounts (tenant_id, society_id, book_id, code, name, type, purpose)
+SELECT b.tenant_id, b.society_id, b.id, (SELECT min(n)::text FROM generate_series($1::int, $1::int + 399) n
+        WHERE NOT EXISTS (SELECT 1 FROM finance.accounts a WHERE a.book_id = b.id AND a.code = n::text)),
+    CASE WHEN EXISTS (SELECT 1 FROM finance.accounts a WHERE a.book_id = b.id AND lower(a.name) = lower($2::text))
+        THEN $2::text || ' (made by itself)' ELSE $2::text END, $3, $4
+FROM finance.books b WHERE b.id = $5
+RETURNING id
+`
+
+type AddAccountForParams struct {
+	FromCode int32
+	Name     string
+	Type     string
+	Purpose  *string
+	BookID   uuid.UUID
+}
+
+// The account that the application needs for a purpose, in a book that came without it. The caller holds the book.
+func (q *Queries) AddAccountFor(ctx context.Context, arg AddAccountForParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addAccountFor,
+		arg.FromCode,
+		arg.Name,
+		arg.Type,
+		arg.Purpose,
+		arg.BookID,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const addBankFoundLines = `-- name: AddBankFoundLines :execrows
 INSERT INTO finance.reconciled_lines (journal_line_id, reconciliation_id, tenant_id, society_id, book_id)
 SELECT g.id, $1, g.tenant_id, g.society_id, g.book_id FROM finance.bank_lines b
@@ -376,7 +408,7 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (F
 
 const createBook = `-- name: CreateBook :one
 INSERT INTO finance.books (tenant_id, society_id, club_id, legal_entity_id, name, currency, first_month, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer, bill_prefix
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer, bill_prefix, store_by, store_month
 `
 
 type CreateBookParams struct {
@@ -433,6 +465,8 @@ func (q *Queries) CreateBook(ctx context.Context, arg CreateBookParams) (Finance
 		&i.BillColour,
 		&i.BillFooter,
 		&i.BillPrefix,
+		&i.StoreBy,
+		&i.StoreMonth,
 	)
 	return i, err
 }
@@ -785,7 +819,7 @@ func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (FinanceAccount,
 }
 
 const getBook = `-- name: GetBook :one
-SELECT id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer, bill_prefix FROM finance.books WHERE id = $1
+SELECT id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer, bill_prefix, store_by, store_month FROM finance.books WHERE id = $1
 `
 
 func (q *Queries) GetBook(ctx context.Context, id uuid.UUID) (FinanceBook, error) {
@@ -822,6 +856,8 @@ func (q *Queries) GetBook(ctx context.Context, id uuid.UUID) (FinanceBook, error
 		&i.BillColour,
 		&i.BillFooter,
 		&i.BillPrefix,
+		&i.StoreBy,
+		&i.StoreMonth,
 	)
 	return i, err
 }
@@ -1082,7 +1118,7 @@ func (q *Queries) ListAccounts(ctx context.Context, bookID uuid.UUID) ([]ListAcc
 }
 
 const listBooks = `-- name: ListBooks :many
-SELECT b.id, b.tenant_id, b.society_id, b.legal_entity_id, b.club_id, b.name, b.currency, b.first_month, b.payment_details, b.due_days, b.own_entry_limit_minor, b.late_fee_kind, b.late_fee_value, b.late_fee_grace_days, b.late_fee_basis, b.version, b.created_by, b.created_at, b.upi_id, b.upi_name, b.auto_bill_day, b.auto_bill_by, b.auto_billed_month, b.move_in_minor, b.move_out_minor, b.move_account_id, b.logo_file_id, b.bill_colour, b.bill_footer, b.bill_prefix, e.id, e.tenant_id, e.society_id, e.name, e.registration_number, e.tax_number, e.created_at,
+SELECT b.id, b.tenant_id, b.society_id, b.legal_entity_id, b.club_id, b.name, b.currency, b.first_month, b.payment_details, b.due_days, b.own_entry_limit_minor, b.late_fee_kind, b.late_fee_value, b.late_fee_grace_days, b.late_fee_basis, b.version, b.created_by, b.created_at, b.upi_id, b.upi_name, b.auto_bill_day, b.auto_bill_by, b.auto_billed_month, b.move_in_minor, b.move_out_minor, b.move_account_id, b.logo_file_id, b.bill_colour, b.bill_footer, b.bill_prefix, b.store_by, b.store_month, e.id, e.tenant_id, e.society_id, e.name, e.registration_number, e.tax_number, e.created_at,
     EXISTS (SELECT 1 FROM finance.books o WHERE o.legal_entity_id = e.id AND o.club_id IS NULL AND b.club_id IS NOT NULL) AS of_society
 FROM finance.books b JOIN finance.legal_entities e ON e.id = b.legal_entity_id
 WHERE b.society_id = $1 AND b.club_id IS NOT DISTINCT FROM $2::uuid
@@ -1140,6 +1176,8 @@ func (q *Queries) ListBooks(ctx context.Context, arg ListBooksParams) ([]ListBoo
 			&i.FinanceBook.BillColour,
 			&i.FinanceBook.BillFooter,
 			&i.FinanceBook.BillPrefix,
+			&i.FinanceBook.StoreBy,
+			&i.FinanceBook.StoreMonth,
 			&i.FinanceLegalEntity.ID,
 			&i.FinanceLegalEntity.TenantID,
 			&i.FinanceLegalEntity.SocietyID,
@@ -1655,7 +1693,7 @@ func (q *Queries) ListSpentByMonth(ctx context.Context, fiscalYearID uuid.UUID) 
 }
 
 const lockBook = `-- name: LockBook :one
-SELECT id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer, bill_prefix FROM finance.books WHERE id = $1 FOR NO KEY UPDATE
+SELECT id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer, bill_prefix, store_by, store_month FROM finance.books WHERE id = $1 FOR NO KEY UPDATE
 `
 
 // Every change to what a book holds takes this lock first, so that such changes happen one after another.
@@ -1693,6 +1731,8 @@ func (q *Queries) LockBook(ctx context.Context, id uuid.UUID) (FinanceBook, erro
 		&i.BillColour,
 		&i.BillFooter,
 		&i.BillPrefix,
+		&i.StoreBy,
+		&i.StoreMonth,
 	)
 	return i, err
 }
@@ -1912,6 +1952,53 @@ type SetMoneyAccountNameParams struct {
 func (q *Queries) SetMoneyAccountName(ctx context.Context, arg SetMoneyAccountNameParams) error {
 	_, err := q.db.Exec(ctx, setMoneyAccountName, arg.Name, arg.Status, arg.ID)
 	return err
+}
+
+const standingEntries = `-- name: StandingEntries :many
+SELECT j.id, j.source_type, j.number, j.posted_on, j.status FROM finance.journals j
+WHERE j.source_id = $1::uuid AND j.source_type = ANY ($2::text[]) AND j.status <> 'discarded'
+    AND NOT EXISTS (SELECT 1 FROM finance.journals r WHERE r.reverses_id = j.id AND r.status = 'posted')
+ORDER BY j.created_at
+`
+
+type StandingEntriesParams struct {
+	SourceID uuid.UUID
+	Kinds    []string
+}
+
+type StandingEntriesRow struct {
+	ID         uuid.UUID
+	SourceType string
+	Number     *int32
+	PostedOn   pgtype.Date
+	Status     string
+}
+
+// Entries that the application proposed about something and that count: waiting, or posted and not undone.
+func (q *Queries) StandingEntries(ctx context.Context, arg StandingEntriesParams) ([]StandingEntriesRow, error) {
+	rows, err := q.db.Query(ctx, standingEntries, arg.SourceID, arg.Kinds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StandingEntriesRow{}
+	for rows.Next() {
+		var i StandingEntriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SourceType,
+			&i.Number,
+			&i.PostedOn,
+			&i.Status,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const takeNumbers = `-- name: TakeNumbers :one

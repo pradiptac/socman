@@ -95,7 +95,7 @@ export function GroupDetails({ id }: { id: string }) {
               intro={
                 group.building_name
                   ? t("Everyone of {building} belongs to it.", { building: group.building_name })
-                  : count(group.people, "person belongs to it", "people belong to it")
+                  : count(group.people, t("person belongs to it"), t("people belong to it"))
               }
               action={
                 <div className="flex flex-wrap gap-3">
@@ -383,7 +383,7 @@ export function GroupDetails({ id }: { id: string }) {
                 save={t("Save")}
                 onClose={close}
                 onSave={async () => {
-                  if (!lead) throw new ApiError(0, "LEAD", "Choose who looks after the group.");
+                  if (!lead) throw new ApiError(0, "LEAD", t("Choose who looks after the group."));
                   await call(
                     api.POST("/groups/{groupId}/leads", {
                       params,

@@ -17,6 +17,7 @@ import {
 } from "@/lib/api/client";
 import { day, text } from "@/lib/forms";
 import { formatDay } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -67,18 +68,20 @@ export function Settings() {
     <>
       <MaintenanceTabs />
       <PageHeader
-        title="Maintenance settings"
-        intro="What residents can ask for, which team gets it, and how soon it has to be answered and solved."
+        title={t("Maintenance settings")}
+        intro={t(
+          "What residents can ask for, which team gets it, and how soon it has to be answered and solved.",
+        )}
       />
       <Done message={done} />
       <div className="space-y-10">
         <Section
-          title="Kinds of requests"
+          title={t("Kinds of requests")}
           action={
             manages && (
               <Button onClick={() => show({ name: "kind" })}>
                 <Plus aria-hidden />
-                Add a kind
+                {t("Add a kind")}
               </Button>
             )
           }
@@ -88,16 +91,16 @@ export function Settings() {
               <Panel>
                 {rows.length === 0 ? (
                   <Empty>
-                    There is no kind yet. Residents cannot send a request until there is one.
+                    {t("There is no kind yet. Residents cannot send a request until there is one.")}
                   </Empty>
                 ) : (
                   <table className="table">
                     <thead>
                       <tr>
-                        <th scope="col">Kind</th>
-                        <th scope="col">Team</th>
+                        <th scope="col">{t("Kind")}</th>
+                        <th scope="col">{t("Team")}</th>
                         <th scope="col">
-                          <span className="sr-only">Actions</span>
+                          <span className="sr-only">{t("Actions")}</span>
                         </th>
                       </tr>
                     </thead>
@@ -106,7 +109,9 @@ export function Settings() {
                         <tr key={category.id}>
                           <td className="font-semibold">
                             {category.name}{" "}
-                            {category.status === "closed" && <Badge>No longer offered</Badge>}
+                            {category.status === "closed" && (
+                              <Badge>{t("No longer offered")}</Badge>
+                            )}
                             {category.subcategories.length > 0 && (
                               <ul className="mt-1 flex flex-wrap gap-x-4 font-normal">
                                 {category.subcategories.map((detail) => (
@@ -117,19 +122,24 @@ export function Settings() {
                                         onClick={() => show({ name: "detail", category, detail })}
                                       >
                                         {detail.name}
-                                        <span className="sr-only"> of {category.name}, edit</span>
+                                        <span className="sr-only">
+                                          {" "}
+                                          {t("of {name}, edit", { name: category.name })}
+                                        </span>
                                       </Button>
                                     ) : (
                                       detail.name
                                     )}
-                                    {detail.status === "closed" && <Badge>Not offered</Badge>}
+                                    {detail.status === "closed" && (
+                                      <Badge>{t("Not offered")}</Badge>
+                                    )}
                                   </li>
                                 ))}
                               </ul>
                             )}
                           </td>
-                          <td data-label="Team">
-                            {category.department_name ?? "The maintenance manager"}
+                          <td data-label={t("Team")}>
+                            {category.department_name ?? t("The maintenance manager")}
                           </td>
                           <td className="sm:text-right">
                             {manages && (
@@ -139,14 +149,19 @@ export function Settings() {
                                     variant="quiet"
                                     onClick={() => show({ name: "detail", category })}
                                   >
-                                    Add a detail<span className="sr-only"> to {category.name}</span>
+                                    {t("Add a detail")}
+                                    <span className="sr-only">
+                                      {" "}
+                                      {t("to {name}", { name: category.name })}
+                                    </span>
                                   </Button>
                                 )}
                                 <Button
                                   variant="quiet"
                                   onClick={() => show({ name: "kind", category })}
                                 >
-                                  Edit<span className="sr-only"> {category.name}</span>
+                                  {t("Edit")}
+                                  <span className="sr-only"> {category.name}</span>
                                 </Button>
                               </div>
                             )}
@@ -163,19 +178,19 @@ export function Settings() {
         <Loaded query={settings}>
           {(current) => (
             <>
-              <Section title="Deadlines">
+              <Section title={t("Deadlines")}>
                 <Panel>
                   <table className="table">
                     <thead>
                       <tr>
-                        <th scope="col">Priority</th>
-                        <th scope="col">First reply within</th>
-                        <th scope="col">Solved within</th>
-                        <th scope="col">The manager hears of it</th>
-                        <th scope="col">The committee hears of it</th>
-                        <th scope="col">What counts</th>
+                        <th scope="col">{t("Priority")}</th>
+                        <th scope="col">{t("First reply within")}</th>
+                        <th scope="col">{t("Solved within")}</th>
+                        <th scope="col">{t("The manager hears of it")}</th>
+                        <th scope="col">{t("The committee hears of it")}</th>
+                        <th scope="col">{t("What counts")}</th>
                         <th scope="col">
-                          <span className="sr-only">Actions</span>
+                          <span className="sr-only">{t("Actions")}</span>
                         </th>
                       </tr>
                     </thead>
@@ -185,16 +200,18 @@ export function Settings() {
                         return (
                           <tr key={priority}>
                             <td className="font-semibold">{priorities[priority]}</td>
-                            <td data-label="First reply within">{targetWords(policy.reply)}</td>
-                            <td data-label="Solved within">{targetWords(policy.resolve)}</td>
-                            <td data-label="The manager hears of it">
-                              {targetWords(policy.manager)} late
+                            <td data-label={t("First reply within")}>
+                              {targetWords(policy.reply)}
                             </td>
-                            <td data-label="The committee hears of it">
-                              {targetWords(policy.committee)} late
+                            <td data-label={t("Solved within")}>{targetWords(policy.resolve)}</td>
+                            <td data-label={t("The manager hears of it")}>
+                              {t("{value} late", { value: targetWords(policy.manager) })}
                             </td>
-                            <td data-label="Counts">
-                              {policy.around_the_clock ? "Day and night" : "Working time"}
+                            <td data-label={t("The committee hears of it")}>
+                              {t("{value} late", { value: targetWords(policy.committee) })}
+                            </td>
+                            <td data-label={t("Counts")}>
+                              {policy.around_the_clock ? t("Day and night") : t("Working time")}
                             </td>
                             <td className="sm:text-right">
                               {manages && (
@@ -204,10 +221,12 @@ export function Settings() {
                                     show({ name: "deadlines", settings: current, policy })
                                   }
                                 >
-                                  Change
+                                  {t("Change")}
                                   <span className="sr-only">
                                     {" "}
-                                    deadlines for {priorities[priority].toLowerCase()} requests
+                                    {t("deadlines for {value} requests", {
+                                      value: priorities[priority].toLowerCase(),
+                                    })}
                                   </span>
                                 </Button>
                               )}
@@ -219,17 +238,17 @@ export function Settings() {
                   </table>
                 </Panel>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  The team hears at once when a deadline passes. The committee hears only of
-                  requests that are not solved. Changes count for new requests. Those that are open
-                  keep their deadlines.
+                  {t(
+                    "The team hears at once when a deadline passes. The committee hears only of requests that are not solved. Changes count for new requests. Those that are open keep their deadlines.",
+                  )}
                 </p>
               </Section>
               <Section
-                title="Who gets a new request"
+                title={t("Who gets a new request")}
                 action={
                   manages && (
                     <Button onClick={() => show({ name: "assign", settings: current })}>
-                      {current.auto_assign ? "Give out by hand" : "Give out automatically"}
+                      {current.auto_assign ? t("Give out by hand") : t("Give out automatically")}
                     </Button>
                   )
                 }
@@ -237,17 +256,19 @@ export function Settings() {
                 <Panel className="px-4 py-3">
                   <p>
                     {current.auto_assign
-                      ? "The person of the team with the least open work gets it by itself. Whoever is on leave gets nothing."
-                      : "It waits until someone of the team gives it out."}
+                      ? t(
+                          "The person of the team with the least open work gets it by itself. Whoever is on leave gets nothing.",
+                        )
+                      : t("It waits until someone of the team gives it out.")}
                   </p>
                 </Panel>
               </Section>
               <Section
-                title="Working time"
+                title={t("Working time")}
                 action={
                   manages && (
                     <Button onClick={() => show({ name: "hours", settings: current })}>
-                      Change working time
+                      {t("Change working time")}
                     </Button>
                   )
                 }
@@ -257,18 +278,21 @@ export function Settings() {
                     {current.weekdays.map((number) => weekdays[number - 1]!.name).join(", ")}
                   </p>
                   <p>
-                    {toTime(current.from_minute)} to {toTime(current.until_minute)}
+                    {t("{value} to {value2}", {
+                      value: toTime(current.from_minute),
+                      value2: toTime(current.until_minute),
+                    })}
                   </p>
                 </Panel>
               </Section>
               {manages && <Skills onChange={(worker) => show({ name: "skills", worker })} />}
               <Section
-                title="Holidays"
+                title={t("Holidays")}
                 action={
                   manages && (
                     <Button onClick={() => show({ name: "holiday", settings: current })}>
                       <Plus aria-hidden />
-                      Add a holiday
+                      {t("Add a holiday")}
                     </Button>
                   )
                 }
@@ -276,7 +300,9 @@ export function Settings() {
                 <Panel>
                   {current.holidays.length === 0 ? (
                     <Empty>
-                      No holidays are entered. Without them, those days count as working time.
+                      {t(
+                        "No holidays are entered. Without them, those days count as working time.",
+                      )}
                     </Empty>
                   ) : (
                     <ul className="divide-y divide-border">
@@ -296,7 +322,8 @@ export function Settings() {
                                 show({ name: "unholiday", settings: current, holiday })
                               }
                             >
-                              Remove<span className="sr-only"> {holiday.name}</span>
+                              {t("Remove")}
+                              <span className="sr-only"> {holiday.name}</span>
                             </Button>
                           )}
                         </li>
@@ -314,14 +341,14 @@ export function Settings() {
       {open?.name === "detail" && <Detail {...open} onClose={close} onDone={finish} />}
       {open?.name === "hours" && (
         <FormDialog
-          title="Change working time"
+          title={t("Change working time")}
           schema={hoursForm}
           defaults={{
             weekdays: open.settings.weekdays.map(String),
             from: toTime(open.settings.from_minute),
             until: toTime(open.settings.until_minute),
           }}
-          save="Save changes"
+          save={t("Save changes")}
           onClose={close}
           onSave={async (values) => {
             await save({
@@ -331,13 +358,13 @@ export function Settings() {
               // Midnight at the end of the day.
               until_minute: toMinutes(values.until) || 1440,
             });
-            await finish("The working time was changed. It counts for new requests.");
+            await finish(t("The working time was changed. It counts for new requests."));
           }}
         >
           {(form) => (
             <>
               <fieldset>
-                <legend className="font-medium">Days on which someone works</legend>
+                <legend className="font-medium">{t("Days on which someone works")}</legend>
                 <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
                   {weekdays.map(({ number, name }) => (
                     <label key={number} className="flex min-h-8 items-center gap-2">
@@ -353,13 +380,13 @@ export function Settings() {
                 </div>
                 {form.getFieldState("weekdays", form.formState).error && (
                   <p role="alert" className="text-sm font-medium text-destructive">
-                    Choose at least one day.
+                    {t("Choose at least one day.")}
                   </p>
                 )}
               </fieldset>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input form={form} name="from" type="time" label="From" />
-                <Input form={form} name="until" type="time" label="Until" />
+                <Input form={form} name="from" type="time" label={t("From")} />
+                <Input form={form} name="until" type="time" label={t("Until")} />
               </div>
             </>
           )}
@@ -367,68 +394,74 @@ export function Settings() {
       )}
       {open?.name === "holiday" && (
         <FormDialog
-          title="Add a holiday"
+          title={t("Add a holiday")}
           schema={holidayForm}
           defaults={{ day: "", name: "" }}
-          save="Add holiday"
+          save={t("Add holiday")}
           onClose={close}
           onSave={async (holiday) => {
             await save({ ...open.settings, holidays: [...open.settings.holidays, holiday] });
-            await finish(`${holiday.name} was added.`);
+            await finish(t("{name} was added.", { name: holiday.name }));
           }}
         >
           {(form) => (
             <>
-              <Input form={form} name="day" type="date" label="Day" />
-              <Input form={form} name="name" label="Name" hint="Such as Republic Day." />
+              <Input form={form} name="day" type="date" label={t("Day")} />
+              <Input form={form} name="name" label={t("Name")} hint={t("Such as Republic Day.")} />
             </>
           )}
         </FormDialog>
       )}
       {open?.name === "unholiday" && (
         <ActionDialog
-          title={`Remove ${open.holiday.name}?`}
-          confirm="Remove holiday"
+          title={t("Remove {name}?", { name: open.holiday.name })}
+          confirm={t("Remove holiday")}
           onClose={close}
           onSave={async () => {
             await save({
               ...open.settings,
               holidays: open.settings.holidays.filter((row) => row.day !== open.holiday.day),
             });
-            await finish(`${open.holiday.name} was removed.`);
+            await finish(t("{name} was removed.", { name: open.holiday.name }));
           }}
         >
-          <p>{formatDay(open.holiday.day)} then counts as a working day for new requests.</p>
+          <p>
+            {t("{day} then counts as a working day for new requests.", {
+              day: formatDay(open.holiday.day),
+            })}
+          </p>
         </ActionDialog>
       )}
       {open?.name === "assign" && (
         <ActionDialog
           title={
             open.settings.auto_assign
-              ? "Give out requests by hand?"
-              : "Give out requests automatically?"
+              ? t("Give out requests by hand?")
+              : t("Give out requests automatically?")
           }
-          confirm={open.settings.auto_assign ? "Give out by hand" : "Give out automatically"}
+          confirm={open.settings.auto_assign ? t("Give out by hand") : t("Give out automatically")}
           tone="primary"
           onClose={close}
           onSave={async () => {
             await save({ ...open.settings, auto_assign: !open.settings.auto_assign });
-            await finish("The change counts for new requests.");
+            await finish(t("The change counts for new requests."));
           }}
         >
           <p>
             {open.settings.auto_assign
-              ? "New requests then wait until a supervisor chooses who does them."
-              : "New requests then go to somebody of the team who knows the work and is on duty, or else to whoever has the least open work. A supervisor can still give them to someone else."}
+              ? t("New requests then wait until a supervisor chooses who does them.")
+              : t(
+                  "New requests then go to somebody of the team who knows the work and is on duty, or else to whoever has the least open work. A supervisor can still give them to someone else.",
+                )}
           </p>
         </ActionDialog>
       )}
       {open?.name === "skills" && categories.data && (
         <FormDialog
-          title={`What ${open.worker.name} knows`}
+          title={t("What {name} knows", { name: open.worker.name })}
           schema={z.object({ category_ids: z.array(z.string()) })}
           defaults={{ category_ids: open.worker.category_ids }}
-          save="Save changes"
+          save={t("Save changes")}
           onClose={close}
           onSave={async (body) => {
             await call(
@@ -437,14 +470,14 @@ export function Settings() {
                 body: { user_id: open.worker.user_id, ...body },
               }),
             );
-            await finish("The change counts for new requests.");
+            await finish(t("The change counts for new requests."));
           }}
         >
           {(form) => (
             <Checks
               form={form}
               name="category_ids"
-              label="Kinds of work"
+              label={t("Kinds of work")}
               options={categoryChoices(categories.data)}
             />
           )}
@@ -452,7 +485,7 @@ export function Settings() {
       )}
       {open?.name === "deadlines" && (
         <FormDialog
-          title={`Deadlines: ${priorities[open.policy.priority].toLowerCase()}`}
+          title={t("Deadlines: {value}", { value: priorities[open.policy.priority].toLowerCase() })}
           schema={deadlineForm}
           defaults={{
             reply: String(open.policy.reply.amount),
@@ -465,7 +498,7 @@ export function Settings() {
             committee_unit: open.policy.committee.unit,
             counts: open.policy.around_the_clock ? "always" : "working",
           }}
-          save="Save changes"
+          save={t("Save changes")}
           onClose={close}
           onSave={async (values) => {
             const policy: Deadlines = {
@@ -482,56 +515,68 @@ export function Settings() {
                 row.priority === policy.priority ? policy : row,
               ),
             });
-            await finish("The deadlines were changed. They count for new requests.");
+            await finish(t("The deadlines were changed. They count for new requests."));
           }}
         >
           {(form) => (
             <>
               <p className="text-muted-foreground">
-                Residents choose it with the words “{howBad[open.policy.priority]}”.
+                {t("Residents choose it with the words “{priority}”.", {
+                  priority: howBad[open.policy.priority],
+                })}
               </p>
               <div className="grid grid-cols-2 items-end gap-4">
-                <Input form={form} name="reply" inputMode="numeric" label="First reply within" />
-                <Select form={form} name="reply_unit" label="Hours or days" options={timeUnits} />
-                <Input form={form} name="resolve" inputMode="numeric" label="Solved within" />
+                <Input
+                  form={form}
+                  name="reply"
+                  inputMode="numeric"
+                  label={t("First reply within")}
+                />
+                <Select
+                  form={form}
+                  name="reply_unit"
+                  label={t("Hours or days")}
+                  options={timeUnits}
+                />
+                <Input form={form} name="resolve" inputMode="numeric" label={t("Solved within")} />
                 <Select
                   form={form}
                   name="resolve_unit"
-                  label="Hours or days to solve it"
+                  label={t("Hours or days to solve it")}
                   options={timeUnits}
                 />
                 <Input
                   form={form}
                   name="manager"
                   inputMode="numeric"
-                  label="The manager hears of it when late by"
+                  label={t("The manager hears of it when late by")}
                 />
                 <Select
                   form={form}
                   name="manager_unit"
-                  label="Hours or days until the manager hears"
+                  label={t("Hours or days until the manager hears")}
                   options={timeUnits}
                 />
                 <Input
                   form={form}
                   name="committee"
                   inputMode="numeric"
-                  label="The committee hears of it when late by"
+                  label={t("The committee hears of it when late by")}
                 />
                 <Select
                   form={form}
                   name="committee_unit"
-                  label="Hours or days until the committee hears"
+                  label={t("Hours or days until the committee hears")}
                   options={timeUnits}
                 />
               </div>
               <Select
                 form={form}
                 name="counts"
-                label="What counts"
+                label={t("What counts")}
                 options={[
-                  ["working", "Only working time"],
-                  ["always", "Nights, free days and holidays too"],
+                  ["working", t("Only working time")],
+                  ["always", t("Nights, free days and holidays too")],
                 ]}
               />
             </>
@@ -557,17 +602,17 @@ function Skills({ onChange }: { onChange: (worker: WorkerSkills) => void }) {
   });
   const nameOf = (id: string) => categories.data?.find((category) => category.id === id)?.name;
   return (
-    <Section title="Who knows what">
+    <Section title={t("Who knows what")}>
       <p className="mb-4 text-muted-foreground">
-        A new request goes first to somebody who knows the work and is on duty now. If nobody fits,
-        it goes to whoever has the least open work. Who is on duty comes from the shifts under
-        “Staff”.
+        {t(
+          "A new request goes first to somebody who knows the work and is on duty now. If nobody fits, it goes to whoever has the least open work. Who is on duty comes from the shifts under “Staff”.",
+        )}
       </p>
       <Loaded query={skills}>
         {(workers) => (
           <Panel>
             {workers.length === 0 && (
-              <Empty>Nobody is in a team yet. Add people under “Teams” first.</Empty>
+              <Empty>{t("Nobody is in a team yet. Add people under “Teams” first.")}</Empty>
             )}
             <ul className="divide-y divide-border">
               {workers.map((worker) => (
@@ -579,11 +624,15 @@ function Skills({ onChange }: { onChange: (worker: WorkerSkills) => void }) {
                     <span className="font-medium">{worker.name}</span>
                     <span className="block text-sm text-muted-foreground">
                       {worker.category_ids.map(nameOf).filter(Boolean).join(", ") ||
-                        "Nothing is entered"}
+                        t("Nothing is entered")}
                     </span>
                   </p>
                   <Button variant="quiet" onClick={() => onChange(worker)}>
-                    Change<span className="sr-only"> what {worker.name} knows</span>
+                    {t("Change")}
+                    <span className="sr-only">
+                      {" "}
+                      {t("what {name} knows", { name: worker.name })}
+                    </span>
                   </Button>
                 </li>
               ))}
@@ -602,9 +651,9 @@ const timeUnits: ["hours" | "days", string][] = [
 const amount = z
   .string()
   .trim()
-  .regex(/^\d+$/, "Enter a number from 1 to 365.")
+  .regex(/^\d+$/, say("Enter a number from 1 to 365."))
   .transform(Number)
-  .refine((value) => value >= 1 && value <= 365, "Enter a number from 1 to 365.");
+  .refine((value) => value >= 1 && value <= 365, say("Enter a number from 1 to 365."));
 const deadlineForm = z.object({
   reply: amount,
   reply_unit: z.enum(["hours", "days"]),
@@ -617,12 +666,12 @@ const deadlineForm = z.object({
   counts: z.enum(["working", "always"]),
 });
 
-const time = z.string().min(1, "Enter a time.");
+const time = z.string().min(1, say("Enter a time."));
 const hoursForm = z
   .object({ weekdays: z.array(z.string()).min(1), from: time, until: time })
   .refine((values) => (toMinutes(values.until) || 1440) > toMinutes(values.from), {
     path: ["until"],
-    message: "Choose an end after the start.",
+    error: () => t("Choose an end after the start."),
   });
 
 const holidayForm = z.object({ day, name: text(80) });
@@ -647,14 +696,14 @@ function Kind({
   if (!teams.data) return null;
   return (
     <FormDialog
-      title={category ? `Edit ${category.name}` : "Add a kind of request"}
+      title={category ? t("Edit {name}", { name: category.name }) : t("Add a kind of request")}
       schema={kindForm}
       defaults={{
         name: category?.name ?? "",
         department_id: category?.department_id ?? "",
         status: category?.status ?? "active",
       }}
-      save={category ? "Save changes" : "Add kind"}
+      save={category ? t("Save changes") : t("Add kind")}
       onClose={onClose}
       onSave={async ({ status, ...body }) => {
         if (category) {
@@ -664,7 +713,7 @@ function Kind({
               body: { ...body, status, version: category.version },
             }),
           );
-          return onDone("The changes were saved.");
+          return onDone(t("The changes were saved."));
         }
         await call(
           api.POST("/societies/{societyId}/ticket-categories", {
@@ -672,7 +721,7 @@ function Kind({
             body,
           }),
         );
-        return onDone(`Residents can now ask for “${body.name}”.`);
+        return onDone(t("Residents can now ask for “{name}”.", { name: body.name }));
       }}
     >
       {(form) => (
@@ -680,14 +729,14 @@ function Kind({
           <Input
             form={form}
             name="name"
-            label="Name"
-            hint="In words that residents use, such as Water and drains."
+            label={t("Name")}
+            hint={t("In words that residents use, such as Water and drains.")}
           />
           <Select
             form={form}
             name="department_id"
-            label="Team"
-            empty="No team: the maintenance manager gets it"
+            label={t("Team")}
+            empty={t("No team: the maintenance manager gets it")}
             options={teams.data
               .filter((team) => team.status === "active" || team.id === category?.department_id)
               .map((team) => [team.id, team.name])}
@@ -696,10 +745,10 @@ function Kind({
             <Select
               form={form}
               name="status"
-              label="Use"
+              label={t("Use")}
               options={[
-                ["active", "Residents can choose it"],
-                ["closed", "No longer offered"],
+                ["active", t("Residents can choose it")],
+                ["closed", t("No longer offered")],
               ]}
             />
           )}
@@ -725,10 +774,14 @@ function Detail({
 }) {
   return (
     <FormDialog
-      title={detail ? `Edit ${detail.name}` : `Add a detail to ${category.name}`}
+      title={
+        detail
+          ? t("Edit {name}", { name: detail.name })
+          : t("Add a detail to {name}", { name: category.name })
+      }
       schema={detailForm}
       defaults={{ name: detail?.name ?? "", status: detail?.status ?? "active" }}
-      save={detail ? "Save changes" : "Add detail"}
+      save={detail ? t("Save changes") : t("Add detail")}
       onClose={onClose}
       onSave={async ({ name, status }) => {
         if (detail) {
@@ -738,7 +791,7 @@ function Detail({
               body: { name, status, version: detail.version },
             }),
           );
-          return onDone("The changes were saved.");
+          return onDone(t("The changes were saved."));
         }
         await call(
           api.POST("/ticket-categories/{categoryId}/subcategories", {
@@ -746,7 +799,7 @@ function Detail({
             body: { name },
           }),
         );
-        return onDone(`“${name}” can now be chosen for ${category.name}.`);
+        return onDone(t("“{name}” can now be chosen for {name2}.", { name, name2: category.name }));
       }}
     >
       {(form) => (
@@ -754,17 +807,17 @@ function Detail({
           <Input
             form={form}
             name="name"
-            label="Name"
-            hint="Such as Blocked drain. Whoever asks can choose it, but does not have to."
+            label={t("Name")}
+            hint={t("Such as Blocked drain. Whoever asks can choose it, but does not have to.")}
           />
           {detail && (
             <Select
               form={form}
               name="status"
-              label="Use"
+              label={t("Use")}
               options={[
-                ["active", "Can be chosen"],
-                ["closed", "No longer offered"],
+                ["active", t("Can be chosen")],
+                ["closed", t("No longer offered")],
               ]}
             />
           )}

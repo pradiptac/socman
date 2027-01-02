@@ -26,19 +26,34 @@ import { StatusBadge } from "@/features/subscription/view";
 import { api, call, type Tenant, type TenantListItem } from "@/lib/api/client";
 import { code, currency, email, showErrors, text, useIdempotencyKey } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
 export const typeNames: Record<Tenant["tenant_type"], string> = {
-  direct_customer: "Single society",
-  management_company: "Management company",
-  reseller: "Reseller",
+  get direct_customer() {
+    return t("Single society");
+  },
+  get management_company() {
+    return t("Management company");
+  },
+  get reseller() {
+    return t("Reseller");
+  },
 };
 const statusNames: Record<Tenant["status"], string> = {
-  provisioning: "Not active yet",
-  active: "Active",
-  suspended: "Suspended",
-  closed: "Closed",
+  get provisioning() {
+    return t("Not active yet");
+  },
+  get active() {
+    return t("Active");
+  },
+  get suspended() {
+    return t("Suspended");
+  },
+  get closed() {
+    return t("Closed");
+  },
 };
 
 type Open = { name: "create" } | { name: "suspend" | "activate"; tenant: Tenant };
@@ -61,12 +76,14 @@ export function Accounts() {
   return (
     <>
       <PageHeader
-        title="Customer accounts"
-        intro="Each account is a management company, or a society that runs itself. Its records are visible only to its own people."
+        title={t("Customer accounts")}
+        intro={t(
+          "Each account is a management company, or a society that runs itself. Its records are visible only to its own people.",
+        )}
         action={
           can("platform.tenant.manage") && (
             <Button variant="primary" onClick={() => setOpen({ name: "create" })}>
-              Create account
+              {t("Create account")}
             </Button>
           )
         }
@@ -81,19 +98,19 @@ export function Accounts() {
           <Panel>
             {rows.length === 0 ? (
               <Empty>
-                There are no accounts yet. Create the first one to invite its administrator.
+                {t("There are no accounts yet. Create the first one to invite its administrator.")}
               </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Account</th>
-                    <th scope="col">Societies</th>
-                    <th scope="col">Since</th>
-                    <th scope="col">Plan</th>
-                    <th scope="col">Status</th>
+                    <th scope="col">{t("Account")}</th>
+                    <th scope="col">{t("Societies")}</th>
+                    <th scope="col">{t("Since")}</th>
+                    <th scope="col">{t("Plan")}</th>
+                    <th scope="col">{t("Status")}</th>
                     <th scope="col">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t("Actions")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -105,15 +122,18 @@ export function Accounts() {
                           {tenant.name}
                         </Link>
                         <p className="text-sm text-muted-foreground">
-                          {typeNames[tenant.tenant_type]}, code {tenant.code}
+                          {t("{tenant_type}, code {code}", {
+                            tenant_type: typeNames[tenant.tenant_type],
+                            code: tenant.code,
+                          })}
                         </p>
                       </td>
-                      <td data-label="Societies">{tenant.society_count}</td>
-                      <td data-label="Since">{formatDate(tenant.created_at)}</td>
-                      <td data-label="Plan">
+                      <td data-label={t("Societies")}>{tenant.society_count}</td>
+                      <td data-label={t("Since")}>{formatDate(tenant.created_at)}</td>
+                      <td data-label={t("Plan")}>
                         <PlanOf tenant={tenant} />
                       </td>
-                      <td data-label="Status">
+                      <td data-label={t("Status")}>
                         <Status tenant={tenant} />
                       </td>
                       <td className="sm:text-right">
@@ -122,7 +142,8 @@ export function Accounts() {
                             variant="quiet"
                             onClick={() => setOpen({ name: "suspend", tenant })}
                           >
-                            Suspend<span className="sr-only"> {tenant.name}</span>
+                            {t("Suspend")}
+                            <span className="sr-only"> {tenant.name}</span>
                           </Button>
                         )}
                         {can("platform.tenant.suspend") &&
@@ -131,7 +152,8 @@ export function Accounts() {
                               variant="quiet"
                               onClick={() => setOpen({ name: "activate", tenant })}
                             >
-                              Activate<span className="sr-only"> {tenant.name}</span>
+                              {t("Activate")}
+                              <span className="sr-only"> {tenant.name}</span>
                             </Button>
                           )}
                       </td>
@@ -147,9 +169,12 @@ export function Accounts() {
       {open?.name === "create" && (
         <CreateAccount
           onClose={() => setOpen(undefined)}
-          onDone={(t, adminEmail) =>
+          onDone={(account, adminEmail) =>
             finish(
-              `${t.name} was created. ${adminEmail} can sign in as its administrator; someone new to CommunityOS gets an email to set a password.`,
+              t(
+                "{name} was created. {adminEmail} can sign in as its administrator; someone new to CommunityOS gets an email to set a password.",
+                { name: account.name, adminEmail },
+              ),
             )
           }
         />
@@ -158,14 +183,14 @@ export function Accounts() {
         <SuspendAccount
           tenant={open.tenant}
           onClose={() => setOpen(undefined)}
-          onDone={() => finish(`${open.tenant.name} is suspended.`)}
+          onDone={() => finish(t("{name} is suspended.", { name: open.tenant.name }))}
         />
       )}
       {open?.name === "activate" && (
         <ActivateAccount
           tenant={open.tenant}
           onClose={() => setOpen(undefined)}
-          onDone={() => finish(`${open.tenant.name} is active.`)}
+          onDone={() => finish(t("{name} is active.", { name: open.tenant.name }))}
         />
       )}
     </>
@@ -174,7 +199,7 @@ export function Accounts() {
 
 function PlanOf({ tenant }: { tenant: TenantListItem }) {
   // A reseller has customers, and no plan of its own.
-  if (tenant.tenant_type === "reseller") return "None needed";
+  if (tenant.tenant_type === "reseller") return t("None needed");
   return (
     <>
       {tenant.plan_name && <p>{tenant.plan_name}</p>}
@@ -242,20 +267,22 @@ function CreateAccount({
     }
   });
   return (
-    <Dialog title="Create account" onClose={onClose}>
+    <Dialog title={t("Create account")} onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <FormError message={errors.root?.message} />
-        <Field label="Account name" error={errors.name?.message}>
+        <Field label={t("Account name")} error={errors.name?.message}>
           {(props) => <input {...props} {...register("name")} />}
         </Field>
         <Field
-          label="Code"
-          hint="A short name for reports and support, such as greenfield. It cannot be changed later."
+          label={t("Code")}
+          hint={t(
+            "A short name for reports and support, such as greenfield. It cannot be changed later.",
+          )}
           error={errors.code?.message}
         >
           {(props) => <input autoCapitalize="none" {...props} {...register("code")} />}
         </Field>
-        <Field label="Type" error={errors.tenant_type?.message}>
+        <Field label={t("Type")} error={errors.tenant_type?.message}>
           {(props) => (
             <select {...props} {...register("tenant_type")}>
               {newAccount.shape.tenant_type.options.map((type) => (
@@ -267,23 +294,25 @@ function CreateAccount({
           )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-          <Field label="Timezone" error={errors.timezone?.message}>
+          <Field label={t("Timezone")} error={errors.timezone?.message}>
             {(props) => (
               <select {...props} {...register("timezone")}>
-                <TimezoneOptions current="Asia/Kolkata" />
+                <TimezoneOptions current={"Asia/Kolkata"} />
               </select>
             )}
           </Field>
-          <Field label="Currency" error={errors.default_currency?.message}>
+          <Field label={t("Currency")} error={errors.default_currency?.message}>
             {(props) => <input maxLength={3} {...props} {...register("default_currency")} />}
           </Field>
         </div>
         <fieldset className="space-y-4 border-t border-border pt-4">
-          <legend className="float-left mb-4 w-full font-semibold">First administrator</legend>
-          <Field label="Name" error={errors.admin_name?.message}>
+          <legend className="float-left mb-4 w-full font-semibold">
+            {t("First administrator")}
+          </legend>
+          <Field label={t("Name")} error={errors.admin_name?.message}>
             {(props) => <input autoComplete="off" {...props} {...register("admin_name")} />}
           </Field>
-          <Field label="Email" error={errors.admin_email?.message}>
+          <Field label={t("Email")} error={errors.admin_email?.message}>
             {(props) => (
               <input type="email" autoComplete="off" {...props} {...register("admin_email")} />
             )}
@@ -291,7 +320,7 @@ function CreateAccount({
         </fieldset>
         <DialogActions onCancel={onClose}>
           <Button type="submit" variant="primary" busy={isSubmitting}>
-            Create account
+            {t("Create account")}
           </Button>
         </DialogActions>
       </form>
@@ -329,23 +358,24 @@ function SuspendAccount({
     }
   });
   return (
-    <Dialog title={`Suspend ${tenant.name}?`} onClose={onClose}>
+    <Dialog title={t("Suspend {name}?", { name: tenant.name })} onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <p>
-          Its people can still sign in and read their records, but nobody can change anything until
-          you activate the account again. Their gates keep working.
+          {t(
+            "Its people can still sign in and read their records, but nobody can change anything until you activate the account again. Their gates keep working.",
+          )}
         </p>
         <FormError message={errors.root?.message} />
         <Field
-          label="Reason"
-          hint="Kept in the audit trail and shown to platform staff."
+          label={t("Reason")}
+          hint={t("Kept in the audit trail and shown to platform staff.")}
           error={errors.reason?.message}
         >
           {(props) => <textarea rows={3} {...props} {...register("reason")} />}
         </Field>
         <DialogActions onCancel={onClose}>
           <Button type="submit" variant="danger" busy={isSubmitting}>
-            Suspend account
+            {t("Suspend account")}
           </Button>
         </DialogActions>
       </form>
@@ -373,13 +403,13 @@ function ActivateAccount({
   });
   return (
     <ConfirmDialog
-      title={`Activate ${tenant.name}?`}
-      confirm="Activate account"
+      title={t("Activate {name}?", { name: tenant.name })}
+      confirm={t("Activate account")}
       tone="primary"
       mutation={activate}
       onClose={onClose}
     >
-      <p>Its people will be able to change their records again.</p>
+      <p>{t("Its people will be able to change their records again.")}</p>
     </ConfirmDialog>
   );
 }

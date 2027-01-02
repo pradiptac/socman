@@ -175,8 +175,13 @@ func Close(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, s 
 		return own, err
 	}
 	verdict := map[string]string{Approved: "Approved: ", Rejected: "Not approved: ", Withdrawn: "Withdrawn: "}[outcome]
+	path := s.Path
+	// A vendor asked about its own bill or bank account, and has a page of its own for that. Its logins never decide.
+	if (kind == VendorBill || kind == VendorBank) && slices.Contains(a.Barred, a.RequestedBy) {
+		path = "/vendor"
+	}
 	return own, notification.Announce(ctx, q, a.TenantID, notification.Announcement{
-		SocietyID: a.SocietyID, Topic: notification.Requests, Title: verdict + a.Summary, Path: s.Path,
+		SocietyID: a.SocietyID, Topic: notification.Requests, Title: verdict + a.Summary, Path: path,
 		SubjectType: kind, SubjectID: id, UserID: &a.RequestedBy,
 	})
 }

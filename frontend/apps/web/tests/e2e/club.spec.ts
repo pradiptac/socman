@@ -1,8 +1,9 @@
 import type { Browser, Page } from "@playwright/test";
 
 import { expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
+import { readInHindi } from "./hindi";
 
-test.setTimeout(120_000);
+test.setTimeout(240_000);
 
 const phone = { viewport: { width: 360, height: 740 }, hasTouch: true };
 const clubName = "Lakeview Sports Club";
@@ -249,6 +250,7 @@ test("a manager runs a club without the society's accounts", async ({ browser })
   await expect(amrita.getByRole("link", { name: clubName })).toHaveCount(0);
   await amrita.goto(new URL(kavya.url()).pathname);
   await expect(amrita.getByText(/does not exist or you cannot see it/)).toBeVisible();
+  await readInHindi(kavya, ["/"], true);
 });
 
 test("the restaurant serves, and the club keeps its own books", async ({ browser }) => {

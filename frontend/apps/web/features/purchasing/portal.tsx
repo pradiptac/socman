@@ -29,6 +29,7 @@ import {
 } from "@/lib/api/client";
 import { chosen } from "@/lib/forms";
 import { formatDateTime, formatDay, formatMoney, today, typedMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -55,8 +56,10 @@ export function VendorHome() {
         if (!vendor) {
           return (
             <PageHeader
-              title="Orders and bills"
-              intro="Your login does not belong to a vendor any more. Ask the office of the society."
+              title={t("Orders and bills")}
+              intro={t(
+                "Your login does not belong to a vendor any more. Ask the office of the society.",
+              )}
             />
           );
         }
@@ -64,7 +67,7 @@ export function VendorHome() {
           <>
             {rows.length > 1 && (
               <label className="mb-3 flex flex-wrap items-center gap-x-3">
-                Work for
+                {t("Work for")}
                 <select
                   className="control w-auto max-w-full font-semibold"
                   value={vendor.id}
@@ -72,7 +75,7 @@ export function VendorHome() {
                 >
                   {rows.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.buyer} as {v.name}
+                      {t("{buyer} as {name}", { buyer: v.buyer, name: v.name })}
                     </option>
                   ))}
                 </select>
@@ -100,37 +103,44 @@ function OneVendor({ vendor }: { vendor: PortalVendor }) {
   const uses = may("procurement.portal.use");
   return (
     <>
-      <PageHeader title={vendor.name} intro={`What you supply to ${vendor.buyer}.`} />
+      <PageHeader
+        title={vendor.name}
+        intro={t("What you supply to {buyer}.", { buyer: vendor.buyer })}
+      />
       <Done message={done} />
       <Loaded query={query}>
         {(all) => (
           <div className="space-y-8">
             {all.status === "new" && (
               <Notice>
-                {all.buyer} has not approved you yet. Add your documents and bank details, so that
-                they can.
+                {t(
+                  "{buyer} has not approved you yet. Add your documents and bank details, so that they can.",
+                  { buyer: all.buyer },
+                )}
               </Notice>
             )}
             <Asked all={all} />
             <Ordered all={all} />
             <Section
-              title="Your bills"
+              title={t("Your bills")}
               action={
                 uses &&
                 billable(all).length > 0 && (
-                  <Button onClick={() => show({ name: "bill" })}>Send a bill</Button>
+                  <Button onClick={() => show({ name: "bill" })}>{t("Send a bill")}</Button>
                 )
               }
             >
               <BillTable
                 rows={all.bills}
                 currency={all.currency}
-                empty="You have not sent a bill yet. You can when there is an order or a contract."
+                empty={t(
+                  "You have not sent a bill yet. You can when there is an order or a contract.",
+                )}
                 action={(bill) => (
                   <div className="flex flex-wrap gap-x-4">
                     <OpenFile
-                      words="Download"
-                      about={`bill ${bill.vendor_number}`}
+                      words={t("Download")}
+                      about={t("bill {vendor_number}", { vendor_number: bill.vendor_number })}
                       read={() =>
                         call(
                           api.GET("/vendor-portal/bills/{billId}/file", {
@@ -144,7 +154,7 @@ function OneVendor({ vendor }: { vendor: PortalVendor }) {
               />
             </Section>
             {all.contracts.length > 0 && (
-              <Section title="Your contracts">
+              <Section title={t("Your contracts")}>
                 <ContractTable
                   rows={all.contracts}
                   currency={all.currency}
@@ -152,7 +162,7 @@ function OneVendor({ vendor }: { vendor: PortalVendor }) {
                     <>
                       <span className="font-medium">{contract.title}</span>{" "}
                       <OpenFile
-                        words="Download"
+                        words={t("Download")}
                         about={contract.title}
                         read={() =>
                           call(
@@ -224,7 +234,7 @@ function OneVendor({ vendor }: { vendor: PortalVendor }) {
                 all={all}
                 onClose={close}
                 onDone={(bill) =>
-                  finish("The bill was sent. Now add the bill itself as a file.", {
+                  finish(t("The bill was sent. Now add the bill itself as a file."), {
                     name: "file",
                     bill,
                   })
@@ -233,8 +243,8 @@ function OneVendor({ vendor }: { vendor: PortalVendor }) {
             )}
             {open?.name === "file" && (
               <FileDialog
-                title="Add the bill"
-                save="Add file"
+                title={t("Add the bill")}
+                save={t("Add file")}
                 onClose={close}
                 onSend={async (form) => {
                   await call(
@@ -244,7 +254,7 @@ function OneVendor({ vendor }: { vendor: PortalVendor }) {
                       bodySerializer: () => form,
                     }),
                   );
-                  await finish("The bill was sent with its file.");
+                  await finish(t("The bill was sent with its file."));
                 }}
               />
             )}
@@ -256,26 +266,26 @@ function OneVendor({ vendor }: { vendor: PortalVendor }) {
 }
 
 function invitationState(i: PortalVendorDetails["quotations"][number]): State {
-  if (i.declined) return ["You send no price", false];
-  if (i.won) return ["You got the order", false];
-  if (i.open) return i.quoted_at ? ["Price sent", false] : ["Waits for your price", true];
-  return ["Closed", false];
+  if (i.declined) return [t("You send no price"), false];
+  if (i.won) return [t("You got the order"), false];
+  if (i.open) return i.quoted_at ? [t("Price sent"), false] : [t("Waits for your price"), true];
+  return [t("Closed"), false];
 }
 
 function Asked({ all }: { all: PortalVendorDetails }) {
   return (
-    <Section title="Prices they ask for">
+    <Section title={t("Prices they ask for")}>
       <Panel>
         {all.quotations.length === 0 ? (
-          <Empty>Nobody has asked you for a price yet.</Empty>
+          <Empty>{t("Nobody has asked you for a price yet.")}</Empty>
         ) : (
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">What</th>
-                <th scope="col">Answer by</th>
+                <th scope="col">{t("What")}</th>
+                <th scope="col">{t("Answer by")}</th>
                 <th scope="col" className="amount">
-                  Your price
+                  {t("Your price")}
                 </th>
               </tr>
             </thead>
@@ -288,10 +298,10 @@ function Asked({ all }: { all: PortalVendorDetails }) {
                     </Link>{" "}
                     <StateBadge state={invitationState(invitation)} />
                   </td>
-                  <td data-label="Answer by">{formatDateTime(invitation.closes_at)}</td>
-                  <td data-label="Your price" className="amount">
+                  <td data-label={t("Answer by")}>{formatDateTime(invitation.closes_at)}</td>
+                  <td data-label={t("Your price")} className="amount">
                     {invitation.total_minor === null
-                      ? "None"
+                      ? t("None")
                       : formatMoney(invitation.total_minor, all.currency)}
                   </td>
                 </tr>
@@ -306,18 +316,18 @@ function Asked({ all }: { all: PortalVendorDetails }) {
 
 function Ordered({ all }: { all: PortalVendorDetails }) {
   return (
-    <Section title="Orders for you">
+    <Section title={t("Orders for you")}>
       <Panel>
         {all.orders.length === 0 ? (
-          <Empty>There is no order for you yet.</Empty>
+          <Empty>{t("There is no order for you yet.")}</Empty>
         ) : (
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Order</th>
-                <th scope="col">Deliver by</th>
+                <th scope="col">{t("Order")}</th>
+                <th scope="col">{t("Deliver by")}</th>
                 <th scope="col" className="amount">
-                  Amount
+                  {t("Amount")}
                 </th>
               </tr>
             </thead>
@@ -330,8 +340,8 @@ function Ordered({ all }: { all: PortalVendorDetails }) {
                     </Link>{" "}
                     <StateBadge state={orderStates[order.status]} />
                   </td>
-                  <td data-label="Deliver by">{formatDay(order.deliver_by)}</td>
-                  <td data-label="Amount" className="amount">
+                  <td data-label={t("Deliver by")}>{formatDay(order.deliver_by)}</td>
+                  <td data-label={t("Amount")} className="amount">
                     {formatMoney(order.total_minor, all.currency)}
                   </td>
                 </tr>
@@ -349,14 +359,14 @@ const billable = (all: PortalVendorDetails): [string, string][] => [
   ...all.orders
     .filter((order) => order.status === "approved" || order.status === "received")
     .map((order): [string, string] => [
-      `order ${order.id}`,
-      `Order ${order.number}: ${order.title}`,
+      t("order {id}", { id: order.id }),
+      t("Order {number}: {title}", { number: order.number, title: order.title }),
     ]),
   ...all.contracts
     .filter((contract) => contract.status === "approved" || contract.status === "ended")
     .map((contract): [string, string] => [
-      `contract ${contract.id}`,
-      `Contract ${contract.number}: ${contract.title}`,
+      t("contract {id}", { id: contract.id }),
+      t("Contract {number}: {title}", { number: contract.number, title: contract.title }),
     ]),
 ];
 
@@ -372,9 +382,9 @@ function SendBill({
   const options = billable(all);
   return (
     <FormDialog
-      title="Send a bill"
+      title={t("Send a bill")}
       schema={z.object({
-        for: chosen("Choose what the bill is for."),
+        for: chosen(t("Choose what the bill is for.")),
         ...billForm(all.currency),
       })}
       defaults={{
@@ -385,7 +395,7 @@ function SendBill({
         due_on: "",
         total_minor: "",
       }}
-      save="Next, add the file"
+      save={t("Next, add the file")}
       onClose={onClose}
       onSave={async ({ for: source, ...body }, key) => {
         const [kind, id = null] = source.split(" ");
@@ -410,8 +420,8 @@ function SendBill({
           <Select
             form={form}
             name="for"
-            label="For which order or contract?"
-            empty="Choose one"
+            label={t("For which order or contract?")}
+            empty={t("Choose one")}
             options={options}
           />
           <BillFields form={form} currency={all.currency} />
@@ -454,23 +464,25 @@ export function VendorQuotation({ id }: { id: string }) {
         const answers = invitation.open && may("procurement.portal.use");
         return (
           <>
-            <Back href="/vendor">Everything for {invitation.buyer}</Back>
+            <Back href="/vendor">{t("Everything for {buyer}", { buyer: invitation.buyer })}</Back>
             <PageHeader
               title={invitation.title}
-              intro={`${invitation.buyer} asks you for a price.`}
+              intro={t("{buyer} asks you for a price.", { buyer: invitation.buyer })}
               action={
                 answers && (
                   <div className="flex flex-wrap gap-3">
                     {!sent && !invitation.declined && (
-                      <Button onClick={() => show({ name: "decline" })}>Send no price</Button>
+                      <Button onClick={() => show({ name: "decline" })}>
+                        {t("Send no price")}
+                      </Button>
                     )}
                     {sent && (
                       <Button onClick={() => show({ name: "file" })}>
-                        {sent.has_file ? "Replace the file" : "Add a file"}
+                        {sent.has_file ? t("Replace the file") : t("Add a file")}
                       </Button>
                     )}
                     <Button variant="primary" onClick={() => show({ name: "quote" })}>
-                      {sent ? "Change your price" : "Send your price"}
+                      {sent ? t("Change your price") : t("Send your price")}
                     </Button>
                   </div>
                 )
@@ -483,34 +495,38 @@ export function VendorQuotation({ id }: { id: string }) {
                   <Headline
                     minor={sent.total_minor}
                     currency={invitation.currency}
-                    state={["Price sent", false]}
+                    state={[t("Price sent"), false]}
                   >
-                    {sent.has_file && <span className="text-muted-foreground">With your file</span>}
+                    {sent.has_file && (
+                      <span className="text-muted-foreground">{t("With your file")}</span>
+                    )}
                   </Headline>
                 )}
                 {invitation.declined && (
                   <p>
-                    <Badge>You send no price</Badge>
+                    <Badge>{t("You send no price")}</Badge>
                   </p>
                 )}
                 <Facts items={invitationFacts(invitation)} />
                 {invitation.note && <Prose>{invitation.note}</Prose>}
                 <p className="text-sm text-muted-foreground">
                   {invitation.open
-                    ? "You can change your price until then. Nobody sees it before, and other vendors never do."
-                    : "The time is over. You get a message if you get the order."}
+                    ? t(
+                        "You can change your price until then. Nobody sees it before, and other vendors never do.",
+                      )
+                    : t("The time is over. You get a message if you get the order.")}
                 </p>
               </Panel>
-              <Section title="What they need">
+              <Section title={t("What they need")}>
                 <Panel>
                   <table className="table">
                     <thead>
                       <tr>
-                        <th scope="col">What</th>
-                        <th scope="col">How many</th>
+                        <th scope="col">{t("What")}</th>
+                        <th scope="col">{t("How many")}</th>
                         {sent && (
                           <th scope="col" className="amount">
-                            Your price for one
+                            {t("Your price for one")}
                           </th>
                         )}
                       </tr>
@@ -519,11 +535,11 @@ export function VendorQuotation({ id }: { id: string }) {
                       {invitation.items.map((item) => (
                         <tr key={item.id}>
                           <td>{item.description}</td>
-                          <td data-label="How many">
+                          <td data-label={t("How many")}>
                             {item.quantity} {item.unit}
                           </td>
                           {sent && (
-                            <td data-label="Your price for one" className="amount">
+                            <td data-label={t("Your price for one")} className="amount">
                               {formatMoney(
                                 sent.items.find((p) => p.requisition_item_id === item.id)
                                   ?.unit_price_minor ?? 0,
@@ -543,8 +559,8 @@ export function VendorQuotation({ id }: { id: string }) {
             )}
             {open?.name === "decline" && (
               <ActionDialog
-                title="Send no price?"
-                confirm="Send no price"
+                title={t("Send no price?")}
+                confirm={t("Send no price")}
                 onClose={close}
                 onSave={async () => {
                   await call(
@@ -552,16 +568,16 @@ export function VendorQuotation({ id }: { id: string }) {
                       params,
                     }),
                   );
-                  await finish("Thank you. They know that you send no price.");
+                  await finish(t("Thank you. They know that you send no price."));
                 }}
               >
-                <p>You can still send one later, as long as the time is not over.</p>
+                <p>{t("You can still send one later, as long as the time is not over.")}</p>
               </ActionDialog>
             )}
             {open?.name === "file" && sent && (
               <FileDialog
-                title="Add your quotation"
-                save="Add file"
+                title={t("Add your quotation")}
+                save={t("Add file")}
                 onClose={close}
                 onSend={async (form) => {
                   await call(
@@ -571,7 +587,7 @@ export function VendorQuotation({ id }: { id: string }) {
                       bodySerializer: () => form,
                     }),
                   );
-                  await finish("The file was added.");
+                  await finish(t("The file was added."));
                 }}
               />
             )}
@@ -583,13 +599,17 @@ export function VendorQuotation({ id }: { id: string }) {
 }
 
 function invitationFacts(invitation: PortalInvitationDetails): [string, ReactNode][] {
-  const facts: [string, ReactNode][] = [["Answer by", formatDateTime(invitation.closes_at)]];
-  if (invitation.needed_by) facts.push(["Needed by", formatDay(invitation.needed_by)]);
+  const facts: [string, ReactNode][] = [[t("Answer by"), formatDateTime(invitation.closes_at)]];
+  if (invitation.needed_by) facts.push([t("Needed by"), formatDay(invitation.needed_by)]);
   const sent = invitation.quotation;
   if (sent) {
-    if (sent.delivery_days !== null) facts.push(["You deliver in", `${sent.delivery_days} days`]);
-    if (sent.valid_until) facts.push(["Your price holds until", formatDay(sent.valid_until)]);
-    if (sent.terms) facts.push(["Your conditions", sent.terms]);
+    if (sent.delivery_days !== null)
+      facts.push([
+        t("You deliver in"),
+        t("{delivery_days} days", { delivery_days: sent.delivery_days }),
+      ]);
+    if (sent.valid_until) facts.push([t("Your price holds until"), formatDay(sent.valid_until)]);
+    if (sent.terms) facts.push([t("Your conditions"), sent.terms]);
   }
   return facts;
 }
@@ -606,7 +626,7 @@ function SendPrice({
   const sent = invitation.quotation;
   return (
     <FormDialog
-      title={sent ? "Change your price" : "Send your price"}
+      title={sent ? t("Change your price") : t("Send your price")}
       schema={z.object(quotationForm(invitation.currency))}
       defaults={{
         ...typedPrices(invitation),
@@ -614,7 +634,7 @@ function SendPrice({
         valid_until: sent?.valid_until ?? "",
         terms: sent?.terms ?? "",
       }}
-      save="Send price"
+      save={t("Send price")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -623,7 +643,7 @@ function SendPrice({
             body,
           }),
         );
-        await onDone("Your price was sent.");
+        await onDone(t("Your price was sent."));
       }}
     >
       {(form) => (
@@ -634,17 +654,17 @@ function SendPrice({
               form={form}
               name="delivery_days"
               inputMode="numeric"
-              label="Days to deliver (optional)"
+              label={t("Days to deliver (optional)")}
             />
             <Input
               form={form}
               name="valid_until"
               type="date"
               min={today()}
-              label="Price holds until (optional)"
+              label={t("Price holds until (optional)")}
             />
           </div>
-          <TextArea form={form} name="terms" label="Conditions (optional)" rows={2} />
+          <TextArea form={form} name="terms" label={t("Conditions (optional)")} rows={2} />
         </>
       )}
     </FormDialog>
@@ -666,14 +686,17 @@ export function VendorOrder({ id }: { id: string }) {
           order.status === "approved" && !order.confirmed_at && may("procurement.portal.use");
         return (
           <>
-            <Back href="/vendor">Everything for {order.buyer}</Back>
+            <Back href="/vendor">{t("Everything for {buyer}", { buyer: order.buyer })}</Back>
             <PageHeader
               title={order.title}
-              intro={`Order ${order.number} from ${order.buyer}.`}
+              intro={t("Order {number} from {buyer}.", {
+                number: order.number,
+                buyer: order.buyer,
+              })}
               action={
                 agrees && (
                   <Button variant="primary" onClick={() => show({ name: "confirm" })}>
-                    Agree to this order
+                    {t("Agree to this order")}
                   </Button>
                 )
               }
@@ -688,17 +711,20 @@ export function VendorOrder({ id }: { id: string }) {
                 />
                 <Facts
                   items={[
-                    ["Deliver by", formatDay(order.deliver_by)],
-                    ["Ordered", order.approved_at ? formatDateTime(order.approved_at) : "Not yet"],
+                    [t("Deliver by"), formatDay(order.deliver_by)],
                     [
-                      "You agreed",
-                      order.confirmed_at ? formatDateTime(order.confirmed_at) : "Not yet",
+                      t("Ordered"),
+                      order.approved_at ? formatDateTime(order.approved_at) : t("Not yet"),
+                    ],
+                    [
+                      t("You agreed"),
+                      order.confirmed_at ? formatDateTime(order.confirmed_at) : t("Not yet"),
                     ],
                   ]}
                 />
                 {order.terms && <Prose>{order.terms}</Prose>}
               </Panel>
-              <Section title="Things to deliver">
+              <Section title={t("Things to deliver")}>
                 <OrderItems
                   items={order.items}
                   other={order.other_minor}
@@ -710,19 +736,24 @@ export function VendorOrder({ id }: { id: string }) {
             </div>
             {open && (
               <ActionDialog
-                title="Agree to this order?"
-                confirm="Agree"
+                title={t("Agree to this order?")}
+                confirm={t("Agree")}
                 tone="primary"
                 onClose={close}
                 onSave={async () => {
                   await call(api.POST("/vendor-portal/orders/{orderId}/confirm", { params }));
-                  await finish("Thank you. They know that you will deliver.");
+                  await finish(t("Thank you. They know that you will deliver."));
                 }}
               >
                 <p>
-                  You deliver by {formatDay(order.deliver_by)} for{" "}
-                  {formatMoney(order.total_minor, order.currency)}. To agree on something else, call{" "}
-                  {order.buyer} first.
+                  {t(
+                    "You deliver by {deliver_by} for {total_minor}. To agree on something else, call {buyer} first.",
+                    {
+                      deliver_by: formatDay(order.deliver_by),
+                      total_minor: formatMoney(order.total_minor, order.currency),
+                      buyer: order.buyer,
+                    },
+                  )}
                 </p>
               </ActionDialog>
             )}

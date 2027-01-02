@@ -18,6 +18,7 @@ import {
 import { api, call, type BillingSettings, type Plan, type PlanCatalogue } from "@/lib/api/client";
 import { currency, minorUnits, optionalText, text, wholeNumber } from "@/lib/forms";
 import { decimals, formatMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -48,8 +49,8 @@ export function Pricing() {
   return (
     <>
       <PageHeader
-        title="Plans and prices"
-        intro="What each plan includes, what it costs, and what stands on the invoices."
+        title={t("Plans and prices")}
+        intro={t("What each plan includes, what it costs, and what stands on the invoices.")}
       />
       <Done message={done} />
       <Loaded query={settings}>
@@ -57,8 +58,9 @@ export function Pricing() {
           <div className="space-y-10">
             {!s.seller_name && (
               <Notice tone="warning">
-                Prices can be entered once the invoices have a sender. Fill in “On the invoices”
-                below.
+                {t(
+                  "Prices can be entered once the invoices have a sender. Fill in “On the invoices” below.",
+                )}
               </Notice>
             )}
             <Loaded query={plans}>
@@ -84,44 +86,54 @@ export function Pricing() {
                       plan={open.plan}
                       catalogue={catalogue}
                       onClose={close}
-                      onDone={(name) => finish(`${name} was changed.`)}
+                      onDone={(name) => finish(t("{name} was changed.", { name }))}
                     />
                   )}
                 </>
               )}
             </Loaded>
             <Section
-              title="On the invoices"
+              title={t("On the invoices")}
               action={
                 can("platform.plan.manage") && (
-                  <Button onClick={() => show({ name: "invoices", settings: s })}>Change</Button>
+                  <Button onClick={() => show({ name: "invoices", settings: s })}>
+                    {t("Change")}
+                  </Button>
                 )
               }
             >
               <Panel className="space-y-6 p-6">
                 <Facts
                   items={[
-                    ["Sender", s.seller_name ?? "Not entered yet"],
-                    ["First invoice number", `${s.number_prefix}000001`],
-                    ["Trial", `${s.trial_days} days`],
-                    ["To pay within", `${s.pay_within_days} days`],
-                    ["After that, everything works for", `${s.grace_days} days`],
+                    [t("Sender"), s.seller_name ?? t("Not entered yet")],
+                    [t("First invoice number"), `${s.number_prefix}000001`],
+                    [t("Trial"), t("{trial_days} days", { trial_days: s.trial_days })],
+                    [
+                      t("To pay within"),
+                      t("{pay_within_days} days", { pay_within_days: s.pay_within_days }),
+                    ],
+                    [
+                      t("After that, everything works for"),
+                      t("{grace_days} days", { grace_days: s.grace_days }),
+                    ],
                   ]}
                 />
                 {s.seller_address && (
                   <div>
-                    <h3 className="text-sm text-muted-foreground">Address</h3>
+                    <h3 className="text-sm text-muted-foreground">{t("Address")}</h3>
                     <Prose>{s.seller_address}</Prose>
                   </div>
                 )}
                 {s.how_to_pay && (
                   <div>
-                    <h3 className="text-sm text-muted-foreground">How to pay</h3>
+                    <h3 className="text-sm text-muted-foreground">{t("How to pay")}</h3>
                     <Prose>{s.how_to_pay}</Prose>
                   </div>
                 )}
                 <p className="text-sm text-muted-foreground">
-                  No tax is added. That waits for the rates and the wording from your accountant.
+                  {t(
+                    "No tax is added. That waits for the rates and the wording from your accountant.",
+                  )}
                 </p>
               </Panel>
             </Section>
@@ -132,14 +144,14 @@ export function Pricing() {
         <NewPrice
           plan={open.plan}
           onClose={close}
-          onDone={() => finish(`The price of ${open.plan.name} was entered.`)}
+          onDone={() => finish(t("The price of {name} was entered.", { name: open.plan.name }))}
         />
       )}
       {open?.name === "invoices" && (
         <ChangeSettings
           settings={open.settings}
           onClose={close}
-          onDone={() => finish("The changes were saved.")}
+          onDone={() => finish(t("The changes were saved."))}
         />
       )}
     </>
@@ -165,12 +177,14 @@ function PlanPart({
         <>
           {onPrice && (
             <Button onClick={onPrice}>
-              Enter a price<span className="sr-only"> for {plan.name}</span>
+              {t("Enter a price")}
+              <span className="sr-only"> {t("for {name}", { name: plan.name })}</span>
             </Button>
           )}
           {onChange && (
             <Button onClick={onChange}>
-              Change<span className="sr-only"> {plan.name}</span>
+              {t("Change")}
+              <span className="sr-only"> {plan.name}</span>
             </Button>
           )}
         </>
@@ -179,7 +193,10 @@ function PlanPart({
       <Panel>
         <div className="space-y-3 p-4">
           <p>{plan.description}</p>
-          <ul aria-label={`Included in ${plan.name}`} className="flex flex-wrap gap-2">
+          <ul
+            aria-label={t("Included in {name}", { name: plan.name })}
+            className="flex flex-wrap gap-2"
+          >
             {parts.map((m) => (
               <li key={m.code} className="rounded bg-muted px-2 py-0.5 text-sm font-medium">
                 {m.name}
@@ -189,19 +206,19 @@ function PlanPart({
         </div>
         {plan.prices.length === 0 ? (
           <div className="border-t border-border">
-            <Empty>No price was entered yet, so nobody can choose this plan.</Empty>
+            <Empty>{t("No price was entered yet, so nobody can choose this plan.")}</Empty>
           </div>
         ) : (
           <table className="table border-t border-border">
             <thead>
               <tr>
-                <th scope="col">Paid</th>
-                <th scope="col">Currency</th>
+                <th scope="col">{t("Paid")}</th>
+                <th scope="col">{t("Currency")}</th>
                 <th scope="col" className="amount">
-                  Unit, each month
+                  {t("Unit, each month")}
                 </th>
                 <th scope="col" className="amount">
-                  Society, at least each month
+                  {t("Society, at least each month")}
                 </th>
               </tr>
             </thead>
@@ -209,11 +226,11 @@ function PlanPart({
               {plan.prices.map((p) => (
                 <tr key={p.currency + p.term}>
                   <td>{terms[p.term]}</td>
-                  <td data-label="Currency">{p.currency}</td>
-                  <td data-label="Unit, each month" className="amount">
+                  <td data-label={t("Currency")}>{p.currency}</td>
+                  <td data-label={t("Unit, each month")} className="amount">
                     {formatMoney(p.unit_minor, p.currency)}
                   </td>
-                  <td data-label="Society, at least each month" className="amount">
+                  <td data-label={t("Society, at least each month")} className="amount">
                     {formatMoney(p.minimum_minor, p.currency)}
                   </td>
                 </tr>
@@ -245,10 +262,10 @@ function ChangePlan({
 }) {
   return (
     <FormDialog
-      title={`Change ${plan.name}`}
+      title={t("Change {name}", { name: plan.name })}
       schema={planForm}
       defaults={{ name: plan.name, description: plan.description, modules: plan.modules }}
-      save="Save changes"
+      save={t("Save changes")}
       onClose={onClose}
       onSave={async (values) => {
         await call(
@@ -262,13 +279,15 @@ function ChangePlan({
     >
       {(form) => (
         <>
-          <Input form={form} name="name" label="Name" />
-          <TextArea form={form} name="description" label="Description" rows={3} />
+          <Input form={form} name="name" label={t("Name")} />
+          <TextArea form={form} name="description" label={t("Description")} rows={3} />
           <Checks
             form={form}
             name="modules"
-            label="Includes"
-            hint="What you add works at once for everyone with this plan. What you take out goes on until the period they have paid for is over."
+            label={t("Includes")}
+            hint={t(
+              "What you add works at once for everyone with this plan. What you take out goes on until the period they have paid for is over.",
+            )}
             options={catalogue.modules.filter((m) => !m.always).map((m) => [m.code, m.name])}
           />
         </>
@@ -293,7 +312,7 @@ const priceForm = z
         ctx.addIssue({
           code: "custom",
           path: [field],
-          message: `Enter an amount, such as ${example}.`,
+          message: t("Enter an amount, such as {example}.", { example }),
         });
       }
       return minor ?? 0;
@@ -316,10 +335,10 @@ function NewPrice({
 }) {
   return (
     <FormDialog
-      title={`Price of ${plan.name}`}
+      title={t("Price of {name}", { name: plan.name })}
       schema={priceForm}
       defaults={{ currency: "INR", term: "monthly", unit_minor: "", minimum_minor: "" }}
-      save="Enter price"
+      save={t("Enter price")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -334,33 +353,34 @@ function NewPrice({
       {(form) => (
         <>
           <p>
-            It counts for everyone who starts with this plan, and for the others from their next
-            period. Invoices that were sent stay as they are.
+            {t(
+              "It counts for everyone who starts with this plan, and for the others from their next period. Invoices that were sent stay as they are.",
+            )}
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Select
               form={form}
               name="term"
-              label="Paid"
+              label={t("Paid")}
               options={[
                 ["monthly", terms.monthly],
                 ["yearly", terms.yearly],
               ]}
             />
-            <Input form={form} name="currency" label="Currency" maxLength={3} />
+            <Input form={form} name="currency" label={t("Currency")} maxLength={3} />
           </div>
           <Input
             form={form}
             name="unit_minor"
-            label="For one unit each month"
-            hint="Without tax. Also when it is paid yearly, this is the price for one month."
+            label={t("For one unit each month")}
+            hint={t("Without tax. Also when it is paid yearly, this is the price for one month.")}
             inputMode="decimal"
           />
           <Input
             form={form}
             name="minimum_minor"
-            label="A society pays at least, each month"
-            hint="Leave it empty if there is no minimum."
+            label={t("A society pays at least, each month")}
+            hint={t("Leave it empty if there is no minimum.")}
             inputMode="decimal"
           />
         </>
@@ -390,7 +410,7 @@ function ChangeSettings({
 }) {
   return (
     <FormDialog
-      title="On the invoices"
+      title={t("On the invoices")}
       schema={settingsForm}
       defaults={{
         seller_name: s.seller_name ?? "",
@@ -401,7 +421,7 @@ function ChangeSettings({
         pay_within_days: String(s.pay_within_days),
         grace_days: String(s.grace_days),
       }}
-      save="Save changes"
+      save={t("Save changes")}
       onClose={onClose}
       onSave={async (values) => {
         await call(
@@ -412,29 +432,35 @@ function ChangeSettings({
     >
       {(form) => (
         <>
-          <Input form={form} name="seller_name" label="Name of your company" />
-          <TextArea form={form} name="seller_address" label="Address" rows={3} />
+          <Input form={form} name="seller_name" label={t("Name of your company")} />
+          <TextArea form={form} name="seller_address" label={t("Address")} rows={3} />
           <TextArea
             form={form}
             name="how_to_pay"
-            label="How to pay"
-            hint="The bank account for transfers, as it should stand on each invoice."
+            label={t("How to pay")}
+            hint={t("The bank account for transfers, as it should stand on each invoice.")}
             rows={4}
           />
           <Input
             form={form}
             name="number_prefix"
-            label="Invoice numbers begin with"
-            hint="The numbers go on by themselves."
+            label={t("Invoice numbers begin with")}
+            hint={t("The numbers go on by themselves.")}
           />
           <div className="grid items-end gap-4 sm:grid-cols-3">
-            <Input form={form} name="trial_days" label="Days of trial" inputMode="numeric" />
-            <Input form={form} name="pay_within_days" label="Days to pay" inputMode="numeric" />
-            <Input form={form} name="grace_days" label="Days after that" inputMode="numeric" />
+            <Input form={form} name="trial_days" label={t("Days of trial")} inputMode="numeric" />
+            <Input
+              form={form}
+              name="pay_within_days"
+              label={t("Days to pay")}
+              inputMode="numeric"
+            />
+            <Input form={form} name="grace_days" label={t("Days after that")} inputMode="numeric" />
           </div>
           <p className="text-sm text-muted-foreground">
-            In the days after that everything still works. Then records can only be read. The gate
-            keeps working in any case.
+            {t(
+              "In the days after that everything still works. Then records can only be read. The gate keeps working in any case.",
+            )}
           </p>
         </>
       )}

@@ -443,5 +443,18 @@ home; fixed deposits with reminders 30 and 7 days before the end; advances for o
 | A reported shop disappears after some reports | The office decides | It is somebody's trade (ADR-0077) |
 | The office sees orders | It sees shops only | An order is between two neighbours (ADR-0077) |
 
+## 27. What Phase 25 built differently
+
+The owner approved on 2027-01-02: half a second stays the aim for 1,000 people at once; an automatic test plays a month of a society of 200 homes; approved pay goes into the books as an entry that a second person posts, without deductions; the value of spare parts too, off at first; the
+office cancels later bookings of a home that leaves, after confirming; Hindi for the office, and no other language; and one letter each for the lawyer, the accountant and the translators. Left out again: online payment, elections, GST and TDS reports, visitor photos and calls.
+
+| Expected | Built | Why |
+|---|---|---|
+| Faster queries make it fast | Most came from the settings of PostgreSQL and from the rules that keep societies apart | So the settings are part of an installation now ([load test](../operations/load-test.md)) |
+| Each use of a part is an entry | One entry a month | Nobody can check hundreds of small ones (ADR-0079) |
+| Parts have the price at which they were bought | The price of today | The store knows no other. The accountant has to say if it is enough |
+| Pay by name in the books | One total | Who reads the accounts has no reason to know it (ADR-0078) |
+| All bookings of a home can be cancelled | Not those at clubs | They belong to a member (ADR-0067) |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

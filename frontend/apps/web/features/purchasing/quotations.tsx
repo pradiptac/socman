@@ -17,6 +17,7 @@ import {
 } from "@/lib/api/client";
 import { chosen, optionalDay, optionalText } from "@/lib/forms";
 import { formatDateTime, formatDay, formatMoney, localDateTime } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 
 import { useOptions } from "./data";
 import { noPrices, Prices, pricesForm } from "./prices";
@@ -45,14 +46,14 @@ export function AskForPrices({
   const { vendors } = options.data;
   return (
     <FormDialog
-      title="Ask vendors for prices"
+      title={t("Ask vendors for prices")}
       schema={z.object({
-        vendor_ids: z.array(z.string()).min(1, "Choose at least one vendor."),
-        closes_at: z.string().min(1, "Choose a day and time."),
+        vendor_ids: z.array(z.string()).min(1, t("Choose at least one vendor.")),
+        closes_at: z.string().min(1, t("Choose a day and time.")),
         note: optionalText(2000),
       })}
       defaults={{ vendor_ids: [], closes_at: inAWeek(), note: "" }}
-      save="Ask for prices"
+      save={t("Ask for prices")}
       onClose={onClose}
       onSave={async ({ closes_at, ...body }) => {
         await call(
@@ -61,7 +62,7 @@ export function AskForPrices({
             body: { ...body, closes_at: new Date(closes_at).toISOString() },
           }),
         );
-        await onDone("The vendors were asked. Their prices show when the time is over.");
+        await onDone(t("The vendors were asked. Their prices show when the time is over."));
       }}
     >
       {(form) => (
@@ -69,11 +70,17 @@ export function AskForPrices({
           <Checks
             form={form}
             name="vendor_ids"
-            label="Whom to ask"
+            label={t("Whom to ask")}
             hint={
               vendors.length === 0
-                ? "There is no approved vendor yet. Add one under “Vendors” first."
-                : `Above ${formatMoney(request.rules.quotations_above_minor, request.currency)}, ${request.rules.quotations_needed} prices are needed.`
+                ? t("There is no approved vendor yet. Add one under “Vendors” first.")
+                : t("Above {quotations_above_minor}, {quotations_needed} prices are needed.", {
+                    quotations_above_minor: formatMoney(
+                      request.rules.quotations_above_minor,
+                      request.currency,
+                    ),
+                    quotations_needed: request.rules.quotations_needed,
+                  })
             }
             options={vendors.map((vendor) => [vendor.id, vendor.name])}
           />
@@ -81,10 +88,15 @@ export function AskForPrices({
             form={form}
             name="closes_at"
             type="datetime-local"
-            label="Prices are accepted until"
-            hint="Nobody sees a price before then, so that all vendors are treated alike."
+            label={t("Prices are accepted until")}
+            hint={t("Nobody sees a price before then, so that all vendors are treated alike.")}
           />
-          <TextArea form={form} name="note" label="What vendors should know (optional)" rows={3} />
+          <TextArea
+            form={form}
+            name="note"
+            label={t("What vendors should know (optional)")}
+            rows={3}
+          />
         </>
       )}
     </FormDialog>
@@ -116,17 +128,17 @@ export function Comparison({
   const silent = vendors.filter((vendor) => !vendor.quoted && !vendor.declined);
   return (
     <Section
-      title="Prices of vendors"
+      title={t("Prices of vendors")}
       action={
         manages &&
         !opened && (
           <>
-            <Button onClick={() => setOpen("invite")}>Ask more vendors</Button>
+            <Button onClick={() => setOpen("invite")}>{t("Ask more vendors")}</Button>
             {silent.length > 0 && (
-              <Button onClick={() => setOpen("enter")}>Enter a price from paper</Button>
+              <Button onClick={() => setOpen("enter")}>{t("Enter a price from paper")}</Button>
             )}
-            <Button onClick={() => setOpen("cancel")}>Stop asking</Button>
-            <Button onClick={() => setOpen("close")}>Close now</Button>
+            <Button onClick={() => setOpen("cancel")}>{t("Stop asking")}</Button>
+            <Button onClick={() => setOpen("close")}>{t("Close now")}</Button>
           </>
         )
       }
@@ -136,8 +148,11 @@ export function Comparison({
       ) : (
         <Panel className="space-y-4 p-6">
           <p>
-            Open until <strong>{formatDateTime(comparison.closes_at)}</strong>. Prices stay sealed
-            until then.
+            {tx(
+              "Open until <1>{closes_at}</1>. Prices stay sealed until then.",
+              { closes_at: formatDateTime(comparison.closes_at) },
+              { 1: (inner) => <strong>{inner}</strong> },
+            )}
           </p>
           <ul className="divide-y divide-border">
             {vendors.map((vendor) => (
@@ -149,7 +164,7 @@ export function Comparison({
                   {vendor.vendor_name}{" "}
                   {!vendor.has_login && (
                     <span className="text-sm text-muted-foreground">
-                      No login. Ask them yourself and enter their price.
+                      {t("No login. Ask them yourself and enter their price.")}
                     </span>
                   )}
                 </span>
@@ -160,7 +175,11 @@ export function Comparison({
                       variant="quiet"
                       onClick={() => setOpen({ quotation: vendor.quotation_id! })}
                     >
-                      Add the paper<span className="sr-only"> of {vendor.vendor_name}</span>
+                      {t("Add the paper")}
+                      <span className="sr-only">
+                        {" "}
+                        {t("of {vendor_name}", { vendor_name: vendor.vendor_name })}
+                      </span>
                     </Button>
                   )}
                 </span>
@@ -171,7 +190,7 @@ export function Comparison({
       )}
       {comparison.note && (
         <p className="mt-2 max-w-prose text-sm text-muted-foreground">
-          Told to the vendors: {comparison.note}
+          {t("Told to the vendors: {note}", { note: comparison.note })}
         </p>
       )}
       {open === "invite" && (
@@ -188,40 +207,46 @@ export function Comparison({
       )}
       {open === "close" && (
         <ActionDialog
-          title="Close and look at the prices?"
-          confirm="Close now"
+          title={t("Close and look at the prices?")}
+          confirm={t("Close now")}
           tone="primary"
           onClose={close}
           onSave={async () => {
             await call(api.POST("/quotation-requests/{quotationRequestId}/close", { params }));
-            await finish("Closed. Compare the prices below.");
+            await finish(t("Closed. Compare the prices below."));
           }}
         >
           <p>
-            Vendors were told that they have until {formatDateTime(comparison.closes_at)}.{" "}
-            {silent.length > 0
-              ? `${silent.length} of them ${silent.length === 1 ? "has" : "have"} not answered, and cannot after this.`
-              : "All have answered."}
+            {t("Vendors were told that they have until {closes_at}. {value}", {
+              closes_at: formatDateTime(comparison.closes_at),
+              value:
+                silent.length > 0
+                  ? t("{count} of them {value} not answered, and cannot after this.", {
+                      count: silent.length,
+                      value: silent.length === 1 ? t("has") : t("have"),
+                    })
+                  : t("All have answered."),
+            })}
           </p>
         </ActionDialog>
       )}
       {open === "cancel" && (
         <ActionDialog
-          title="Stop asking for prices?"
-          confirm="Stop asking"
+          title={t("Stop asking for prices?")}
+          confirm={t("Stop asking")}
           onClose={close}
           onSave={async () => {
             await call(api.POST("/quotation-requests/{quotationRequestId}/cancel", { params }));
-            await finish("The vendors were told that no prices are needed any more.");
+            await finish(t("The vendors were told that no prices are needed any more."));
           }}
         >
-          <p>The prices that came in are not shown to anybody. You can ask again.</p>
+          <p>{t("The prices that came in are not shown to anybody. You can ask again.")}</p>
         </ActionDialog>
       )}
       {typeof open === "object" && (
         <FileDialog
-          title="Add the quotation"
-          save="Add file"
+          title={t("Add the quotation")}
+          save={t("Add file")}
           onClose={close}
           onSend={async (form) => {
             await call(
@@ -231,7 +256,7 @@ export function Comparison({
                 bodySerializer: () => form,
               }),
             );
-            await finish("The quotation was added.");
+            await finish(t("The quotation was added."));
           }}
         />
       )}
@@ -240,8 +265,12 @@ export function Comparison({
 }
 
 function Answered({ vendor }: { vendor: InvitedVendor }) {
-  if (vendor.declined) return <Badge>Sends no price</Badge>;
-  return vendor.quoted ? <Badge>Has sent a price</Badge> : <Badge attention>No answer yet</Badge>;
+  if (vendor.declined) return <Badge>{t("Sends no price")}</Badge>;
+  return vendor.quoted ? (
+    <Badge>{t("Has sent a price")}</Badge>
+  ) : (
+    <Badge attention>{t("No answer yet")}</Badge>
+  );
 }
 
 function Compared({ request, vendors }: { request: Requisition; vendors: InvitedVendor[] }) {
@@ -254,7 +283,11 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
   if (quoted.length === 0) {
     return (
       <Panel className="p-6">
-        <p>No vendor has sent a price. Make the order with a price that you know, or ask again.</p>
+        <p>
+          {t(
+            "No vendor has sent a price. Make the order with a price that you know, or ask again.",
+          )}
+        </p>
       </Panel>
     );
   }
@@ -267,21 +300,21 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
         <div
           tabIndex={0}
           role="region"
-          aria-label="Comparison of prices"
+          aria-label={t("Comparison of prices")}
           className="overflow-x-auto"
         >
           <table className="w-full text-left [&_td]:border-t [&_td]:border-border [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_th]:px-4 [&_th]:py-3 [&_th]:align-bottom">
             <thead>
               <tr>
                 <th scope="col" className="text-sm font-medium text-muted-foreground">
-                  What
+                  {t("What")}
                 </th>
                 {quoted.map((vendor) => (
                   <th key={vendor.vendor_id} scope="col" className="amount font-semibold">
                     {vendor.vendor_name}
                     {vendor.quotation.total_minor === lowest && (
                       <span className="block">
-                        <Badge>Lowest price</Badge>
+                        <Badge>{t("Lowest price")}</Badge>
                       </span>
                     )}
                   </th>
@@ -304,7 +337,9 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
                         {line && money(line.amount_minor)}
                         {line && (
                           <span className="block text-sm text-muted-foreground">
-                            {money(line.unit_price_minor)} each
+                            {t("{unit_price_minor} each", {
+                              unit_price_minor: money(line.unit_price_minor),
+                            })}
                           </span>
                         )}
                       </td>
@@ -313,7 +348,7 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
                 </tr>
               ))}
               <tr>
-                <td>Everything else</td>
+                <td>{t("Everything else")}</td>
                 {quoted.map((vendor) => (
                   <td key={vendor.vendor_id} className="amount">
                     {money(vendor.quotation.other_minor)}
@@ -321,7 +356,7 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
                 ))}
               </tr>
               <tr className="text-lg font-semibold [&_td]:border-t-2 [&_td]:border-foreground">
-                <td>In all</td>
+                <td>{t("In all")}</td>
                 {quoted.map((vendor) => (
                   <td key={vendor.vendor_id} className="amount">
                     {money(vendor.quotation.total_minor)}
@@ -329,17 +364,21 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
                 ))}
               </tr>
               <tr>
-                <td>Delivery</td>
+                <td>{t("Delivery")}</td>
                 {quoted.map((vendor) => (
                   <td key={vendor.vendor_id} className="text-right">
                     {vendor.quotation.delivery_days === null
-                      ? "Not said"
+                      ? t("Not said")
                       : vendor.quotation.delivery_days === 1
-                        ? "In 1 day"
-                        : `In ${vendor.quotation.delivery_days} days`}
+                        ? t("In 1 day")
+                        : t("In {delivery_days} days", {
+                            delivery_days: vendor.quotation.delivery_days,
+                          })}
                     {vendor.quotation.valid_until && (
                       <span className="block text-sm text-muted-foreground">
-                        Price holds until {formatDay(vendor.quotation.valid_until)}
+                        {t("Price holds until {valid_until}", {
+                          valid_until: formatDay(vendor.quotation.valid_until),
+                        })}
                       </span>
                     )}
                     {vendor.quotation.terms && (
@@ -347,13 +386,13 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
                     )}
                     {!vendor.quotation.by_vendor && (
                       <span className="block text-sm text-muted-foreground">
-                        Entered here from paper
+                        {t("Entered here from paper")}
                       </span>
                     )}
                     {vendor.quotation.has_file && (
                       <OpenFile
-                        words="Download"
-                        about={`quotation of ${vendor.vendor_name}`}
+                        words={t("Download")}
+                        about={t("quotation of {vendor_name}", { vendor_name: vendor.vendor_name })}
                         read={() =>
                           call(
                             api.GET("/quotations/{quotationId}/file", {
@@ -372,7 +411,9 @@ function Compared({ request, vendors }: { request: Requisition; vendors: Invited
       </Panel>
       {others.length > 0 && (
         <p className="mt-2 text-sm text-muted-foreground">
-          No price from {others.map((vendor) => vendor.vendor_name).join(", ")}.
+          {t("No price from {value}.", {
+            value: others.map((vendor) => vendor.vendor_name).join(", "),
+          })}
         </p>
       )}
     </>
@@ -396,12 +437,12 @@ function InviteMore({
   const others = options.data.vendors.filter((vendor) => !asked.includes(vendor.id));
   return (
     <FormDialog
-      title="Ask more vendors"
+      title={t("Ask more vendors")}
       schema={z.object({
-        vendor_ids: z.array(z.string()).min(1, "Choose at least one vendor."),
+        vendor_ids: z.array(z.string()).min(1, t("Choose at least one vendor.")),
       })}
       defaults={{ vendor_ids: [] }}
-      save="Ask them"
+      save={t("Ask them")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -410,18 +451,20 @@ function InviteMore({
             body,
           }),
         );
-        await onDone("The vendors were asked.");
+        await onDone(t("The vendors were asked."));
       }}
     >
       {(form) => (
         <Checks
           form={form}
           name="vendor_ids"
-          label="Whom to ask"
+          label={t("Whom to ask")}
           hint={
             others.length === 0
-              ? "All approved vendors were asked already."
-              : `They have until ${formatDateTime(comparison.closes_at)} as well.`
+              ? t("All approved vendors were asked already.")
+              : t("They have until {closes_at} as well.", {
+                  closes_at: formatDateTime(comparison.closes_at),
+                })
           }
           options={others.map((vendor) => [vendor.id, vendor.name])}
         />
@@ -436,7 +479,7 @@ export const quotationForm = (currency: string) => ({
   delivery_days: z
     .string()
     .trim()
-    .regex(/^\d{0,3}$/, "Enter a number of days.")
+    .regex(/^\d{0,3}$/, t("Enter a number of days."))
     .transform((value) => (value ? Number(value) : null)),
   valid_until: optionalDay,
   terms: optionalText(2000),
@@ -457,9 +500,9 @@ function EnterPrice({
 }) {
   return (
     <FormDialog
-      title="Enter a price from paper"
+      title={t("Enter a price from paper")}
       schema={z.object({
-        vendor_id: chosen("Choose a vendor."),
+        vendor_id: chosen(t("Choose a vendor.")),
         ...quotationForm(request.currency),
       })}
       defaults={{
@@ -469,7 +512,7 @@ function EnterPrice({
         valid_until: "",
         terms: "",
       }}
-      save="Save price"
+      save={t("Save price")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -478,7 +521,9 @@ function EnterPrice({
             body,
           }),
         );
-        await onDone("The price was saved. Add the paper as a file, so that others can check it.");
+        await onDone(
+          t("The price was saved. Add the paper as a file, so that others can check it."),
+        );
       }}
     >
       {(form) => (
@@ -486,8 +531,8 @@ function EnterPrice({
           <Select
             form={form}
             name="vendor_id"
-            label="Vendor"
-            empty="Choose one"
+            label={t("Vendor")}
+            empty={t("Choose one")}
             options={vendors.map((vendor) => [vendor.vendor_id, vendor.vendor_name])}
           />
           <Prices form={form} items={request.items} currency={request.currency} />
@@ -496,16 +541,16 @@ function EnterPrice({
               form={form}
               name="delivery_days"
               inputMode="numeric"
-              label="Days to deliver (optional)"
+              label={t("Days to deliver (optional)")}
             />
             <Input
               form={form}
               name="valid_until"
               type="date"
-              label="Price holds until (optional)"
+              label={t("Price holds until (optional)")}
             />
           </div>
-          <TextArea form={form} name="terms" label="Conditions (optional)" rows={2} />
+          <TextArea form={form} name="terms" label={t("Conditions (optional)")} rows={2} />
         </>
       )}
     </FormDialog>

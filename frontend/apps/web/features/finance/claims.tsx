@@ -26,7 +26,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type PaymentClaim, type PaymentClaimListItem } from "@/lib/api/client";
 import { chosen, day, money, optionalText, text } from "@/lib/forms";
 import { formatDateTime, formatDay, formatMoney, today, typedMoney } from "@/lib/format";
-import { say, t } from "@/lib/language";
+import { say, t, tx } from "@/lib/language";
 import { seesDues } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -212,7 +212,7 @@ export function ClaimTable({
         <tr>
           <th scope="col">{t("Number of the transfer")}</th>
           <th scope="col">{t("Unit")}</th>
-          {office && <th scope="col">Reported by</th>}
+          {office && <th scope="col">{t("Reported by")}</th>}
           <th scope="col">{t("Paid on")}</th>
           <th scope="col">{t("Status")}</th>
           <th scope="col" className="amount">
@@ -230,7 +230,7 @@ export function ClaimTable({
               <span className="text-sm text-muted-foreground"> {methods[claim.method]}</span>
             </td>
             <td data-label={t("Unit")}>{claim.unit_code}</td>
-            {office && <td data-label="Reported by">{claim.reported_by}</td>}
+            {office && <td data-label={t("Reported by")}>{claim.reported_by}</td>}
             <td data-label={t("Paid on")}>{formatDay(claim.paid_on)}</td>
             <td data-label={t("Status")}>
               <Badge attention={claim.status === (office ? "reported" : "declined")}>
@@ -251,15 +251,17 @@ export function ClaimTable({
 export function PaymentReports() {
   const [all, setAll] = useState(false);
   return (
-    <InBook title="Reported payments">
+    <InBook title={t("Reported payments")}>
       {(book) => (
         <>
           <PageHeader
-            title="Reported payments"
-            intro="What owners say they have paid. Compare each with the bank, then confirm it. Only then does it count."
+            title={t("Reported payments")}
+            intro={t(
+              "What owners say they have paid. Compare each with the bank, then confirm it. Only then does it count.",
+            )}
             action={
               <Link href="/payments" className="link">
-                All payments
+                {t("All payments")}
               </Link>
             }
           />
@@ -270,7 +272,7 @@ export function PaymentReports() {
               checked={all}
               onChange={(event) => setAll(event.target.checked)}
             />
-            Show those that were dealt with as well
+            {t("Show those that were dealt with as well")}
           </label>
           <Reported bookId={book.id} currency={book.currency} all={all} />
         </>
@@ -289,9 +291,9 @@ function Reported({ bookId, currency, all }: { bookId: string; currency: string;
             rows={rows}
             currency={currency}
             office
-            empty={all ? "Nobody has reported a payment yet." : "No reported payment waits."}
+            empty={all ? t("Nobody has reported a payment yet.") : t("No reported payment waits.")}
           />
-          <LoadMore query={claims} words="Show earlier ones" />
+          <LoadMore query={claims} words={t("Show earlier ones")} />
         </Panel>
       )}
     </Loaded>
@@ -306,10 +308,17 @@ export function ReportsWaiting({ bookId }: { bookId: string }) {
   return (
     <div className="mb-6">
       <Notice tone="warning">
-        Owners reported payments that nobody has compared with the bank yet.{" "}
-        <Link href="/payment-reports" className="link">
-          Look at them
-        </Link>
+        {tx(
+          "Owners reported payments that nobody has compared with the bank yet. <1>Look at them</1>",
+          {},
+          {
+            1: (inner) => (
+              <Link href="/payment-reports" className="link">
+                {inner}
+              </Link>
+            ),
+          },
+        )}
       </Notice>
     </div>
   );
@@ -357,7 +366,7 @@ export function ClaimDetails({ id }: { id: string }) {
             <>
               <p className="mb-4">
                 <Link href={office ? "/payment-reports" : "/my-bills"} className="link">
-                  {office ? "Reported payments" : t("Your bills")}
+                  {office ? t("Reported payments") : t("Your bills")}
                 </Link>
               </p>
               <PageHeader
@@ -379,9 +388,11 @@ export function ClaimDetails({ id }: { id: string }) {
                     )}
                     {decides && (
                       <>
-                        <Button onClick={() => show({ name: "decline" })}>It did not arrive</Button>
+                        <Button onClick={() => show({ name: "decline" })}>
+                          {t("It did not arrive")}
+                        </Button>
                         <Button variant="primary" onClick={() => show({ name: "confirm" })}>
-                          It arrived
+                          {t("It arrived")}
                         </Button>
                       </>
                     )}
@@ -441,8 +452,8 @@ export function ClaimDetails({ id }: { id: string }) {
               )}
               {open?.name === "decline" && (
                 <ReasonDialog
-                  title="The money did not arrive?"
-                  confirm="It did not arrive"
+                  title={t("The money did not arrive?")}
+                  confirm={t("It did not arrive")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
@@ -451,10 +462,10 @@ export function ClaimDetails({ id }: { id: string }) {
                         body: { reason },
                       }),
                     );
-                    await finish("The owner gets a message with your reason.");
+                    await finish(t("The owner gets a message with your reason."));
                   }}
                 >
-                  <p>The bill stays open. The owner can read your reason.</p>
+                  <p>{t("The bill stays open. The owner can read your reason.")}</p>
                 </ReasonDialog>
               )}
               {open?.name === "withdraw" && (
@@ -504,7 +515,7 @@ export function ClaimDetails({ id }: { id: string }) {
 
 const arrivedForm = (currency: string) =>
   z.object({
-    money_account_id: chosen("Choose where the money arrived."),
+    money_account_id: chosen(t("Choose where the money arrived.")),
     received_on: day,
     amount_minor: money(currency),
   });
@@ -524,14 +535,14 @@ function Confirm({
   const banks = usable.filter((account) => account.kind === "bank");
   return (
     <FormDialog
-      title="The money arrived?"
+      title={t("The money arrived?")}
       schema={arrivedForm(claim.currency)}
       defaults={{
         money_account_id: banks.length === 1 ? banks[0]!.id : "",
         received_on: claim.paid_on,
         amount_minor: typedMoney(claim.amount_minor, claim.currency),
       }}
-      save="Record payment"
+      save={t("Record payment")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -540,20 +551,23 @@ function Confirm({
             body,
           }),
         );
-        await onDone("The payment was recorded. The owner gets the receipt.");
+        await onDone(t("The payment was recorded. The owner gets the receipt."));
       }}
     >
       {(form) => (
         <>
           <p>
-            Look for <span className="font-semibold break-all">{claim.reference}</span> on the
-            statement of the bank. A photo alone proves nothing.
+            {tx(
+              "Look for <1>{reference}</1> on the statement of the bank. A photo alone proves nothing.",
+              { reference: claim.reference },
+              { 1: (inner) => <span className="font-semibold break-all">{inner}</span> },
+            )}
           </p>
           <Select
             form={form}
             name="money_account_id"
-            label="Arrived in"
-            empty="Choose one"
+            label={t("Arrived in")}
+            empty={t("Choose one")}
             options={usable.map((account) => [account.id, account.name])}
           />
           <div className="grid items-end gap-4 sm:grid-cols-2">
@@ -561,9 +575,9 @@ function Confirm({
               form={form}
               name="amount_minor"
               inputMode="decimal"
-              label={`Amount in ${claim.currency}`}
+              label={t("Amount in {currency}", { currency: claim.currency })}
             />
-            <Input form={form} name="received_on" type="date" label="Received on" />
+            <Input form={form} name="received_on" type="date" label={t("Received on")} />
           </div>
         </>
       )}

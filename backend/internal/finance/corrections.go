@@ -320,7 +320,17 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 			if err := restsOnNothing(ctx, q, in.SubjectID); err != nil {
 				return uuid.Nil, err
 			}
-		} else if r.FinanceJournal.SourceType != "manual" {
+		} else if r.FinanceJournal.SourceType == accounting.FromPayroll {
+			paid, err := q.StandingEntries(ctx, dbgen.StandingEntriesParams{SourceID: *r.FinanceJournal.SourceID, Kinds: []string{accounting.FromPayrollPayment}})
+			if err != nil {
+				return uuid.Nil, err
+			}
+			if len(paid) > 0 {
+				return uuid.Nil, apperr.Conflict("HAS_ENTRIES", "This pay was paid out. Undo that entry first.")
+			}
+		} else if r.FinanceJournal.SourceType == accounting.FromStore {
+			return uuid.Nil, apperr.Conflict("NOT_MANUAL", "Correct the price of the parts, and then choose “Make the entry now” in the settings of the accounts. That brings the books to the right value.")
+		} else if !accounting.Undoable(r.FinanceJournal.SourceType) {
 			return uuid.Nil, apperr.Conflict("NOT_MANUAL", "This entry came from a bill, payment or expense. Correct that instead.")
 		}
 		lines, err := q.ListJournalLines(ctx, in.SubjectID)

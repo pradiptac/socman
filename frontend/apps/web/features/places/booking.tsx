@@ -148,7 +148,7 @@ export function BookingDetails({ id }: { id: string }) {
                     action={
                       takes && (
                         <Button onClick={() => show({ name: "deposit" })}>
-                          Record the deposit
+                          {t("Record the deposit")}
                         </Button>
                       )
                     }
@@ -448,7 +448,7 @@ function Deposit({
         amount_minor: b.deposit_minor,
       }}
       onClose={onClose}
-      onDone={() => onDone("The deposit was recorded.")}
+      onDone={() => onDone(t("The deposit was recorded."))}
     />
   );
 }

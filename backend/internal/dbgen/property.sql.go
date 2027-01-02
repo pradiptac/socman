@@ -989,7 +989,8 @@ func (q *Queries) ListAgreements(ctx context.Context, arg ListAgreementsParams) 
 }
 
 const listBookingsAhead = `-- name: ListBookingsAhead :many
-SELECT b.id, p.name AS place_name, b.starts_at, b.status FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id
+SELECT b.id, p.name AS place_name, b.starts_at, b.status, EXISTS (SELECT 1 FROM finance.billed_bookings x WHERE x.booking_id = b.id) AS billed
+FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id
 WHERE b.unit_id = $1 AND b.ends_at > now() AND b.status IN ('requested', 'booked') ORDER BY b.starts_at, b.id LIMIT 200
 `
 
@@ -998,6 +999,7 @@ type ListBookingsAheadRow struct {
 	PlaceName string
 	StartsAt  time.Time
 	Status    string
+	Billed    bool
 }
 
 func (q *Queries) ListBookingsAhead(ctx context.Context, unitID uuid.UUID) ([]ListBookingsAheadRow, error) {
@@ -1014,6 +1016,7 @@ func (q *Queries) ListBookingsAhead(ctx context.Context, unitID uuid.UUID) ([]Li
 			&i.PlaceName,
 			&i.StartsAt,
 			&i.Status,
+			&i.Billed,
 		); err != nil {
 			return nil, err
 		}

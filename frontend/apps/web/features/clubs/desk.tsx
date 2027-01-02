@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button, FormError, Loaded, PageHeader, Section } from "@/components/ui";
 import { api, call, errorMessage, type Club, type ClubBookingItem } from "@/lib/api/client";
 import { today } from "@/lib/format";
-import { count } from "@/lib/language";
+import { count, t } from "@/lib/language";
 
 import { BookingList } from "./booking-list";
 import { CardCheck } from "./check";
@@ -51,31 +51,31 @@ function Reception({ club }: { club: Club }) {
         busy={arrive.isPending && arrive.variables.id === booking.id}
         onClick={() => arrive.mutate({ id: booking.id }, { onSuccess: onDone })}
       >
-        {booking.arrived > 0 ? "The rest arrived" : "Arrived"}
+        {booking.arrived > 0 ? t("The rest arrived") : t("Arrived")}
         <span className="sr-only">: {booking.name}</span>
       </Button>
     );
   return (
     <>
-      <PageHeader title="Reception" />
+      <PageHeader title={t("Reception")} />
       <div className="space-y-10">
         <CardCheck>
           {(card, again) => (
             <BookingList
               rows={card.bookings}
               days={false}
-              empty="This member has booked nothing for the rest of today."
+              empty={t("This member has booked nothing for the rest of today.")}
               action={(booking) => button(booking, again)}
             />
           )}
         </CardCheck>
         <FormError message={arrive.error ? errorMessage(arrive.error) : undefined} />
         <Section
-          title={day === today() ? "Today" : "Bookings"}
+          title={day === today() ? t("Today") : t("Bookings")}
           action={
             <input
               type="date"
-              aria-label="Day"
+              aria-label={t("Day")}
               className="control w-auto"
               value={day}
               onChange={(event) => event.target.value && setDay(event.target.value)}
@@ -92,12 +92,14 @@ function Reception({ club }: { club: Club }) {
                     rows={coming}
                     names
                     days={false}
-                    empty="Nothing is booked for this day."
+                    empty={t("Nothing is booked for this day.")}
                     action={button}
                   />
                   {waiting > 0 && (
                     <p className="mt-3 text-muted-foreground">
-                      {count(waiting, "booking waits", "bookings wait")} for a free place.
+                      {t("{value} for a free place.", {
+                        value: count(waiting, t("booking waits"), t("bookings wait")),
+                      })}
                     </p>
                   )}
                 </>

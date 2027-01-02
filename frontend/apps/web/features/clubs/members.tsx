@@ -10,6 +10,7 @@ import { Badge, Button, Empty, Loaded, LoadMore, PageHeader, Panel } from "@/com
 import { api, call, type Club, type ClubPlan } from "@/lib/api/client";
 import { chosen, optionalDay, optionalText } from "@/lib/forms";
 import { formatDay, formatMoney, today } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 import { usePages } from "@/lib/use-pages";
@@ -19,16 +20,17 @@ import { InClub, useMayIn } from "./frame";
 import { PeopleFields, type NewPerson } from "./people-fields";
 import { planPrice, standing } from "./words";
 
-const filters = [
-  ["", "All"],
-  ["applied", "Waiting for an answer"],
-  ["current", "Active"],
-  ["late", "With a late bill"],
-  ["expired", "Expired"],
-  ["not_started", "Starting later"],
-  ["suspended", "Suspended"],
-  ["over", "Ended or turned down"],
-] as const;
+const filters = () =>
+  [
+    ["", t("All")],
+    ["applied", t("Waiting for an answer")],
+    ["current", t("Active")],
+    ["late", t("With a late bill")],
+    ["expired", t("Expired")],
+    ["not_started", t("Starting later")],
+    ["suspended", t("Suspended")],
+    ["over", t("Ended or turned down")],
+  ] as const;
 
 export function Members({ id }: { id: string }) {
   return <InClub id={id}>{(club) => <MemberList club={club} />}</InClub>;
@@ -39,7 +41,7 @@ function MemberList({ club }: { club: Club }) {
   const openNew = useOpenNew();
   const { open, show, close } = useDialogs<{ name: "add" }>();
   const [typed, setTyped] = useState("");
-  const [state, setState] = useState<(typeof filters)[number][0]>("");
+  const [state, setState] = useState<ReturnType<typeof filters>[number][0]>("");
   const search = useDeferredValue(typed.trim());
   const members = usePages(["club-memberships", club.id, state, search], (cursor) =>
     call(
@@ -54,13 +56,13 @@ function MemberList({ club }: { club: Club }) {
   return (
     <>
       <PageHeader
-        title="Members"
+        title={t("Members")}
         action={
           mayIn("club.membership.manage") &&
           club.status === "active" && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add a member
+              {t("Add a member")}
             </Button>
           )
         }
@@ -68,19 +70,19 @@ function MemberList({ club }: { club: Club }) {
       <div className="mb-4 flex flex-wrap gap-3">
         <input
           type="search"
-          aria-label="Search members"
-          placeholder="Name, company or number"
+          aria-label={t("Search members")}
+          placeholder={t("Name, company or number")}
           className="control max-w-sm"
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
         />
         <select
-          aria-label="Which members"
+          aria-label={t("Which members")}
           className="control max-w-60"
           value={state}
           onChange={(event) => setState(event.target.value as typeof state)}
         >
-          {filters.map(([value, words]) => (
+          {filters().map(([value, words]) => (
             <option key={value} value={value}>
               {words}
             </option>
@@ -91,17 +93,19 @@ function MemberList({ club }: { club: Club }) {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>{state || search ? "Nobody matches." : "There are no members yet."}</Empty>
+              <Empty>
+                {state || search ? t("Nobody matches.") : t("There are no members yet.")}
+              </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Plan</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Runs until</th>
+                    <th scope="col">{t("Name")}</th>
+                    <th scope="col">{t("Plan")}</th>
+                    <th scope="col">{t("Status")}</th>
+                    <th scope="col">{t("Runs until")}</th>
                     <th scope="col" className="amount">
-                      To pay
+                      {t("To pay")}
                     </th>
                   </tr>
                 </thead>
@@ -116,22 +120,22 @@ function MemberList({ club }: { club: Club }) {
                           </Link>
                           <span className="block text-sm text-muted-foreground">
                             {[
-                              row.number && `Member ${row.number}`,
+                              row.number && t("Member {number}", { number: row.number }),
                               row.company,
-                              row.people > 1 && `${row.people} people`,
+                              row.people > 1 && t("{people} people", { people: row.people }),
                             ]
                               .filter(Boolean)
                               .join(", ")}
                           </span>
                         </td>
-                        <td data-label="Plan">{row.plan_name}</td>
-                        <td data-label="Status">
+                        <td data-label={t("Plan")}>{row.plan_name}</td>
+                        <td data-label={t("Status")}>
                           <Badge attention={attention}>{words}</Badge>
                         </td>
-                        <td data-label="Runs until">
-                          {row.last_day ? formatDay(row.last_day) : "Not started"}
+                        <td data-label={t("Runs until")}>
+                          {row.last_day ? formatDay(row.last_day) : t("Not started")}
                         </td>
-                        <td data-label="To pay" className="amount">
+                        <td data-label={t("To pay")} className="amount">
                           {formatMoney(row.open_minor, club.currency)}
                         </td>
                       </tr>
@@ -140,7 +144,7 @@ function MemberList({ club }: { club: Club }) {
                 </tbody>
               </table>
             )}
-            <LoadMore query={members} words="Show older memberships" />
+            <LoadMore query={members} words={t("Show older memberships")} />
           </Panel>
         )}
       </Loaded>
@@ -158,9 +162,9 @@ function MemberList({ club }: { club: Club }) {
 const memberForm = (plans: ClubPlan[]) =>
   z
     .object({
-      plan_id: chosen("Choose a plan."),
+      plan_id: chosen(t("Choose a plan.")),
       people: z.custom<NewPerson[]>().refine((list) => list.length > 0, {
-        message: "Choose who becomes a member.",
+        message: t("Choose who becomes a member."),
       }),
       company: optionalText(120),
       starts_on: optionalDay,
@@ -172,14 +176,14 @@ const memberForm = (plans: ClubPlan[]) =>
         ctx.addIssue({
           code: "custom",
           path: ["people"],
-          message: `This plan is for at most ${plan.max_people}.`,
+          message: t("This plan is for at most {max_people}.", { max_people: plan.max_people }),
         });
       }
       if (plan.kind === "corporate" && !values.company) {
         ctx.addIssue({
           code: "custom",
           path: ["company"],
-          message: "Enter the name of the company.",
+          message: t("Enter the name of the company."),
         });
       }
     });
@@ -198,7 +202,7 @@ function AddMember({
   const offered = plans.data.filter((plan) => plan.status === "active");
   return (
     <FormDialog
-      title="Add a member"
+      title={t("Add a member")}
       schema={memberForm(offered)}
       defaults={{
         plan_id: offered.length === 1 ? offered[0]!.id : "",
@@ -206,7 +210,7 @@ function AddMember({
         company: "",
         starts_on: today(),
       }}
-      save="Add member"
+      save={t("Add member")}
       onClose={onClose}
       onSave={async (body, key) => {
         const { data } = await call(
@@ -223,27 +227,27 @@ function AddMember({
           <Select
             form={form}
             name="plan_id"
-            label="Plan"
-            empty="Choose one"
+            label={t("Plan")}
+            empty={t("Choose one")}
             options={offered.map((plan) => [
               plan.id,
               `${plan.name}, ${planPrice(plan, club.currency)}`,
             ])}
           />
           {offered.find((plan) => plan.id === form.watch("plan_id"))?.kind === "corporate" && (
-            <Input form={form} name="company" label="Name of the company" />
+            <Input form={form} name="company" label={t("Name of the company")} />
           )}
           <PeopleFields
             clubId={club.id}
-            label="Who becomes a member. The first answers for the others."
+            label={t("Who becomes a member. The first answers for the others.")}
             value={form.watch("people")}
             error={form.formState.errors.people?.message as string | undefined}
             onChange={(people) =>
               form.setValue("people", people, { shouldValidate: form.formState.isSubmitted })
             }
           />
-          <Input form={form} name="starts_on" type="date" label="First day" />
-          <p className="text-sm text-muted-foreground">The first bill is sent at once.</p>
+          <Input form={form} name="starts_on" type="date" label={t("First day")} />
+          <p className="text-sm text-muted-foreground">{t("The first bill is sent at once.")}</p>
         </>
       )}
     </FormDialog>

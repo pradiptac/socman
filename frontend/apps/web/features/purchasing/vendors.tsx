@@ -11,6 +11,7 @@ import { Button, Empty, Field, Loaded, PageHeader, Panel } from "@/components/ui
 import { api, call, type PurchasingPlace, type Vendor } from "@/lib/api/client";
 import { optionalEmail, optionalText, text } from "@/lib/forms";
 import { formatMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 
@@ -23,17 +24,19 @@ export function Vendors() {
   const openNew = useOpenNew();
   const { open, show, close } = useDialogs<{ name: "add" }>();
   return (
-    <InPlace title="Vendors">
+    <InPlace title={t("Vendors")}>
       {(place) => (
         <>
           <PageHeader
-            title="Vendors"
-            intro="Companies and people to buy from. Someone else approves each one before the first order."
+            title={t("Vendors")}
+            intro={t(
+              "Companies and people to buy from. Someone else approves each one before the first order.",
+            )}
             action={
               may("vendor.manage") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
                   <Plus aria-hidden />
-                  Add a vendor
+                  {t("Add a vendor")}
                 </Button>
               )
             }
@@ -41,7 +44,7 @@ export function Vendors() {
           <VendorList place={place} />
           {open && (
             <VendorForm
-              title="Add a vendor"
+              title={t("Add a vendor")}
               onClose={close}
               onSave={async (body) => {
                 const { data } = await call(
@@ -78,11 +81,11 @@ function VendorList({ place }: { place: PurchasingPlace }) {
   return (
     <>
       <div className="mb-4 max-w-sm">
-        <Field label="Find a vendor">
+        <Field label={t("Find a vendor")}>
           {(props) => (
             <input
               type="search"
-              placeholder="Name or what they supply"
+              placeholder={t("Name or what they supply")}
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
               {...props}
@@ -94,15 +97,15 @@ function VendorList({ place }: { place: PurchasingPlace }) {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>{search ? "No vendor matches." : "There is no vendor yet."}</Empty>
+              <Empty>{search ? t("No vendor matches.") : t("There is no vendor yet.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Vendor</th>
-                    <th scope="col">Supplies</th>
+                    <th scope="col">{t("Vendor")}</th>
+                    <th scope="col">{t("Supplies")}</th>
                     <th scope="col" className="amount">
-                      Still to pay
+                      {t("Still to pay")}
                     </th>
                   </tr>
                 </thead>
@@ -117,8 +120,8 @@ function VendorList({ place }: { place: PurchasingPlace }) {
                           <StateBadge state={vendorStates[vendor.status]} />
                         )}
                       </td>
-                      <td data-label="Supplies">{vendor.supplies}</td>
-                      <td data-label="Still to pay" className="amount">
+                      <td data-label={t("Supplies")}>{vendor.supplies}</td>
+                      <td data-label={t("Still to pay")} className="amount">
                         {formatMoney(vendor.owed_minor, place.currency)}
                       </td>
                     </tr>
@@ -167,30 +170,30 @@ export function VendorForm({
         phone: vendor?.phone ?? "",
         note: vendor?.note ?? "",
       }}
-      save="Save vendor"
+      save={t("Save vendor")}
       onClose={onClose}
       onSave={onSave}
     >
       {(form) => (
         <>
-          <Input form={form} name="name" label="Name" />
+          <Input form={form} name="name" label={t("Name")} />
           <Input
             form={form}
             name="supplies"
-            label="What they supply"
-            hint="Such as: Pumps and valves, with repairs."
+            label={t("What they supply")}
+            hint={t("Such as: Pumps and valves, with repairs.")}
           />
           <div className="grid items-end gap-4 sm:grid-cols-2">
-            <Input form={form} name="email" type="email" label="Email (optional)" />
-            <Input form={form} name="phone" type="tel" label="Phone (optional)" />
+            <Input form={form} name="email" type="email" label={t("Email (optional)")} />
+            <Input form={form} name="phone" type="tel" label={t("Phone (optional)")} />
           </div>
-          <Input form={form} name="tax_number" label="Tax number (optional)" />
-          <TextArea form={form} name="address" label="Address (optional)" rows={2} />
+          <Input form={form} name="tax_number" label={t("Tax number (optional)")} />
+          <TextArea form={form} name="address" label={t("Address (optional)")} rows={2} />
           <TextArea
             form={form}
             name="note"
-            label="Note (optional)"
-            hint="The vendor does not see it."
+            label={t("Note (optional)")}
+            hint={t("The vendor does not see it.")}
             rows={2}
           />
         </>

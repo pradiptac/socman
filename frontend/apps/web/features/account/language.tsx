@@ -100,7 +100,7 @@ export function ChooseLanguage() {
       </Panel>
       <p className="mt-4 max-w-prose text-muted-foreground">
         {t(
-          "Screens for residents, guards and technicians are translated. Those for the office and the accounts are in English for now. What people write shows as they wrote it.",
+          "Everything for residents, guards and technicians is in all four languages. The screens of the office and the accounts are in English and Hindi. What people write shows as they wrote it.",
         )}
       </p>
     </>

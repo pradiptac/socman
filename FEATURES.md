@@ -17,7 +17,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Two-step verification | A code from an app on the phone, with recovery codes. Required for roles with power | Everybody | `/verify` |
 | Your devices | See where you are signed in, and sign a device out | Everybody | `/security` |
 | Several societies in one login | Change between societies, clubs and companies. The name plate and its colour show where you are | Everybody | `/workspaces` |
-| Languages | English, Hindi, Kannada and Marathi for residents, guards and technicians. Office screens are in English. No native speaker has read the translations yet | Everybody | `/language` |
+| Languages | English, Hindi, Kannada and Marathi for residents, guards and technicians. The screens of the office and the accounts are in English and Hindi. No native speaker has read the translations yet | Everybody | `/language` |
 | Home | What waits for you. For the office also dues, repairs, staff at work, decisions and the budget. Everybody chooses what stands first and what is left out; an emergency, visitors at the gate and what waits for you always stay | Everybody | `/` |
 | Your details | Phone number, whom to call in an emergency, and what neighbours may see | Residents | `/my-details` |
 | Delete your account | In the app and on a public page, which says what the society keeps | Everybody | `/delete-my-account`, `/delete-account` |
@@ -29,7 +29,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 |---|---|---|---|
 | Buildings and units | Buildings, floors, units, and who owned and who lived there on any day | Office | `/units`, `/units/buildings` |
 | Residents | People and organisations, their identity check, and an invitation to the app | Office | `/residents` |
-| Household requests | A resident asks to add someone, move out or correct something. The office decides, and sees what the home still owes, its deposit and its bookings before it confirms a move out. It warns and stops nobody | Residents, office | `/requests` |
+| Household requests | A resident asks to add someone, move out or correct something. The office decides, and sees what the home still owes, its deposit and its bookings before it confirms a move out. It can cancel the later bookings of the home together. It warns and stops nobody | Residents, office | `/requests` |
 | Rental agreements | From when to when, with the signed copy. A reminder 60 and 15 days before the end. Only the office, the owner and the main contact of the household see it | Office, owners, tenants | `/rental-agreements`, and on the page of the unit |
 | Bring in lists | Units, owners, residents, vehicles, unpaid dues, the bills of a month and payments from Excel. All mistakes are shown, and nothing is saved until you say so | Office | `/bring-in` |
 | Vehicles | Register them, and find whose vehicle it is | Residents, office | `/vehicles` |
@@ -70,7 +70,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Equipment | Papers, history, costs and meter readings | Maintenance manager | `/equipment` |
 | Regular work | Requests that come by themselves each month or year, with a checklist | Maintenance manager | `/plans` |
 | Contracts | With a reminder before they end | Maintenance manager | `/contracts` |
-| Spare parts | Stock, use, and a warning when little is left. Price, storage place and what the stock is worth, for information only | Maintenance manager | `/parts` |
+| Spare parts | Stock, use, and a warning when little is left. Price, storage place and what the stock is worth. A society can have that value in its accounts each month; it is off at first | Maintenance manager | `/parts` |
 
 ## Bills and accounts
 
@@ -111,7 +111,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Roster | Shifts | Staff manager, supervisors | `/staff/roster` |
 | Attendance | From the phone or a machine. Without face, finger or place | Staff, supervisors | `/staff/attendance` |
 | Leave | Asked for, decided, and what is left | Staff, supervisors | `/staff/leave` |
-| Pay | A monthly record that a second person approves, and a file. **No legal deductions** | Staff manager, treasurer | `/staff/payroll` |
+| Pay | A monthly record that a second person approves, and a file. The total goes into the accounts as an entry that somebody else posts, and again when it was paid out. **No legal deductions** | Staff manager, treasurer | `/staff/payroll` |
 | My work | Check in and out, shifts, leave and pay of your own | Staff | `/my-work` |
 
 ## Shared places and clubs
@@ -197,12 +197,12 @@ More: [apps](docs/operations/apps.md).
 | What | Waits for |
 |---|---|
 | Online payment | The owner: not yet |
-| Real money in the books | An accountant who confirms [how they work](docs/decisions/ADR-0003-accounting-boundary.md) |
+| Real money in the books | An accountant who confirms how they work: [questions](docs/for-experts/accountant.md) |
 | GST, tax kept back from vendors, deductions from pay | Specialists who confirm the rules |
-| Deleting old records | A lawyer who confirms how long they are kept |
+| Deleting old records | A lawyer who confirms how long they are kept: [questions](docs/for-experts/lawyer.md) |
 | Privacy page; messages about children | A lawyer |
 | SMS and WhatsApp | A company that sends them |
-| Hindi, Kannada and Marathi | Native speakers who read them |
+| Hindi, Kannada and Marathi | Native speakers who read them: [what to do](docs/for-experts/translators.md) |
 | Real barriers, readers and phones | Somebody who tries them at a gate |
 | Elections | The bylaws and a lawyer |
 

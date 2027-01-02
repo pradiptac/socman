@@ -23,6 +23,7 @@ import {
 } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { code, currency, jurisdiction, showErrors, text, useIdempotencyKey } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
 
@@ -45,13 +46,15 @@ export function Societies() {
   return (
     <>
       <PageHeader
-        title="Societies"
-        intro={`The societies that ${me.context.tenant_name} looks after.`}
+        title={t("Societies")}
+        intro={t("The societies that {tenant_name} looks after.", {
+          tenant_name: me.context.tenant_name,
+        })}
         action={
           mayAdd && (
             <Button variant="primary" onClick={() => setAdding(true)}>
               <Plus aria-hidden />
-              Add society
+              {t("Add society")}
             </Button>
           )
         }
@@ -62,17 +65,17 @@ export function Societies() {
             {rows.length === 0 ? (
               <Empty>
                 {mayAdd
-                  ? "There are no societies yet. Add the first one to start setting it up."
-                  : "There are no societies yet."}
+                  ? t("There are no societies yet. Add the first one to start setting it up.")
+                  : t("There are no societies yet.")}
               </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Society</th>
-                    <th scope="col">Region</th>
-                    <th scope="col">Currency</th>
-                    <th scope="col">Status</th>
+                    <th scope="col">{t("Society")}</th>
+                    <th scope="col">{t("Region")}</th>
+                    <th scope="col">{t("Currency")}</th>
+                    <th scope="col">{t("Status")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -82,11 +85,13 @@ export function Societies() {
                         <Link href={`/societies/${society.id}`} className="link">
                           {society.name}
                         </Link>
-                        <p className="text-sm text-muted-foreground">Code {society.code}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {t("Code {code}", { code: society.code })}
+                        </p>
                       </td>
-                      <td data-label="Region">{society.jurisdiction_code}</td>
-                      <td data-label="Currency">{society.currency}</td>
-                      <td data-label="Status">{statusNames[society.status]}</td>
+                      <td data-label={t("Region")}>{society.jurisdiction_code}</td>
+                      <td data-label={t("Currency")}>{society.currency}</td>
+                      <td data-label={t("Status")}>{statusNames[society.status]}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -154,41 +159,43 @@ function AddSociety({
     }
   });
   return (
-    <Dialog title="Add society" onClose={onClose}>
+    <Dialog title={t("Add society")} onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <FormError message={errors.root?.message} />
-        <Field label="Society name" error={errors.name?.message}>
+        <Field label={t("Society name")} error={errors.name?.message}>
           {(props) => <input {...props} {...register("name")} />}
         </Field>
         <Field
-          label="Code"
-          hint="A short name for reports, such as lakeview. It cannot be changed later."
+          label={t("Code")}
+          hint={t("A short name for reports, such as lakeview. It cannot be changed later.")}
           error={errors.code?.message}
         >
           {(props) => <input autoCapitalize="none" {...props} {...register("code")} />}
         </Field>
         <Field
-          label="Region code"
-          hint="Country and state where it is registered: IN-KA is Karnataka, IN-MH is Maharashtra."
+          label={t("Region code")}
+          hint={t(
+            "Country and state where it is registered: IN-KA is Karnataka, IN-MH is Maharashtra.",
+          )}
           error={errors.jurisdiction_code?.message}
         >
           {(props) => <input {...props} {...register("jurisdiction_code")} />}
         </Field>
         <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-          <Field label="Timezone" error={errors.timezone?.message}>
+          <Field label={t("Timezone")} error={errors.timezone?.message}>
             {(props) => (
               <select {...props} {...register("timezone")}>
-                <TimezoneOptions current="Asia/Kolkata" />
+                <TimezoneOptions current={"Asia/Kolkata"} />
               </select>
             )}
           </Field>
-          <Field label="Currency" error={errors.currency?.message}>
+          <Field label={t("Currency")} error={errors.currency?.message}>
             {(props) => <input maxLength={3} {...props} {...register("currency")} />}
           </Field>
         </div>
         <DialogActions onCancel={onClose}>
           <Button type="submit" variant="primary" busy={isSubmitting}>
-            Add society
+            {t("Add society")}
           </Button>
         </DialogActions>
       </form>

@@ -188,17 +188,17 @@ export function AdvertDetails({ id }: { id: string }) {
                 )}
                 {advert.reports !== null && (
                   <Section
-                    title="Reports"
+                    title={t("Reports")}
                     action={
                       <>
                         {can("keep") && (
                           <Button onClick={() => show({ name: "keep" })}>
-                            {advert.status === "open" ? "Nothing is wrong" : "Show it again"}
+                            {advert.status === "open" ? t("Nothing is wrong") : t("Show it again")}
                           </Button>
                         )}
                         {can("remove") && (
                           <Button variant="danger" onClick={() => show({ name: "remove" })}>
-                            Remove the advert
+                            {t("Remove the advert")}
                           </Button>
                         )}
                       </>
@@ -206,14 +206,14 @@ export function AdvertDetails({ id }: { id: string }) {
                   >
                     <Panel>
                       {advert.report_list.length === 0 && (
-                        <Empty>Nobody has reported this advert.</Empty>
+                        <Empty>{t("Nobody has reported this advert.")}</Empty>
                       )}
                       <ul className="divide-y divide-border">
                         {advert.report_list.map((report) => (
                           <li key={`${report.created_at}${report.name}`} className="px-4 py-3">
                             <p className="flex flex-wrap items-center gap-2">
                               <span className="font-medium">{reportReasons[report.reason]}</span>
-                              {report.decided && <Badge>Looked at</Badge>}
+                              {report.decided && <Badge>{t("Looked at")}</Badge>}
                             </p>
                             {report.words && <Prose>{report.words}</Prose>}
                             <p className="text-sm text-muted-foreground">
@@ -365,33 +365,34 @@ export function AdvertDetails({ id }: { id: string }) {
               )}
               {open?.name === "remove" && (
                 <ReasonDialog
-                  title="Remove the advert?"
-                  confirm="Remove the advert"
+                  title={t("Remove the advert?")}
+                  confirm={t("Remove the advert")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
                       api.POST("/adverts/{advertId}/remove", { ...path, body: { reason } }),
                     );
-                    await finish("The advert was removed.");
+                    await finish(t("The advert was removed."));
                   }}
                 >
-                  <p>Nobody sees it any more. The author reads your reason.</p>
+                  <p>{t("Nobody sees it any more. The author reads your reason.")}</p>
                 </ReasonDialog>
               )}
               {open?.name === "keep" && (
                 <ActionDialog
-                  title={advert.status === "open" ? "Is nothing wrong?" : "Show it again?"}
-                  confirm={advert.status === "open" ? "Nothing is wrong" : "Show it again"}
+                  title={advert.status === "open" ? t("Is nothing wrong?") : t("Show it again?")}
+                  confirm={advert.status === "open" ? t("Nothing is wrong") : t("Show it again")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/adverts/{advertId}/keep", path));
-                    await finish("The advert can be seen, and the reports are settled.");
+                    await finish(t("The advert can be seen, and the reports are settled."));
                   }}
                 >
                   <p>
-                    It is shown for a week at least. The reports so far no longer count, and only
-                    three other homes can hide it again.
+                    {t(
+                      "It is shown for a week at least. The reports so far no longer count, and only three other homes can hide it again.",
+                    )}
                   </p>
                 </ActionDialog>
               )}

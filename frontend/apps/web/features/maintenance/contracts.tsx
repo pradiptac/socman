@@ -12,6 +12,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type ServiceContract } from "@/lib/api/client";
 import { day, optionalText, text } from "@/lib/forms";
 import { formatDay, today } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -38,13 +39,13 @@ export function Contracts() {
     <>
       <MaintenanceTabs />
       <PageHeader
-        title="Contracts"
-        intro="Service contracts and warranties. You get a message 30 days before one ends."
+        title={t("Contracts")}
+        intro={t("Service contracts and warranties. You get a message 30 days before one ends.")}
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add a contract
+              {t("Add a contract")}
             </Button>
           )
         }
@@ -54,7 +55,7 @@ export function Contracts() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>There is no contract yet.</Empty>
+              <Empty>{t("There is no contract yet.")}</Empty>
             ) : (
               <ContractList
                 rows={rows}
@@ -77,8 +78,8 @@ export function Contracts() {
 
 function Ending({ on }: { on: string }) {
   const left = daysUntil(on, today());
-  if (left < 0) return <Badge>Ended</Badge>;
-  if (left <= 30) return <Badge attention>Ends soon</Badge>;
+  if (left < 0) return <Badge>{t("Ended")}</Badge>;
+  if (left <= 30) return <Badge attention>{t("Ends soon")}</Badge>;
   return null;
 }
 
@@ -100,31 +101,42 @@ export function ContractList({
             </p>
             {onEdit && (
               <Button variant="quiet" onClick={() => onEdit(contract)}>
-                Edit<span className="sr-only"> {contract.provider}</span>
+                {t("Edit")}
+                <span className="sr-only"> {contract.provider}</span>
               </Button>
             )}
           </div>
           <p className="text-sm text-muted-foreground">
             {[
               contractKinds[contract.kind],
-              `${formatDay(contract.starts_on)} to ${formatDay(contract.ends_on)}`,
-              contract.reference && `number ${contract.reference}`,
+              t("{starts_on} to {ends_on}", {
+                starts_on: formatDay(contract.starts_on),
+                ends_on: formatDay(contract.ends_on),
+              }),
+              contract.reference && t("number {reference}", { reference: contract.reference }),
             ]
               .filter(Boolean)
               .join(", ")}
           </p>
           {contract.phone && (
             <p>
-              Phone{" "}
-              <a href={`tel:${contract.phone.replace(/[^\d+]/g, "")}`} className="link">
-                {contract.phone}
-              </a>
+              {tx(
+                "Phone <1>{phone}</1>",
+                { phone: contract.phone },
+                {
+                  1: (inner) => (
+                    <a href={`tel:${contract.phone?.replace(/[^\d+]/g, "")}`} className="link">
+                      {inner}
+                    </a>
+                  ),
+                },
+              )}
             </p>
           )}
           {contract.note && <p className="max-w-prose">{contract.note}</p>}
           {onEdit && contract.assets.length > 0 && (
             <p className="flex flex-wrap gap-x-3">
-              <span className="text-muted-foreground">Covers</span>
+              <span className="text-muted-foreground">{t("Covers")}</span>
               {contract.assets.map((asset) => (
                 <Link key={asset.id} href={`/equipment/${asset.id}`} className="link">
                   {asset.name}
@@ -150,7 +162,7 @@ const contractForm = z
   })
   .refine((values) => values.ends_on >= values.starts_on, {
     path: ["ends_on"],
-    message: "Choose an end after the start.",
+    error: () => t("Choose an end after the start."),
   });
 
 function ContractForm({
@@ -166,7 +178,11 @@ function ContractForm({
   const [assets, setAssets] = useState<ChosenAsset[]>(contract?.assets ?? []);
   return (
     <FormDialog
-      title={contract ? `Edit the contract with ${contract.provider}` : "Add a contract"}
+      title={
+        contract
+          ? t("Edit the contract with {provider}", { provider: contract.provider })
+          : t("Add a contract")
+      }
       schema={contractForm}
       defaults={{
         kind: contract?.kind ?? "maintenance",
@@ -177,7 +193,7 @@ function ContractForm({
         ends_on: contract?.ends_on ?? "",
         note: contract?.note ?? "",
       }}
-      save={contract ? "Save changes" : "Add contract"}
+      save={contract ? t("Save changes") : t("Add contract")}
       onClose={onClose}
       onSave={async (values, key) => {
         const body = { ...values, asset_ids: assets.map((asset) => asset.id) };
@@ -188,7 +204,7 @@ function ContractForm({
               body: { ...body, version: contract.version },
             }),
           );
-          return onDone("The changes were saved.");
+          return onDone(t("The changes were saved."));
         }
         await call(
           api.POST("/societies/{societyId}/service-contracts", {
@@ -196,25 +212,25 @@ function ContractForm({
             body,
           }),
         );
-        return onDone(`The contract with ${values.provider} was added.`);
+        return onDone(t("The contract with {provider} was added.", { provider: values.provider }));
       }}
     >
       {(form) => (
         <>
-          <Select form={form} name="kind" label="Kind" options={choices(contractKinds)} />
-          <Input form={form} name="provider" label="Company" />
+          <Select form={form} name="kind" label={t("Kind")} options={choices(contractKinds)} />
+          <Input form={form} name="provider" label={t("Company")} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input form={form} name="starts_on" type="date" label="From" />
-            <Input form={form} name="ends_on" type="date" label="Last day" />
-            <Input form={form} name="phone" type="tel" label="Phone (optional)" />
-            <Input form={form} name="reference" label="Contract number (optional)" />
+            <Input form={form} name="starts_on" type="date" label={t("From")} />
+            <Input form={form} name="ends_on" type="date" label={t("Last day")} />
+            <Input form={form} name="phone" type="tel" label={t("Phone (optional)")} />
+            <Input form={form} name="reference" label={t("Contract number (optional)")} />
           </div>
           <AssetsField value={assets} onChange={setAssets} />
           <TextArea
             form={form}
             name="note"
-            label="What is agreed (optional)"
-            hint="Such as: Four visits a year."
+            label={t("What is agreed (optional)")}
+            hint={t("Such as: Four visits a year.")}
             rows={3}
           />
         </>

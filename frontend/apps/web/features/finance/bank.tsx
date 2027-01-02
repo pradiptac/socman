@@ -21,6 +21,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, errorMessage, type Book, type MoneyAccount } from "@/lib/api/client";
 import { day, minorUnits, optionalText, text } from "@/lib/forms";
 import { formatDate, formatDay, formatMoney } from "@/lib/format";
+import { say, t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 
@@ -32,23 +33,23 @@ export function Bank() {
   const { can, may, place } = useBooks();
   const { open, done, show, close, finish } = useDialogs<{ name: "add" }>();
   return (
-    <InBook title="Bank and cash">
+    <InBook title={t("Bank and cash")}>
       {(book) => (
         <>
           <PageHeader
-            title="Bank and cash"
-            intro={`Where the money of the ${place} is, according to the books.`}
+            title={t("Bank and cash")}
+            intro={t("Where the money of the {place} is, according to the books.", { place })}
             action={
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 {can("finance.journal.view") && (
                   <Link href="/fixed-deposits" className="link">
-                    Fixed deposits
+                    {t("Fixed deposits")}
                   </Link>
                 )}
                 {may("finance.account.manage") && (
                   <Button onClick={() => show({ name: "add" })}>
                     <Plus aria-hidden />
-                    Add an account
+                    {t("Add an account")}
                   </Button>
                 )}
               </div>
@@ -64,7 +65,10 @@ export function Bank() {
 }
 
 const aboutAccount = (account: MoneyAccount) =>
-  [account.bank_name ?? moneyKinds[account.kind], account.ending && `ending in ${account.ending}`]
+  [
+    account.bank_name ?? moneyKinds[account.kind],
+    account.ending && t("ending in {ending}", { ending: account.ending }),
+  ]
     .filter(Boolean)
     .join(", ");
 
@@ -77,10 +81,10 @@ function AccountList({ book }: { book: Book }) {
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Account</th>
-                <th scope="col">Compared with the bank</th>
+                <th scope="col">{t("Account")}</th>
+                <th scope="col">{t("Compared with the bank")}</th>
                 <th scope="col" className="amount">
-                  In the books
+                  {t("In the books")}
                 </th>
               </tr>
             </thead>
@@ -91,24 +95,26 @@ function AccountList({ book }: { book: Book }) {
                     <Link href={`/bank/${account.id}`} className="link">
                       {account.name}
                     </Link>{" "}
-                    {account.status === "closed" && <Badge>Closed</Badge>}
+                    {account.status === "closed" && <Badge>{t("Closed")}</Badge>}
                     <p className="text-sm text-muted-foreground">{aboutAccount(account)}</p>
                   </td>
-                  <td data-label="Compared with the bank">
+                  <td data-label={t("Compared with the bank")}>
                     {account.open_reconciliation_id ? (
                       <Link
                         href={`/comparisons/${account.open_reconciliation_id}`}
                         className="link"
                       >
-                        Go on comparing
+                        {t("Go on comparing")}
                       </Link>
                     ) : account.compared_until ? (
-                      `Up to ${formatDay(account.compared_until)}`
+                      t("Up to {compared_until}", {
+                        compared_until: formatDay(account.compared_until),
+                      })
                     ) : (
-                      "Not yet"
+                      t("Not yet")
                     )}
                   </td>
-                  <td data-label="In the books" className="amount">
+                  <td data-label={t("In the books")} className="amount">
                     {formatMoney(account.balance_minor, book.currency)}
                   </td>
                 </tr>
@@ -128,7 +134,7 @@ const accountForm = z.object({
   ending: z
     .string()
     .trim()
-    .regex(/^(\d{2,4})?$/, "Enter only the last 2 to 4 digits.")
+    .regex(/^(\d{2,4})?$/, say("Enter only the last 2 to 4 digits."))
     .transform((value) => value || null),
   status: z.enum(["active", "closed"]),
 });
@@ -146,7 +152,9 @@ function AccountForm({
 }) {
   return (
     <FormDialog
-      title={account ? `Edit ${account.name}` : "Add a bank account or cash box"}
+      title={
+        account ? t("Edit {name}", { name: account.name }) : t("Add a bank account or cash box")
+      }
       schema={accountForm}
       defaults={{
         name: account?.name ?? "",
@@ -155,7 +163,7 @@ function AccountForm({
         ending: account?.ending ?? "",
         status: account?.status ?? "active",
       }}
-      save={account ? "Save changes" : "Add account"}
+      save={account ? t("Save changes") : t("Add account")}
       onClose={onClose}
       onSave={async ({ kind, status, ...values }) => {
         if (account) {
@@ -165,7 +173,7 @@ function AccountForm({
               body: { ...values, status, version: account.version },
             }),
           );
-          return onDone("The changes were saved.");
+          return onDone(t("The changes were saved."));
         }
         await call(
           api.POST("/books/{bookId}/money-accounts", {
@@ -173,24 +181,29 @@ function AccountForm({
             body: { ...values, kind },
           }),
         );
-        return onDone(`${values.name} was added.`);
+        return onDone(t("{name} was added.", { name: values.name }));
       }}
     >
       {(form) => (
         <>
           {!account && (
-            <Select form={form} name="kind" label="Kind" options={choices(moneyKinds)} />
+            <Select form={form} name="kind" label={t("Kind")} options={choices(moneyKinds)} />
           )}
-          <Input form={form} name="name" label="Name" hint="Such as: City Bank, current account." />
+          <Input
+            form={form}
+            name="name"
+            label={t("Name")}
+            hint={t("Such as: City Bank, current account.")}
+          />
           {form.watch("kind") !== "cash" && (
             <>
-              <Input form={form} name="bank_name" label="Bank and branch (optional)" />
+              <Input form={form} name="bank_name" label={t("Bank and branch (optional)")} />
               <Input
                 form={form}
                 name="ending"
                 inputMode="numeric"
-                label="Last digits of the account number (optional)"
-                hint="Never the whole number."
+                label={t("Last digits of the account number (optional)")}
+                hint={t("Never the whole number.")}
               />
             </>
           )}
@@ -198,10 +211,10 @@ function AccountForm({
             <Select
               form={form}
               name="status"
-              label="Status"
+              label={t("Status")}
               options={[
-                ["active", "In use"],
-                ["closed", "Closed"],
+                ["active", t("In use")],
+                ["closed", t("Closed")],
               ]}
             />
           )}
@@ -217,7 +230,7 @@ export function MoneyAccountDetails({ id }: { id: string }) {
   const openNew = useOpenNew();
   const { open, done, show, close, finish } = useDialogs<{ name: "edit" | "compare" }>();
   return (
-    <InBook title="Bank and cash">
+    <InBook title={t("Bank and cash")}>
       {(book) => (
         <OneAccount
           book={book}
@@ -226,13 +239,13 @@ export function MoneyAccountDetails({ id }: { id: string }) {
           actions={(account) => (
             <div className="flex flex-wrap gap-3">
               {may("finance.account.manage") && (
-                <Button onClick={() => show({ name: "edit" })}>Edit</Button>
+                <Button onClick={() => show({ name: "edit" })}>{t("Edit")}</Button>
               )}
               {may("finance.bank.reconcile") &&
                 !account.open_reconciliation_id &&
                 account.status === "active" && (
                   <Button variant="primary" onClick={() => show({ name: "compare" })}>
-                    Compare with the statement
+                    {t("Compare with the statement")}
                   </Button>
                 )}
             </div>
@@ -280,8 +293,8 @@ function OneAccount({
         if (!account) {
           return (
             <PageHeader
-              title="Bank and cash"
-              intro="This account does not exist or you cannot see it."
+              title={t("Bank and cash")}
+              intro={t("This account does not exist or you cannot see it.")}
             />
           );
         }
@@ -293,19 +306,19 @@ function OneAccount({
               action={actions(account)}
             />
             <Done message={done} />
-            <Sums currency={book.currency} items={[["In the books", account.balance_minor]]} />
+            <Sums currency={book.currency} items={[[t("In the books"), account.balance_minor]]} />
             <p className="mb-10 flex flex-wrap gap-x-6 gap-y-2">
               <Link href={`/statements/${account.account_id}`} className="link">
-                Everything that went in and out
+                {t("Everything that went in and out")}
               </Link>
               {account.kind !== "cash" && (
                 <Link href={`/bank/${account.id}/statement`} className="link">
-                  Bring in a statement and match it
+                  {t("Bring in a statement and match it")}
                 </Link>
               )}
               {account.open_reconciliation_id && (
                 <Link href={`/comparisons/${account.open_reconciliation_id}`} className="link">
-                  Go on comparing with the statement
+                  {t("Go on comparing with the statement")}
                 </Link>
               )}
             </p>
@@ -331,7 +344,7 @@ function Comparisons({ account, currency }: { account: MoneyAccount; currency: s
       ).data,
   });
   return (
-    <Section title={account.kind === "cash" ? "Counted cash" : "Compared statements"}>
+    <Section title={account.kind === "cash" ? t("Counted cash") : t("Compared statements")}>
       <Loaded query={comparisons}>
         {(all) => {
           const rows = all.filter((row) => row.status !== "discarded");
@@ -339,17 +352,18 @@ function Comparisons({ account, currency }: { account: MoneyAccount; currency: s
             <Panel>
               {rows.length === 0 ? (
                 <Empty>
-                  Compare the books with the statement every month. That is how a missing payment or
-                  a wrong amount is found.
+                  {t(
+                    "Compare the books with the statement every month. That is how a missing payment or a wrong amount is found.",
+                  )}
                 </Empty>
               ) : (
                 <table className="table">
                   <thead>
                     <tr>
-                      <th scope="col">Up to</th>
-                      <th scope="col">Result</th>
+                      <th scope="col">{t("Up to")}</th>
+                      <th scope="col">{t("Result")}</th>
                       <th scope="col" className="amount">
-                        On the statement
+                        {t("On the statement")}
                       </th>
                     </tr>
                   </thead>
@@ -361,14 +375,17 @@ function Comparisons({ account, currency }: { account: MoneyAccount; currency: s
                             {formatDay(row.ends_on)}
                           </Link>
                         </td>
-                        <td data-label="Result">
+                        <td data-label={t("Result")}>
                           {row.status === "open" ? (
-                            <Badge attention>Not finished</Badge>
+                            <Badge attention>{t("Not finished")}</Badge>
                           ) : (
-                            `Agreed, found by ${row.finished_by} on ${formatDate(row.finished_at!)}`
+                            t("Agreed, found by {finished_by} on {finished_at}", {
+                              finished_by: row.finished_by,
+                              finished_at: formatDate(row.finished_at!),
+                            })
                           )}
                         </td>
-                        <td data-label="On the statement" className="amount">
+                        <td data-label={t("On the statement")} className="amount">
                           {formatMoney(row.closing_minor, currency)}
                         </td>
                       </tr>
@@ -390,7 +407,7 @@ const balance = (currency: string) =>
     const below = /^\s*[-−]/.test(typed);
     const amount = minorUnits(typed.replace(/[-−]/, ""), currency);
     if (typeof amount === "number") return below ? -amount : amount;
-    ctx.addIssue({ code: "custom", message: "Enter the balance, such as 1250.50." });
+    ctx.addIssue({ code: "custom", message: t("Enter the balance, such as 1250.50.") });
     return z.NEVER;
   });
 
@@ -407,10 +424,10 @@ function StartComparing({
 }) {
   return (
     <FormDialog
-      title={`Compare ${account.name}`}
+      title={t("Compare {name}", { name: account.name })}
       schema={z.object({ ends_on: day, closing_minor: balance(book.currency) })}
       defaults={{ ends_on: "", closing_minor: "" }}
-      save="Start"
+      save={t("Start")}
       onClose={onClose}
       onSave={async (body) => {
         const { data } = await call(
@@ -426,20 +443,22 @@ function StartComparing({
         <>
           <p>
             {account.kind === "cash"
-              ? "Count the cash first."
-              : "Take the statement of the bank to hand."}
+              ? t("Count the cash first.")
+              : t("Take the statement of the bank to hand.")}
           </p>
           <Input
             form={form}
             name="ends_on"
             type="date"
-            label={account.kind === "cash" ? "Counted at the end of" : "Last day of the statement"}
+            label={
+              account.kind === "cash" ? t("Counted at the end of") : t("Last day of the statement")
+            }
           />
           <Input
             form={form}
             name="closing_minor"
             inputMode="decimal"
-            label={`Balance on that day in ${book.currency}`}
+            label={t("Balance on that day in {currency}", { currency: book.currency })}
           />
         </>
       )}
@@ -470,7 +489,7 @@ export function Comparison({ id }: { id: string }) {
     onSettled: () => query.refetch(),
   });
   return (
-    <InBook title="Compare with the statement">
+    <InBook title={t("Compare with the statement")}>
       {({ currency }) => (
         <Loaded query={query}>
           {(comparison) => {
@@ -487,24 +506,35 @@ export function Comparison({ id }: { id: string }) {
                   </Link>
                 </p>
                 <PageHeader
-                  title={`${comparison.name} up to ${formatDay(comparison.ends_on)}`}
+                  title={t("{name} up to {ends_on}", {
+                    name: comparison.name,
+                    ends_on: formatDay(comparison.ends_on),
+                  })}
                   intro={
                     comparison.status === "open"
-                      ? "Tick every entry that is on the statement. Once the difference is zero, you can finish."
+                      ? t(
+                          "Tick every entry that is on the statement. Once the difference is zero, you can finish.",
+                        )
                       : comparison.status === "finished"
-                        ? `The books and the statement agreed. ${comparison.finished_by} finished this on ${formatDate(comparison.finished_at!)}.`
-                        : "This comparison was discarded."
+                        ? t(
+                            "The books and the statement agreed. {finished_by} finished this on {finished_at}.",
+                            {
+                              finished_by: comparison.finished_by,
+                              finished_at: formatDate(comparison.finished_at!),
+                            },
+                          )
+                        : t("This comparison was discarded.")
                   }
                   action={
                     works && (
                       <div className="flex flex-wrap gap-3">
-                        <Button onClick={() => show({ name: "discard" })}>Discard</Button>
+                        <Button onClick={() => show({ name: "discard" })}>{t("Discard")}</Button>
                         <Button
                           variant="primary"
                           disabled={comparison.difference_minor !== 0 || mark.isPending}
                           onClick={() => show({ name: "finish" })}
                         >
-                          Finish
+                          {t("Finish")}
                         </Button>
                       </div>
                     )
@@ -515,16 +545,16 @@ export function Comparison({ id }: { id: string }) {
                   <Sums
                     currency={currency}
                     items={[
-                      ["Difference", comparison.difference_minor],
-                      ["On the statement", comparison.closing_minor],
-                      ["Last statement", comparison.opening_minor],
-                      ["Ticked", comparison.found_minor],
+                      [t("Difference"), comparison.difference_minor],
+                      [t("On the statement"), comparison.closing_minor],
+                      [t("Last statement"), comparison.opening_minor],
+                      [t("Ticked"), comparison.found_minor],
                     ]}
                   />
                 </div>
                 <FormError message={mark.error ? errorMessage(mark.error) : undefined} />
                 <Section
-                  title="Entries"
+                  title={t("Entries")}
                   action={
                     works &&
                     missing.length > 1 && (
@@ -535,14 +565,14 @@ export function Comparison({ id }: { id: string }) {
                           mark.mutate({ line_ids: missing.map((line) => line.id), found: true })
                         }
                       >
-                        Tick all {missing.length} that are left
+                        {t("Tick all {count} that are left", { count: missing.length })}
                       </Button>
                     )
                   }
                 >
                   <Panel>
                     {comparison.lines.length === 0 ? (
-                      <Empty>The books have no entry for this time.</Empty>
+                      <Empty>{t("The books have no entry for this time.")}</Empty>
                     ) : (
                       <ul className="divide-y divide-border">
                         {comparison.lines.map((line) => (
@@ -562,7 +592,10 @@ export function Comparison({ id }: { id: string }) {
                                   {line.narration}
                                 </span>
                                 <span className="block text-sm text-muted-foreground">
-                                  {formatDay(line.posted_on)}, entry {line.number}
+                                  {t("{posted_on}, entry {number}", {
+                                    posted_on: formatDay(line.posted_on),
+                                    number: line.number,
+                                  })}
                                 </span>
                               </span>
                               <span className="amount font-medium">
@@ -577,43 +610,45 @@ export function Comparison({ id }: { id: string }) {
                 </Section>
                 {works && (
                   <p className="mt-6 max-w-prose text-muted-foreground">
-                    Is something on the statement that is not here, such as interest or a fee?
-                    Record it as an expense{can("finance.journal.create") && " or as an entry"}, and
-                    it appears in this list.
+                    {t(
+                      "Is something on the statement that is not here, such as interest or a fee? Record it as an expense{value}, and it appears in this list.",
+                      { value: can("finance.journal.create") && t(" or as an entry") },
+                    )}
                   </p>
                 )}
                 {open?.name === "finish" && (
                   <ActionDialog
-                    title="Finish this comparison?"
-                    confirm="Finish"
+                    title={t("Finish this comparison?")}
+                    confirm={t("Finish")}
                     tone="primary"
                     onClose={close}
                     onSave={async () => {
                       await call(
                         api.POST("/reconciliations/{reconciliationId}/finish", { params }),
                       );
-                      await finish("The books agree with the statement.");
+                      await finish(t("The books agree with the statement."));
                     }}
                   >
                     <p>
-                      The ticks stay as they are from now on. The next comparison begins with the
-                      entries that are left.
+                      {t(
+                        "The ticks stay as they are from now on. The next comparison begins with the entries that are left.",
+                      )}
                     </p>
                   </ActionDialog>
                 )}
                 {open?.name === "discard" && (
                   <ActionDialog
-                    title="Discard this comparison?"
-                    confirm="Discard"
+                    title={t("Discard this comparison?")}
+                    confirm={t("Discard")}
                     onClose={close}
                     onSave={async () => {
                       await call(
                         api.POST("/reconciliations/{reconciliationId}/discard", { params }),
                       );
-                      await finish("The comparison was discarded.");
+                      await finish(t("The comparison was discarded."));
                     }}
                   >
-                    <p>The ticks are lost. The entries stay as they are.</p>
+                    <p>{t("The ticks are lost. The entries stay as they are.")}</p>
                   </ActionDialog>
                 )}
               </>

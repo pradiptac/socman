@@ -262,7 +262,8 @@ FROM finance.deposits d JOIN finance.books b ON b.id = d.book_id AND b.club_id I
 WHERE d.unit_id = @unit_id AND d.status = 'received' AND d.amount_minor > d.returned_minor + d.kept_minor ORDER BY d.number;
 
 -- name: ListBookingsAhead :many
-SELECT b.id, p.name AS place_name, b.starts_at, b.status FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id
+SELECT b.id, p.name AS place_name, b.starts_at, b.status, EXISTS (SELECT 1 FROM finance.billed_bookings x WHERE x.booking_id = b.id) AS billed
+FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id
 WHERE b.unit_id = @unit_id AND b.ends_at > now() AND b.status IN ('requested', 'booked') ORDER BY b.starts_at, b.id LIMIT 200;
 
 -- name: ListAgreements :many

@@ -7,6 +7,7 @@ import { Done } from "@/components/forms";
 import { Loaded, LoadMore, PageHeader, Panel, Section } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { formatDay } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -46,25 +47,25 @@ export function PlanAndInvoices() {
   return (
     <>
       <PageHeader
-        title="Plan and invoices"
-        intro="What this account can use, how many units it has, and what it pays."
+        title={t("Plan and invoices")}
+        intro={t("What this account can use, how many units it has, and what it pays.")}
       />
       <Done message={done} />
       <Loaded query={customers}>
         {(sold) => (
           <div className="space-y-10">
             {sold.length > 0 && (
-              <Section title="Your customers">
+              <Section title={t("Your customers")}>
                 <Panel>
                   <table className="table">
                     <thead>
                       <tr>
-                        <th scope="col">Customer</th>
-                        <th scope="col">Plan</th>
+                        <th scope="col">{t("Customer")}</th>
+                        <th scope="col">{t("Plan")}</th>
                         <th scope="col" className="amount">
-                          Units
+                          {t("Units")}
                         </th>
-                        <th scope="col">State</th>
+                        <th scope="col">{t("State")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -75,22 +76,24 @@ export function PlanAndInvoices() {
                               {c.name}
                             </Link>
                           </td>
-                          <td data-label="Plan">
-                            {c.plan_name ? planAndTerm(c.plan_name, c.term) : "None yet"}
+                          <td data-label={t("Plan")}>
+                            {c.plan_name ? planAndTerm(c.plan_name, c.term) : t("None yet")}
                             {c.next_plan_name && (
                               <p className="text-sm text-muted-foreground">
-                                Next: {c.next_plan_name}
+                                {t("Next: {next_plan_name}", { next_plan_name: c.next_plan_name })}
                               </p>
                             )}
                           </td>
-                          <td data-label="Units" className="amount">
+                          <td data-label={t("Units")} className="amount">
                             {c.units}
                           </td>
-                          <td data-label="State">
+                          <td data-label={t("State")}>
                             <StatusBadge status={c.status} />
                             {c.status === "trial" && c.trial_ends_on && (
                               <p className="mt-1 text-sm text-muted-foreground">
-                                Until {formatDay(c.trial_ends_on)}
+                                {t("Until {trial_ends_on}", {
+                                  trial_ends_on: formatDay(c.trial_ends_on),
+                                })}
                               </p>
                             )}
                           </td>
@@ -122,7 +125,7 @@ export function PlanAndInvoices() {
                                   },
                                 }),
                               );
-                              await finish(`${offer.name} was chosen.`);
+                              await finish(t("{name} was chosen.", { name: offer.name }));
                             }
                           : undefined
                       }
@@ -151,12 +154,12 @@ function OurInvoices({ customers }: { customers: boolean }) {
     ),
   );
   return (
-    <Section title="Invoices">
+    <Section title={t("Invoices")}>
       <Loaded query={invoices}>
         {(rows) => (
           <Panel>
             <InvoiceTable rows={rows} customers={customers} href={(id) => `/plan/invoices/${id}`} />
-            <LoadMore query={invoices} words="Show earlier invoices" />
+            <LoadMore query={invoices} words={t("Show earlier invoices")} />
           </Panel>
         )}
       </Loaded>
@@ -178,7 +181,7 @@ export function CustomerPlan({ id }: { id: string }) {
       ]);
       return {
         s: subscription.data,
-        name: customers.data.find((c) => c.id === id)?.name ?? "Customer",
+        name: customers.data.find((c) => c.id === id)?.name ?? t("Customer"),
       };
     },
   });
@@ -189,12 +192,12 @@ export function CustomerPlan({ id }: { id: string }) {
         <>
           <p className="mb-4">
             <Link href="/plan" className="link">
-              Plan and invoices
+              {t("Plan and invoices")}
             </Link>
           </p>
           <PageHeader
             title={name}
-            intro="You get the invoices for this customer. They see their plan, but no prices."
+            intro={t("You get the invoices for this customer. They see their plan, but no prices.")}
           />
           <Done message={done} />
           <div className="space-y-10">
@@ -210,7 +213,9 @@ export function CustomerPlan({ id }: { id: string }) {
                           body: { plan_id: offer.plan_id, term: offer.term, version: s.version },
                         }),
                       );
-                      await finish(`${offer.name} was chosen for ${name}.`);
+                      await finish(
+                        t("{name} was chosen for {name2}.", { name: offer.name, name2: name }),
+                      );
                     }
                   : undefined
               }

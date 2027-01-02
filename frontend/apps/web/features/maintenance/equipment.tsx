@@ -9,6 +9,7 @@ import { FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, LoadMore, PageHeader, Panel } from "@/components/ui";
 import { api, call, type Asset } from "@/lib/api/client";
 import { chosen, optionalDay, optionalText, text } from "@/lib/forms";
+import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -34,25 +35,25 @@ export function Equipment() {
     <>
       <MaintenanceTabs />
       <PageHeader
-        title="Equipment"
+        title={t("Equipment")}
         intro={
           can("maintenance.ticket.assign") || !can("maintenance.ticket.work")
-            ? "Pumps, lifts, generators and whatever else needs regular care."
-            : "What you have work on at the moment."
+            ? t("Pumps, lifts, generators and whatever else needs regular care.")
+            : t("What you have work on at the moment.")
         }
         action={
           may("maintenance.asset.manage") && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add equipment
+              {t("Add equipment")}
             </Button>
           )
         }
       />
       <input
         type="search"
-        aria-label="Search equipment"
-        placeholder="Number, name or place"
+        aria-label={t("Search equipment")}
+        placeholder={t("Number, name or place")}
         className="control mb-4 max-w-sm"
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
@@ -61,15 +62,17 @@ export function Equipment() {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>{search ? "No equipment matches." : "There is no equipment here."}</Empty>
+              <Empty>
+                {search ? t("No equipment matches.") : t("There is no equipment here.")}
+              </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Number</th>
-                    <th scope="col">Place</th>
-                    <th scope="col">Kind</th>
+                    <th scope="col">{t("Name")}</th>
+                    <th scope="col">{t("Number")}</th>
+                    <th scope="col">{t("Place")}</th>
+                    <th scope="col">{t("Kind")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -79,17 +82,17 @@ export function Equipment() {
                         <Link href={`/equipment/${asset.id}`} className="link">
                           {asset.name}
                         </Link>{" "}
-                        {asset.status === "retired" && <Badge>Out of use</Badge>}
+                        {asset.status === "retired" && <Badge>{t("Out of use")}</Badge>}
                       </td>
-                      <td data-label="Number">{asset.code}</td>
-                      <td data-label="Place">{asset.place ?? "Not recorded"}</td>
-                      <td data-label="Kind">{asset.category_name}</td>
+                      <td data-label={t("Number")}>{asset.code}</td>
+                      <td data-label={t("Place")}>{asset.place ?? t("Not recorded")}</td>
+                      <td data-label={t("Kind")}>{asset.category_name}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
-            <LoadMore query={assets} words="Show more" />
+            <LoadMore query={assets} words={t("Show more")} />
           </Panel>
         )}
       </Loaded>
@@ -101,7 +104,7 @@ export function Equipment() {
 const assetForm = z.object({
   name: text(120),
   code: text(40),
-  category_id: chosen("Choose a kind."),
+  category_id: chosen(say("Choose a kind.")),
   place: optionalText(120),
   manufacturer: optionalText(120),
   model: optionalText(120),
@@ -124,7 +127,7 @@ export function AssetForm({
   if (!categories.data) return null;
   return (
     <FormDialog
-      title={asset ? `Edit ${asset.name}` : "Add equipment"}
+      title={asset ? t("Edit {name}", { name: asset.name }) : t("Add equipment")}
       schema={assetForm}
       defaults={{
         name: asset?.name ?? "",
@@ -136,7 +139,7 @@ export function AssetForm({
         serial_number: asset?.serial_number ?? "",
         installed_on: asset?.installed_on ?? "",
       }}
-      save={asset ? "Save changes" : "Add equipment"}
+      save={asset ? t("Save changes") : t("Add equipment")}
       onClose={onClose}
       onSave={async (values) => {
         if (asset) {
@@ -159,22 +162,32 @@ export function AssetForm({
     >
       {(form) => (
         <>
-          <Input form={form} name="name" label="Name" hint="Such as Lift in Aster." />
-          <Input form={form} name="code" label="Number" hint="As on its label, such as LFT-A." />
+          <Input form={form} name="name" label={t("Name")} hint={t("Such as Lift in Aster.")} />
+          <Input
+            form={form}
+            name="code"
+            label={t("Number")}
+            hint={t("As on its label, such as LFT-A.")}
+          />
           <Select
             form={form}
             name="category_id"
-            label="Kind of request"
-            hint="It decides which team looks after it."
-            empty="Choose one"
+            label={t("Kind of request")}
+            hint={t("It decides which team looks after it.")}
+            empty={t("Choose one")}
             options={categoryChoices(categories.data, asset?.category_id)}
           />
-          <Input form={form} name="place" label="Place (optional)" />
+          <Input form={form} name="place" label={t("Place (optional)")} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input form={form} name="manufacturer" label="Maker (optional)" />
-            <Input form={form} name="model" label="Model (optional)" />
-            <Input form={form} name="serial_number" label="Serial number (optional)" />
-            <Input form={form} name="installed_on" type="date" label="In use since (optional)" />
+            <Input form={form} name="manufacturer" label={t("Maker (optional)")} />
+            <Input form={form} name="model" label={t("Model (optional)")} />
+            <Input form={form} name="serial_number" label={t("Serial number (optional)")} />
+            <Input
+              form={form}
+              name="installed_on"
+              type="date"
+              label={t("In use since (optional)")}
+            />
           </div>
         </>
       )}

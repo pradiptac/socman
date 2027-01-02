@@ -1,7 +1,8 @@
 import { expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
+import { readInHindi } from "./hindi";
 
 test("a society hires a management company and ends it again", async ({ page, browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   await signIn(page, "sunrise.office@example.com");
   await turnOnTwoStep(page);
   const dialog = page.getByRole("dialog");
@@ -60,4 +61,5 @@ test("a society hires a management company and ends it again", async ({ page, br
   await expect(worker.getByText("Sunrise Cooperative Housing Society")).toHaveCount(0);
   await company.reload();
   await expect(company.getByText("Reason: The contract ended")).toBeVisible();
+  await readInHindi(company, ["/"], true);
 });

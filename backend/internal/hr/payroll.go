@@ -160,7 +160,8 @@ type PayrollRun struct {
 	Decisions     []approval.Decision `json:"decisions"`
 	CanDecide     bool                `json:"can_decide"`
 	// Can lists what the reader may do. Records is null for whoever only approves the total.
-	Can []string `json:"can"`
+	Can     []string `json:"can"`
+	InBooks InBooks  `json:"in_books"`
 }
 
 func (s *Service) PayrollRun(ctx context.Context, p *authorization.Principal, id uuid.UUID) (out PayrollRun, err error) {
@@ -192,6 +193,9 @@ func (s *Service) PayrollRun(ctx context.Context, p *authorization.Principal, id
 			if p.Holds(permission, at.resource(p)) {
 				out.Can = append(out.Can, permission)
 			}
+		}
+		if out.InBooks, err = inBooks(ctx, q, p, r, t.PayMinor); err != nil {
+			return err
 		}
 		if out.Decisions, err = approval.History(ctx, q, p, approval.Payroll, id); err != nil {
 			return err
@@ -303,6 +307,9 @@ func (s *Service) ApprovePayroll(ctx context.Context, p *authorization.Principal
 			return err
 		}
 		if err := move(ctx, q, p, r, "approve", approved, map[string]any{"people": t.People, "pay_minor": t.PayMinor, "currency": society.Currency}, waiting); err != nil {
+			return err
+		}
+		if err := afterApproval(ctx, q, r, t.PayMinor, p.UserID); err != nil {
 			return err
 		}
 		rows, err := q.ListPayrollPeople(ctx, id)

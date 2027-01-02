@@ -9,6 +9,7 @@ import { Badge, Button, Empty, Field, Loaded, Panel, Section } from "@/component
 import { api, call, type Book, type MonthlyBudget } from "@/lib/api/client";
 import { optionalMoney } from "@/lib/forms";
 import { formatMoney, formatMonth, today, typedMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { useBooks } from "./data";
@@ -53,12 +54,12 @@ export function BudgetByMonth({ book, yearId }: { book: Book; yearId: string }) 
           }));
           return (
             <Section
-              title="Month by month"
+              title={t("Month by month")}
               action={
                 line &&
                 may("finance.budget.manage") && (
                   <Button onClick={() => show({ name: "edit", plan, line })}>
-                    Change the months
+                    {t("Change the months")}
                   </Button>
                 )
               }
@@ -66,24 +67,25 @@ export function BudgetByMonth({ book, yearId }: { book: Book; yearId: string }) 
               {planned.length === 0 ? (
                 <Panel>
                   <Empty>
-                    Enter a budget for the year first. It is then split over the months.
+                    {t("Enter a budget for the year first. It is then split over the months.")}
                   </Empty>
                 </Panel>
               ) : (
                 <>
                   <p className="mb-4 text-muted-foreground">
-                    The budget of the year is split evenly. To plan more for one month, choose an
-                    account and change its months.
+                    {t(
+                      "The budget of the year is split evenly. To plan more for one month, choose an account and change its months.",
+                    )}
                   </p>
                   <div className="mb-4 max-w-sm">
-                    <Field label="Account">
+                    <Field label={t("Account")}>
                       {(props) => (
                         <select
                           value={line ? account : everything}
                           onChange={(event) => setAccount(event.target.value)}
                           {...props}
                         >
-                          <option value={everything}>All accounts with a budget</option>
+                          <option value={everything}>{t("All accounts with a budget")}</option>
                           {planned.map((each) => (
                             <option key={each.account_id} value={each.account_id}>
                               {each.code} {each.name}
@@ -97,15 +99,15 @@ export function BudgetByMonth({ book, yearId }: { book: Book; yearId: string }) 
                     <table className="table">
                       <thead>
                         <tr>
-                          <th scope="col">Month</th>
+                          <th scope="col">{t("Month")}</th>
                           <th scope="col" className="amount">
-                            Planned
+                            {t("Planned")}
                           </th>
                           <th scope="col" className="amount">
-                            Spent
+                            {t("Spent")}
                           </th>
                           <th scope="col" className="amount">
-                            Left
+                            {t("Left")}
                           </th>
                         </tr>
                       </thead>
@@ -113,18 +115,19 @@ export function BudgetByMonth({ book, yearId }: { book: Book; yearId: string }) 
                         {rows.map((row) => (
                           <tr key={row.month}>
                             <td>
-                              {formatMonth(row.month)} {row.byHand && <Badge>Set by hand</Badge>}{" "}
+                              {formatMonth(row.month)}{" "}
+                              {row.byHand && <Badge>{t("Set by hand")}</Badge>}{" "}
                               {row.spent > row.planned && row.month <= today() && (
-                                <Badge attention>Over the plan</Badge>
+                                <Badge attention>{t("Over the plan")}</Badge>
                               )}
                             </td>
-                            <td data-label="Planned" className="amount">
+                            <td data-label={t("Planned")} className="amount">
                               {money(row.planned)}
                             </td>
-                            <td data-label="Spent" className="amount">
+                            <td data-label={t("Spent")} className="amount">
                               {money(row.spent)}
                             </td>
-                            <td data-label="Left" className="amount font-semibold">
+                            <td data-label={t("Left")} className="amount font-semibold">
                               {money(row.planned - row.spent)}
                             </td>
                           </tr>
@@ -160,14 +163,14 @@ function EditMonths({
 }) {
   return (
     <FormDialog
-      title={`Months of ${line.name}`}
+      title={t("Months of {name}", { name: line.name })}
       schema={z.object({ months: z.array(optionalMoney(book.currency)) })}
       defaults={{
         months: line.months.map((month) =>
           month.by_hand ? typedMoney(month.planned_minor ?? 0, book.currency) : "",
         ),
       }}
-      save="Save months"
+      save={t("Save months")}
       onClose={onClose}
       onSave={async ({ months }) => {
         await call(
@@ -180,14 +183,16 @@ function EditMonths({
             },
           }),
         );
-        await onDone(`The months of ${line.name} were saved.`);
+        await onDone(t("The months of {name} were saved.", { name: line.name }));
       }}
     >
       {(form) => (
         <>
           <p>
-            The budget for {plan.year} is {formatMoney(line.budget_minor ?? 0, book.currency)}.
-            Months that you leave empty share what is left of it.
+            {t(
+              "The budget for {year} is {budget_minor}. Months that you leave empty share what is left of it.",
+              { year: plan.year, budget_minor: formatMoney(line.budget_minor ?? 0, book.currency) },
+            )}
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             {plan.months.map((month, i) => (
@@ -197,7 +202,9 @@ function EditMonths({
                 name={`months.${i}`}
                 inputMode="decimal"
                 label={formatMonth(month)}
-                hint={`Now ${formatMoney(line.months[i]!.planned_minor ?? 0, book.currency)}`}
+                hint={t("Now {planned_minor}", {
+                  planned_minor: formatMoney(line.months[i]!.planned_minor ?? 0, book.currency),
+                })}
               />
             ))}
           </div>

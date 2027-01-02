@@ -12,6 +12,7 @@ import { Badge, Button, Empty, Field, Loaded, PageHeader, Panel } from "@/compon
 import { api, call, type Employee, type Workplace } from "@/lib/api/client";
 import { day, optionalEmail, optionalMoney, optionalText, text } from "@/lib/forms";
 import { formatDay, today } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -25,21 +26,21 @@ export function People() {
   const openNew = useOpenNew();
   const { open, show, close } = useDialogs<{ name: "add" }>();
   return (
-    <InWorkplace title="Staff">
+    <InWorkplace title={t("Staff")}>
       {(place) => (
         <>
           <PageHeader
-            title="Staff"
+            title={t("Staff")}
             intro={
               can("employee.view") || !place.leads
-                ? `People who work for ${place.name}.`
-                : "People whose supervisor you are."
+                ? t("People who work for {name}.", { name: place.name })
+                : t("People whose supervisor you are.")
             }
             action={
               may("employee.manage") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
                   <Plus aria-hidden />
-                  Add someone
+                  {t("Add someone")}
                 </Button>
               )
             }
@@ -78,9 +79,9 @@ function Summary({ place }: { place: Workplace }) {
       {({ people, present, on_leave, leave_waiting }) => (
         <Figures
           items={[
-            { label: "Here today", value: `${present} of ${people}` },
-            { label: "On leave today", value: on_leave },
-            { label: "Requests for leave waiting", value: leave_waiting },
+            { label: t("Here today"), value: t("{present} of {people}", { present, people }) },
+            { label: t("On leave today"), value: on_leave },
+            { label: t("Requests for leave waiting"), value: leave_waiting },
           ]}
         />
       )}
@@ -100,11 +101,11 @@ function PeopleList({ place }: { place: Workplace }) {
     <>
       <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-2">
         <div className="w-full max-w-sm">
-          <Field label="Find someone">
+          <Field label={t("Find someone")}>
             {(props) => (
               <input
                 type="search"
-                placeholder="Name or work"
+                placeholder={t("Name or work")}
                 value={typed}
                 onChange={(event) => setTyped(event.target.value)}
                 {...props}
@@ -119,7 +120,7 @@ function PeopleList({ place }: { place: Workplace }) {
             checked={former}
             onChange={(event) => setFormer(event.target.checked)}
           />
-          Only people who have left
+          {t("Only people who have left")}
         </label>
       </div>
       <Loaded query={people}>
@@ -127,16 +128,20 @@ function PeopleList({ place }: { place: Workplace }) {
           <Panel>
             {rows.length === 0 ? (
               <Empty>
-                {search ? "Nobody matches." : former ? "Nobody has left yet." : "Nobody yet."}
+                {search
+                  ? t("Nobody matches.")
+                  : former
+                    ? t("Nobody has left yet.")
+                    : t("Nobody yet.")}
               </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Work</th>
-                    <th scope="col">Supervisor</th>
-                    <th scope="col">Phone</th>
+                    <th scope="col">{t("Name")}</th>
+                    <th scope="col">{t("Work")}</th>
+                    <th scope="col">{t("Supervisor")}</th>
+                    <th scope="col">{t("Phone")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -148,13 +153,15 @@ function PeopleList({ place }: { place: Workplace }) {
                         </Link>{" "}
                         {person.left_on && (
                           <Badge attention={person.left_on >= today()}>
-                            {person.left_on < today() ? "Left on" : "Leaves on"}{" "}
+                            {person.left_on < today() ? t("Left on") : t("Leaves on")}{" "}
                             {formatDay(person.left_on)}
                           </Badge>
                         )}
-                        <p className="text-sm text-muted-foreground">Number {person.number}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {t("Number {number}", { number: person.number })}
+                        </p>
                       </td>
-                      <td data-label="Work">
+                      <td data-label={t("Work")}>
                         {person.job_title}
                         {person.department_name && (
                           <span className="block text-sm text-muted-foreground">
@@ -162,8 +169,8 @@ function PeopleList({ place }: { place: Workplace }) {
                           </span>
                         )}
                       </td>
-                      <td data-label="Supervisor">{person.supervisor_name ?? "Nobody"}</td>
-                      <td data-label="Phone">{person.phone ?? "Not recorded"}</td>
+                      <td data-label={t("Supervisor")}>{person.supervisor_name ?? t("Nobody")}</td>
+                      <td data-label={t("Phone")}>{person.phone ?? t("Not recorded")}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -206,7 +213,7 @@ export function EmployeeForm({
   const departments = (teams.data ?? []).filter((team) => team.club_id === place.club_id);
   return (
     <FormDialog
-      title={employee ? "Edit details" : "Add someone"}
+      title={employee ? t("Edit details") : t("Add someone")}
       schema={z.object({
         name: text(120),
         job_title: text(80),
@@ -231,7 +238,7 @@ export function EmployeeForm({
         days_off: (employee?.days_off ?? [0]).map(String),
         monthly_minor: "",
       }}
-      save={employee ? "Save details" : "Add"}
+      save={employee ? t("Save details") : t("Add")}
       onClose={onClose}
       onSave={async ({ monthly_minor, ...body }, key) => {
         if (employee) {
@@ -254,52 +261,52 @@ export function EmployeeForm({
     >
       {(form) => (
         <>
-          <Input form={form} name="name" label="Name" />
+          <Input form={form} name="name" label={t("Name")} />
           <div className="grid items-end gap-4 sm:grid-cols-2">
-            <Input form={form} name="job_title" label="Work" hint="Such as: Gardener." />
+            <Input form={form} name="job_title" label={t("Work")} hint={t("Such as: Gardener.")} />
             <Select
               form={form}
               name="kind"
-              label="Kind"
+              label={t("Kind")}
               options={Object.entries(employmentKinds)}
             />
-            <Input form={form} name="joined_on" type="date" label="First day" />
-            <Input form={form} name="phone" type="tel" label="Phone (optional)" />
+            <Input form={form} name="joined_on" type="date" label={t("First day")} />
+            <Input form={form} name="phone" type="tel" label={t("Phone (optional)")} />
           </div>
           <Input
             form={form}
             name="email"
             type="email"
-            label="Email (optional)"
-            hint="Needed for a login, with which they check in and ask for leave."
+            label={t("Email (optional)")}
+            hint={t("Needed for a login, with which they check in and ask for leave.")}
           />
           <div className="grid items-end gap-4 sm:grid-cols-2">
             {departments.length > 0 && (
               <Select
                 form={form}
                 name="department_id"
-                label="Team"
-                empty="None"
+                label={t("Team")}
+                empty={t("None")}
                 options={departments.map((team) => [team.id, team.name])}
               />
             )}
             <Select
               form={form}
               name="supervisor_id"
-              label="Supervisor"
-              empty="Nobody"
+              label={t("Supervisor")}
+              empty={t("Nobody")}
               options={people.data
                 .filter((person) => person.id !== employee?.id)
                 .map((person) => [person.id, `${person.name}, ${person.job_title}`])}
             />
           </div>
-          <Checks form={form} name="days_off" label="Free every week" options={weekdays()} />
+          <Checks form={form} name="days_off" label={t("Free every week")} options={weekdays()} />
           {setsPay && (
             <Input
               form={form}
               name="monthly_minor"
               inputMode="decimal"
-              label={`Pay for a month in ${place.currency} (optional)`}
+              label={t("Pay for a month in {currency} (optional)", { currency: place.currency })}
             />
           )}
         </>

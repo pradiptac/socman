@@ -200,8 +200,10 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (*author
 		if row.PrimaryEmail != nil {
 			p.Email = *row.PrimaryEmail
 		}
-		if err := q.TouchSession(ctx, row.ID); err != nil {
-			return err
+		if row.SeenLongAgo {
+			if err := q.TouchSession(ctx, row.ID); err != nil {
+				return err
+			}
 		}
 		if p.MFAPending() || !row.ContextValid {
 			return nil

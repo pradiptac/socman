@@ -6,6 +6,7 @@ import { useDeferredValue, useId, useRef, useState } from "react";
 
 import { Button, Loaded } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
+import { t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
 export type Person = { id: string; name: string };
@@ -49,11 +50,17 @@ function PersonSearch({
       <p id={`${id}-hint`} className="text-sm text-muted-foreground">
         {hint ?? (
           <>
-            Someone who is missing here has to be added under{" "}
-            <Link href="/residents" className="link">
-              Residents
-            </Link>{" "}
-            first.
+            {tx(
+              "Someone who is missing here has to be added under <1>Residents</1> first.",
+              {},
+              {
+                1: (inner) => (
+                  <Link href="/residents" className="link">
+                    {inner}
+                  </Link>
+                ),
+              },
+            )}
           </>
         )}
       </p>
@@ -62,7 +69,7 @@ function PersonSearch({
         id={id}
         type="search"
         autoComplete="off"
-        placeholder="Search by name"
+        placeholder={t("Search by name")}
         className="control"
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
@@ -81,11 +88,11 @@ function PersonSearch({
           const found = all.filter((person) => !without.includes(person.id));
           return (
             <ul
-              aria-label="People found"
+              aria-label={t("People found")}
               className="max-h-48 overflow-y-auto rounded-md border border-border"
             >
               {found.length === 0 && (
-                <li className="px-3 py-2 text-muted-foreground">Nobody found.</li>
+                <li className="px-3 py-2 text-muted-foreground">{t("Nobody found.")}</li>
               )}
               {found.map((person) => (
                 <li key={person.id}>
@@ -135,7 +142,7 @@ export function PersonField({
         <span className="font-semibold">{value.name}</span>
         {/* The search field that had the focus is gone. */}
         <Button autoFocus variant="quiet" onClick={() => onChange(null)}>
-          Choose someone else
+          {t("Choose someone else")}
         </Button>
       </p>
       {error && <p className="text-sm font-medium text-destructive">{error}</p>}
@@ -164,13 +171,14 @@ export function PeopleField({
   return (
     <div className="space-y-3">
       {people.length > 0 && (
-        <ul aria-label="People chosen" className="space-y-2">
+        <ul aria-label={t("People chosen")} className="space-y-2">
           {people.map((person, index) => (
             <li key={person.id} className="rounded-md bg-muted px-3 py-2">
               <div className="flex flex-wrap items-center justify-between gap-x-4">
                 <span className="font-semibold">{person.name}</span>
                 <Button variant="quiet" onClick={() => onRemove(index)}>
-                  Remove<span className="sr-only"> {person.name}</span>
+                  {t("Remove")}
+                  <span className="sr-only"> {person.name}</span>
                 </Button>
               </div>
               {children(index, person)}

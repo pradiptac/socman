@@ -15,6 +15,7 @@ import {
 } from "@/lib/api/client";
 import { chosen, money, optionalMoney, optionalText, text, useIdempotencyKey } from "@/lib/forms";
 import { formatMoney, typedMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 
 import { useAccounts, useBook, useMoneyAccounts } from "./data";
 import { methods } from "./words";
@@ -26,7 +27,7 @@ const send = (bookId: string, body: NewCorrection, key: string) =>
       body,
     }),
   );
-const asked = "You asked for it. It happens once someone else approves.";
+const asked = () => t("You asked for it. It happens once someone else approves.");
 
 /** What was posted stays. Someone else decides whether its opposite is posted as well. */
 export function AskToUndo({
@@ -50,18 +51,19 @@ export function AskToUndo({
   return (
     <ReasonDialog
       title={title}
-      confirm="Ask for approval"
+      confirm={t("Ask for approval")}
       onClose={onClose}
       onSave={async (reason) => {
         const body = { kind, subject_id: subjectId, reason };
         await send(bookId, body, key(body));
-        await onDone(asked);
+        await onDone(asked());
       }}
     >
       {children}
       <p>
-        The original stays in the books, and an entry that cancels it is added next to it. Someone
-        else has to approve that.
+        {t(
+          "The original stays in the books, and an entry that cancels it is added next to it. Someone else has to approve that.",
+        )}
       </p>
     </ReasonDialog>
   );
@@ -70,7 +72,7 @@ export function AskToUndo({
 const refundForm = (currency: string) =>
   z.object({
     amount_minor: money(currency),
-    money_account_id: chosen("Choose where the money comes from."),
+    money_account_id: chosen(t("Choose where the money comes from.")),
     method: z.enum(codesOf(methods)),
     reference: optionalText(80),
     reason: text(500),
@@ -98,7 +100,7 @@ export function PayBack({
   const { currency } = of;
   return (
     <FormDialog
-      title={`Pay back from ${name}`}
+      title={t("Pay back from {name}", { name })}
       schema={refundForm(currency)}
       defaults={{
         amount_minor: typedMoney(of.left_minor, currency),
@@ -107,11 +109,11 @@ export function PayBack({
         reference: "",
         reason: "",
       }}
-      save="Ask for approval"
+      save={t("Ask for approval")}
       onClose={onClose}
       onSave={async (values, key) => {
         await send(of.book_id, { ...values, kind, subject_id: of.id }, key);
-        await onDone(asked);
+        await onDone(asked());
       }}
     >
       {(form) => (
@@ -122,21 +124,21 @@ export function PayBack({
               form={form}
               name="amount_minor"
               inputMode="decimal"
-              label={`Amount in ${currency}`}
+              label={t("Amount in {currency}", { currency })}
             />
-            <Select form={form} name="method" label="How" options={choices(methods)} />
+            <Select form={form} name="method" label={t("How")} options={choices(methods)} />
             <Select
               form={form}
               name="money_account_id"
-              label="Paid from"
-              empty="Choose one"
+              label={t("Paid from")}
+              empty={t("Choose one")}
               options={accounts.data
                 .filter((account) => account.status === "active")
                 .map((account) => [account.id, account.name])}
             />
-            <Input form={form} name="reference" label="Reference (optional)" />
+            <Input form={form} name="reference" label={t("Reference (optional)")} />
           </div>
-          <TextArea form={form} name="reason" label="Reason" rows={3} />
+          <TextArea form={form} name="reason" label={t("Reason")} rows={3} />
         </>
       )}
     </FormDialog>
@@ -146,7 +148,7 @@ export function PayBack({
 const keepForm = (currency: string) =>
   z.object({
     amount_minor: money(currency),
-    account_id: chosen("Choose which income this becomes."),
+    account_id: chosen(t("Choose which income this becomes.")),
     reason: text(500),
   });
 
@@ -165,10 +167,10 @@ export function KeepDeposit({
   const { currency } = deposit;
   return (
     <FormDialog
-      title={`Keep from deposit ${deposit.number}`}
+      title={t("Keep from deposit {number}", { number: deposit.number })}
       schema={keepForm(currency)}
       defaults={{ amount_minor: "", account_id: "", reason: "" }}
-      save="Ask for approval"
+      save={t("Ask for approval")}
       onClose={onClose}
       onSave={async (values, key) => {
         await send(
@@ -176,34 +178,35 @@ export function KeepDeposit({
           { ...values, kind: "deposit_keep", subject_id: deposit.id },
           key,
         );
-        await onDone(asked);
+        await onDone(asked());
       }}
     >
       {(form) => (
         <>
           <p>
-            Such as for damage that the society has repaired.{" "}
-            {formatMoney(deposit.held_minor, currency)} is left. The owner reads your reason once
-            someone else has approved it.
+            {t(
+              "Such as for damage that the society has repaired. {held_minor} is left. The owner reads your reason once someone else has approved it.",
+              { held_minor: formatMoney(deposit.held_minor, currency) },
+            )}
           </p>
           <div className="grid items-end gap-4 sm:grid-cols-2">
             <Input
               form={form}
               name="amount_minor"
               inputMode="decimal"
-              label={`Amount in ${currency}`}
+              label={t("Amount in {currency}", { currency })}
             />
             <Select
               form={form}
               name="account_id"
-              label="Becomes this income"
-              empty="Choose one"
+              label={t("Becomes this income")}
+              empty={t("Choose one")}
               options={accounts.data
                 .filter((account) => account.status === "active" && account.type === "income")
                 .map((account) => [account.id, account.name])}
             />
           </div>
-          <TextArea form={form} name="reason" label="Reason" rows={3} />
+          <TextArea form={form} name="reason" label={t("Reason")} rows={3} />
         </>
       )}
     </FormDialog>
@@ -211,8 +214,12 @@ export function KeepDeposit({
 }
 
 const reductions = {
-  credit_note: "Something on it is wrong",
-  discount: "It is right, but we charge less",
+  get credit_note() {
+    return t("Something on it is wrong");
+  },
+  get discount() {
+    return t("It is right, but we charge less");
+  },
 };
 
 const reduceForm = (currency: string, lines: Bill["lines"]) =>
@@ -228,7 +235,7 @@ const reduceForm = (currency: string, lines: Bill["lines"]) =>
           ctx.addIssue({
             code: "custom",
             path: ["amounts", i],
-            message: "This is more than what is left of it.",
+            message: t("This is more than what is left of it."),
           });
         }
       });
@@ -236,7 +243,7 @@ const reduceForm = (currency: string, lines: Bill["lines"]) =>
         ctx.addIssue({
           code: "custom",
           path: ["amounts", 0],
-          message: "Enter at least one amount.",
+          message: t("Enter at least one amount."),
         });
       }
     });
@@ -258,10 +265,10 @@ export function ReduceBill({
   const lines = bill.lines.filter((line) => line.amount_minor > line.credited_minor);
   return (
     <FormDialog
-      title={`Take something off bill ${bill.label}`}
+      title={t("Take something off bill {label}", { label: bill.label })}
       schema={reduceForm(currency, lines)}
       defaults={{ kind: "credit_note", amounts: lines.map(() => ""), reason: "" }}
-      save="Take it off"
+      save={t("Take it off")}
       onClose={onClose}
       onSave={async ({ kind, amounts, reason }, key) => {
         const { data } = await send(
@@ -281,16 +288,16 @@ export function ReduceBill({
         );
         await onDone(
           made.data.status === "approved"
-            ? "The bill is lower now, and the owner gets a message."
-            : asked,
+            ? t("The bill is lower now, and the owner gets a message.")
+            : asked(),
         );
       }}
     >
       {(form) => (
         <>
-          <Select form={form} name="kind" label="Why" options={choices(reductions)} />
+          <Select form={form} name="kind" label={t("Why")} options={choices(reductions)} />
           <fieldset className="space-y-3">
-            <legend className="font-medium">Take off, in {currency}</legend>
+            <legend className="font-medium">{t("Take off, in {currency}", { currency })}</legend>
             {lines.map((line, i) => (
               <Input
                 key={line.id}
@@ -298,22 +305,32 @@ export function ReduceBill({
                 name={`amounts.${i}`}
                 inputMode="decimal"
                 label={line.description}
-                hint={`${formatMoney(line.amount_minor - line.credited_minor, currency)} at most`}
+                hint={t("{amount_minor} at most", {
+                  amount_minor: formatMoney(line.amount_minor - line.credited_minor, currency),
+                })}
               />
             ))}
           </fieldset>
           <TextArea
             form={form}
             name="reason"
-            label="Reason"
-            hint="It stands on the bill, so the owner reads it."
+            label={t("Reason")}
+            hint={t("It stands on the bill, so the owner reads it.")}
             rows={3}
           />
           <p className="text-sm text-muted-foreground">
-            {limit > 0
-              ? `Up to ${formatMoney(limit, currency)} for one bill it counts at once. Above that, someone else has to approve it.`
-              : "Someone else has to approve it."}{" "}
-            If there is a tax on the bill, ask your accountant whether it goes down as well.
+            {t(
+              "{value} If there is a tax on the bill, ask your accountant whether it goes down as well.",
+              {
+                value:
+                  limit > 0
+                    ? t(
+                        "Up to {limit} for one bill it counts at once. Above that, someone else has to approve it.",
+                        { limit: formatMoney(limit, currency) },
+                      )
+                    : t("Someone else has to approve it."),
+              },
+            )}
           </p>
         </>
       )}

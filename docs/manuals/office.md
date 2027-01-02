@@ -53,7 +53,7 @@ as a board, with a column for each stage.
 3. **Bookings** shows what waits for an answer. The time is kept for the home until you decide. Whoever is not answered in time loses it.
 4. "Close for some time" for repairs. The app says how many bookings that cancels; these homes pay nothing. A booking that is running stays: settle it with the home.
 5. Someone cancelled late for a good reason? Open the booking, "Lower the costs", before it is on a bill.
-6. When a household moves out, the app shows its bookings. Open each and cancel it if nobody needs it.
+6. When a household moves out, the app shows its later bookings. Choose those that nobody needs, and cancel them together. It costs the home nothing.
 
 - **Two courts that are alike?** "Add a limit", and choose it under "Edit" of each. A home then has one limit for both.
 - **Holidays** of a place: tick the days. Who booked is told and pays nothing.

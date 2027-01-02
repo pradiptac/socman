@@ -20,6 +20,7 @@ import { useBuildings } from "@/features/property/use-buildings";
 import { api, call, type Gate, type GateDevice, type Shift } from "@/lib/api/client";
 import { text } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -61,13 +62,15 @@ export function Gates() {
   return (
     <>
       <PageHeader
-        title="Gates"
-        intro="Where guards work, who is on shift, and which devices can go on without a connection."
+        title={t("Gates")}
+        intro={t(
+          "Where guards work, who is on shift, and which devices can go on without a connection.",
+        )}
         action={
           manages && (
             <Button variant="primary" onClick={() => show({ name: "add" })}>
               <Plus aria-hidden />
-              Add a gate
+              {t("Add a gate")}
             </Button>
           )
         }
@@ -78,7 +81,7 @@ export function Gates() {
           {(rows) => (
             <Panel>
               {rows.length === 0 ? (
-                <Empty>There is no gate yet. Guards need one to start a shift.</Empty>
+                <Empty>{t("There is no gate yet. Guards need one to start a shift.")}</Empty>
               ) : (
                 <ul className="divide-y divide-border">
                   {rows.map((gate) => (
@@ -87,30 +90,36 @@ export function Gates() {
                       className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3"
                     >
                       <p className="text-xl font-semibold">
-                        {gate.name} {gate.status === "closed" && <Badge>Closed</Badge>}
+                        {gate.name} {gate.status === "closed" && <Badge>{t("Closed")}</Badge>}
                         {gate.building_name && (
                           <span className="block text-sm font-normal text-muted-foreground">
-                            Desk of {gate.building_name}
+                            {t("Desk of {building_name}", { building_name: gate.building_name })}
                           </span>
                         )}
                         {gate.visitors_ask && (
                           <span className="block text-sm font-normal text-muted-foreground">
-                            Visitors can scan a code here and ask the home by themselves
+                            {t("Visitors can scan a code here and ask the home by themselves")}
                           </span>
                         )}
                       </p>
                       <div className="flex flex-wrap gap-x-4">
                         {prepares && gate.status === "active" && !gate.building_id && (
                           <Button variant="quiet" onClick={() => show({ name: "register", gate })}>
-                            Use this device here<span className="sr-only"> at {gate.name}</span>
+                            {t("Use this device here")}
+                            <span className="sr-only"> {t("at {name}", { name: gate.name })}</span>
                           </Button>
                         )}
                         {manages && (
                           <>
                             {gate.status === "active" && !gate.building_id && (
                               <Button variant="quiet" onClick={() => show({ name: "code", gate })}>
-                                {gate.visitors_ask ? "New code for visitors" : "Code for visitors"}
-                                <span className="sr-only"> at {gate.name}</span>
+                                {gate.visitors_ask
+                                  ? t("New code for visitors")
+                                  : t("Code for visitors")}
+                                <span className="sr-only">
+                                  {" "}
+                                  {t("at {name}", { name: gate.name })}
+                                </span>
                               </Button>
                             )}
                             {gate.visitors_ask && (
@@ -118,11 +127,16 @@ export function Gates() {
                                 variant="quiet"
                                 onClick={() => show({ name: "uncode", gate })}
                               >
-                                Turn the code off<span className="sr-only"> at {gate.name}</span>
+                                {t("Turn the code off")}
+                                <span className="sr-only">
+                                  {" "}
+                                  {t("at {name}", { name: gate.name })}
+                                </span>
                               </Button>
                             )}
                             <Button variant="quiet" onClick={() => show({ name: "edit", gate })}>
-                              Change<span className="sr-only"> {gate.name}</span>
+                              {t("Change")}
+                              <span className="sr-only"> {gate.name}</span>
                             </Button>
                             <Button
                               variant="quiet"
@@ -130,7 +144,7 @@ export function Gates() {
                                 show({ name: gate.status === "active" ? "close" : "open", gate })
                               }
                             >
-                              {gate.status === "active" ? "Close" : "Open again"}
+                              {gate.status === "active" ? t("Close") : t("Open again")}
                               <span className="sr-only"> {gate.name}</span>
                             </Button>
                           </>
@@ -151,21 +165,25 @@ export function Gates() {
 
       {open?.name === "add" && (
         <FormDialog
-          title="Add a gate"
+          title={t("Add a gate")}
           schema={placed}
           defaults={{ name: "", building_id: "" }}
-          save="Add gate"
+          save={t("Add gate")}
           onClose={close}
           onSave={async (body) => {
             await call(
               api.POST("/societies/{societyId}/gates", { params: { path: { societyId } }, body }),
             );
-            await finish(`${body.name} was added. Give guards the role for it under “People”.`);
+            await finish(
+              t("{name} was added. Give guards the role for it under “People”.", {
+                name: body.name,
+              }),
+            );
           }}
         >
           {(form) => (
             <>
-              <Input form={form} name="name" label="Name" hint="Such as Main gate." />
+              <Input form={form} name="name" label={t("Name")} hint={t("Such as Main gate.")} />
               <BuildingChoice form={form} />
             </>
           )}
@@ -173,19 +191,19 @@ export function Gates() {
       )}
       {open?.name === "edit" && (
         <FormDialog
-          title={`Change ${open.gate.name}`}
+          title={t("Change {name}", { name: open.gate.name })}
           schema={placed}
           defaults={{ name: open.gate.name, building_id: open.gate.building_id ?? "" }}
-          save="Save changes"
+          save={t("Save changes")}
           onClose={close}
           onSave={async (values) => {
             await change(open.gate, values);
-            await finish("Changes saved.");
+            await finish(t("Changes saved."));
           }}
         >
           {(form) => (
             <>
-              <Input form={form} name="name" label="Name" />
+              <Input form={form} name="name" label={t("Name")} />
               <BuildingChoice form={form} />
             </>
           )}
@@ -193,8 +211,8 @@ export function Gates() {
       )}
       {open?.name === "code" && (
         <ActionDialog
-          title={`Make a code for visitors at ${open.gate.name}?`}
-          confirm="Make the code"
+          title={t("Make a code for visitors at {name}?", { name: open.gate.name })}
+          confirm={t("Make the code")}
           tone="primary"
           onClose={close}
           onSave={async () => {
@@ -208,19 +226,19 @@ export function Gates() {
           }}
         >
           <p>
-            You print it and put it up at the gate. Visitors scan it with their phone, enter their
-            name and the number of the home, and the home is asked. The home has to agree, and the
-            guard still decides who comes in.
+            {t(
+              "You print it and put it up at the gate. Visitors scan it with their phone, enter their name and the number of the home, and the home is asked. The home has to agree, and the guard still decides who comes in.",
+            )}
           </p>
           {open.gate.visitors_ask && (
-            <p className="mt-3 font-medium">The code that hangs there now stops working.</p>
+            <p className="mt-3 font-medium">{t("The code that hangs there now stops working.")}</p>
           )}
         </ActionDialog>
       )}
       {open?.name === "uncode" && (
         <ActionDialog
-          title={`Turn off the code at ${open.gate.name}?`}
-          confirm="Turn it off"
+          title={t("Turn off the code at {name}?", { name: open.gate.name })}
+          confirm={t("Turn it off")}
           onClose={close}
           onSave={async () => {
             await call(
@@ -228,37 +246,39 @@ export function Gates() {
                 params: { path: { gateId: open.gate.id } },
               }),
             );
-            await finish("The code no longer works. Take the printed one down.");
+            await finish(t("The code no longer works. Take the printed one down."));
           }}
         >
-          <p>Visitors then ask the guard again, who asks the home.</p>
+          <p>{t("Visitors then ask the guard again, who asks the home.")}</p>
         </ActionDialog>
       )}
       {open?.name === "close" && (
         <ActionDialog
-          title={`Close ${open.gate.name}?`}
-          confirm="Close gate"
+          title={t("Close {name}?", { name: open.gate.name })}
+          confirm={t("Close gate")}
           onClose={close}
           onSave={async () => {
             await change(open.gate, { status: "closed" });
-            await finish(`${open.gate.name} is closed.`);
+            await finish(t("{name} is closed.", { name: open.gate.name }));
           }}
         >
-          <p>Nobody can start a shift there until it is open again. What was recorded stays.</p>
+          <p>
+            {t("Nobody can start a shift there until it is open again. What was recorded stays.")}
+          </p>
         </ActionDialog>
       )}
       {open?.name === "open" && (
         <ActionDialog
-          title={`Open ${open.gate.name} again?`}
-          confirm="Open gate"
+          title={t("Open {name} again?", { name: open.gate.name })}
+          confirm={t("Open gate")}
           tone="primary"
           onClose={close}
           onSave={async () => {
             await change(open.gate, { status: "active" });
-            await finish(`${open.gate.name} is open again.`);
+            await finish(t("{name} is open again.", { name: open.gate.name }));
           }}
         >
-          <p>Guards of this gate can start their shifts there.</p>
+          <p>{t("Guards of this gate can start their shifts there.")}</p>
         </ActionDialog>
       )}
       {open?.name === "register" && (
@@ -267,15 +287,18 @@ export function Gates() {
           onClose={close}
           onDone={() =>
             finish(
-              `This device now belongs to ${open.gate.name}. It is ready to work without a connection as soon as a guard starts a shift on it.`,
+              t(
+                "This device now belongs to {name}. It is ready to work without a connection as soon as a guard starts a shift on it.",
+                { name: open.gate.name },
+              ),
             )
           }
         />
       )}
       {open?.name === "withdraw" && (
         <ActionDialog
-          title={`Withdraw ${open.device.name}?`}
-          confirm="Withdraw device"
+          title={t("Withdraw {name}?", { name: open.device.name })}
+          confirm={t("Withdraw device")}
           onClose={close}
           onSave={async () => {
             await call(
@@ -284,28 +307,31 @@ export function Gates() {
               }),
             );
             if ((await readDevice())?.id === open.device.id) await forgetDevice();
-            await finish(`${open.device.name} was withdrawn.`);
+            await finish(t("{name} was withdrawn.", { name: open.device.name }));
           }}
         >
           <p>
-            It gets no more passes, and what it recorded without a connection and has not sent is no
-            longer accepted. If it was lost, also end the sign-in of whoever used it.
+            {t(
+              "It gets no more passes, and what it recorded without a connection and has not sent is no longer accepted. If it was lost, also end the sign-in of whoever used it.",
+            )}
           </p>
         </ActionDialog>
       )}
       {open?.name === "end" && (
         <ActionDialog
-          title={`End the shift of ${open.shift.guard_name}?`}
-          confirm="End shift"
+          title={t("End the shift of {guard_name}?", { guard_name: open.shift.guard_name })}
+          confirm={t("End shift")}
           onClose={close}
           onSave={async () => {
             await call(
               api.POST("/shifts/{shiftId}/end", { params: { path: { shiftId: open.shift.id } } }),
             );
-            await finish(`The shift of ${open.shift.guard_name} was ended.`);
+            await finish(
+              t("The shift of {guard_name} was ended.", { guard_name: open.shift.guard_name }),
+            );
           }}
         >
-          <p>For a guard who left without doing so. They can start a new one at any time.</p>
+          <p>{t("For a guard who left without doing so. They can start a new one at any time.")}</p>
         </ActionDialog>
       )}
     </>
@@ -321,10 +347,13 @@ function BuildingChoice({ form }: { form: Form<z.input<typeof placed>> }) {
     <Select
       form={form}
       name="building_id"
-      label="Where it is"
-      hint="At the desk of a building, guards check again who came in at a gate."
-      empty="At the edge of the society"
-      options={buildings.data.map((building) => [building.id, `Desk of ${building.name}`])}
+      label={t("Where it is")}
+      hint={t("At the desk of a building, guards check again who came in at a gate.")}
+      empty={t("At the edge of the society")}
+      options={buildings.data.map((building) => [
+        building.id,
+        t("Desk of {name}", { name: building.name }),
+      ])}
     />
   );
 }
@@ -351,10 +380,10 @@ function Register({
   if (now.data === undefined) return null;
   return (
     <FormDialog
-      title={`Use this device at ${gate.name}`}
+      title={t("Use this device at {name}", { name: gate.name })}
       schema={named}
       defaults={{ name: "" }}
-      save="Use this device"
+      save={t("Use this device")}
       onClose={onClose}
       onSave={async ({ name }) => {
         // The private half stays in this browser. Nobody can read it, and no copy exists.
@@ -381,16 +410,24 @@ function Register({
       {(form) => (
         <>
           <p>
-            Do this only on a device that stays at the gate. During a shift it keeps the passes of
-            the day, encrypted, so that guards can go on when the connection fails.
+            {t(
+              "Do this only on a device that stays at the gate. During a shift it keeps the passes of the day, encrypted, so that guards can go on when the connection fails.",
+            )}
           </p>
           {now.data && (
             <p className="font-medium">
-              Until now this device belonged to {now.data.gateName}. Entries that it has not sent
-              yet are lost.
+              {t(
+                "Until now this device belonged to {gateName}. Entries that it has not sent yet are lost.",
+                { gateName: now.data.gateName },
+              )}
             </p>
           )}
-          <Input form={form} name="name" label="Name of the device" hint="Such as Tablet 1." />
+          <Input
+            form={form}
+            name="name"
+            label={t("Name of the device")}
+            hint={t("Such as Tablet 1.")}
+          />
         </>
       )}
     </FormDialog>
@@ -418,24 +455,25 @@ function Devices({ onWithdraw }: { onWithdraw: (device: GateDevice) => void }) {
       ).data,
   });
   return (
-    <Section title="Devices that can work without a connection">
+    <Section title={t("Devices that can work without a connection")}>
       <Loaded query={devices}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
               <Empty>
-                No device is prepared. Open this page on the device that stays at the gate, and
-                choose “Use this device here”.
+                {t(
+                  "No device is prepared. Open this page on the device that stays at the gate, and choose “Use this device here”.",
+                )}
               </Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Device</th>
-                    <th scope="col">Gate</th>
-                    <th scope="col">Last used</th>
+                    <th scope="col">{t("Device")}</th>
+                    <th scope="col">{t("Gate")}</th>
+                    <th scope="col">{t("Last used")}</th>
                     <th scope="col">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t("Actions")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -444,19 +482,23 @@ function Devices({ onWithdraw }: { onWithdraw: (device: GateDevice) => void }) {
                     <tr key={device.id}>
                       <td>
                         <span className="font-semibold">{device.name}</span>{" "}
-                        {here.data?.id === device.id && <Badge>This device</Badge>}
+                        {here.data?.id === device.id && <Badge>{t("This device")}</Badge>}
                         <p className="text-sm text-muted-foreground">
-                          Prepared by {device.registered_by}, {formatDate(device.registered_at)}
+                          {t("Prepared by {registered_by}, {registered_at}", {
+                            registered_by: device.registered_by,
+                            registered_at: formatDate(device.registered_at),
+                          })}
                         </p>
                       </td>
-                      <td data-label="Gate">{device.gate_name}</td>
-                      <td data-label="Last used">
-                        {device.last_seen_at ? atTime(device.last_seen_at) : "Not yet"}
+                      <td data-label={t("Gate")}>{device.gate_name}</td>
+                      <td data-label={t("Last used")}>
+                        {device.last_seen_at ? atTime(device.last_seen_at) : t("Not yet")}
                       </td>
                       <td className="sm:text-right">
                         {may("security.device.manage") && (
                           <Button variant="quiet" onClick={() => onWithdraw(device)}>
-                            Withdraw<span className="sr-only"> {device.name}</span>
+                            {t("Withdraw")}
+                            <span className="sr-only"> {device.name}</span>
                           </Button>
                         )}
                       </td>
@@ -482,20 +524,20 @@ function Shifts({ onEnd }: { onEnd: (shift: Shift) => void }) {
     ),
   );
   return (
-    <Section title="Shifts">
+    <Section title={t("Shifts")}>
       <Loaded query={shifts}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>Nobody has worked at a gate yet.</Empty>
+              <Empty>{t("Nobody has worked at a gate yet.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Guard</th>
-                    <th scope="col">Gate</th>
-                    <th scope="col">Started</th>
-                    <th scope="col">Ended</th>
+                    <th scope="col">{t("Guard")}</th>
+                    <th scope="col">{t("Gate")}</th>
+                    <th scope="col">{t("Started")}</th>
+                    <th scope="col">{t("Ended")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -509,17 +551,21 @@ function Shifts({ onEnd }: { onEnd: (shift: Shift) => void }) {
                           </p>
                         )}
                       </td>
-                      <td data-label="Gate">{shift.gate_name}</td>
-                      <td data-label="Started">{atTime(shift.started_at)}</td>
-                      <td data-label="Ended">
+                      <td data-label={t("Gate")}>{shift.gate_name}</td>
+                      <td data-label={t("Started")}>{atTime(shift.started_at)}</td>
+                      <td data-label={t("Ended")}>
                         {shift.ended_at ? (
                           atTime(shift.ended_at)
                         ) : (
                           <span className="flex flex-wrap items-center gap-x-3">
-                            <Badge attention>On shift now</Badge>
+                            <Badge attention>{t("On shift now")}</Badge>
                             {may("security.shift.manage") && (
                               <Button variant="quiet" onClick={() => onEnd(shift)}>
-                                End<span className="sr-only"> the shift of {shift.guard_name}</span>
+                                {t("End")}
+                                <span className="sr-only">
+                                  {" "}
+                                  {t("the shift of {guard_name}", { guard_name: shift.guard_name })}
+                                </span>
                               </Button>
                             )}
                           </span>
@@ -530,7 +576,7 @@ function Shifts({ onEnd }: { onEnd: (shift: Shift) => void }) {
                 </tbody>
               </table>
             )}
-            <LoadMore query={shifts} words="Show earlier shifts" />
+            <LoadMore query={shifts} words={t("Show earlier shifts")} />
           </Panel>
         )}
       </Loaded>

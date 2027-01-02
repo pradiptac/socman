@@ -33,7 +33,8 @@ WITH held AS (
 )
 SELECT r.code AS role_code, r.requires_mfa, h.scope_type, h.tenant_id,
     h.society_id, h.scope_id, p.code AS permission, p.is_read, p.inherits_to_club, p.when_suspended, rp.access,
-    (CASE WHEN p.module = 'core' THEN 'full' ELSE COALESCE(e.access, 'none') END)::text AS in_plan
+    (CASE WHEN p.module = 'core' THEN 'full' ELSE COALESCE(e.access, 'none') END)::text AS in_plan,
+    EXISTS (SELECT 1 FROM iam.authorization_policies d WHERE d.user_id = @user_id AND d.tenant_id = sqlc.narg('tenant_id')::uuid) AS has_denies
 FROM held h
 JOIN iam.roles r ON r.id = h.role_id AND r.status = 'active'
 JOIN iam.role_permissions rp ON rp.role_id = r.id

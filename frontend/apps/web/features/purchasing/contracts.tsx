@@ -37,6 +37,7 @@ import {
 } from "@/lib/api/client";
 import { chosen, day, minorUnits, money, optionalText, text, wholeNumber } from "@/lib/forms";
 import { formatDay, formatMoney, today, typedMoney } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 
@@ -58,17 +59,17 @@ export function VendorContracts() {
   const openNew = useOpenNew();
   const { open, show, close } = useDialogs<{ name: "add" }>();
   return (
-    <InPlace title="Contracts">
+    <InPlace title={t("Contracts")}>
       {(place) => (
         <>
           <PageHeader
-            title="Contracts"
-            intro="Agreements that run for a time, such as cleaning or pest control."
+            title={t("Contracts")}
+            intro={t("Agreements that run for a time, such as cleaning or pest control.")}
             action={
               may("contract.manage") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
                   <Plus aria-hidden />
-                  Add a contract
+                  {t("Add a contract")}
                 </Button>
               )
             }
@@ -131,19 +132,19 @@ export function ContractTable({
   return (
     <Panel>
       {rows.length === 0 ? (
-        <Empty>There is no contract yet.</Empty>
+        <Empty>{t("There is no contract yet.")}</Empty>
       ) : (
         <table className="table">
           <thead>
             <tr>
-              <th scope="col">Contract</th>
-              {showVendor && <th scope="col">Vendor</th>}
-              <th scope="col">From and to</th>
+              <th scope="col">{t("Contract")}</th>
+              {showVendor && <th scope="col">{t("Vendor")}</th>}
+              <th scope="col">{t("From and to")}</th>
               <th scope="col" className="amount">
-                Worth
+                {t("Worth")}
               </th>
               <th scope="col" className="amount">
-                Billed
+                {t("Billed")}
               </th>
             </tr>
           </thead>
@@ -153,15 +154,17 @@ export function ContractTable({
                 <td>
                   {name(contract)} <StateBadge state={contractState(contract, today())} />
                 </td>
-                {showVendor && <td data-label="Vendor">{contract.vendor_name}</td>}
-                <td data-label="From and to">
-                  {formatDay(contract.starts_on)} to{" "}
-                  {formatDay(contract.ended_on ?? contract.ends_on)}
+                {showVendor && <td data-label={t("Vendor")}>{contract.vendor_name}</td>}
+                <td data-label={t("From and to")}>
+                  {t("{starts_on} to {ended_on}", {
+                    starts_on: formatDay(contract.starts_on),
+                    ended_on: formatDay(contract.ended_on ?? contract.ends_on),
+                  })}
                 </td>
-                <td data-label="Worth" className="amount">
+                <td data-label={t("Worth")} className="amount">
                   {formatMoney(contract.value_minor, currency)}
                 </td>
-                <td data-label="Billed" className="amount">
+                <td data-label={t("Billed")} className="amount">
                   {formatMoney(contract.billed_minor, currency)}
                 </td>
               </tr>
@@ -203,22 +206,22 @@ function ContractForm({
   const [starts, ends] = renews ? afterwards(renews.starts_on, renews.ends_on) : ["", ""];
   return (
     <FormDialog
-      title={renews ? "Renew this contract" : "Add a contract"}
+      title={renews ? t("Renew this contract") : t("Add a contract")}
       schema={z
         .object({
-          vendor_id: chosen("Choose a vendor."),
+          vendor_id: chosen(t("Choose a vendor.")),
           title: text(160),
           terms: optionalText(5000),
           starts_on: day,
           ends_on: day,
           value_minor: money(currency),
-          account_id: chosen("Choose an account."),
+          account_id: chosen(t("Choose an account.")),
           reminder_days: wholeNumber(365),
           resolution_id: z.string().transform((value) => value || null),
         })
         .refine((v) => v.ends_on >= v.starts_on, {
           path: ["ends_on"],
-          message: "Choose a day that is not before the first one.",
+          message: t("Choose a day that is not before the first one."),
         })}
       defaults={{
         vendor_id: renews?.vendor_id ?? "",
@@ -231,7 +234,7 @@ function ContractForm({
         reminder_days: String(renews?.reminder_days ?? 60),
         resolution_id: "",
       }}
-      save="Send for approval"
+      save={t("Send for approval")}
       onClose={onClose}
       onSave={async (body, key) => {
         const { data } = await call(
@@ -250,47 +253,47 @@ function ContractForm({
             <Select
               form={form}
               name="vendor_id"
-              label="Vendor"
-              empty="Choose one"
+              label={t("Vendor")}
+              empty={t("Choose one")}
               options={vendors.map((vendor) => [vendor.id, vendor.name])}
             />
-            <Input form={form} name="title" label="What it is for" />
+            <Input form={form} name="title" label={t("What it is for")} />
             <div className="grid items-end gap-4 sm:grid-cols-2">
-              <Input form={form} name="starts_on" type="date" label="From" />
-              <Input form={form} name="ends_on" type="date" label="To" />
+              <Input form={form} name="starts_on" type="date" label={t("From")} />
+              <Input form={form} name="ends_on" type="date" label={t("To")} />
               <Input
                 form={form}
                 name="value_minor"
                 inputMode="decimal"
-                label={`Worth in ${currency}`}
+                label={t("Worth in {currency}", { currency })}
               />
               <Input
                 form={form}
                 name="reminder_days"
                 inputMode="numeric"
-                label="Days before the end to remind"
+                label={t("Days before the end to remind")}
               />
             </div>
             <p className="text-sm text-muted-foreground">
-              Enter what the whole contract costs. Its bills can never come to more.
+              {t("Enter what the whole contract costs. Its bills can never come to more.")}
             </p>
             <Select
               form={form}
               name="account_id"
-              label="Paid from the budget for"
-              empty="Choose one"
+              label={t("Paid from the budget for")}
+              empty={t("Choose one")}
               options={accounts.map((account) => [account.id, account.name])}
             />
             {approvalsFor(worth, rules) === "resolution" && (
               <Select
                 form={form}
                 name="resolution_id"
-                label="Resolution that allows this"
-                empty="Choose one"
+                label={t("Resolution that allows this")}
+                empty={t("Choose one")}
                 options={resolutions.map((resolution) => [resolution.id, resolution.name])}
               />
             )}
-            <TextArea form={form} name="terms" label="What was agreed (optional)" rows={4} />
+            <TextArea form={form} name="terms" label={t("What was agreed (optional)")} rows={4} />
           </>
         );
       }}
@@ -325,31 +328,36 @@ export function VendorContractDetails({ id }: { id: string }) {
             may("bill.record");
           return (
             <>
-              <Back href="/purchasing/contracts">All contracts</Back>
+              <Back href="/purchasing/contracts">{t("All contracts")}</Back>
               <PageHeader
                 title={contract.title}
-                intro={`Contract ${contract.number}, entered by ${contract.created_by ?? "someone"}.`}
+                intro={t("Contract {number}, entered by {created_by}.", {
+                  number: contract.number,
+                  created_by: contract.created_by ?? t("someone"),
+                })}
                 action={
                   <div className="flex flex-wrap gap-3">
                     {waiting && manages && (
-                      <Button onClick={() => show({ name: "withdraw" })}>Take back</Button>
+                      <Button onClick={() => show({ name: "withdraw" })}>{t("Take back")}</Button>
                     )}
                     {contract.approval.can_decide && (
                       <>
-                        <Button onClick={() => show({ name: "decline" })}>Do not approve</Button>
+                        <Button onClick={() => show({ name: "decline" })}>
+                          {t("Do not approve")}
+                        </Button>
                         <Button variant="primary" onClick={() => show({ name: "approve" })}>
-                          Approve
+                          {t("Approve")}
                         </Button>
                       </>
                     )}
                     {signed && manages && contract.ends_on >= today() && (
-                      <Button onClick={() => show({ name: "end" })}>End early</Button>
+                      <Button onClick={() => show({ name: "end" })}>{t("End early")}</Button>
                     )}
                     {billable && (
-                      <Button onClick={() => show({ name: "bill" })}>Enter a bill</Button>
+                      <Button onClick={() => show({ name: "bill" })}>{t("Enter a bill")}</Button>
                     )}
                     {signed && manages && !contract.renewed_by_id && (
-                      <Button onClick={() => show({ name: "renew" })}>Renew</Button>
+                      <Button onClick={() => show({ name: "renew" })}>{t("Renew")}</Button>
                     )}
                   </div>
                 }
@@ -358,10 +366,20 @@ export function VendorContractDetails({ id }: { id: string }) {
               <div className="space-y-8">
                 {contract.renewed_by_id && (
                   <Notice>
-                    This contract was renewed.{" "}
-                    <Link href={`/purchasing/contracts/${contract.renewed_by_id}`} className="link">
-                      Open the new one
-                    </Link>
+                    {tx(
+                      "This contract was renewed. <1>Open the new one</1>",
+                      {},
+                      {
+                        1: (inner) => (
+                          <Link
+                            href={`/purchasing/contracts/${contract.renewed_by_id}`}
+                            className="link"
+                          >
+                            {inner}
+                          </Link>
+                        ),
+                      },
+                    )}
                   </Notice>
                 )}
                 <Panel className="space-y-5 p-6">
@@ -372,7 +390,7 @@ export function VendorContractDetails({ id }: { id: string }) {
                   >
                     {contract.file_name ? (
                       <OpenFile
-                        words="Open the contract"
+                        words={t("Open the contract")}
                         read={() =>
                           call(api.GET("/vendor-contracts/{contractId}/file", { params }))
                         }
@@ -380,7 +398,7 @@ export function VendorContractDetails({ id }: { id: string }) {
                     ) : (
                       manages && (
                         <Button variant="quiet" onClick={() => show({ name: "file" })}>
-                          Add the signed contract
+                          {t("Add the signed contract")}
                         </Button>
                       )
                     )}
@@ -405,25 +423,28 @@ export function VendorContractDetails({ id }: { id: string }) {
               </div>
               {open?.name === "approve" && (
                 <ActionDialog
-                  title="Approve this contract?"
-                  confirm="Approve"
+                  title={t("Approve this contract?")}
+                  confirm={t("Approve")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/vendor-contracts/{contractId}/approve", { params }));
-                    await finish("You approved the contract.");
+                    await finish(t("You approved the contract."));
                   }}
                 >
                   <p>
-                    {formatMoney(contract.value_minor, contract.currency)} to {contract.vendor_name}
-                    , until {formatDay(contract.ends_on)}.
+                    {t("{value_minor} to {vendor_name}, until {ends_on}.", {
+                      value_minor: formatMoney(contract.value_minor, contract.currency),
+                      vendor_name: contract.vendor_name,
+                      ends_on: formatDay(contract.ends_on),
+                    })}
                   </p>
                 </ActionDialog>
               )}
               {open?.name === "decline" && (
                 <ReasonDialog
-                  title="Do not approve this contract?"
-                  confirm="Do not approve"
+                  title={t("Do not approve this contract?")}
+                  confirm={t("Do not approve")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
@@ -432,21 +453,21 @@ export function VendorContractDetails({ id }: { id: string }) {
                         body: { reason },
                       }),
                     );
-                    await finish("The contract was not approved.");
+                    await finish(t("The contract was not approved."));
                   }}
                 />
               )}
               {open?.name === "withdraw" && (
                 <ActionDialog
-                  title="Take back this contract?"
-                  confirm="Take back"
+                  title={t("Take back this contract?")}
+                  confirm={t("Take back")}
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/vendor-contracts/{contractId}/withdraw", { params }));
-                    await finish("The contract was taken back.");
+                    await finish(t("The contract was taken back."));
                   }}
                 >
-                  <p>Use this when something was entered wrongly. Then enter it again.</p>
+                  <p>{t("Use this when something was entered wrongly. Then enter it again.")}</p>
                 </ActionDialog>
               )}
               {open?.name === "end" && <End contract={contract} onClose={close} onDone={finish} />}
@@ -463,8 +484,8 @@ export function VendorContractDetails({ id }: { id: string }) {
               )}
               {open?.name === "file" && (
                 <FileDialog
-                  title="Add the signed contract"
-                  save="Add file"
+                  title={t("Add the signed contract")}
+                  save={t("Add file")}
                   onClose={close}
                   onSend={async (form) => {
                     await call(
@@ -474,7 +495,7 @@ export function VendorContractDetails({ id }: { id: string }) {
                         bodySerializer: () => form,
                       }),
                     );
-                    await finish("The contract was added. The vendor can open it as well.");
+                    await finish(t("The contract was added. The vendor can open it as well."));
                   }}
                 />
               )}
@@ -498,23 +519,26 @@ export function VendorContractDetails({ id }: { id: string }) {
 function factsOf(contract: VendorContract): [string, ReactNode][] {
   const facts: [string, ReactNode][] = [
     [
-      "Vendor",
+      t("Vendor"),
       <Link key="vendor" href={`/purchasing/vendors/${contract.vendor_id}`} className="link">
         {contract.vendor_name}
       </Link>,
     ],
-    ["From", formatDay(contract.starts_on)],
-    ["To", formatDay(contract.ended_on ?? contract.ends_on)],
-    ["Budget", contract.account_name],
-    ["Billed so far", formatMoney(contract.billed_minor, contract.currency)],
-    ["Reminder", `${contract.reminder_days} days before the end`],
+    [t("From"), formatDay(contract.starts_on)],
+    [t("To"), formatDay(contract.ended_on ?? contract.ends_on)],
+    [t("Budget"), contract.account_name],
+    [t("Billed so far"), formatMoney(contract.billed_minor, contract.currency)],
+    [
+      t("Reminder"),
+      t("{reminder_days} days before the end", { reminder_days: contract.reminder_days }),
+    ],
   ];
-  if (contract.resolution) facts.push(["Resolution", contract.resolution]);
+  if (contract.resolution) facts.push([t("Resolution"), contract.resolution]);
   if (contract.renews_id) {
     facts.push([
-      "Renews",
+      t("Renews"),
       <Link key="renews" href={`/purchasing/contracts/${contract.renews_id}`} className="link">
-        Contract {contract.renews_number}
+        {t("Contract {renews_number}", { renews_number: contract.renews_number })}
       </Link>,
     ]);
   }
@@ -524,13 +548,13 @@ function factsOf(contract: VendorContract): [string, ReactNode][] {
 function ContractBills({ contract }: { contract: VendorContract }) {
   const bills = useVendorBills(contract.book_id, { contract_id: contract.id });
   return (
-    <Section title="Bills">
+    <Section title={t("Bills")}>
       <Loaded query={bills}>
         {(rows) => (
           <BillTable
             rows={rows}
             currency={contract.currency}
-            empty="No bill for this contract yet."
+            empty={t("No bill for this contract yet.")}
           />
         )}
       </Loaded>
@@ -549,13 +573,13 @@ function End({
 }) {
   return (
     <FormDialog
-      title="End this contract early?"
+      title={t("End this contract early?")}
       schema={z.object({ ended_on: day, reason: text(500) })}
       defaults={{
         ended_on: contract.starts_on > today() ? contract.starts_on : today(),
         reason: "",
       }}
-      save="End the contract"
+      save={t("End the contract")}
       tone="danger"
       onClose={onClose}
       onSave={async (body) => {
@@ -565,21 +589,21 @@ function End({
             body,
           }),
         );
-        await onDone("The contract was ended.");
+        await onDone(t("The contract was ended."));
       }}
     >
       {(form) => (
         <>
-          <p>Work that was done until then can still be billed.</p>
+          <p>{t("Work that was done until then can still be billed.")}</p>
           <Input
             form={form}
             name="ended_on"
             type="date"
-            label="Last day"
+            label={t("Last day")}
             min={contract.starts_on}
             max={contract.ends_on}
           />
-          <TextArea form={form} name="reason" label="Reason" rows={3} />
+          <TextArea form={form} name="reason" label={t("Reason")} rows={3} />
         </>
       )}
     </FormDialog>

@@ -43,9 +43,9 @@ Integration tests **skip** without `TEST_DATABASE_URL` and still print `ok`. The
   own `<style>`: the security policy refuses it. A new menu entry needs an icon in `features/shell/places.ts`.
 - The name plate and `data-kind` colours show which workspace is active. Keep them on every screen.
 - Words on screen: plain, sentence case, and name what happened. No codes or internal terms.
-- Screens for residents, guards and technicians speak four languages: write `t("Hello {name}", { name })` (`lib/language.tsx`,
-  ADR-0042) and add the text to each `words/*.json`. A test names what is missing. Messages and errors of the server have
-  their own in `backend/internal/platform/language/words`.
+- Every screen is translated: write `t("Hello {name}", { name })` (`lib/language.tsx`, ADR-0042). Screens of the office, listed in
+  `words/office.ts`, need the text in `words/hi.json`; all others in each `words/*.json`. A test names what is missing. Messages and
+  errors of the server have their own in `backend/internal/platform/language/words`. A Hindi walk (`tests/e2e/hindi.ts`) finds English left over.
 - Each new screen gets an `inspect()` in a browser test: accessibility, sideways scrolling, console errors.
 
 ## Apps (`frontend/apps/mobile`, Expo)

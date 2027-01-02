@@ -29,7 +29,7 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 
 ## Areas
 
-821 calls.
+827 calls.
 
 | Area | What it holds | Calls |
 |---|---|---|
@@ -56,16 +56,16 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 | [Patrols](#patrols) | Patrols of guards, their points and rounds | 14 |
 | [Devices](#devices) | Readers, barriers, attendance machines and cards | 16 |
 | [Maintenance](#maintenance) | Requests, equipment, regular work and spare parts | 50 |
-| [Accounts](#accounts) | Books, entries, bank accounts and reports | 50 |
+| [Accounts](#accounts) | Books, entries, bank accounts and reports | 53 |
 | [Bills](#bills) | Charges, bills, payments, expenses and corrections | 73 |
-| [Shared places](#shared-places) | The hall, the guest room and other places that residents can book | 24 |
+| [Shared places](#shared-places) | The hall, the guest room and other places that residents can book | 25 |
 | [Polls](#polls) | Polls and surveys. They show opinions and are no legal vote | 9 |
 | [Neighbours](#neighbours) | Adverts between neighbours, conversations about them, and pets | 50 |
 | [Groups](#groups) | Groups of residents with notices and polls of their own | 12 |
 | [Clubs](#clubs) | Clubs with their members, bookings, events, restaurant and bills | 61 |
 | [Purchasing](#purchasing) | Vendors, contracts, requests, quotations, orders and bills of vendors | 67 |
 | [Vendors](#vendors) | What vendors see and send themselves | 17 |
-| [Staff](#staff) | Employees, shifts, attendance, leave and pay | 44 |
+| [Staff](#staff) | Employees, shifts, attendance, leave and pay | 46 |
 | [Access](#access) | Members and roles | 11 |
 | [Audit](#audit) | Audit trail | 2 |
 
@@ -671,6 +671,9 @@ Books, entries, bank accounts and reports.
 | `GET /fixed-deposits/{fixedDepositId}` | Show a fixed deposit |  | FixedDeposit | `finance.journal.view`, in a club `club.accounting.view` |
 | `POST /fixed-deposits/{fixedDepositId}/interest` | Enter interest that the bank paid. While the deposit goes on | happened_on, amount_minor, money_account_id, (account_id) | Created | `finance.journal.create`, in a club `club.accounting.manage` |
 | `POST /fixed-deposits/{fixedDepositId}/end` | Enter that the bank paid the money back. The difference to what was placed is interest. It is below zero when the bank took back interest | happened_on, amount_minor, money_account_id, (account_id) | Created | `finance.journal.create`, in a club `club.accounting.manage` |
+| `GET /books/{bookId}/store-value` | Show the value of the store and of the books. For the end of the month that ended last, at the prices of now |  | StoreValue | `finance.journal.view`, in a club `club.accounting.view` |
+| `PUT /books/{bookId}/store-value` | Switch on or off that the store goes into the books. While it is on, an entry for the value of the store is proposed after the end of each month. It is off at first | on |  | `finance.book.manage`, in a club `club.accounting.manage` |
+| `POST /books/{bookId}/store-value/entry` | Propose the entry for the store now. For the month that ended last. The entry waits until somebody else posts it |  |  | `finance.journal.create`, in a club `club.accounting.manage` |
 | `POST /fixed-deposits/{fixedDepositId}/remove` | Take a wrong one off the list. Only for one that was in the books already and has no entries of its own. Undo the entry of any other |  |  | `finance.journal.create`, in a club `club.accounting.manage` |
 | `GET /money-accounts/{moneyAccountId}/bank-statements` | List the statements of a bank account |  | BankStatement list | `finance.report.view`, in a club `club.accounting.view` |
 | `POST /money-accounts/{moneyAccountId}/bank-statements` | Read a statement from Excel or CSV. Lines that are here already are left out | file | BankStatementRead | `finance.bank.reconcile`, in a club `club.accounting.manage` |
@@ -797,6 +800,7 @@ The hall, the guest room and other places that residents can book.
 | `POST /place-bookings/{placeBookingId}/attendance` | Say whether a home came to its booking. Only for places with `check_in`, from an hour before the start until a week after the end. It can be corrected | came |  | `amenity.booking.approve` |
 | `GET /societies/{societyId}/place-pauses` | List homes that cannot book now. Everyone sees their own homes, and the office all |  | PlacePause list | `amenity.booking.view` |
 | `POST /place-pauses/{placePauseId}/lift` | Let a home book again. Not for the own home | reason |  | `amenity.booking.approve` |
+| `POST /units/{unitId}/place-bookings/cancel` | Cancel several bookings of a home that moves out. Without a charge, and all of them or none. `ALREADY_BILLED` when one is on a bill | booking_ids, reason |  | `amenity.booking.approve` |
 | `POST /place-bookings/{placeBookingId}/cancel` | Cancel a booking. A home pays what the rules of the booking say, and sends what it was told: `COST_CHANGED` when it is more now. The office decides itself what is kept, and gives a reason. `ALREADY_BILLED` once it is on a bill | (reason), keep_minor, (later) |  | `amenity.booking.view` |
 
 ## Polls
@@ -1102,6 +1106,8 @@ Employees, shifts, attendance, leave and pay.
 | `POST /payroll-runs/{payrollRunId}/discard` | Give up a month that was not approved. It can be started again |  |  | `hr.payroll.manage` |
 | `POST /payroll-runs/{payrollRunId}/approve` | Approve the month. Not by whoever prepared it |  |  | `hr.payroll.approve` |
 | `POST /payroll-runs/{payrollRunId}/decline` | Send the month back | reason |  | `hr.payroll.approve` |
+| `POST /payroll-runs/{payrollRunId}/entry` | Put an approved month into the books. Approval does this by itself. This is for a month whose entry was discarded or undone, or that was approved before books were kept. Needs the right to read the pay and to write entries in the book. The entry waits until somebody else posts it |  |  | Everybody who is signed in |
+| `POST /payroll-runs/{payrollRunId}/pay-out` | Enter that the staff were paid. Proposes the entry for the whole total. It pays nobody. Possible once the entry of what is owed was posted. Needs the right to read the pay and to write entries in the book | paid_on, money_account_id |  | Everybody who is signed in |
 | `GET /payroll-runs/{payrollRunId}/export` | Download an approved month as a table. The activity log shows who did |  | text/csv | `hr.payroll.view` |
 | `PUT /payroll-records/{payrollRecordId}` | Enter what is added to somebody's pay or taken off. Each with its reason. Not one's own | added_minor, (added_note), deducted_minor, (deducted_note) |  | `hr.payroll.manage` |
 | `GET /my-work` | Show one's own work. Shifts, attendance, leave and pay, for each place where the caller works |  | Employment list | `hr.self.view` |

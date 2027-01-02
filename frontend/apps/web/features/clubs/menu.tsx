@@ -8,6 +8,7 @@ import { Badge, Button, Empty, Loaded, Panel, Section } from "@/components/ui";
 import { api, call, type ClubDish } from "@/lib/api/client";
 import { optionalMoney, optionalText, text } from "@/lib/forms";
 import { formatMoney, typedMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { useMenu } from "./data";
@@ -42,12 +43,12 @@ export function Menu({
   const dish = open?.dish;
   return (
     <Section
-      title="Menu"
+      title={t("Menu")}
       action={
         manages && (
           <Button onClick={() => show({ name: "dish" })}>
             <Plus aria-hidden />
-            Add a dish
+            {t("Add a dish")}
           </Button>
         )
       }
@@ -57,7 +58,7 @@ export function Menu({
         {(rows) =>
           rows.length === 0 ? (
             <Panel>
-              <Empty>There is nothing on the menu yet.</Empty>
+              <Empty>{t("There is nothing on the menu yet.")}</Empty>
             </Panel>
           ) : (
             <Panel className="grid gap-x-12 gap-y-6 p-6 sm:grid-cols-2">
@@ -79,7 +80,7 @@ export function Menu({
                           ) : (
                             d.name
                           )}{" "}
-                          {d.status === "sold_out" && <Badge>Sold out</Badge>}
+                          {d.status === "sold_out" && <Badge>{t("Sold out")}</Badge>}
                           {d.description && (
                             <span className="block text-sm text-muted-foreground">
                               {d.description}
@@ -98,7 +99,7 @@ export function Menu({
       </Loaded>
       {open && (
         <FormDialog
-          title={dish ? `Edit ${dish.name}` : "Add a dish"}
+          title={dish ? t("Edit {name}", { name: dish.name }) : t("Add a dish")}
           schema={dishForm(currency)}
           defaults={{
             section: dish?.section ?? menu.data?.at(-1)?.section ?? "",
@@ -107,7 +108,7 @@ export function Menu({
             price_minor: dish ? typedMoney(dish.price_minor, currency) : "",
             status: dish?.status ?? "active",
           }}
-          save={dish ? "Save changes" : "Add dish"}
+          save={dish ? t("Save changes") : t("Add dish")}
           onClose={close}
           onSave={async ({ status, ...values }) => {
             const body = { ...values, price_minor: values.price_minor ?? 0 };
@@ -122,36 +123,40 @@ export function Menu({
                     body,
                   }),
             );
-            await finish(dish ? "The menu was changed." : `${body.name} is on the menu now.`);
+            await finish(
+              dish
+                ? t("The menu was changed.")
+                : t("{name} is on the menu now.", { name: body.name }),
+            );
           }}
         >
           {(form) => (
             <>
-              <Input form={form} name="name" label="Name" />
-              <Input form={form} name="description" label="What it is (optional)" />
+              <Input form={form} name="name" label={t("Name")} />
+              <Input form={form} name="description" label={t("What it is (optional)")} />
               <div className="grid items-end gap-4 sm:grid-cols-2">
                 <Input
                   form={form}
                   name="section"
-                  label="Part of the menu"
-                  hint="Such as Snacks or Drinks."
+                  label={t("Part of the menu")}
+                  hint={t("Such as Snacks or Drinks.")}
                 />
                 <Input
                   form={form}
                   name="price_minor"
                   inputMode="decimal"
-                  label={`Price in ${currency}`}
+                  label={t("Price in {currency}", { currency })}
                 />
               </div>
               {dish && (
                 <Select
                   form={form}
                   name="status"
-                  label="Can it be ordered?"
+                  label={t("Can it be ordered?")}
                   options={[
-                    ["active", "Yes"],
-                    ["sold_out", "Sold out for now"],
-                    ["removed", "No, take it off the menu"],
+                    ["active", t("Yes")],
+                    ["sold_out", t("Sold out for now")],
+                    ["removed", t("No, take it off the menu")],
                   ]}
                 />
               )}

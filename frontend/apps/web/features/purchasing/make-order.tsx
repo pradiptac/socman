@@ -8,6 +8,7 @@ import { Notice } from "@/components/ui";
 import { api, call, type Requisition } from "@/lib/api/client";
 import { chosen, day, optionalText } from "@/lib/forms";
 import { formatMoney, today } from "@/lib/format";
+import { t } from "@/lib/language";
 
 import { useOptions, usePlaces } from "./data";
 import { noPrices, Prices, pricesForm, totalOf } from "./prices";
@@ -21,8 +22,8 @@ const orderForm = (currency: string, quoted: boolean) => {
     other_minor: z.string().transform(() => 0),
   };
   return z.object({
-    vendor_id: chosen("Choose a vendor."),
-    account_id: chosen("Choose an account."),
+    vendor_id: chosen(t("Choose a vendor.")),
+    account_id: chosen(t("Choose an account.")),
     deliver_by: day,
     terms: optionalText(2000),
     choice_reason: optionalText(500),
@@ -54,7 +55,7 @@ export function MakeOrder({
   const money = (minor: number) => formatMoney(minor, currency);
   return (
     <FormDialog
-      title="Make the order"
+      title={t("Make the order")}
       schema={orderForm(currency, quoted)}
       defaults={{
         vendor_id: quotes[0]?.vendor_id ?? "",
@@ -66,7 +67,7 @@ export function MakeOrder({
         resolution_id: "",
         ...noPrices(items),
       }}
-      save="Send for approval"
+      save={t("Send for approval")}
       onClose={onClose}
       onSave={async (body, key) => {
         const { data } = await call(
@@ -93,8 +94,8 @@ export function MakeOrder({
             <Select
               form={form}
               name="vendor_id"
-              label="Vendor"
-              empty="Choose one"
+              label={t("Vendor")}
+              empty={t("Choose one")}
               options={
                 quoted
                   ? quotes.map((vendor) => [
@@ -109,8 +110,8 @@ export function MakeOrder({
               <TextArea
                 form={form}
                 name="choice_reason"
-                label="Why not the lowest price?"
-                hint="Everyone who approves reads this."
+                label={t("Why not the lowest price?")}
+                hint={t("Everyone who approves reads this.")}
                 rows={2}
               />
             )}
@@ -118,8 +119,20 @@ export function MakeOrder({
               <TextArea
                 form={form}
                 name="few_quotations_reason"
-                label={`Why fewer than ${rules.quotations_needed} prices?`}
-                hint={`Above ${money(rules.quotations_above_minor)}, ${rules.quotations_needed} vendors have to send a price. ${quotes.length === 1 ? "There is 1" : `There are ${quotes.length}`}.`}
+                label={t("Why fewer than {quotations_needed} prices?", {
+                  quotations_needed: rules.quotations_needed,
+                })}
+                hint={t(
+                  "Above {quotations_above_minor}, {quotations_needed} vendors have to send a price. {value}.",
+                  {
+                    quotations_above_minor: money(rules.quotations_above_minor),
+                    quotations_needed: rules.quotations_needed,
+                    value:
+                      quotes.length === 1
+                        ? t("There is 1")
+                        : t("There are {count}", { count: quotes.length }),
+                  },
+                )}
                 rows={2}
               />
             )}
@@ -127,24 +140,30 @@ export function MakeOrder({
               <Select
                 form={form}
                 name="account_id"
-                label="Paid from the budget for"
-                empty="Choose one"
+                label={t("Paid from the budget for")}
+                empty={t("Choose one")}
                 options={accounts.map((account) => [account.id, account.name])}
               />
-              <Input form={form} name="deliver_by" type="date" label="Deliver by" min={today()} />
+              <Input
+                form={form}
+                name="deliver_by"
+                type="date"
+                label={t("Deliver by")}
+                min={today()}
+              />
             </div>
-            <TextArea form={form} name="terms" label="Conditions (optional)" rows={2} />
+            <TextArea form={form} name="terms" label={t("Conditions (optional)")} rows={2} />
             {approvals === "resolution" && (
               <Select
                 form={form}
                 name="resolution_id"
-                label="Resolution that allows this"
+                label={t("Resolution that allows this")}
                 hint={
                   resolutions.length === 0
-                    ? "No resolution was passed yet. The committee has to pass one first."
+                    ? t("No resolution was passed yet. The committee has to pass one first.")
                     : undefined
                 }
-                empty="Choose one"
+                empty={t("Choose one")}
                 options={resolutions.map((resolution) => [resolution.id, resolution.name])}
               />
             )}
@@ -163,10 +182,10 @@ export function MakeOrder({
 function whoApproves(approvals: "one" | "two" | "resolution", ofClub: boolean): string {
   if (ofClub) {
     return approvals === "one"
-      ? "needs the approval of one other person of the club."
-      : "needs the approval of two other people of the club.";
+      ? t("needs the approval of one other person of the club.")
+      : t("needs the approval of two other people of the club.");
   }
   return approvals === "one"
-    ? "needs the approval of the treasurer."
-    : "needs the approval of the treasurer and then of the president.";
+    ? t("needs the approval of the treasurer.")
+    : t("needs the approval of the treasurer and then of the president.");
 }

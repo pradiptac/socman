@@ -22,7 +22,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { ApiError, api, call, type Book, type DepositListItem } from "@/lib/api/client";
 import { chosen, day, money, optionalText, text } from "@/lib/forms";
 import { formatDate, formatDay, formatMoney, today, typedMoney } from "@/lib/format";
-import { t } from "@/lib/language";
+import { t, tx } from "@/lib/language";
 import { seesDues } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
@@ -107,21 +107,23 @@ export function Deposits() {
   const [held, setHeld] = useState(true);
   const search = useDeferredValue(typed.trim());
   return (
-    <InBook title="Deposits">
+    <InBook title={t("Deposits")}>
       {(book) => (
         <>
           <PageHeader
-            title="Deposits"
-            intro="Money that the society holds and owes back, such as for interior work. It is never income unless the society keeps a part."
+            title={t("Deposits")}
+            intro={t(
+              "Money that the society holds and owes back, such as for interior work. It is never income unless the society keeps a part.",
+            )}
             action={
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Link href="/payments" className="link">
-                  All payments
+                  {t("All payments")}
                 </Link>
                 {may("finance.payment.record") && (
                   <Button variant="primary" onClick={() => show({ name: "take" })}>
                     <Plus aria-hidden />
-                    Record a deposit
+                    {t("Record a deposit")}
                   </Button>
                 )}
               </div>
@@ -130,8 +132,8 @@ export function Deposits() {
           <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
             <input
               type="search"
-              aria-label="Search deposits"
-              placeholder="Unit, name, purpose or number"
+              aria-label={t("Search deposits")}
+              placeholder={t("Unit, name, purpose or number")}
               className="control max-w-sm"
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
@@ -143,7 +145,7 @@ export function Deposits() {
                 checked={held}
                 onChange={(event) => setHeld(event.target.checked)}
               />
-              Only those that are still held
+              {t("Only those that are still held")}
             </label>
           </div>
           <Found book={book} filter={{ search: search || undefined, held: held || undefined }} />
@@ -162,8 +164,8 @@ function Found({ book, filter }: { book: Book; filter: { search?: string; held?:
     <Loaded query={deposits}>
       {(rows) => (
         <Panel>
-          <DepositTable rows={rows} currency={book.currency} empty="No deposit matches." />
-          <LoadMore query={deposits} words="Show earlier deposits" />
+          <DepositTable rows={rows} currency={book.currency} empty={t("No deposit matches.")} />
+          <LoadMore query={deposits} words={t("Show earlier deposits")} />
         </Panel>
       )}
     </Loaded>
@@ -177,7 +179,7 @@ const depositForm = (currency: string) =>
     payer: text(120),
     amount_minor: money(currency),
     received_on: day,
-    money_account_id: chosen("Choose where the money arrived."),
+    money_account_id: chosen(t("Choose where the money arrived.")),
     method: z.enum(codesOf(methods)),
     reference: optionalText(80),
   });
@@ -200,7 +202,7 @@ export function TakeDeposit({
   const usable = accounts.data.filter((account) => account.status === "active");
   return (
     <FormDialog
-      title="Record a deposit"
+      title={t("Record a deposit")}
       schema={depositForm(book.currency)}
       defaults={{
         unit_id: "",
@@ -212,12 +214,12 @@ export function TakeDeposit({
         method: "transfer",
         reference: "",
       }}
-      save="Record deposit"
+      save={t("Record deposit")}
       onClose={onClose}
       onSave={async (values, key) => {
         if (!unit) {
           throw new ApiError(422, "VALIDATION", "", [
-            { field: "unit_id", message: "Choose a unit." },
+            { field: "unit_id", message: t("Choose a unit.") },
           ]);
         }
         const { data } = await call(
@@ -233,7 +235,11 @@ export function TakeDeposit({
         <>
           {booking ? (
             <p>
-              Unit <strong className="font-semibold">{booking.unit.code}</strong>
+              {tx(
+                "Unit <1>{code}</1>",
+                { code: booking.unit.code },
+                { 1: (inner) => <strong className="font-semibold">{inner}</strong> },
+              )}
             </p>
           ) : (
             <UnitPicker
@@ -248,31 +254,39 @@ export function TakeDeposit({
           <Input
             form={form}
             name="purpose"
-            label="What for"
-            hint="Such as: Interior work in the kitchen."
+            label={t("What for")}
+            hint={t("Such as: Interior work in the kitchen.")}
           />
-          <Input form={form} name="payer" label="Paid by" />
+          <Input form={form} name="payer" label={t("Paid by")} />
           <div className="grid items-end gap-4 sm:grid-cols-2">
             <Input
               form={form}
               name="amount_minor"
               inputMode="decimal"
-              label={`Amount in ${book.currency}`}
+              label={t("Amount in {currency}", { currency: book.currency })}
             />
-            <Input form={form} name="received_on" type="date" max={today()} label="Received on" />
-            <Select form={form} name="method" label="How" options={choices(methods)} />
+            <Input
+              form={form}
+              name="received_on"
+              type="date"
+              max={today()}
+              label={t("Received on")}
+            />
+            <Select form={form} name="method" label={t("How")} options={choices(methods)} />
             <Select
               form={form}
               name="money_account_id"
-              label="Arrived in"
-              empty="Choose one"
+              label={t("Arrived in")}
+              empty={t("Choose one")}
               options={usable.map((account) => [account.id, account.name])}
             />
           </div>
           <Input
             form={form}
             name="reference"
-            label={form.watch("method") === "cheque" ? "Cheque number" : "Reference (optional)"}
+            label={
+              form.watch("method") === "cheque" ? t("Cheque number") : t("Reference (optional)")
+            }
           />
         </>
       )}
@@ -303,16 +317,16 @@ export function DepositDetails({ id }: { id: string }) {
             <>
               <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
                 <Link href={office ? "/deposits" : "/my-bills"} className="link">
-                  {office ? "All deposits" : t("Your bills")}
+                  {office ? t("All deposits") : t("Your bills")}
                 </Link>
                 <div className="flex flex-wrap gap-3">
                   {asks && untouched && (
-                    <Button onClick={() => show({ name: "undo" })}>Undo this deposit</Button>
+                    <Button onClick={() => show({ name: "undo" })}>{t("Undo this deposit")}</Button>
                   )}
                   {asks && deposit.held_minor > 0 && (
                     <>
-                      <Button onClick={() => show({ name: "keep" })}>Keep a part</Button>
-                      <Button onClick={() => show({ name: "return" })}>Pay back</Button>
+                      <Button onClick={() => show({ name: "keep" })}>{t("Keep a part")}</Button>
+                      <Button onClick={() => show({ name: "return" })}>{t("Pay back")}</Button>
                     </>
                   )}
                   <PrintButton />
@@ -323,10 +337,17 @@ export function DepositDetails({ id }: { id: string }) {
                 {office && waits && (
                   <div className="mb-6">
                     <Notice tone="warning">
-                      A request about this deposit waits for a decision.{" "}
-                      <Link href={`/corrections/${waits}`} className="link">
-                        See the request
-                      </Link>
+                      {tx(
+                        "A request about this deposit waits for a decision. <1>See the request</1>",
+                        {},
+                        {
+                          1: (inner) => (
+                            <Link href={`/corrections/${waits}`} className="link">
+                              {inner}
+                            </Link>
+                          ),
+                        },
+                      )}
                     </Notice>
                   </div>
                 )}
@@ -379,15 +400,18 @@ export function DepositDetails({ id }: { id: string }) {
               </Sheet>
               {office && deposit.recorded_by && (
                 <div className="mt-8 print:hidden">
-                  <Section title="In the books">
+                  <Section title={t("In the books")}>
                     <ul className="space-y-2">
                       <li>
-                        {deposit.recorded_by} recorded it in “{deposit.money_account}”.
+                        {t("{recorded_by} recorded it in “{money_account}”.", {
+                          recorded_by: deposit.recorded_by,
+                          money_account: deposit.money_account,
+                        })}
                       </li>
                       {deposit.entry_id && can("finance.journal.view") && (
                         <li>
                           <Link href={`/entries/${deposit.entry_id}`} className="link">
-                            Its entry
+                            {t("Its entry")}
                           </Link>
                         </li>
                       )}
@@ -404,8 +428,10 @@ export function DepositDetails({ id }: { id: string }) {
                   onDone={finish}
                 >
                   <p>
-                    {amount(deposit.held_minor)} is still held. Send the money only after someone
-                    else has approved it.
+                    {t(
+                      "{value} is still held. Send the money only after someone else has approved it.",
+                      { value: amount(deposit.held_minor) },
+                    )}
                   </p>
                 </PayBack>
               )}
@@ -417,11 +443,13 @@ export function DepositDetails({ id }: { id: string }) {
                   bookId={deposit.book_id}
                   kind="deposit"
                   subjectId={deposit.id}
-                  title={`Undo deposit ${deposit.number}?`}
+                  title={t("Undo deposit {number}?", { number: deposit.number })}
                   onClose={close}
                   onDone={finish}
                 >
-                  <p>Such as for a cheque that was returned, or a deposit of another unit.</p>
+                  <p>
+                    {t("Such as for a cheque that was returned, or a deposit of another unit.")}
+                  </p>
                 </AskToUndo>
               )}
             </>

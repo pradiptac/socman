@@ -9,6 +9,7 @@ import { Badge, Empty, Loaded, Notice, PageHeader, Panel } from "@/components/ui
 import { FileLink } from "@/components/file-link";
 import { api, call, type AccountGroup, type Book } from "@/lib/api/client";
 import { formatDay, formatMoney, today } from "@/lib/format";
+import { t } from "@/lib/language";
 
 import { useBooks, yearOf } from "./data";
 import { InBook } from "./frame";
@@ -16,9 +17,15 @@ import { PrintButton } from "./sheet";
 import { usualSide } from "./words";
 
 const kinds = {
-  result: "Income and expenses",
-  position: "What it owns and owes",
-  balances: "Balances of all accounts",
+  get result() {
+    return t("Income and expenses");
+  },
+  get position() {
+    return t("What it owns and owes");
+  },
+  get balances() {
+    return t("Balances of all accounts");
+  },
 } as const;
 type Kind = keyof typeof kinds;
 
@@ -42,7 +49,7 @@ function useDays(book: Book) {
 }
 
 export function Statements() {
-  return <InBook title="Statements">{(book) => <StatementScreen book={book} />}</InBook>;
+  return <InBook title={t("Statements")}>{(book) => <StatementScreen book={book} />}</InBook>;
 }
 
 function StatementScreen({ book }: { book: Book }) {
@@ -51,23 +58,25 @@ function StatementScreen({ book }: { book: Book }) {
   const { from, until, set } = days;
   const kind = days.kind in kinds ? days.kind : "result";
   const span =
-    kind === "position" ? `On ${formatDay(until)}` : `${formatDay(from)} to ${formatDay(until)}`;
+    kind === "position"
+      ? t("On {until}", { until: formatDay(until) })
+      : t("{from} to {until}", { from: formatDay(from), until: formatDay(until) });
   return (
     <>
       <div className="print:hidden">
         <PageHeader
-          title="Statements"
-          intro="Worked out from the posted entries each time you look."
+          title={t("Statements")}
+          intro={t("Worked out from the posted entries each time you look.")}
           action={
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               {can("finance.report.export") && (
                 <FileLink href={`/api/v1/books/${book.id}/export?from=${from}&until=${until}`}>
-                  Download all entries for a spreadsheet
+                  {t("Download all entries for a spreadsheet")}
                 </FileLink>
               )}
               {can("finance.report.export") && (
                 <FileLink href={`/api/v1/books/${book.id}/tally?from=${from}&until=${until}`}>
-                  Download them for Tally
+                  {t("Download them for Tally")}
                 </FileLink>
               )}
               <PrintButton />
@@ -76,7 +85,7 @@ function StatementScreen({ book }: { book: Book }) {
         />
         <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
           <select
-            aria-label="Statement"
+            aria-label={t("Statement")}
             className="control w-auto"
             value={kind}
             onChange={(event) => set({ report: event.target.value })}
@@ -92,10 +101,13 @@ function StatementScreen({ book }: { book: Book }) {
       </div>
       <h2 className="mb-1 text-2xl">{kinds[kind]}</h2>
       <p className="mb-4 text-muted-foreground">
-        {book.of_society
-          ? `${book.name}, part of ${book.legal_entity.name}`
-          : book.legal_entity.name}
-        . {span}, amounts in {book.currency}.
+        {t("{value}. {span}, amounts in {currency}.", {
+          value: book.of_society
+            ? t("{name}, part of {name2}", { name: book.name, name2: book.legal_entity.name })
+            : book.legal_entity.name,
+          span,
+          currency: book.currency,
+        })}
       </p>
       {kind === "result" && <Result book={book} from={from} until={until} />}
       {kind === "position" && <Position book={book} until={until} />}
@@ -182,22 +194,22 @@ function Result({ book, from, until }: { book: Book; from: string; until: string
         <Panel className="max-w-3xl">
           <table className="table statement">
             <Group
-              title="Income"
-              total="Total income"
+              title={t("Income")}
+              total={t("Total income")}
               group={report.income}
               amount={amount}
               link={link}
             />
             <Group
-              title="Expenses"
-              total="Total expenses"
+              title={t("Expenses")}
+              total={t("Total expenses")}
               group={report.expenses}
               amount={amount}
               link={link}
             />
             <tfoot>
               <tr>
-                <td>{report.surplus_minor < 0 ? "Shortfall" : "Surplus"}</td>
+                <td>{report.surplus_minor < 0 ? t("Shortfall") : t("Surplus")}</td>
                 <td className="amount">{amount(report.surplus_minor)}</td>
               </tr>
             </tfoot>
@@ -230,26 +242,26 @@ function Position({ book, until }: { book: Book; until: string }) {
         <Panel className="max-w-3xl">
           <table className="table statement">
             <Group
-              title="What it owns and is owed"
-              total="Total"
+              title={t("What it owns and is owed")}
+              total={t("Total")}
               group={report.assets}
               amount={amount}
               link={link}
             />
             <Group
-              title="What it owes"
-              total="Total owed"
+              title={t("What it owes")}
+              total={t("Total owed")}
               group={report.liabilities}
               amount={amount}
               link={link}
             />
             <Group
-              title="Funds"
-              total="Total funds"
+              title={t("Funds")}
+              total={t("Total funds")}
               group={report.equity}
               extra={[
-                ["Surplus of earlier years", report.earlier_surplus_minor],
-                ["Surplus of this year so far", report.surplus_of_year_minor],
+                [t("Surplus of earlier years"), report.earlier_surplus_minor],
+                [t("Surplus of this year so far"), report.surplus_of_year_minor],
               ]}
               sum={report.owed_and_equity_minor - report.liabilities.total_minor}
               amount={amount}
@@ -257,13 +269,13 @@ function Position({ book, until }: { book: Book; until: string }) {
             />
             <tfoot>
               <tr>
-                <td>Owed and funds together</td>
+                <td>{t("Owed and funds together")}</td>
                 <td className="amount">{amount(report.owed_and_equity_minor)}</td>
               </tr>
             </tfoot>
           </table>
           {report.assets_minor !== report.owed_and_equity_minor && (
-            <Notice tone="error">The two sides differ. Report this to CommunityOS.</Notice>
+            <Notice tone="error">{t("The two sides differ. Report this to CommunityOS.")}</Notice>
           )}
         </Panel>
       )}
@@ -287,7 +299,7 @@ function Balances({ book, from, until }: { book: Book; from: string; until: stri
   const amount = plain(book);
   /** Balances stand on the side on which they are. */
   const side = (minor: number) =>
-    minor === 0 ? amount(0) : `${amount(Math.abs(minor))} ${minor > 0 ? "Dr" : "Cr"}`;
+    minor === 0 ? amount(0) : `${amount(Math.abs(minor))} ${minor > 0 ? t("Dr") : t("Cr")}`;
   return (
     <Loaded query={query}>
       {(report) => (
@@ -295,18 +307,18 @@ function Balances({ book, from, until }: { book: Book; from: string; until: stri
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Account</th>
+                <th scope="col">{t("Account")}</th>
                 <th scope="col" className="amount">
-                  Before
+                  {t("Before")}
                 </th>
                 <th scope="col" className="amount">
-                  Debits
+                  {t("Debits")}
                 </th>
                 <th scope="col" className="amount">
-                  Credits
+                  {t("Credits")}
                 </th>
                 <th scope="col" className="amount">
-                  At the end
+                  {t("At the end")}
                 </th>
               </tr>
             </thead>
@@ -318,16 +330,16 @@ function Balances({ book, from, until }: { book: Book; from: string; until: stri
                       {account.code} {account.name}
                     </Link>
                   </td>
-                  <td data-label="Before" className="amount">
+                  <td data-label={t("Before")} className="amount">
                     {side(account.before_minor)}
                   </td>
-                  <td data-label="Debits" className="amount">
+                  <td data-label={t("Debits")} className="amount">
                     {amount(account.debit_minor)}
                   </td>
-                  <td data-label="Credits" className="amount">
+                  <td data-label={t("Credits")} className="amount">
                     {amount(account.credit_minor)}
                   </td>
-                  <td data-label="At the end" className="amount">
+                  <td data-label={t("At the end")} className="amount">
                     {side(account.after_minor)}
                   </td>
                 </tr>
@@ -335,11 +347,11 @@ function Balances({ book, from, until }: { book: Book; from: string; until: stri
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={2}>Total</td>
-                <td data-label="Debits" className="amount">
+                <td colSpan={2}>{t("Total")}</td>
+                <td data-label={t("Debits")} className="amount">
                   {amount(report.debit_minor)}
                 </td>
-                <td data-label="Credits" className="amount">
+                <td data-label={t("Credits")} className="amount">
                   {amount(report.credit_minor)}
                 </td>
                 <td />
@@ -347,7 +359,7 @@ function Balances({ book, from, until }: { book: Book; from: string; until: stri
             </tfoot>
           </table>
           <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
-            Dr stands for more debits than credits, Cr for the opposite.
+            {t("Dr stands for more debits than credits, Cr for the opposite.")}
           </p>
         </Panel>
       )}
@@ -357,7 +369,7 @@ function Balances({ book, from, until }: { book: Book; from: string; until: stri
 
 /** Everything that was posted to one account. */
 export function AccountLedger({ id }: { id: string }) {
-  return <InBook title="Account">{(book) => <LedgerScreen book={book} id={id} />}</InBook>;
+  return <InBook title={t("Account")}>{(book) => <LedgerScreen book={book} id={id} />}</InBook>;
 }
 
 function LedgerScreen({ book, id }: { book: Book; id: string }) {
@@ -386,7 +398,10 @@ function LedgerScreen({ book, id }: { book: Book; id: string }) {
           <>
             <PageHeader
               title={account.name}
-              intro={`Account ${account.code}, amounts in ${book.currency}.`}
+              intro={t("Account {code}, amounts in {currency}.", {
+                code: account.code,
+                currency: book.currency,
+              })}
               action={
                 <span className="print:hidden">
                   <PrintButton />
@@ -396,29 +411,29 @@ function LedgerScreen({ book, id }: { book: Book; id: string }) {
             <div className="mb-4">
               <Days {...days} />
             </div>
-            {account.status === "closed" && <Badge>Closed</Badge>}
+            {account.status === "closed" && <Badge>{t("Closed")}</Badge>}
             <Panel>
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Date</th>
-                    <th scope="col">Entry</th>
+                    <th scope="col">{t("Date")}</th>
+                    <th scope="col">{t("Entry")}</th>
                     <th scope="col" className="amount">
-                      Debit
+                      {t("Debit")}
                     </th>
                     <th scope="col" className="amount">
-                      Credit
+                      {t("Credit")}
                     </th>
                     <th scope="col" className="amount">
-                      Balance
+                      {t("Balance")}
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td>{formatDay(from)}</td>
-                    <td colSpan={3}>Balance before</td>
-                    <td data-label="Balance" className="amount">
+                    <td colSpan={3}>{t("Balance before")}</td>
+                    <td data-label={t("Balance")} className="amount">
                       {balance(before_minor)}
                     </td>
                   </tr>
@@ -439,13 +454,16 @@ function LedgerScreen({ book, id }: { book: Book; id: string }) {
                           </p>
                         )}
                       </td>
-                      <td data-label={line.debit_minor ? "Debit" : undefined} className="amount">
+                      <td data-label={line.debit_minor ? t("Debit") : undefined} className="amount">
                         {line.debit_minor ? amount(line.debit_minor) : ""}
                       </td>
-                      <td data-label={line.credit_minor ? "Credit" : undefined} className="amount">
+                      <td
+                        data-label={line.credit_minor ? t("Credit") : undefined}
+                        className="amount"
+                      >
                         {line.credit_minor ? amount(line.credit_minor) : ""}
                       </td>
-                      <td data-label="Balance" className="amount">
+                      <td data-label={t("Balance")} className="amount">
                         {balance(line.balance_minor)}
                       </td>
                     </tr>
@@ -454,14 +472,14 @@ function LedgerScreen({ book, id }: { book: Book; id: string }) {
                 <tfoot>
                   <tr>
                     <td>{formatDay(until)}</td>
-                    <td colSpan={3}>Balance at the end</td>
-                    <td data-label="Balance" className="amount">
+                    <td colSpan={3}>{t("Balance at the end")}</td>
+                    <td data-label={t("Balance")} className="amount">
                       {balance(after_minor)}
                     </td>
                   </tr>
                 </tfoot>
               </table>
-              {lines.length === 0 && <Empty>Nothing was posted in this time.</Empty>}
+              {lines.length === 0 && <Empty>{t("Nothing was posted in this time.")}</Empty>}
             </Panel>
           </>
         );

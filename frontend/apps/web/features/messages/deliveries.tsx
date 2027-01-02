@@ -1,5 +1,6 @@
 import { Panel } from "@/components/ui";
 import type { ChannelProgress } from "@/lib/api/client";
+import { t } from "@/lib/language";
 
 import { channels as names } from "./words";
 
@@ -11,15 +12,15 @@ export function Deliveries({ channels }: { channels: ChannelProgress[] }) {
       <table className="table">
         <thead>
           <tr>
-            <th scope="col">Sent by</th>
+            <th scope="col">{t("Sent by")}</th>
             <th scope="col" className="amount">
-              Sent
+              {t("Sent")}
             </th>
             <th scope="col" className="amount">
-              On the way
+              {t("On the way")}
             </th>
             <th scope="col" className="amount">
-              Not delivered
+              {t("Not delivered")}
             </th>
           </tr>
         </thead>
@@ -27,13 +28,13 @@ export function Deliveries({ channels }: { channels: ChannelProgress[] }) {
           {channels.map(({ channel, sent, waiting, failed }) => (
             <tr key={channel}>
               <td className="font-medium">{names[channel]}</td>
-              <td data-label="Sent" className="amount">
+              <td data-label={t("Sent")} className="amount">
                 {sent}
               </td>
-              <td data-label="On the way" className="amount">
+              <td data-label={t("On the way")} className="amount">
                 {waiting}
               </td>
-              <td data-label="Not delivered" className="amount">
+              <td data-label={t("Not delivered")} className="amount">
                 {failed}
               </td>
             </tr>

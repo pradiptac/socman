@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { app } from "@/lib/app";
+import { tx } from "@/lib/language";
 
 /** A file that our own server makes for a signed-in person. The app from a store cannot fetch it. */
 export const FileLink = ({
@@ -16,7 +17,7 @@ export const FileLink = ({
 }) =>
   app() ? (
     <p className="text-sm text-muted-foreground">
-      {children}: open CommunityOS in a browser for this file.
+      {tx("{children}: open CommunityOS in a browser for this file.", { children })}
     </p>
   ) : (
     <a href={href} download className={className}>

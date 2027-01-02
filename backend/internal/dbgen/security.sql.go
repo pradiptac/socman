@@ -3004,6 +3004,101 @@ func (q *Queries) ListHosts(ctx context.Context, unitIds []uuid.UUID) ([]ListHos
 	return items, nil
 }
 
+const listHouseholdVisits = `-- name: ListHouseholdVisits :many
+SELECT v.id, v.kind, v.visitor_name, v.purpose, v.party_size, v.registration, v.status, v.answer_by, v.created_at,
+    v.entered_at, v.left_at, v.unit_id, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name,
+    (v.long_stay_told_at IS NOT NULL AND NOT v.overnight)::boolean AS too_long
+FROM property.homes_of($1::uuid) h
+JOIN security.visits v ON v.unit_id = h.unit_id AND v.household_since = h.since
+LEFT JOIN property.units u ON u.id = v.unit_id
+LEFT JOIN security.gates eg ON eg.id = v.entry_gate_id
+LEFT JOIN security.gates xg ON xg.id = v.exit_gate_id
+WHERE v.society_id = $2
+    AND (NOT $3::boolean OR v.status = 'waiting' AND v.created_at > $4::timestamptz)
+    AND (NOT $5::boolean OR v.status = 'inside' AND v.long_stay_told_at IS NOT NULL AND NOT v.overnight)
+    AND (v.created_at, v.id) < ($6::timestamptz, $7::uuid)
+ORDER BY v.created_at DESC, v.id DESC
+LIMIT $8
+`
+
+type ListHouseholdVisitsParams struct {
+	UserID    uuid.UUID
+	SocietyID uuid.UUID
+	Waiting   bool
+	Since     time.Time
+	TooLong   bool
+	BeforeAt  time.Time
+	BeforeID  uuid.UUID
+	RowLimit  int32
+}
+
+type ListHouseholdVisitsRow struct {
+	ID            uuid.UUID
+	Kind          string
+	VisitorName   string
+	Purpose       string
+	PartySize     int32
+	Registration  *string
+	Status        string
+	AnswerBy      *time.Time
+	CreatedAt     time.Time
+	EnteredAt     *time.Time
+	LeftAt        *time.Time
+	UnitID        *uuid.UUID
+	UnitCode      *string
+	EntryGateName *string
+	ExitGateName  *string
+	TooLong       bool
+}
+
+// Those of the households to which this login belongs today. ListVisits is for the whole society: one query for both
+// would be planned anew each time, which takes longer than answering it.
+func (q *Queries) ListHouseholdVisits(ctx context.Context, arg ListHouseholdVisitsParams) ([]ListHouseholdVisitsRow, error) {
+	rows, err := q.db.Query(ctx, listHouseholdVisits,
+		arg.UserID,
+		arg.SocietyID,
+		arg.Waiting,
+		arg.Since,
+		arg.TooLong,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListHouseholdVisitsRow{}
+	for rows.Next() {
+		var i ListHouseholdVisitsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.VisitorName,
+			&i.Purpose,
+			&i.PartySize,
+			&i.Registration,
+			&i.Status,
+			&i.AnswerBy,
+			&i.CreatedAt,
+			&i.EnteredAt,
+			&i.LeftAt,
+			&i.UnitID,
+			&i.UnitCode,
+			&i.EntryGateName,
+			&i.ExitGateName,
+			&i.TooLong,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listIncidentCameras = `-- name: ListIncidentCameras :many
 SELECT x.id, d.name AS camera_name, x.seen_at, x.note, u.display_name AS added_by
 FROM security.incident_cameras x JOIN integrations.devices d ON d.id = x.camera_id JOIN identity.users u ON u.id = x.created_by
@@ -3624,19 +3719,15 @@ LEFT JOIN property.units u ON u.id = v.unit_id
 LEFT JOIN security.gates eg ON eg.id = v.entry_gate_id
 LEFT JOIN security.gates xg ON xg.id = v.exit_gate_id
 WHERE v.society_id = $1
-    AND ($2::uuid IS NULL OR v.unit_id = ANY(ARRAY(SELECT h.unit_id FROM property.homes_of($2::uuid) h)))
-    AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM property.homes_of($2::uuid) h
-        WHERE h.unit_id = v.unit_id AND h.since = v.household_since))
-    AND (NOT $3::boolean OR v.status = 'waiting' AND v.created_at > $4::timestamptz)
-    AND (NOT $5::boolean OR v.status = 'inside' AND v.long_stay_told_at IS NOT NULL AND NOT v.overnight)
-    AND (v.created_at, v.id) < ($6::timestamptz, $7::uuid)
+    AND (NOT $2::boolean OR v.status = 'waiting' AND v.created_at > $3::timestamptz)
+    AND (NOT $4::boolean OR v.status = 'inside' AND v.long_stay_told_at IS NOT NULL AND NOT v.overnight)
+    AND (v.created_at, v.id) < ($5::timestamptz, $6::uuid)
 ORDER BY v.created_at DESC, v.id DESC
-LIMIT $8
+LIMIT $7
 `
 
 type ListVisitsParams struct {
 	SocietyID uuid.UUID
-	OnlyFor   *uuid.UUID
 	Waiting   bool
 	Since     time.Time
 	TooLong   bool
@@ -3667,7 +3758,6 @@ type ListVisitsRow struct {
 func (q *Queries) ListVisits(ctx context.Context, arg ListVisitsParams) ([]ListVisitsRow, error) {
 	rows, err := q.db.Query(ctx, listVisits,
 		arg.SocietyID,
-		arg.OnlyFor,
 		arg.Waiting,
 		arg.Since,
 		arg.TooLong,

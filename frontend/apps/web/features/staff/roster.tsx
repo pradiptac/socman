@@ -16,6 +16,7 @@ import {
 } from "@/lib/api/client";
 import { optionalText } from "@/lib/forms";
 import { formatDay, localDateTime, today } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -32,23 +33,26 @@ export function Roster() {
   const plans = may("roster.manage");
   const week = Array.from({ length: 7 }, (_, i) => plusDays(monday, i));
   return (
-    <InWorkplace title="Roster">
+    <InWorkplace title={t("Roster")}>
       {(place) => (
         <>
           <PageHeader
-            title="Roster"
-            intro={`${formatDay(monday)} to ${formatDay(week[6]!)}`}
+            title={t("Roster")}
+            intro={t("{monday} to {value}", {
+              monday: formatDay(monday),
+              value: formatDay(week[6]!),
+            })}
             action={
               <div className="flex flex-wrap gap-3">
-                <Button onClick={() => setMonday(plusDays(monday, -7))}>Week before</Button>
+                <Button onClick={() => setMonday(plusDays(monday, -7))}>{t("Week before")}</Button>
                 {monday !== mondayOf(today()) && (
-                  <Button onClick={() => setMonday(mondayOf(today()))}>This week</Button>
+                  <Button onClick={() => setMonday(mondayOf(today()))}>{t("This week")}</Button>
                 )}
-                <Button onClick={() => setMonday(plusDays(monday, 7))}>Week after</Button>
+                <Button onClick={() => setMonday(plusDays(monday, 7))}>{t("Week after")}</Button>
                 {plans && (
                   <Button variant="primary" onClick={() => show({ name: "plan" })}>
                     <Plus aria-hidden />
-                    Plan shifts
+                    {t("Plan shifts")}
                   </Button>
                 )}
               </div>
@@ -65,8 +69,8 @@ export function Roster() {
           )}
           {open?.name === "cancel" && (
             <ActionDialog
-              title="Take out this shift?"
-              confirm="Take out"
+              title={t("Take out this shift?")}
+              confirm={t("Take out")}
               onClose={close}
               onSave={async () => {
                 await call(
@@ -74,7 +78,11 @@ export function Roster() {
                     params: { path: { shiftId: open.shift.id } },
                   }),
                 );
-                await finish(`The shift was taken out. ${open.shift.employee_name} was told.`);
+                await finish(
+                  t("The shift was taken out. {employee_name} was told.", {
+                    employee_name: open.shift.employee_name,
+                  }),
+                );
               }}
             >
               <p>
@@ -89,7 +97,8 @@ export function Roster() {
 }
 
 const dayOf = (shift: StaffShift) => localDateTime(shift.starts_at).slice(0, 10);
-const hours = (shift: StaffShift) => `${atClock(shift.starts_at)} to ${atClock(shift.ends_at)}`;
+const hours = (shift: StaffShift) =>
+  t("{value} to {value2}", { value: atClock(shift.starts_at), value2: atClock(shift.ends_at) });
 
 /** A row for each person and a column for each day. On a phone the days stand below each name. */
 function Week({
@@ -138,7 +147,7 @@ function Week({
             if (names.length === 0) {
               return (
                 <Panel>
-                  <Empty>Nobody works here yet.</Empty>
+                  <Empty>{t("Nobody works here yet.")}</Empty>
                 </Panel>
               );
             }
@@ -148,7 +157,7 @@ function Week({
                   <thead>
                     <tr>
                       <th scope="col" className="sm:w-[19%]">
-                        Name
+                        {t("Name")}
                       </th>
                       {week.map((day) => (
                         <th
@@ -198,7 +207,9 @@ function Person({
       <td>
         <span className="font-medium">{person.name}</span>
         <span className="block text-sm text-muted-foreground">{person.job_title}</span>
-        {shifts.length === 0 && <span className="block text-sm sm:hidden">No shift this week</span>}
+        {shifts.length === 0 && (
+          <span className="block text-sm sm:hidden">{t("No shift this week")}</span>
+        )}
       </td>
       {week.map((day) => {
         const here = shifts.filter((shift) => dayOf(shift) === day);
@@ -208,7 +219,7 @@ function Person({
             data-label={formatWeekday(day)}
             className={here.length === 0 ? "max-sm:hidden" : ""}
           >
-            {here.length === 0 && <span className="sr-only">No shift</span>}
+            {here.length === 0 && <span className="sr-only">{t("No shift")}</span>}
             {here.map((shift) => (
               <div key={shift.id} className="mb-1 rounded bg-muted px-2 py-1 text-sm">
                 <span className="tabular-nums">{hours(shift)}</span>
@@ -219,7 +230,7 @@ function Person({
                     className="min-h-6! text-sm"
                     onClick={() => onPick(shift)}
                   >
-                    Take out
+                    {t("Take out")}
                     <span className="sr-only">
                       {" "}
                       {person.name}, {formatWeekday(day)}
@@ -250,19 +261,19 @@ function Plan({
   const people = usePeople(place.club_id);
   if (!people.data) return null;
   const days = week.filter((day) => day >= today());
-  const time = z.string().regex(/^\d{2}:\d{2}$/, "Choose a time.");
+  const time = z.string().regex(/^\d{2}:\d{2}$/, t("Choose a time."));
   return (
     <FormDialog
-      title="Plan shifts"
+      title={t("Plan shifts")}
       schema={z.object({
-        employee_ids: z.array(z.string()).min(1, "Choose who works."),
-        days: z.array(z.string()).min(1, "Choose at least one day."),
+        employee_ids: z.array(z.string()).min(1, t("Choose who works.")),
+        days: z.array(z.string()).min(1, t("Choose at least one day.")),
         starts: time,
         ends: time,
         place: optionalText(80),
       })}
       defaults={{ employee_ids: [], days: [], starts: "09:00", ends: "17:00", place: "" }}
-      save="Plan shifts"
+      save={t("Plan shifts")}
       onClose={onClose}
       onSave={async (body) => {
         const { data } = await call(
@@ -272,7 +283,9 @@ function Plan({
           }),
         );
         await onDone(
-          data.shifts === 1 ? "1 shift was planned." : `${data.shifts} shifts were planned.`,
+          data.shifts === 1
+            ? t("1 shift was planned.")
+            : t("{shifts} shifts were planned.", { shifts: data.shifts }),
         );
       }}
     >
@@ -281,27 +294,27 @@ function Plan({
           <Checks
             form={form}
             name="employee_ids"
-            label="Who"
+            label={t("Who")}
             options={people.data.map((person) => [person.id, person.name])}
           />
           <Checks
             form={form}
             name="days"
-            label="Days"
-            hint={days.length === 0 ? "This week is over. Go to a later one first." : undefined}
+            label={t("Days")}
+            hint={days.length === 0 ? t("This week is over. Go to a later one first.") : undefined}
             options={days.map((day) => [day, formatWeekday(day)])}
           />
           <div className="grid items-end gap-4 sm:grid-cols-2">
-            <Input form={form} name="starts" type="time" label="From" />
+            <Input form={form} name="starts" type="time" label={t("From")} />
             <Input
               form={form}
               name="ends"
               type="time"
-              label="To"
-              hint="An earlier time means the next morning."
+              label={t("To")}
+              hint={t("An earlier time means the next morning.")}
             />
           </div>
-          <Input form={form} name="place" label="Where (optional)" />
+          <Input form={form} name="place" label={t("Where (optional)")} />
         </>
       )}
     </FormDialog>

@@ -1091,6 +1091,8 @@ type FinanceBook struct {
 	BillColour         *string
 	BillFooter         *string
 	BillPrefix         string
+	StoreBy            *uuid.UUID
+	StoreMonth         pgtype.Date
 }
 
 type FinanceBookingDeposit struct {

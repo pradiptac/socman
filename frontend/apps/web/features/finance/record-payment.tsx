@@ -8,6 +8,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { ApiError, api, call, type Book } from "@/lib/api/client";
 import { chosen, day, money, optionalText, text } from "@/lib/forms";
 import { formatMoney, today } from "@/lib/format";
+import { t } from "@/lib/language";
 
 import { useAccounts, useMoneyAccounts } from "./data";
 import { useBills } from "./lists";
@@ -21,8 +22,8 @@ const form = (currency: string) =>
       payer: text(120),
       amount_minor: money(currency),
       received_on: day,
-      money_account_id: chosen("Choose where the money arrived."),
-      method: z.enum(codesOf(methods), "Choose how it was paid."),
+      money_account_id: chosen(t("Choose where the money arrived.")),
+      method: z.enum(codesOf(methods), t("Choose how it was paid.")),
       reference: optionalText(80),
       invoice_id: z.string().transform((value) => value || null),
       purpose_account_id: z.string().transform((value) => value || null),
@@ -30,7 +31,7 @@ const form = (currency: string) =>
     })
     .refine((values) => values.method !== "cheque" || values.reference, {
       path: ["reference"],
-      message: "Enter the number of the cheque.",
+      message: t("Enter the number of the cheque."),
     });
 
 /** For the office: money that arrived from a unit. */
@@ -55,7 +56,7 @@ export function RecordPayment({
   const { currency } = book;
   return (
     <FormDialog
-      title="Record a payment"
+      title={t("Record a payment")}
       schema={form(currency)}
       defaults={{
         unit_id: "",
@@ -69,12 +70,12 @@ export function RecordPayment({
         purpose_account_id: "",
         note: "",
       }}
-      save="Record payment"
+      save={t("Record payment")}
       onClose={onClose}
       onSave={async (values, key) => {
         if (!unit) {
           throw new ApiError(422, "VALIDATION", "", [
-            { field: "unit_id", message: "Choose a unit." },
+            { field: "unit_id", message: t("Choose a unit.") },
           ]);
         }
         await call(
@@ -88,7 +89,11 @@ export function RecordPayment({
           }),
         );
         await onDone(
-          `${formatMoney(values.amount_minor, currency)} from ${values.payer} was recorded for ${unit.code}.`,
+          t("{amount_minor} from {payer} was recorded for {code}.", {
+            amount_minor: formatMoney(values.amount_minor, currency),
+            payer: values.payer,
+            code: unit.code,
+          }),
         );
       }}
     >
@@ -106,53 +111,60 @@ export function RecordPayment({
           <Input
             form={fields}
             name="payer"
-            label="Paid by"
-            hint="As on the bank statement or the cheque."
+            label={t("Paid by")}
+            hint={t("As on the bank statement or the cheque.")}
           />
           <div className="grid items-end gap-4 sm:grid-cols-2">
             <Input
               form={fields}
               name="amount_minor"
               inputMode="decimal"
-              label={`Amount in ${currency}`}
+              label={t("Amount in {currency}", { currency })}
             />
-            <Input form={fields} name="received_on" type="date" label="Received on" />
-            <Select form={fields} name="method" label="How" options={choices(methods)} />
+            <Input form={fields} name="received_on" type="date" label={t("Received on")} />
+            <Select form={fields} name="method" label={t("How")} options={choices(methods)} />
             <Select
               form={fields}
               name="money_account_id"
-              label="Arrived in"
-              empty="Choose one"
+              label={t("Arrived in")}
+              empty={t("Choose one")}
               options={usable.map((account) => [account.id, account.name])}
             />
           </div>
           <Input
             form={fields}
             name="reference"
-            label={fields.watch("method") === "cheque" ? "Cheque number" : "Reference (optional)"}
-            hint="It keeps the same payment from being recorded twice."
+            label={
+              fields.watch("method") === "cheque" ? t("Cheque number") : t("Reference (optional)")
+            }
+            hint={t("It keeps the same payment from being recorded twice.")}
           />
           <Select
             form={fields}
             name="purpose_account_id"
-            label="Counts for"
-            hint="Choose an account only when the money is meant for one thing, such as a year of maintenance. It then pays nothing else."
-            empty="Every bill"
+            label={t("Counts for")}
+            hint={t(
+              "Choose an account only when the money is meant for one thing, such as a year of maintenance. It then pays nothing else.",
+            )}
+            empty={t("Every bill")}
             options={billable(purposes.data)}
           />
           {!!bills.data?.length && !fields.watch("purpose_account_id") && (
             <Select
               form={fields}
               name="invoice_id"
-              label="Settles first"
-              empty="The oldest bill"
+              label={t("Settles first")}
+              empty={t("The oldest bill")}
               options={bills.data.map((bill) => [
                 bill.id,
-                `${billName(bill)}, ${formatMoney(bill.open_minor, currency)} left`,
+                t("{value}, {open_minor} left", {
+                  value: billName(bill),
+                  open_minor: formatMoney(bill.open_minor, currency),
+                }),
               ])}
             />
           )}
-          <Input form={fields} name="note" label="Note for the office (optional)" />
+          <Input form={fields} name="note" label={t("Note for the office (optional)")} />
         </>
       )}
     </FormDialog>

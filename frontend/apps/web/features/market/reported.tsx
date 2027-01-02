@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { optionalText } from "@/lib/forms";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
@@ -48,8 +49,10 @@ export function ReportedAdverts() {
     <>
       <MarketTabs />
       <PageHeader
-        title="Reported adverts"
-        intro="Three homes hide an advert until you have looked at it. Nobody decides about their own."
+        title={t("Reported adverts")}
+        intro={t(
+          "Three homes hide an advert until you have looked at it. Nobody decides about their own.",
+        )}
       />
       <Done message={done} />
       <div className="space-y-10">
@@ -57,7 +60,7 @@ export function ReportedAdverts() {
           {(rows) => (
             <Panel>
               {rows.length === 0 ? (
-                <Empty>Nobody has reported an advert.</Empty>
+                <Empty>{t("Nobody has reported an advert.")}</Empty>
               ) : (
                 <AdvertList rows={rows} />
               )}
@@ -66,10 +69,10 @@ export function ReportedAdverts() {
           )}
         </Loaded>
         <Section
-          title="Rules for adverts"
+          title={t("Rules for adverts")}
           action={
             may("community.advert.moderate") && (
-              <Button onClick={() => show({ name: "rules" })}>Change the rules</Button>
+              <Button onClick={() => show({ name: "rules" })}>{t("Change the rules")}</Button>
             )
           }
         >
@@ -77,28 +80,32 @@ export function ReportedAdverts() {
             {(now) => (
               <Panel className="space-y-2 p-4 sm:p-6">
                 <p className="font-medium">
-                  {now.adverts_on ? "Residents can write adverts." : "Adverts are turned off."}
+                  {now.adverts_on
+                    ? t("Residents can write adverts.")
+                    : t("Adverts are turned off.")}
                 </p>
                 <p>
                   {now.shops_on
-                    ? "Residents can open small shops and take orders."
-                    : "Small shops are turned off."}
+                    ? t("Residents can open small shops and take orders.")
+                    : t("Small shops are turned off.")}
                 </p>
                 {now.rules ? (
                   <Prose>{now.rules}</Prose>
                 ) : (
                   <p className="text-muted-foreground">
-                    There are no rules yet. Write what your society does not want to see.
+                    {t("There are no rules yet. Write what your society does not want to see.")}
                   </p>
                 )}
                 {now.own_words.length > 0 && (
                   <p className="text-muted-foreground">
-                    Not allowed besides common swear words: {now.own_words.join(", ")}
+                    {t("Not allowed besides common swear words: {value}", {
+                      value: now.own_words.join(", "),
+                    })}
                   </p>
                 )}
                 {open && (
                   <FormDialog
-                    title="Rules for adverts"
+                    title={t("Rules for adverts")}
                     schema={settings}
                     defaults={{
                       adverts_on: now.adverts_on,
@@ -106,7 +113,7 @@ export function ReportedAdverts() {
                       rules: now.rules ?? "",
                       own_words: now.own_words.join("\n"),
                     }}
-                    save="Save changes"
+                    save={t("Save changes")}
                     onClose={close}
                     onSave={async (body) => {
                       await call(
@@ -115,7 +122,7 @@ export function ReportedAdverts() {
                           body,
                         }),
                       );
-                      await finish("The rules were saved.");
+                      await finish(t("The rules were saved."));
                     }}
                   >
                     {(form) => (
@@ -123,27 +130,31 @@ export function ReportedAdverts() {
                         <Tick
                           form={form}
                           name="adverts_on"
-                          label="Residents can write adverts"
-                          hint="When this is off, nobody sees any adverts."
+                          label={t("Residents can write adverts")}
+                          hint={t("When this is off, nobody sees any adverts.")}
                         />
                         <Tick
                           form={form}
                           name="shops_on"
-                          label="Residents can open small shops"
-                          hint="Neighbours order there, and pay the shop themselves. When this is off, nobody sees any shops."
+                          label={t("Residents can open small shops")}
+                          hint={t(
+                            "Neighbours order there, and pay the shop themselves. When this is off, nobody sees any shops.",
+                          )}
                         />
                         <TextArea
                           form={form}
                           name="rules"
-                          label="Rules (optional)"
-                          hint="Everyone reads them while writing an advert."
+                          label={t("Rules (optional)")}
+                          hint={t("Everyone reads them while writing an advert.")}
                           rows={5}
                         />
                         <TextArea
                           form={form}
                           name="own_words"
-                          label="Words that nobody may write (optional)"
-                          hint="One on each line, up to 200. Common swear words are refused already. This also counts for messages, group notices and group polls."
+                          label={t("Words that nobody may write (optional)")}
+                          hint={t(
+                            "One on each line, up to 200. Common swear words are refused already. This also counts for messages, group notices and group polls.",
+                          )}
                           rows={4}
                         />
                       </>
@@ -156,17 +167,19 @@ export function ReportedAdverts() {
         </Section>
         <ShopsToLookAt />
         <Section
-          title="Removed adverts"
+          title={t("Removed adverts")}
           action={
             !seesRemoved && (
-              <Button onClick={() => setSeesRemoved(true)}>Show removed adverts</Button>
+              <Button onClick={() => setSeesRemoved(true)}>{t("Show removed adverts")}</Button>
             )
           }
         >
           {seesRemoved ? (
             <Removed />
           ) : (
-            <p className="text-muted-foreground">You can show them again if you were wrong.</p>
+            <p className="text-muted-foreground">
+              {t("You can show them again if you were wrong.")}
+            </p>
           )}
         </Section>
       </div>
@@ -178,13 +191,13 @@ export function ReportedAdverts() {
 function ShopsToLookAt() {
   const shops = useShops();
   return (
-    <Section title="Small shops that were reported or removed">
+    <Section title={t("Small shops that were reported or removed")}>
       <Loaded query={shops}>
         {({ items }) => {
           const rows = items.filter((shop) => shop.reports || shop.status === "removed");
           return (
             <Panel>
-              {rows.length === 0 ? <Empty>There is none.</Empty> : <ShopList rows={rows} />}
+              {rows.length === 0 ? <Empty>{t("There is none.")}</Empty> : <ShopList rows={rows} />}
             </Panel>
           );
         }}
@@ -199,7 +212,11 @@ function Removed() {
     <Loaded query={removed}>
       {(rows) => (
         <Panel>
-          {rows.length === 0 ? <Empty>No advert was removed.</Empty> : <AdvertList rows={rows} />}
+          {rows.length === 0 ? (
+            <Empty>{t("No advert was removed.")}</Empty>
+          ) : (
+            <AdvertList rows={rows} />
+          )}
           <LoadMore query={removed} />
         </Panel>
       )}

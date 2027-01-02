@@ -25,6 +25,7 @@ import { choices, codesOf } from "@/features/property/words";
 import { api, call, type Book, type Expense } from "@/lib/api/client";
 import { chosen, day, money, optionalText, text } from "@/lib/forms";
 import { formatDay, formatMoney, today } from "@/lib/format";
+import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 import { usePages } from "@/lib/use-pages";
@@ -42,25 +43,25 @@ export function Expenses() {
   const [typed, setTyped] = useState("");
   const search = useDeferredValue(typed.trim());
   return (
-    <InBook title="Expenses">
+    <InBook title={t("Expenses")}>
       {(book) => (
         <>
           <PageHeader
-            title="Expenses"
-            intro={`What the ${place} has paid. The last one recorded comes first.`}
+            title={t("Expenses")}
+            intro={t("What the {place} has paid. The last one recorded comes first.", { place })}
             action={
               may("finance.expense.record") && (
                 <Button variant="primary" onClick={() => show({ name: "add" })}>
                   <Plus aria-hidden />
-                  Record an expense
+                  {t("Record an expense")}
                 </Button>
               )
             }
           />
           <input
             type="search"
-            aria-label="Search expenses"
-            placeholder="Payee, purpose or number"
+            aria-label={t("Search expenses")}
+            placeholder={t("Payee, purpose or number")}
             className="control mb-4 max-w-sm"
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
@@ -92,17 +93,17 @@ function Found({ book, search }: { book: Book; search: string }) {
       {(rows) => (
         <Panel>
           {rows.length === 0 ? (
-            <Empty>{search ? "No expense matches." : "No expense is recorded yet."}</Empty>
+            <Empty>{search ? t("No expense matches.") : t("No expense is recorded yet.")}</Empty>
           ) : (
             <table className="table">
               <thead>
                 <tr>
-                  <th scope="col">What for</th>
-                  <th scope="col">Paid to</th>
-                  <th scope="col">Paid on</th>
-                  <th scope="col">Account</th>
+                  <th scope="col">{t("What for")}</th>
+                  <th scope="col">{t("Paid to")}</th>
+                  <th scope="col">{t("Paid on")}</th>
+                  <th scope="col">{t("Account")}</th>
                   <th scope="col" className="amount">
-                    Amount
+                    {t("Amount")}
                   </th>
                 </tr>
               </thead>
@@ -119,13 +120,13 @@ function Found({ book, search }: { book: Book; search: string }) {
                         </Badge>
                       )}
                       {!expense.has_receipt && ["paid", "waiting"].includes(expense.status) && (
-                        <p className="text-sm text-muted-foreground">No receipt yet</p>
+                        <p className="text-sm text-muted-foreground">{t("No receipt yet")}</p>
                       )}
                     </td>
-                    <td data-label="Paid to">{expense.payee}</td>
-                    <td data-label="Paid on">{formatDay(expense.paid_on)}</td>
-                    <td data-label="Account">{expense.account_name}</td>
-                    <td data-label="Amount" className="amount">
+                    <td data-label={t("Paid to")}>{expense.payee}</td>
+                    <td data-label={t("Paid on")}>{formatDay(expense.paid_on)}</td>
+                    <td data-label={t("Account")}>{expense.account_name}</td>
+                    <td data-label={t("Amount")} className="amount">
                       {formatMoney(expense.amount_minor, book.currency)}
                     </td>
                   </tr>
@@ -133,7 +134,7 @@ function Found({ book, search }: { book: Book; search: string }) {
               </tbody>
             </table>
           )}
-          <LoadMore query={expenses} words="Show earlier expenses" />
+          <LoadMore query={expenses} words={t("Show earlier expenses")} />
         </Panel>
       )}
     </Loaded>
@@ -142,21 +143,29 @@ function Found({ book, search }: { book: Book; search: string }) {
 
 /** An expense that simply counts needs no word. */
 const statusWords: Record<Expense["status"], string | null> = {
-  waiting: "Waiting for approval",
+  get waiting() {
+    return t("Waiting for approval");
+  },
   paid: null,
-  reversed: "Undone",
-  rejected: "Turned down",
-  withdrawn: "Taken back",
+  get reversed() {
+    return t("Undone");
+  },
+  get rejected() {
+    return t("Turned down");
+  },
+  get withdrawn() {
+    return t("Taken back");
+  },
 };
 
 const expenseForm = (currency: string) =>
   z.object({
     description: text(200),
     payee: text(120),
-    account_id: chosen("Choose what the money was spent on."),
+    account_id: chosen(t("Choose what the money was spent on.")),
     amount_minor: money(currency),
     paid_on: day,
-    money_account_id: chosen("Choose where the money came from."),
+    money_account_id: chosen(t("Choose where the money came from.")),
     method: z.enum(codesOf(methods)),
     reference: optionalText(80),
   });
@@ -176,7 +185,7 @@ function RecordExpense({
   const usable = money.data.filter((account) => account.status === "active");
   return (
     <FormDialog
-      title="Record an expense"
+      title={t("Record an expense")}
       schema={expenseForm(book.currency)}
       defaults={{
         description: "",
@@ -188,7 +197,7 @@ function RecordExpense({
         method: "transfer",
         reference: "",
       }}
-      save="Record expense"
+      save={t("Record expense")}
       onClose={onClose}
       onSave={async (body, key) => {
         const { data } = await call(
@@ -205,23 +214,23 @@ function RecordExpense({
           <Input
             form={form}
             name="description"
-            label="What for"
-            hint="Such as: Guards in October."
+            label={t("What for")}
+            hint={t("Such as: Guards in October.")}
           />
-          <Input form={form} name="payee" label="Paid to" />
+          <Input form={form} name="payee" label={t("Paid to")} />
           <div className="grid items-end gap-4 sm:grid-cols-2">
             <Input
               form={form}
               name="amount_minor"
               inputMode="decimal"
-              label={`Amount in ${book.currency}`}
+              label={t("Amount in {currency}", { currency: book.currency })}
             />
-            <Input form={form} name="paid_on" type="date" label="Paid on" />
+            <Input form={form} name="paid_on" type="date" label={t("Paid on")} />
             <Select
               form={form}
               name="account_id"
-              label="Account"
-              empty="Choose one"
+              label={t("Account")}
+              empty={t("Choose one")}
               options={accounts.data
                 .filter(
                   (account) =>
@@ -235,17 +244,18 @@ function RecordExpense({
             <Select
               form={form}
               name="money_account_id"
-              label="Paid from"
-              empty="Choose one"
+              label={t("Paid from")}
+              empty={t("Choose one")}
               options={usable.map((account) => [account.id, account.name])}
             />
-            <Select form={form} name="method" label="How" options={choices(methods)} />
-            <Input form={form} name="reference" label="Reference (optional)" />
+            <Select form={form} name="method" label={t("How")} options={choices(methods)} />
+            <Input form={form} name="reference" label={t("Reference (optional)")} />
           </div>
           <p className="text-sm text-muted-foreground">
-            You can add the receipt on the next screen. Above{" "}
-            {formatMoney(book.own_entry_limit_minor, book.currency)}, the expense counts once
-            someone else has approved it.
+            {t(
+              "You can add the receipt on the next screen. Above {own_entry_limit_minor}, the expense counts once someone else has approved it.",
+              { own_entry_limit_minor: formatMoney(book.own_entry_limit_minor, book.currency) },
+            )}
           </p>
         </>
       )}
@@ -276,20 +286,25 @@ export function ExpenseDetails({ id }: { id: string }) {
             <>
               <p className="mb-4">
                 <Link href="/expenses" className="link">
-                  All expenses
+                  {t("All expenses")}
                 </Link>
               </p>
               <PageHeader
                 title={expense.description}
-                intro={`Expense ${expense.number}, paid to ${expense.payee}.`}
+                intro={t("Expense {number}, paid to {payee}.", {
+                  number: expense.number,
+                  payee: expense.payee,
+                })}
                 action={
                   (waiting || expense.status === "paid") && (
                     <div className="flex flex-wrap gap-3">
                       {waiting && own && may("finance.expense.record") && (
-                        <Button onClick={() => show({ name: "withdraw" })}>Take back</Button>
+                        <Button onClick={() => show({ name: "withdraw" })}>{t("Take back")}</Button>
                       )}
                       {!waiting && may("finance.correction.request") && !expense.correction_id && (
-                        <Button onClick={() => show({ name: "undo" })}>Undo this expense</Button>
+                        <Button onClick={() => show({ name: "undo" })}>
+                          {t("Undo this expense")}
+                        </Button>
                       )}
                       {may("finance.expense.record") && !expense.has_receipt && (
                         <Button
@@ -297,14 +312,14 @@ export function ExpenseDetails({ id }: { id: string }) {
                           onClick={() => show({ name: "receipt" })}
                         >
                           <Plus aria-hidden />
-                          Add the receipt
+                          {t("Add the receipt")}
                         </Button>
                       )}
                       {decides && !own && (
                         <>
-                          <Button onClick={() => show({ name: "reject" })}>Turn down</Button>
+                          <Button onClick={() => show({ name: "reject" })}>{t("Turn down")}</Button>
                           <Button variant="primary" onClick={() => show({ name: "approve" })}>
-                            Approve
+                            {t("Approve")}
                           </Button>
                         </>
                       )}
@@ -316,17 +331,24 @@ export function ExpenseDetails({ id }: { id: string }) {
               {decides && own && (
                 <div className="mb-6">
                   <Notice tone="warning">
-                    You recorded this, so someone else has to approve it.
+                    {t("You recorded this, so someone else has to approve it.")}
                   </Notice>
                 </div>
               )}
               {expense.correction_id && can("finance.correction.view") && (
                 <div className="mb-6">
                   <Notice tone="warning">
-                    Someone asked to undo this expense.{" "}
-                    <Link href={`/corrections/${expense.correction_id}`} className="link">
-                      See the request
-                    </Link>
+                    {tx(
+                      "Someone asked to undo this expense. <1>See the request</1>",
+                      {},
+                      {
+                        1: (inner) => (
+                          <Link href={`/corrections/${expense.correction_id}`} className="link">
+                            {inner}
+                          </Link>
+                        ),
+                      },
+                    )}
                   </Notice>
                 </div>
               )}
@@ -341,75 +363,80 @@ export function ExpenseDetails({ id }: { id: string }) {
                 </p>
                 {waiting && (
                   <p>
-                    It is above the limit of the {place}, so it counts in the books once someone
-                    else has approved it.
+                    {t(
+                      "It is above the limit of the {place}, so it counts in the books once someone else has approved it.",
+                      { place },
+                    )}
                   </p>
                 )}
                 <Facts
                   items={[
-                    ["Paid on", formatDay(expense.paid_on)],
-                    ["Account", expense.account_name],
-                    ["Paid from", expense.money_account],
+                    [t("Paid on"), formatDay(expense.paid_on)],
+                    [t("Account"), expense.account_name],
+                    [t("Paid from"), expense.money_account],
                     [
-                      "How",
+                      t("How"),
                       [methods[expense.method], expense.reference].filter(Boolean).join(", "),
                     ],
-                    ["Recorded by", expense.recorded_by],
+                    [t("Recorded by"), expense.recorded_by],
                   ]}
                 />
                 <p className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                  {expense.has_receipt ? <OpenReceipt expense={expense} /> : "No receipt yet."}
+                  {expense.has_receipt ? <OpenReceipt expense={expense} /> : t("No receipt yet.")}
                   {expense.entry_id && can("finance.journal.view") && (
                     <Link href={`/entries/${expense.entry_id}`} className="link">
-                      Its entry in the books
+                      {t("Its entry in the books")}
                     </Link>
                   )}
                 </p>
               </Panel>
               <div className="mt-10">
-                <Decisions decisions={expense.decisions} turnedDown="turned it down" />
+                <Decisions decisions={expense.decisions} turnedDown={t("turned it down")} />
               </div>
               {open?.name === "approve" && (
                 <ActionDialog
-                  title="Approve this expense?"
-                  confirm="Approve"
+                  title={t("Approve this expense?")}
+                  confirm={t("Approve")}
                   tone="primary"
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/expenses/{expenseId}/approve", { params }));
-                    await finish("It was approved and is in the books.");
+                    await finish(t("It was approved and is in the books."));
                   }}
                 >
                   <p>
-                    {formatMoney(expense.amount_minor, expense.currency)} to {expense.payee} counts
-                    in the books from then on.{!expense.has_receipt && " There is no receipt yet."}
+                    {t("{amount_minor} to {payee} counts in the books from then on.{value}", {
+                      amount_minor: formatMoney(expense.amount_minor, expense.currency),
+                      payee: expense.payee,
+                      value: !expense.has_receipt && t(" There is no receipt yet."),
+                    })}
                   </p>
                 </ActionDialog>
               )}
               {open?.name === "reject" && (
                 <ReasonDialog
-                  title="Turn this expense down?"
-                  confirm="Turn down"
+                  title={t("Turn this expense down?")}
+                  confirm={t("Turn down")}
                   onClose={close}
                   onSave={async (reason) => {
                     await call(
                       api.POST("/expenses/{expenseId}/reject", { params, body: { reason } }),
                     );
-                    await finish("It was turned down and does not count in the books.");
+                    await finish(t("It was turned down and does not count in the books."));
                   }}
                 />
               )}
               {open?.name === "withdraw" && (
                 <ActionDialog
-                  title="Take this expense back?"
-                  confirm="Take back"
+                  title={t("Take this expense back?")}
+                  confirm={t("Take back")}
                   onClose={close}
                   onSave={async () => {
                     await call(api.POST("/expenses/{expenseId}/withdraw", { params }));
-                    await finish("The expense was taken back.");
+                    await finish(t("The expense was taken back."));
                   }}
                 >
-                  <p>It never counted in the books. It stays on the list as taken back.</p>
+                  <p>{t("It never counted in the books. It stays on the list as taken back.")}</p>
                 </ActionDialog>
               )}
               {open?.name === "undo" && (
@@ -417,7 +444,7 @@ export function ExpenseDetails({ id }: { id: string }) {
                   bookId={expense.book_id}
                   kind="expense"
                   subjectId={expense.id}
-                  title={`Undo expense ${expense.number}?`}
+                  title={t("Undo expense {number}?", { number: expense.number })}
                   onClose={close}
                   onDone={finish}
                 />
@@ -437,7 +464,7 @@ function OpenReceipt({ expense }: { expense: Expense }) {
   const params = { path: { expenseId: expense.id } };
   return (
     <OpenFile
-      words="Download the receipt"
+      words={t("Download the receipt")}
       read={() => call(api.GET("/expenses/{expenseId}/receipt", { params }))}
     />
   );
@@ -454,8 +481,8 @@ function AddReceipt({
 }) {
   return (
     <FileDialog
-      title="Add the receipt"
-      save="Add receipt"
+      title={t("Add the receipt")}
+      save={t("Add receipt")}
       onClose={onClose}
       onSend={async (form) => {
         await call(
@@ -465,7 +492,7 @@ function AddReceipt({
             bodySerializer: () => form,
           }),
         );
-        await onDone("The receipt was added. It cannot be replaced.");
+        await onDone(t("The receipt was added. It cannot be replaced."));
       }}
     />
   );

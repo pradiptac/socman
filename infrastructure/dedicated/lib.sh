@@ -17,6 +17,18 @@ load() {
     [ -n "${!name:-}" ] || fail "$name is not set in .env"
   done
   [[ $KEEP_BACKUPS_DAYS =~ ^[1-9][0-9]*$ ]] || fail "KEEP_BACKUPS_DAYS must be a number of days"
+  database_memory
+}
+
+# What the database may keep in memory: a quarter of a server with 8 GB or more, an eighth of a smaller one, where
+# the virus scanner needs its share. It is written down once, so that docker compose sees the same without these
+# scripts: another number would start the database anew. After a change of the server, empty both lines in .env.
+database_memory() {
+  local mb
+  [ -z "${DB_SHARED_BUFFERS:-}" ] || [ -z "${DB_CACHE_SIZE:-}" ] || return 0
+  mb=$(awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo)
+  [ -n "${DB_SHARED_BUFFERS:-}" ] || put DB_SHARED_BUFFERS "$((mb >= 7500 ? mb / 4 : mb / 8))MB"
+  [ -n "${DB_CACHE_SIZE:-}" ] || put DB_CACHE_SIZE "$((mb / 2))MB"
 }
 
 # A trial has a few parts more: see infrastructure/trial.
@@ -30,6 +42,8 @@ put() {
   while IFS= read -r line; do
     if [[ $line == "$name="* ]]; then printf '%s=%s\n' "$name" "$value"; else printf '%s\n' "$line"; fi
   done < .env > .env.new
+  # An .env from an older release has no line for it.
+  grep -q "^$name=" .env || printf '%s=%s\n' "$name" "$value" >> .env.new
   mv .env.new .env
   export "$name=$value"
 }

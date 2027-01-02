@@ -12,7 +12,7 @@ import { SocietyManagement } from "@/features/management/society-management";
 import { api, ApiError, call, type Society } from "@/lib/api/client";
 import { showErrors, text } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
-import { languages, type Language } from "@/lib/language";
+import { languages, say, t, type Language } from "@/lib/language";
 import { meKey, useCurrent } from "@/lib/session";
 
 import { statusNames } from "./status";
@@ -38,11 +38,11 @@ export function SocietyDetails({ id }: { id: string }) {
             </Panel>
             <dl className="space-y-3 [&_dd]:font-medium [&_dt]:text-sm [&_dt]:text-muted-foreground">
               {[
-                ["Status", statusNames[s.status]],
-                ["Code", s.code],
-                ["Region", s.jurisdiction_code],
-                ["Currency", s.currency],
-                ["Added", formatDate(s.created_at)],
+                [t("Status"), statusNames[s.status]],
+                [t("Code"), s.code],
+                [t("Region"), s.jurisdiction_code],
+                [t("Currency"), s.currency],
+                [t("Added"), formatDate(s.created_at)],
               ].map(([term, value]) => (
                 <div key={term}>
                   <dt>{term}</dt>
@@ -62,8 +62,8 @@ export function SocietyDetails({ id }: { id: string }) {
 
 const details = z.object({
   name: text(200),
-  registered_name: z.string().trim().max(300, "This is too long."),
-  registration_number: z.string().trim().max(100, "This is too long."),
+  registered_name: z.string().trim().max(300, say("This is too long.")),
+  registration_number: z.string().trim().max(100, say("This is too long.")),
   timezone: text(100),
   language: z.enum(Object.keys(languages) as [Language, ...Language[]]),
 });
@@ -109,8 +109,9 @@ function DetailsForm({ society, editable }: { society: Society; editable: boolea
       if (error instanceof ApiError && error.code === "STALE_VERSION") {
         await client.invalidateQueries({ queryKey: ["society", society.id] });
         setError("root", {
-          message:
+          message: t(
             "Someone else changed these details while you were editing. Their changes are now shown where you had not typed. Check them, then save again.",
+          ),
         });
       } else {
         showErrors(error, setError, details.keyof().options);
@@ -121,21 +122,21 @@ function DetailsForm({ society, editable }: { society: Society; editable: boolea
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
       <FormError message={errors.root?.message} />
-      {saved && !isDirty && <Notice>Changes saved.</Notice>}
-      <Field label="Name" error={errors.name?.message}>
+      {saved && !isDirty && <Notice>{t("Changes saved.")}</Notice>}
+      <Field label={t("Name")} error={errors.name?.message}>
         {(props) => <input {...props} {...register("name")} />}
       </Field>
       <Field
-        label="Registered name"
-        hint="As written on the registration certificate."
+        label={t("Registered name")}
+        hint={t("As written on the registration certificate.")}
         error={errors.registered_name?.message}
       >
         {(props) => <input {...props} {...register("registered_name")} />}
       </Field>
-      <Field label="Registration number" error={errors.registration_number?.message}>
+      <Field label={t("Registration number")} error={errors.registration_number?.message}>
         {(props) => <input {...props} {...register("registration_number")} />}
       </Field>
-      <Field label="Timezone" error={errors.timezone?.message}>
+      <Field label={t("Timezone")} error={errors.timezone?.message}>
         {(props) => (
           <select {...props} {...register("timezone")}>
             <TimezoneOptions current={society.timezone} />
@@ -143,8 +144,8 @@ function DetailsForm({ society, editable }: { society: Society; editable: boolea
         )}
       </Field>
       <Field
-        label="Language"
-        hint="For everyone who has not chosen their own. It counts for screens and messages."
+        label={t("Language")}
+        hint={t("For everyone who has not chosen their own. It counts for screens and messages.")}
         error={errors.language?.message}
       >
         {(props) => (
@@ -159,7 +160,7 @@ function DetailsForm({ society, editable }: { society: Society; editable: boolea
       </Field>
       {editable && (
         <Button type="submit" variant="primary" busy={isSubmitting} disabled={!isDirty}>
-          Save changes
+          {t("Save changes")}
         </Button>
       )}
     </form>

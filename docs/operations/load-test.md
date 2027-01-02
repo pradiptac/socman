@@ -13,26 +13,42 @@ bash backend/tools/loadtest/test.sh run -people 1000 -for 10m
 they do in the evening: residents open the app, look at bills and visitors and invite somebody, guards check codes and let people in, offices look at lists and record payments, accountants prepare
 bills. Each reads for some seconds between two screens. Every payment is sent three times, as a phone does with a bad connection. At the end it checks that each was recorded once and that the books agree.
 
-## Result of 2026-12-26
+## Result of 2027-01-02
 
 One machine with 4 processors and 15 GB, which ran everything at once: PostgreSQL, Redis, one api, one worker, and the test itself. Production has more, and spreads it.
 
-**This machine meets the target with 750 people and misses it with 1,000.** The target is 95 of 100 ordinary answers within 500 ms and 99 of 100 within 1.5 s.
+**This machine now meets the target with 1,000 people.** The target is 95 of 100 ordinary answers within 500 ms and 99 of 100 within 1.5 s.
 
 | People | For | Answers a second | Half within | 95 of 100 within | 99 of 100 within | Failed | Target |
 |---|---|---|---|---|---|---|---|
-| 750 | 10 minutes | 335 | 19 ms | 78 ms | 153 ms | 0 of 201,028 | Met |
-| 1,000 | 10 minutes | 422 | 236 ms | 1.16 s | 1.61 s | 0 of 253,015 | Missed |
-| 1,000 | 30 seconds | 429 | 36 ms | 137 ms | 193 ms | 0 | Met, but too short to count |
-| 1,500 | 30 seconds | 505 | 2.08 s | 2.92 s | 3.14 s | 0 | Missed |
-| 2,000 | 30 seconds | 532 | 4.90 s | 6.10 s | 7.01 s | 0 | Missed |
+| 1,000 before the changes | 10 minutes | 422 | 236 ms | 1.16 s | 1.61 s | 0 of 253,015 | Missed |
+| **1,000 now** | 10 minutes | 443 | 32 ms | 132 ms | 198 ms | 0 of 265,982 | **Met** |
 
-The machine can give about 500 answers a second, and 1,000 people ask for 420 of them. So near its limit every short rush makes a queue. For 1,000 people, production needs more processors than this,
-and the run has to be repeated there. Too many people make it slow; nothing failed.
+In both runs no payment was recorded twice, none was lost, and the books agreed.
 
-In all these runs no payment was recorded twice, none was lost, and the books agreed.
+Its processors were busy for about 85 % of the time. So 1,000 people are close to what four processors can carry, if they also have to run the test.
 
-## How it got there
+**It is no proof for your server.** Repeat it there before the first customer: another machine, a slower disk or a database without the memory settings below gives other numbers.
+
+## What made it faster
+
+Short runs of 80 seconds with 1,000 people, one after the other on the same machine:
+
+| | Half within | 95 of 100 within | 99 of 100 within |
+|---|---|---|---|
+| Before | 663 ms | 1.46 s | 1.79 s |
+| PostgreSQL may use more memory | 211 ms | 793 ms | 950 ms |
+| That, and the changes in the program | 27 ms | 108 ms | 169 ms |
+
+| Cause | Change |
+|---|---|
+| PostgreSQL starts with 128 MB of memory, whatever the server has | `shared_buffers`, `effective_cache_size`, `work_mem` and others: see [deployment](deployment.md#settings-of-postgresql) |
+| The rule "whom may this person know by name?" was prepared for every query, also where it was not needed: 1 ms each time | It is a function now, and only runs when it is needed (`000034`) |
+| The rules were read again for each part of a list | Queries read the people of a list once |
+| Each transaction asked the database three times before its first question | Its settings go out together with its beginning |
+| Each request asked who is denied something, though almost nobody is | Only for those who are |
+
+## How it got there the first time
 
 At first the same test stood still: every request waited until it was cut off after 30 seconds. What was wrong, in the order of its effect:
 

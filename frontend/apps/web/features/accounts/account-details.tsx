@@ -24,6 +24,7 @@ import { AskSupport } from "@/features/support/support";
 import { api, call, type PlatformPayment, type Subscription, type Tenant } from "@/lib/api/client";
 import { day, money, text } from "@/lib/forms";
 import { formatDateTime, formatDay, formatMoney, today } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
@@ -49,42 +50,47 @@ export function AccountDetails({ id }: { id: string }) {
   const bills = can("platform.billing.manage");
   return (
     <Loaded query={tenant}>
-      {(t) => (
+      {(account) => (
         <>
           <p className="mb-4">
             <Link href="/accounts" className="link">
-              Customer accounts
+              {t("Customer accounts")}
             </Link>
           </p>
           <PageHeader
-            title={t.name}
-            intro={`${typeNames[t.tenant_type]}, code ${t.code}`}
+            title={account.name}
+            intro={t("{tenant_type}, code {code}", {
+              tenant_type: typeNames[account.tenant_type],
+              code: account.code,
+            })}
             action={
               <>
                 {can("platform.support.request") && (
-                  <Button onClick={() => show({ name: "ask" })}>Ask to look inside</Button>
+                  <Button onClick={() => show({ name: "ask" })}>{t("Ask to look inside")}</Button>
                 )}
-                {can("platform.recovery.request") && t.status !== "closed" && (
+                {can("platform.recovery.request") && account.status !== "closed" && (
                   <Button onClick={() => show({ name: "administrator" })}>
-                    Name a new administrator
+                    {t("Name a new administrator")}
                   </Button>
                 )}
               </>
             }
           />
           <Done message={done} />
-          {t.status === "suspended" && (
+          {account.status === "suspended" && (
             <div className="mb-6">
               <Notice tone="warning">
-                Suspended by our staff: {t.status_reason} Records can only be read, whatever is
-                paid.
+                {t(
+                  "Suspended by our staff: {status_reason} Records can only be read, whatever is paid.",
+                  { status_reason: account.status_reason },
+                )}
               </Notice>
             </div>
           )}
           {billing && (
             <div className="space-y-10">
               <Plan
-                tenant={t}
+                tenant={account}
                 manages={bills}
                 onTrial={(endsOn) => show({ name: "trial", endsOn })}
                 onReseller={(current) => show({ name: "reseller", current })}
@@ -95,7 +101,9 @@ export function AccountDetails({ id }: { id: string }) {
                 id={id}
                 action={
                   bills && (
-                    <Button onClick={() => show({ name: "payment" })}>Enter a transfer</Button>
+                    <Button onClick={() => show({ name: "payment" })}>
+                      {t("Enter a transfer")}
+                    </Button>
                   )
                 }
                 onUndo={bills ? (payment) => show({ name: "undo", payment }) : undefined}
@@ -104,49 +112,49 @@ export function AccountDetails({ id }: { id: string }) {
           )}
           {open?.name === "ask" && (
             <AskSupport
-              tenant={t}
+              tenant={account}
               onClose={close}
               onDone={() =>
-                finish("The administrators of the account were asked. See “Support access”.")
+                finish(t("The administrators of the account were asked. See “Support access”."))
               }
             />
           )}
           {open?.name === "administrator" && (
             <NameAdministrator
-              tenant={t}
+              tenant={account}
               onClose={close}
-              onDone={() => finish("A colleague has to decide. See “Account recovery”.")}
+              onDone={() => finish(t("A colleague has to decide. See “Account recovery”."))}
             />
           )}
           {open?.name === "trial" && (
             <ChangeTrial
-              tenant={t}
+              tenant={account}
               endsOn={open.endsOn}
               onClose={close}
-              onDone={() => finish("The end of the trial was changed.")}
+              onDone={() => finish(t("The end of the trial was changed."))}
             />
           )}
           {open?.name === "reseller" && (
             <ChooseReseller
-              tenant={t}
+              tenant={account}
               current={open.current}
               onClose={close}
-              onDone={() => finish("Who gets the invoices was changed.")}
+              onDone={() => finish(t("Who gets the invoices was changed."))}
             />
           )}
           {open?.name === "payment" && (
             <EnterPayment
-              tenant={t}
+              tenant={account}
               onClose={close}
               onDone={() =>
-                finish("The transfer was entered. It paid the oldest open invoices first.")
+                finish(t("The transfer was entered. It paid the oldest open invoices first."))
               }
             />
           )}
           {open?.name === "undo" && (
             <ReasonDialog
-              title={`Take back transfer ${open.payment.reference}?`}
-              confirm="Take back transfer"
+              title={t("Take back transfer {reference}?", { reference: open.payment.reference })}
+              confirm={t("Take back transfer")}
               onClose={close}
               onSave={async (reason) => {
                 await call(
@@ -155,12 +163,13 @@ export function AccountDetails({ id }: { id: string }) {
                     body: { reason },
                   }),
                 );
-                await finish("The transfer was taken back.");
+                await finish(t("The transfer was taken back."));
               }}
             >
               <p>
-                For a transfer that was entered wrongly. Invoices that it paid are open again, and
-                it stays in the list as cancelled.
+                {t(
+                  "For a transfer that was entered wrongly. Invoices that it paid are open again, and it stays in the list as cancelled.",
+                )}
               </p>
             </ReasonDialog>
           )}
@@ -196,8 +205,9 @@ function Plan({
   if (tenant.tenant_type === "reseller") {
     return (
       <Notice>
-        A reseller pays for the accounts that came through it. To add one, open that account and
-        choose this reseller there.
+        {t(
+          "A reseller pays for the accounts that came through it. To add one, open that account and choose this reseller there.",
+        )}
       </Notice>
     );
   }
@@ -206,16 +216,18 @@ function Plan({
       {(s) => (
         <>
           <Section
-            title="Plan"
+            title={t("Plan")}
             action={
               manages &&
               s.status !== "included" && (
                 <>
                   {!s.plan_name && s.trial_ends_on && (
-                    <Button onClick={() => onTrial(s.trial_ends_on!)}>Change the trial</Button>
+                    <Button onClick={() => onTrial(s.trial_ends_on!)}>
+                      {t("Change the trial")}
+                    </Button>
                   )}
                   <Button onClick={() => onReseller(s.reseller_id ?? "")}>
-                    Choose who gets the invoices
+                    {t("Choose who gets the invoices")}
                   </Button>
                 </>
               )
@@ -235,7 +247,12 @@ function Plan({
                           body: { plan_id: offer.plan_id, term: offer.term, version: s.version },
                         }),
                       );
-                      await finish(`${offer.name} was chosen for ${tenant.name}.`);
+                      await finish(
+                        t("{name} was chosen for {name2}.", {
+                          name: offer.name,
+                          name2: tenant.name,
+                        }),
+                      );
                     }
                   : undefined
               }
@@ -253,7 +270,7 @@ function Plan({
 function Told({ notices }: { notices: Subscription["told"] }) {
   if (notices.length === 0) return null;
   return (
-    <Section title="What the customer was told by email">
+    <Section title={t("What the customer was told by email")}>
       <Panel>
         <ul className="divide-y divide-border">
           {notices.map((n, i) => (
@@ -273,12 +290,12 @@ function Invoices({ id }: { id: string }) {
     call(api.GET("/platform/invoices", { params: { query: { cursor, customer_id: id } } })),
   );
   return (
-    <Section title="Invoices">
+    <Section title={t("Invoices")}>
       <Loaded query={invoices}>
         {(rows) => (
           <Panel>
             <InvoiceTable rows={rows} customers href={(invoice) => `/invoices/${invoice}`} />
-            <LoadMore query={invoices} words="Show earlier invoices" />
+            <LoadMore query={invoices} words={t("Show earlier invoices")} />
           </Panel>
         )}
       </Loaded>
@@ -303,26 +320,26 @@ function Payments({
     ),
   );
   return (
-    <Section title="Transfers received" action={action}>
+    <Section title={t("Transfers received")} action={action}>
       <Loaded query={payments}>
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>No transfer was entered.</Empty>
+              <Empty>{t("No transfer was entered.")}</Empty>
             ) : (
               <table className="table">
                 <thead>
                   <tr>
-                    <th scope="col">Reference</th>
-                    <th scope="col">Received</th>
+                    <th scope="col">{t("Reference")}</th>
+                    <th scope="col">{t("Received")}</th>
                     <th scope="col" className="amount">
-                      Amount
+                      {t("Amount")}
                     </th>
                     <th scope="col" className="amount">
-                      Not used yet
+                      {t("Not used yet")}
                     </th>
                     <th scope="col">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t("Actions")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -332,26 +349,29 @@ function Payments({
                       <td>
                         <p className="font-semibold">{p.reference}</p>
                         <p className="text-sm text-muted-foreground">
-                          Entered by {p.created_by_name}
+                          {t("Entered by {created_by_name}", {
+                            created_by_name: p.created_by_name,
+                          })}
                         </p>
                       </td>
-                      <td data-label="Received">{formatDay(p.received_on)}</td>
-                      <td data-label="Amount" className="amount">
+                      <td data-label={t("Received")}>{formatDay(p.received_on)}</td>
+                      <td data-label={t("Amount")} className="amount">
                         {formatMoney(p.amount_minor, p.currency)}
                       </td>
-                      <td data-label="Not used yet" className="amount">
+                      <td data-label={t("Not used yet")} className="amount">
                         {p.cancel_reason ? "" : formatMoney(p.left_minor, p.currency)}
                       </td>
                       <td className="sm:text-right">
                         {p.cancel_reason ? (
                           <>
-                            <Badge>Cancelled</Badge>
+                            <Badge>{t("Cancelled")}</Badge>
                             <p className="mt-1 text-sm text-muted-foreground">{p.cancel_reason}</p>
                           </>
                         ) : (
                           onUndo && (
                             <Button variant="quiet" onClick={() => onUndo(p)}>
-                              Take back<span className="sr-only"> {p.reference}</span>
+                              {t("Take back")}
+                              <span className="sr-only"> {p.reference}</span>
                             </Button>
                           )
                         )}
@@ -361,7 +381,7 @@ function Payments({
                 </tbody>
               </table>
             )}
-            <LoadMore query={payments} words="Show earlier transfers" />
+            <LoadMore query={payments} words={t("Show earlier transfers")} />
           </Panel>
         )}
       </Loaded>
@@ -384,10 +404,10 @@ function ChangeTrial({
 }) {
   return (
     <FormDialog
-      title={`Change the trial of ${tenant.name}`}
+      title={t("Change the trial of {name}", { name: tenant.name })}
       schema={trialForm}
       defaults={{ ends_on: endsOn, reason: "" }}
-      save="Save"
+      save={t("Save")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -401,8 +421,8 @@ function ChangeTrial({
     >
       {(form) => (
         <>
-          <Input form={form} name="ends_on" label="Last day of the trial" type="date" />
-          <TextArea form={form} name="reason" label="Reason" rows={3} />
+          <Input form={form} name="ends_on" label={t("Last day of the trial")} type="date" />
+          <TextArea form={form} name="reason" label={t("Reason")} rows={3} />
         </>
       )}
     </FormDialog>
@@ -429,10 +449,10 @@ function ChooseReseller({
   if (!resellers.data) return null;
   return (
     <FormDialog
-      title={`Who gets the invoices of ${tenant.name}?`}
+      title={t("Who gets the invoices of {name}?", { name: tenant.name })}
       schema={resellerForm}
       defaults={{ reseller_id: current }}
-      save="Save"
+      save={t("Save")}
       onClose={onClose}
       onSave={async (body) => {
         await call(
@@ -448,10 +468,12 @@ function ChooseReseller({
         <Select
           form={form}
           name="reseller_id"
-          label="Invoices go to"
-          hint="This counts from the next invoice. Those that were sent stay with whoever got them."
-          empty={`${tenant.name} itself`}
-          options={resellers.data.map((r) => [r.id, `${r.name}, as reseller`])}
+          label={t("Invoices go to")}
+          hint={t(
+            "This counts from the next invoice. Those that were sent stay with whoever got them.",
+          )}
+          empty={t("{name} itself", { name: tenant.name })}
+          options={resellers.data.map((r) => [r.id, t("{name}, as reseller", { name: r.name })])}
         />
       )}
     </FormDialog>
@@ -474,10 +496,10 @@ function EnterPayment({
   });
   return (
     <FormDialog
-      title={`Transfer from ${tenant.name}`}
+      title={t("Transfer from {name}", { name: tenant.name })}
       schema={schema}
       defaults={{ amount_minor: "", received_on: today(), reference: "" }}
-      save="Enter transfer"
+      save={t("Enter transfer")}
       onClose={onClose}
       onSave={async (body, key) => {
         await call(
@@ -494,15 +516,15 @@ function EnterPayment({
           <Input
             form={form}
             name="amount_minor"
-            label={`Amount in ${tenant.default_currency}`}
+            label={t("Amount in {default_currency}", { default_currency: tenant.default_currency })}
             inputMode="decimal"
           />
-          <Input form={form} name="received_on" label="Received on" type="date" />
+          <Input form={form} name="received_on" label={t("Received on")} type="date" />
           <Input
             form={form}
             name="reference"
-            label="Reference"
-            hint="As it stands on the bank statement."
+            label={t("Reference")}
+            hint={t("As it stands on the bank statement.")}
           />
         </>
       )}

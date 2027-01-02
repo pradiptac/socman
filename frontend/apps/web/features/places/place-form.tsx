@@ -9,10 +9,11 @@ import { clock, dayHours, readHours, weekdays } from "@/features/clubs/words";
 import { api, ApiError, call, type Place, type PlaceGroup } from "@/lib/api/client";
 import { minorUnits, optionalMoney, optionalText, text, wholeNumber } from "@/lib/forms";
 import { typedMoney } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
 const between = (from: number, to: number) =>
-  wholeNumber(to).refine((n) => n >= from, `Enter a number from ${from} to ${to}.`);
+  wholeNumber(to).refine((n) => n >= from, t("Enter a number from {from} to {to}.", { from, to }));
 // The week starts on Monday here, as in the calendars of most offices.
 const week = [1, 2, 3, 4, 5, 6, 0];
 
@@ -80,14 +81,14 @@ export function PlaceForm({
   const money = (minor: number | undefined) => (minor ? typedMoney(minor, currency) : "");
   return (
     <FormDialog
-      title={place ? `Edit ${place.name}` : "Add a place"}
+      title={place ? t("Edit {name}", { name: place.name }) : t("Add a place")}
       schema={placeForm(currency).superRefine((values, ctx) => {
         values.hours.forEach((typed, weekday) => {
           if (!readHours(typed)) {
             ctx.addIssue({
               code: "custom",
               path: ["hours", weekday],
-              message: "Enter times such as 6-22, or 6-10, 16-21:30.",
+              message: t("Enter times such as 6-22, or 6-10, 16-21:30."),
             });
           }
         });
@@ -115,7 +116,7 @@ export function PlaceForm({
         keep_percent: String(place?.keep_percent ?? 50),
         status: place?.status ?? "active",
       }}
-      save={place ? "Save changes" : "Add place"}
+      save={place ? t("Save changes") : t("Add place")}
       onClose={onClose}
       onSave={async ({ status, hours, ...values }) => {
         const body = {
@@ -131,7 +132,9 @@ export function PlaceForm({
             const price = minorUnits(row.price, currency);
             if (!row.name.trim() || row.days.length === 0 || !hours || more.length || price == null)
               throw wrong(
-                "Each other price needs a name, its days, one stretch of time such as 17-22, and an amount.",
+                t(
+                  "Each other price needs a name, its days, one stretch of time such as 17-22, and an amount.",
+                ),
               );
             return {
               name: row.name.trim(),
@@ -144,7 +147,7 @@ export function PlaceForm({
           extras: extras.map((row) => {
             const price = minorUnits(row.price, currency);
             if (!row.name.trim() || price === undefined || !/^[1-9]\d{0,3}$/.test(row.most))
-              throw wrong("Each extra needs a name and how many can be booked.");
+              throw wrong(t("Each extra needs a name and how many can be booked."));
             return {
               name: row.name.trim(),
               price_minor: price ?? 0,
@@ -168,13 +171,14 @@ export function PlaceForm({
     >
       {(form) => (
         <>
-          <Input form={form} name="name" label="Name" hint="Such as Party hall." />
-          <TextArea form={form} name="description" label="About it (optional)" rows={2} />
+          <Input form={form} name="name" label={t("Name")} hint={t("Such as Party hall.")} />
+          <TextArea form={form} name="description" label={t("About it (optional)")} rows={2} />
           <fieldset className="space-y-2">
-            <legend className="font-semibold">Opening hours</legend>
+            <legend className="font-semibold">{t("Opening hours")}</legend>
             <p className="text-sm text-muted-foreground">
-              Such as 6-22, or 6-10, 16-21:30. Leave a day empty if it is closed. A guest room is
-              open 0-24.
+              {t(
+                "Such as 6-22, or 6-10, 16-21:30. Leave a day empty if it is closed. A guest room is open 0-24.",
+              )}
             </p>
             <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
               {week.map((weekday) => (
@@ -191,41 +195,42 @@ export function PlaceForm({
             </div>
           </fieldset>
           <fieldset className="grid items-end gap-4 sm:grid-cols-2">
-            <legend className="mb-2 font-semibold">Size of a booking</legend>
+            <legend className="mb-2 font-semibold">{t("Size of a booking")}</legend>
             <Input
               form={form}
               name="slot_minutes"
               inputMode="numeric"
-              label="Minutes of one time"
-              hint="1440 is a whole day."
+              label={t("Minutes of one time")}
+              hint={t("1440 is a whole day.")}
             />
             <Input
               form={form}
               name="max_slots"
               inputMode="numeric"
-              label="Times in a row, at most"
+              label={t("Times in a row, at most")}
             />
             <Input
               form={form}
               name="gap_minutes"
               inputMode="numeric"
-              label="Minutes to clean after each"
+              label={t("Minutes to clean after each")}
             />
             <Input
               form={form}
               name="bookings_at_once"
               inputMode="numeric"
-              label="Bookings at the same time"
-              hint="More than 1 for several equal rooms or courts."
+              label={t("Bookings at the same time")}
+              hint={t("More than 1 for several equal rooms or courts.")}
             />
-            <Input form={form} name="max_people" inputMode="numeric" label="People, at most" />
+            <Input form={form} name="max_people" inputMode="numeric" label={t("People, at most")} />
           </fieldset>
           <fieldset className="space-y-4">
-            <legend className="font-semibold">Price</legend>
+            <legend className="font-semibold">{t("Price")}</legend>
             {income.length === 0 && (
               <Notice>
-                A price needs the accounts of the society, which nobody has opened yet. Until then a
-                place can be booked for free.
+                {t(
+                  "A price needs the accounts of the society, which nobody has opened yet. Until then a place can be booked for free.",
+                )}
               </Notice>
             )}
             <div className="grid items-end gap-4 sm:grid-cols-2">
@@ -233,28 +238,30 @@ export function PlaceForm({
                 form={form}
                 name="price_minor"
                 inputMode="decimal"
-                label={`Price of one time in ${currency}`}
-                hint="Empty if it is free."
+                label={t("Price of one time in {currency}", { currency })}
+                hint={t("Empty if it is free.")}
               />
               <Select
                 form={form}
                 name="account_id"
-                label="Counts as this income"
-                empty="Choose one if it costs something"
+                label={t("Counts as this income")}
+                empty={t("Choose one if it costs something")}
                 options={income.map((account) => [account.id, account.name])}
               />
               <Input
                 form={form}
                 name="deposit_minor"
                 inputMode="decimal"
-                label={`Deposit in ${currency}`}
-                hint="Empty if there is none. The office takes it and pays it back."
+                label={t("Deposit in {currency}", { currency })}
+                hint={t("Empty if there is none. The office takes it and pays it back.")}
               />
             </div>
             <Rows
-              title="Other prices at some times"
-              hint="The first that fits the beginning of a time counts, such as for evenings and weekends."
-              add="Add another price"
+              title={t("Other prices at some times")}
+              hint={t(
+                "The first that fits the beginning of a time counts, such as for evenings and weekends.",
+              )}
+              add={t("Add another price")}
               rows={prices}
               blank={{ name: "", days: [6, 0], hours: "17-22", price: "" }}
               onChange={setPrices}
@@ -262,29 +269,29 @@ export function PlaceForm({
               {(row, i, change) => (
                 <>
                   <Box
-                    label={`Name of price ${i + 1}`}
-                    placeholder="Weekend"
+                    label={t("Name of price {i}", { i: i + 1 })}
+                    placeholder={t("Weekend")}
                     className="min-w-32 flex-1"
                     value={row.name}
                     onChange={(name) => change({ name })}
                   />
                   <Box
-                    label={`Hours of price ${i + 1}`}
+                    label={t("Hours of price {i}", { i: i + 1 })}
                     placeholder="17-22"
                     className="w-28"
                     value={row.hours}
                     onChange={(hours) => change({ hours })}
                   />
                   <Box
-                    label={`Price ${i + 1} in ${currency}`}
-                    placeholder="Price"
+                    label={t("Price {i} in {currency}", { i: i + 1, currency })}
+                    placeholder={t("Price")}
                     className="w-28"
                     value={row.price}
                     onChange={(price) => change({ price })}
                   />
                   <span
                     role="group"
-                    aria-label={`Days of price ${i + 1}`}
+                    aria-label={t("Days of price {i}", { i: i + 1 })}
                     className="flex w-full flex-wrap gap-x-4"
                   >
                     {week.map((day) => (
@@ -309,9 +316,11 @@ export function PlaceForm({
               )}
             </Rows>
             <Rows
-              title="Extras"
-              hint="What can be added, such as chairs or cleaning, with the price of one and how many there are."
-              add="Add an extra"
+              title={t("Extras")}
+              hint={t(
+                "What can be added, such as chairs or cleaning, with the price of one and how many there are.",
+              )}
+              add={t("Add an extra")}
               rows={extras}
               blank={{ name: "", price: "", most: "1" }}
               onChange={setExtras}
@@ -319,22 +328,22 @@ export function PlaceForm({
               {(row, i, change) => (
                 <>
                   <Box
-                    label={`Name of extra ${i + 1}`}
-                    placeholder="Cleaning"
+                    label={t("Name of extra {i}", { i: i + 1 })}
+                    placeholder={t("Cleaning")}
                     className="min-w-32 flex-1"
                     value={row.name}
                     onChange={(name) => change({ name })}
                   />
                   <Box
-                    label={`Price of extra ${i + 1} in ${currency}`}
-                    placeholder="Price"
+                    label={t("Price of extra {i} in {currency}", { i: i + 1, currency })}
+                    placeholder={t("Price")}
                     className="w-28"
                     value={row.price}
                     onChange={(price) => change({ price })}
                   />
                   <Box
-                    label={`How many of extra ${i + 1}`}
-                    placeholder="Number"
+                    label={t("How many of extra {i}", { i: i + 1 })}
+                    placeholder={t("Number")}
                     className="w-20"
                     value={row.most}
                     onChange={(most) => change({ most })}
@@ -344,35 +353,35 @@ export function PlaceForm({
             </Rows>
           </fieldset>
           <fieldset className="grid items-end gap-4 sm:grid-cols-2">
-            <legend className="mb-2 font-semibold">Rules</legend>
+            <legend className="mb-2 font-semibold">{t("Rules")}</legend>
             <Select
               form={form}
               name="needs_approval"
-              label="Who confirms a booking"
+              label={t("Who confirms a booking")}
               options={[
-                ["no", "Nobody, it is booked at once"],
-                ["yes", "The office"],
+                ["no", t("Nobody, it is booked at once")],
+                ["yes", t("The office")],
               ]}
             />
             <Input
               form={form}
               name="book_ahead_days"
               inputMode="numeric"
-              label="Days ahead it can be booked"
+              label={t("Days ahead it can be booked")}
             />
             <Input
               form={form}
               name="max_per_month"
               inputMode="numeric"
-              label="Bookings of one home in a month"
-              hint="Empty if there is no limit."
+              label={t("Bookings of one home in a month")}
+              hint={t("Empty if there is no limit.")}
             />
             {groups.length > 0 && (
               <Select
                 form={form}
                 name="group_id"
-                label="Shares a limit with similar places"
-                empty="No, only its own"
+                label={t("Shares a limit with similar places")}
+                empty={t("No, only its own")}
                 options={groups.map((group) => [group.id, group.name])}
               />
             )}
@@ -380,33 +389,35 @@ export function PlaceForm({
               form={form}
               name="free_cancel_hours"
               inputMode="numeric"
-              label="Free to cancel until hours before"
+              label={t("Free to cancel until hours before")}
             />
             <Input
               form={form}
               name="keep_percent"
               inputMode="numeric"
-              label="Percent to pay after that"
+              label={t("Percent to pay after that")}
             />
             <Tick
               form={form}
               name="can_repeat"
-              label="Can be booked every week, up to three months ahead"
+              label={t("Can be booked every week, up to three months ahead")}
             />
             <Tick
               form={form}
               name="check_in"
-              label="Somebody marks who came"
-              hint="Guards see the bookings of the day at the gate. The office can mark them too, or correct a mark for a week."
+              label={t("Somebody marks who came")}
+              hint={t(
+                "Guards see the bookings of the day at the gate. The office can mark them too, or correct a mark for a week.",
+              )}
             />
             {place && (
               <Select
                 form={form}
                 name="status"
-                label="Is it in use?"
+                label={t("Is it in use?")}
                 options={[
-                  ["active", "Yes"],
-                  ["closed", "No, it is closed for good"],
+                  ["active", t("Yes")],
+                  ["closed", t("No, it is closed for good")],
                 ]}
               />
             )}
@@ -414,13 +425,13 @@ export function PlaceForm({
           <TextArea
             form={form}
             name="rules"
-            label="Rules to agree to (optional)"
-            hint="Everyone who books has to agree to them."
+            label={t("Rules to agree to (optional)")}
+            hint={t("Everyone who books has to agree to them.")}
             rows={4}
           />
           {place && (
             <p className="text-sm text-muted-foreground">
-              Changes count for new bookings. What is booked stays as it is.
+              {t("Changes count for new bookings. What is booked stays as it is.")}
             </p>
           )}
         </>
@@ -481,10 +492,10 @@ function Rows<T>({
             onChange(rows.map((other, at) => (at === i ? { ...other, ...next } : other))),
           )}
           <Button variant="quiet" onClick={() => onChange(rows.filter((_, at) => at !== i))}>
-            Remove
+            {t("Remove")}
             <span className="sr-only">
               {" "}
-              line {i + 1} of {title.toLowerCase()}
+              {t("line {i} of {value}", { i: i + 1, value: title.toLowerCase() })}
             </span>
           </Button>
         </div>

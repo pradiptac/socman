@@ -21,6 +21,7 @@ import {
 import { ApiError, api, call, errorMessage, type Meter, type MeterReading } from "@/lib/api/client";
 import { text } from "@/lib/forms";
 import { formatDay, today } from "@/lib/format";
+import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
@@ -40,7 +41,7 @@ export function useMeters(bookId: string, enabled = true) {
 const back = (
   <p className="mb-4">
     <Link href="/billing" className="link">
-      Monthly bills
+      {t("Monthly bills")}
     </Link>
   </p>
 );
@@ -51,18 +52,20 @@ export function Meters() {
   const openNew = useOpenNew();
   const { open, show, close } = useDialogs<{ name: "add" }>();
   return (
-    <InBook title="Meters">
+    <InBook title={t("Meters")}>
       {(book) => (
         <>
           {back}
           <PageHeader
-            title="Meters"
-            intro="What is counted for each unit, such as water, gas or power. Enter the readings before you prepare the bills of a month. The price is part of the charge."
+            title={t("Meters")}
+            intro={t(
+              "What is counted for each unit, such as water, gas or power. Enter the readings before you prepare the bills of a month. The price is part of the charge.",
+            )}
             action={
               may("finance.account.manage") && (
                 <Button onClick={() => show({ name: "add" })}>
                   <Plus aria-hidden />
-                  Add what is counted
+                  {t("Add what is counted")}
                 </Button>
               )
             }
@@ -70,10 +73,10 @@ export function Meters() {
           <MeterList bookId={book.id} />
           {open && (
             <FormDialog
-              title="Add what is counted"
+              title={t("Add what is counted")}
               schema={z.object({ name: text(60), measure: text(20) })}
               defaults={{ name: "", measure: "" }}
-              save="Add"
+              save={t("Add")}
               onClose={close}
               onSave={async (body) => {
                 const { data } = await call(
@@ -87,12 +90,12 @@ export function Meters() {
             >
               {(form) => (
                 <>
-                  <Input form={form} name="name" label="Name" hint="Such as: Water." />
+                  <Input form={form} name="name" label={t("Name")} hint={t("Such as: Water.")} />
                   <Input
                     form={form}
                     name="measure"
-                    label="Counted in"
-                    hint="Such as kL, m³, kg or units, as the meters show it."
+                    label={t("Counted in")}
+                    hint={t("Such as kL, m³, kg or units, as the meters show it.")}
                   />
                 </>
               )}
@@ -112,16 +115,17 @@ function MeterList({ bookId }: { bookId: string }) {
         <Panel>
           {rows.length === 0 ? (
             <Empty>
-              Nothing is counted yet. Without meters, a charge is the same each month or goes by
-              area.
+              {t(
+                "Nothing is counted yet. Without meters, a charge is the same each month or goes by area.",
+              )}
             </Empty>
           ) : (
             <table className="table">
               <thead>
                 <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Counted in</th>
-                  <th scope="col">Last read</th>
+                  <th scope="col">{t("Name")}</th>
+                  <th scope="col">{t("Counted in")}</th>
+                  <th scope="col">{t("Last read")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -132,9 +136,9 @@ function MeterList({ bookId }: { bookId: string }) {
                         {meter.name}
                       </Link>
                     </td>
-                    <td data-label="Counted in">{meter.measure}</td>
-                    <td data-label="Last read">
-                      {meter.last_read_on ? formatDay(meter.last_read_on) : "Not yet"}
+                    <td data-label={t("Counted in")}>{meter.measure}</td>
+                    <td data-label={t("Last read")}>
+                      {meter.last_read_on ? formatDay(meter.last_read_on) : t("Not yet")}
                     </td>
                   </tr>
                 ))}
@@ -161,24 +165,26 @@ export function MeterReadings({ id }: { id: string }) {
   const { may } = useCurrent();
   const records = may("finance.meter.record");
   return (
-    <InBook title="Meters">
+    <InBook title={t("Meters")}>
       {(book) => (
         <OneMeter bookId={book.id} id={id}>
           {(meter) => (
             <>
               <p className="mb-4">
                 <Link href="/meters" className="link">
-                  All meters
+                  {t("All meters")}
                 </Link>
               </p>
               <PageHeader
-                title={`${meter.name}, in ${meter.measure}`}
-                intro="A bill charges what was used between the last two readings. The first reading of a unit only marks where it starts."
+                title={t("{name}, in {measure}", { name: meter.name, measure: meter.measure })}
+                intro={t(
+                  "A bill charges what was used between the last two readings. The first reading of a unit only marks where it starts.",
+                )}
                 action={
                   records &&
                   open?.name !== "enter" && (
                     <Button variant="primary" onClick={() => show({ name: "enter" })}>
-                      Enter readings
+                      {t("Enter readings")}
                     </Button>
                   )
                 }
@@ -199,8 +205,10 @@ export function MeterReadings({ id }: { id: string }) {
               </Loaded>
               {open?.name === "remove" && (
                 <ActionDialog
-                  title={`Remove the last reading of ${open.row.unit_code}?`}
-                  confirm="Remove"
+                  title={t("Remove the last reading of {unit_code}?", {
+                    unit_code: open.row.unit_code,
+                  })}
+                  confirm={t("Remove")}
                   onClose={close}
                   onSave={async () => {
                     await call(
@@ -208,10 +216,14 @@ export function MeterReadings({ id }: { id: string }) {
                         params: { path: { meterReadingId: open.row.reading_id! } },
                       }),
                     );
-                    await finish(`The last reading of ${open.row.unit_code} was removed.`);
+                    await finish(
+                      t("The last reading of {unit_code} was removed.", {
+                        unit_code: open.row.unit_code,
+                      }),
+                    );
                   }}
                 >
-                  <p>The reading before it counts again, and you can enter the right one.</p>
+                  <p>{t("The reading before it counts again, and you can enter the right one.")}</p>
                 </ActionDialog>
               )}
             </>
@@ -239,7 +251,7 @@ function OneMeter({
         return meter ? (
           children(meter)
         ) : (
-          <PageHeader title="Meters" intro="This does not exist or you cannot see it." />
+          <PageHeader title={t("Meters")} intro={t("This does not exist or you cannot see it.")} />
         );
       }}
     </Loaded>
@@ -262,7 +274,7 @@ function Readings({
   if (rows.length === 0) {
     return (
       <Panel>
-        <Empty>There are no units yet.</Empty>
+        <Empty>{t("There are no units yet.")}</Empty>
       </Panel>
     );
   }
@@ -270,8 +282,8 @@ function Readings({
     <>
       <input
         type="search"
-        aria-label="Search units"
-        placeholder="Unit number"
+        aria-label={t("Search units")}
+        placeholder={t("Unit number")}
         className="control mb-4 max-w-56"
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
@@ -280,17 +292,17 @@ function Readings({
         <table className="table">
           <thead>
             <tr>
-              <th scope="col">Unit</th>
-              <th scope="col">Last read</th>
+              <th scope="col">{t("Unit")}</th>
+              <th scope="col">{t("Last read")}</th>
               <th scope="col" className="amount">
-                Reading
+                {t("Reading")}
               </th>
               <th scope="col" className="amount">
-                Used since the one before
+                {t("Used since the one before")}
               </th>
               {onRemove && (
                 <th scope="col">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t("Actions")}</span>
                 </th>
               )}
             </tr>
@@ -299,20 +311,26 @@ function Readings({
             {found.map((row) => (
               <tr key={row.unit_id}>
                 <td>{row.unit_code}</td>
-                <td data-label="Last read">{row.read_on ? formatDay(row.read_on) : "Not yet"}</td>
-                <td data-label="Reading" className="amount">
-                  {row.reading_milli === null ? "None" : showMilli(row.reading_milli)}
+                <td data-label={t("Last read")}>
+                  {row.read_on ? formatDay(row.read_on) : t("Not yet")}
                 </td>
-                <td data-label="Used since the one before" className="amount">
+                <td data-label={t("Reading")} className="amount">
+                  {row.reading_milli === null ? t("None") : showMilli(row.reading_milli)}
+                </td>
+                <td data-label={t("Used since the one before")} className="amount">
                   {row.used_milli === null
-                    ? row.reading_id && "First reading"
+                    ? row.reading_id && t("First reading")
                     : `${showMilli(row.used_milli)} ${measure}`}
                 </td>
                 {onRemove && (
                   <td className="sm:text-right">
                     {row.can_remove && (
                       <Button variant="quiet" onClick={() => onRemove(row)}>
-                        Remove<span className="sr-only"> the last reading of {row.unit_code}</span>
+                        {t("Remove")}
+                        <span className="sr-only">
+                          {" "}
+                          {t("the last reading of {unit_code}", { unit_code: row.unit_code })}
+                        </span>
                       </Button>
                     )}
                   </td>
@@ -348,12 +366,12 @@ function EnterReadings({
       const problems: Record<string, string> = {};
       const readings = filled.map((row) => {
         const milli = readMilli(typed[row.unit_id]!);
-        if (milli === undefined) problems[row.unit_id] = "Enter a number, such as 1204.5.";
+        if (milli === undefined) problems[row.unit_id] = t("Enter a number, such as 1204.5.");
         return { unit_id: row.unit_id, reading_milli: milli ?? 0, starts: !!changed[row.unit_id] };
       });
       setWrong(problems);
-      if (filled.length === 0) throw new Error("Enter at least one reading.");
-      if (Object.keys(problems).length > 0) throw new Error("Some readings are not right yet.");
+      if (filled.length === 0) throw new Error(t("Enter at least one reading."));
+      if (Object.keys(problems).length > 0) throw new Error(t("Some readings are not right yet."));
       try {
         await call(
           api.POST("/meters/{meterId}/readings", {
@@ -370,7 +388,7 @@ function EnterReadings({
             else other.push(message);
           }
           setWrong({ ...problems });
-          throw new Error(other.join(" ") || "Some readings are not right yet.");
+          throw new Error(other.join(" ") || t("Some readings are not right yet."));
         }
         throw error;
       }
@@ -378,7 +396,9 @@ function EnterReadings({
     },
     onSuccess: (n) =>
       onDone(
-        n === 1 ? "1 reading was saved." : `${n.toLocaleString("en-IN")} readings were saved.`,
+        n === 1
+          ? t("1 reading was saved.")
+          : t("{value} readings were saved.", { value: n.toLocaleString("en-IN") }),
       ),
   });
   return (
@@ -390,12 +410,12 @@ function EnterReadings({
       }}
     >
       <Section
-        title="New readings"
+        title={t("New readings")}
         action={
           <>
-            <Button onClick={onClose}>Cancel</Button>
+            <Button onClick={onClose}>{t("Cancel")}</Button>
             <Button type="submit" variant="primary" busy={save.isPending}>
-              Save readings
+              {t("Save readings")}
             </Button>
           </>
         }
@@ -410,7 +430,7 @@ function EnterReadings({
                 : undefined
             }
           />
-          <Field label="Read on">
+          <Field label={t("Read on")}>
             {(props) => (
               <input
                 type="date"
@@ -423,7 +443,9 @@ function EnterReadings({
             )}
           </Field>
           <Notice>
-            Leave a unit empty if you could not read its meter. Its bill then has no charge for it.
+            {t(
+              "Leave a unit empty if you could not read its meter. Its bill then has no charge for it.",
+            )}
           </Notice>
         </div>
         <Panel>
@@ -438,8 +460,11 @@ function EnterReadings({
                     label={row.unit_code}
                     hint={
                       row.reading_milli === null
-                        ? "First reading"
-                        : `Last time ${showMilli(row.reading_milli)}, on ${formatDay(row.read_on!)}`
+                        ? t("First reading")
+                        : t("Last time {value}, on {read_on}", {
+                            value: showMilli(row.reading_milli),
+                            read_on: formatDay(row.read_on!),
+                          })
                     }
                     error={wrong[row.unit_id]}
                   >
@@ -466,7 +491,8 @@ function EnterReadings({
                         setChanged({ ...changed, [row.unit_id]: event.target.checked })
                       }
                     />
-                    The meter was changed<span className="sr-only">, {row.unit_code}</span>
+                    {t("The meter was changed")}
+                    <span className="sr-only">, {row.unit_code}</span>
                   </label>
                 )}
               </li>

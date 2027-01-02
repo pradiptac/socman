@@ -29,6 +29,8 @@ To change what the agreement includes, change `MODULES` in `.env` and run `provi
 1. `./upgrade.sh 0.12.0`. It fetches the images, makes a backup, tries it, changes the database and starts the new release. People can work until the last step.
 2. Enter the release under Installations.
 
+**Once, with the release that brings migration 34:** the database starts anew at the beginning of the upgrade, for some seconds, because it gets more memory. Do it in a quiet hour.
+
 If something fails before the last step, the old release still runs. If the new one does not work: put the old release back into `.env` and run
 `docker compose -f compose.yml up -d`. The database stays as it is, because each release works with the database of the next one. If the release changed `infrastructure` too, its notes say so.
 

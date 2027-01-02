@@ -45,7 +45,7 @@ export function Agreements({ unit }: { unit: Unit }) {
       title={t("Rental agreement")}
       action={
         manages &&
-        isLet && <Button onClick={() => show({ name: "add" })}>Enter an agreement</Button>
+        isLet && <Button onClick={() => show({ name: "add" })}>{t("Enter an agreement")}</Button>
       }
     >
       <Done message={done} />
@@ -53,7 +53,7 @@ export function Agreements({ unit }: { unit: Unit }) {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <Empty>No agreement is entered for this home.</Empty>
+              <Empty>{t("No agreement is entered for this home.")}</Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((agreement) => {
@@ -73,7 +73,7 @@ export function Agreements({ unit }: { unit: Unit }) {
                             })}
                           </span>
                           {agreement.removed_at ? (
-                            <Badge>Entered by mistake</Badge>
+                            <Badge>{t("Entered by mistake")}</Badge>
                           ) : (
                             left !== null && (
                               <Badge attention={left >= 0}>
@@ -85,7 +85,8 @@ export function Agreements({ unit }: { unit: Unit }) {
                         <p className="text-sm text-muted-foreground">
                           {[
                             agreement.tenant_name,
-                            agreement.created_by && `entered by ${agreement.created_by}`,
+                            agreement.created_by &&
+                              t("entered by {created_by}", { created_by: agreement.created_by }),
                           ]
                             .filter(Boolean)
                             .join(", ")}
@@ -113,7 +114,8 @@ export function Agreements({ unit }: { unit: Unit }) {
                               variant="quiet"
                               onClick={() => show({ name: "file", agreement })}
                             >
-                              Attach the signed copy<span className="sr-only"> {about}</span>
+                              {t("Attach the signed copy")}
+                              <span className="sr-only"> {about}</span>
                             </Button>
                           )
                         )}
@@ -122,7 +124,11 @@ export function Agreements({ unit }: { unit: Unit }) {
                             variant="quiet"
                             onClick={() => show({ name: "remove", agreement })}
                           >
-                            Remove<span className="sr-only"> the agreement {about}</span>
+                            {t("Remove")}
+                            <span className="sr-only">
+                              {" "}
+                              {t("the agreement {about}", { about })}
+                            </span>
                           </Button>
                         )}
                       </div>
@@ -136,10 +142,10 @@ export function Agreements({ unit }: { unit: Unit }) {
       </Loaded>
       {open?.name === "add" && (
         <FormDialog
-          title={`Enter the rental agreement of ${unit.code}`}
+          title={t("Enter the rental agreement of {code}", { code: unit.code })}
           schema={agreementForm}
           defaults={{ starts_on: "", ends_on: "", note: "" }}
-          save="Save agreement"
+          save={t("Save agreement")}
           onClose={close}
           onSave={async (body) => {
             await call(
@@ -148,34 +154,35 @@ export function Agreements({ unit }: { unit: Unit }) {
                 body,
               }),
             );
-            await finish("The agreement was entered. You can attach the signed copy now.");
+            await finish(t("The agreement was entered. You can attach the signed copy now."));
           }}
         >
           {(form) => (
             <>
               <p>
-                It belongs to the household that rents this home in that time. The owner and the
-                main contact of the household can read it, except for your note.
+                {t(
+                  "It belongs to the household that rents this home in that time. The owner and the main contact of the household can read it, except for your note.",
+                )}
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input form={form} name="starts_on" type="date" label="First day" />
+                <Input form={form} name="starts_on" type="date" label={t("First day")} />
                 <Input
                   form={form}
                   name="ends_on"
                   type="date"
-                  label="Last day"
-                  hint="Nobody has to move out by it. It only reminds."
+                  label={t("Last day")}
+                  hint={t("Nobody has to move out by it. It only reminds.")}
                 />
               </div>
-              <Input form={form} name="note" label="Note for the office (optional)" />
+              <Input form={form} name="note" label={t("Note for the office (optional)")} />
             </>
           )}
         </FormDialog>
       )}
       {open?.name === "file" && (
         <FileDialog
-          title="Attach the signed copy"
-          save="Attach"
+          title={t("Attach the signed copy")}
+          save={t("Attach")}
           onClose={close}
           onSend={async (form) => {
             await call(
@@ -185,19 +192,20 @@ export function Agreements({ unit }: { unit: Unit }) {
                 bodySerializer: () => form,
               }),
             );
-            await finish("The signed copy was attached.");
+            await finish(t("The signed copy was attached."));
           }}
         >
           <p>
-            It cannot be replaced later. The office, the owner and the main contact of the household
-            can open it, and the audit trail records each time.
+            {t(
+              "It cannot be replaced later. The office, the owner and the main contact of the household can open it, and the audit trail records each time.",
+            )}
           </p>
         </FileDialog>
       )}
       {open?.name === "remove" && (
         <ReasonDialog
-          title="Remove this agreement?"
-          confirm="Remove"
+          title={t("Remove this agreement?")}
+          confirm={t("Remove")}
           onClose={close}
           onSave={async (reason) => {
             await call(
@@ -206,12 +214,13 @@ export function Agreements({ unit }: { unit: Unit }) {
                 body: { reason },
               }),
             );
-            await finish("The agreement was removed.");
+            await finish(t("The agreement was removed."));
           }}
         >
           <p>
-            For one that was entered by mistake. The owner and the tenant no longer see it, and
-            nobody is reminded. The office still sees that it was here.
+            {t(
+              "For one that was entered by mistake. The owner and the tenant no longer see it, and nobody is reminded. The office still sees that it was here.",
+            )}
           </p>
         </ReasonDialog>
       )}
@@ -223,5 +232,5 @@ const agreementForm = z
   .object({ starts_on: day, ends_on: day, note: optionalText(500) })
   .refine((values) => values.ends_on > values.starts_on, {
     path: ["ends_on"],
-    message: "Choose a day after the first one.",
+    error: () => t("Choose a day after the first one."),
   });

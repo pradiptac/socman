@@ -6,6 +6,7 @@ import { OwnerChoice } from "@/components/owner-choice";
 import { Tabs } from "@/components/tabs";
 import { Loaded, PageHeader } from "@/components/ui";
 import type { Workplace } from "@/lib/api/client";
+import { t } from "@/lib/language";
 import { staffScreens } from "@/lib/navigation";
 
 import { useWorkplaces } from "./data";
@@ -17,12 +18,12 @@ export function StaffTabs({ clubId }: { clubId?: string | null }) {
   return (
     <>
       <OwnerChoice
-        label="Staff of"
+        label={t("Staff of")}
         societyId={societyId}
         owners={clubId === undefined ? places : [place]}
         value={place}
       />
-      <Tabs label="Staff" screens={staffScreens(can, place.leads)} />
+      <Tabs label={t("Staff")} screens={staffScreens(can, place.leads)} />
     </>
   );
 }
@@ -43,7 +44,7 @@ export function InWorkplace({
           place ? (
             children(place)
           ) : (
-            <PageHeader title={title} intro="You do not look after any staff here." />
+            <PageHeader title={title} intro={t("You do not look after any staff here.")} />
           )
         }
       </Loaded>
