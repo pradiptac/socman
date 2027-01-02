@@ -20,6 +20,7 @@ import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { Answer } from "./answer";
+import { NamesOfGroup } from "./names-of-group";
 
 export function VisitDetails({ id }: { id: string }) {
   const { me } = useCurrent();
@@ -51,6 +52,14 @@ export function VisitDetails({ id }: { id: string }) {
             <div className="space-y-10">
               <Panel className="space-y-6 p-6">
                 <Facts items={factsOf(visit)} />
+                {visit.people && (
+                  <NamesOfGroup
+                    rows={visit.people.map((one) => [
+                      one.name,
+                      one.left_at ? t("left {when}", { when: atTime(one.left_at) }) : "",
+                    ])}
+                  />
+                )}
                 {visit.can_stay && gateGoesOn(me) && (
                   <div className="space-y-3 border-t border-border pt-6">
                     <p>

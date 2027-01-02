@@ -166,6 +166,11 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
+	return newEnvWith(t, func(*config.Config) {})
+}
+
+func newEnvWith(t *testing.T, change func(*config.Config)) *env {
+	t.Helper()
 	ctx := t.Context()
 	name := "cos_test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	must(t, adminExec(ctx, fmt.Sprintf("CREATE DATABASE %s TEMPLATE %s", name, templateDB)))
@@ -183,6 +188,7 @@ func newEnv(t *testing.T) *env {
 		Env: "test", PublicURL: public, EncryptionKey: bytes.Repeat([]byte{1}, 32), Storage: storage,
 		SMSProvider: config.Simulator, WhatsAppProvider: config.Simulator, PushProvider: config.Simulator,
 	}
+	change(&cfg)
 	buf := &bytes.Buffer{}
 	log := slog.New(slog.NewTextHandler(&lockedWriter{w: buf}, nil))
 	srv, err := server.New(cfg, db, hasher, log)
@@ -454,6 +460,16 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	helperPayment := add("security.helper_payments", "engagement_id, month, paid_on, amount_minor, entered_by", "$3, '2026-01-01', '2026-01-31', 90, $4", engagement, by.ID)
 	visit := add("security.visits", "kind, unit_id, household_since, visitor_name, purpose, status, answer_by, created_by",
 		"'walk_in', $3, '2020-01-01', 'Courier', 'delivery', 'waiting', now() + interval '5 minutes', $4", unit, by.ID)
+	work := add("security.works", "unit_id, household_since, title, first_day, last_day, workers, status, asked_by, decided_by, decided_at",
+		"$3, '2020-01-01', 'New bathroom', '2030-01-01', '2030-01-31', ARRAY['Ravi'], 'approved', $4, $4, now()", unit, by.ID)
+	workPass := add("security.passes", "unit_id, household_since, visitor_name, purpose, single_use, first_day, last_day, from_minute, until_minute, work_id, created_by",
+		"$3, '2020-01-01', 'New bathroom', 'service', false, '2030-01-01', '2030-01-31', 540, 1080, $4, $5", unit, work, by.ID)
+	worker := add("security.pass_people", "pass_id, position, name", "$3, 1, 'Ravi'", workPass)
+	e.exec(`INSERT INTO security.visit_people (visit_id, person_id, tenant_id, society_id) VALUES ($1, $2, $3, $4)`, visit, worker, tenant, society)
+	e.exec(`INSERT INTO security.work_hours (society_id, tenant_id, from_minute, until_minute, weekdays, updated_by) VALUES ($1, $2, 540, 1080, '{1,2,3,4,5,6}', $3)`, society, tenant, by.ID)
+	officeTask := add("organization.tasks", "title, assignee_id, due_on, created_by", "'Paint the gate', $3, '2030-01-01', $3", by.ID)
+	add("organization.task_notes", "task_id, kind, words, created_by", "$3, 'note', 'Asked two painters', $4", officeTask, by.ID)
+	e.exec(`INSERT INTO platform.request_failures (tenant_id, society_id, day, method, route, code) VALUES ($1, $2, current_date, 'GET', '/x', 'NOT_FOUND')`, tenant, society)
 	device := add("security.devices", "gate_id, name, public_key, registered_by", "$3, 'Tablet', '', $4", gate, by.ID)
 	add("security.offline_bundles", "device_id, shift_id, expires_at", "$3, $4, now()", device, shift)
 	event := add("security.gate_events", "visit_id, gate_id, kind, actor_id, reason, flag", "$3, $4, 'entered', $5, 'Ambulance', 'emergency'", visit, gate, by.ID)
@@ -524,7 +540,7 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	handing := add("organization.handovers", "office, from_user, to_user, created_by", "'Secretary', $3, $4, $3", by.ID, successor.ID)
 	ids := map[string]uuid.UUID{
 		"{letterTemplateId}": template, "{letterId}": letter, "{handoverId}": handing,
-		"{problemId}":  problem,
+		"{problemId}": problem, "{workId}": work, "{officeTaskId}": officeTask,
 		"{residentId}": resident, "{unitId}": unit, "{ownershipId}": ownership, "{occupancyId}": occupancy, "{householdMemberId}": member,
 		"{buildingId}": building, "{floorId}": floor, "{committeeId}": committee, "{committeeMemberId}": term, "{meetingId}": meeting,
 		"{resolutionId}": resolution, "{noticeId}": notice, "{roleId}": ownRole, "{managementLinkId}": link, "{organizationId}": organization,
@@ -896,7 +912,8 @@ func (c *client) send(method, path, contentType string, body []byte) response {
 	_ = res.Body.Close()
 
 	// Methods and paths outside the contract have nothing to be checked against.
-	if res.StatusCode != http.StatusMethodNotAllowed && !strings.Contains(string(b), "This address does not exist") {
+	// Every call can be one too many, which the contract says once for all of them.
+	if res.StatusCode != http.StatusMethodNotAllowed && !strings.Contains(string(b), "TOO_MANY_REQUESTS") && !strings.Contains(string(b), "This address does not exist") {
 		res.Body = io.NopCloser(bytes.NewReader(b))
 		if ok, problems := contract.ValidateHttpResponse(req, res); !ok {
 			for _, p := range problems {

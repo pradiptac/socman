@@ -19,6 +19,7 @@ const walks: Record<string, string[]> = {
     "/documents",
     "/calendar",
     "/letters",
+    "/works",
     "/committees",
     "/meetings",
     "/resolutions",

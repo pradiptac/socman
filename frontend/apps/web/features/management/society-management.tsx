@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/format";
 import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
+import { roleName } from "@/lib/standard-names";
 
 import { useCompanies } from "./companies";
 
@@ -219,7 +220,7 @@ function Staff({ link }: { link: ManagementLink }) {
     <ul>
       {link.staff.map((person) => (
         <li key={person.user_id}>
-          {person.display_name}: {person.role_names || t("no role")}
+          {person.display_name}: {roleName(person.role_names) || t("no role")}
         </li>
       ))}
     </ul>

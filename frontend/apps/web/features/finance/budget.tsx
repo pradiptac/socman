@@ -11,6 +11,7 @@ import { optionalMoney } from "@/lib/forms";
 import { formatMoney, typedMoney } from "@/lib/format";
 import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
+import { accountName } from "@/lib/standard-names";
 
 import { useBooks, yearOf } from "./data";
 import { BudgetByMonth } from "./budget-months";
@@ -115,7 +116,7 @@ function YearBudget({ book }: { book: Book }) {
                       return (
                         <tr key={line.account_id}>
                           <td>
-                            {line.code} {line.name}{" "}
+                            {line.code} {accountName(line.name)}{" "}
                             {left !== null && left < 0 && (
                               <Badge attention>{t("Over budget")}</Badge>
                             )}
@@ -199,7 +200,7 @@ function EditBudget({
               form={form}
               name={`lines.${i}.amount_minor`}
               inputMode="decimal"
-              label={`${line.code} ${line.name}`}
+              label={`${line.code} ${accountName(line.name)}`}
             />
           ))}
         </>

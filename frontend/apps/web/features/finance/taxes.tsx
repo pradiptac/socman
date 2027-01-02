@@ -13,6 +13,7 @@ import { formatShare } from "@/lib/format";
 import { say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
+import { accountName } from "@/lib/standard-names";
 
 import { useAccounts } from "./data";
 
@@ -70,7 +71,7 @@ export function Taxes({ book, onDone }: { book: Book; onDone: Finish }) {
                       <p className="text-sm text-muted-foreground">
                         {t("{kind}. Goes to {account_name}. Confirmed by: {basis}", {
                           kind: taxKinds[tax.kind],
-                          account_name: tax.account_name,
+                          account_name: accountName(tax.account_name),
                           basis: tax.basis,
                         })}
                       </p>
@@ -200,7 +201,7 @@ function TaxForm({
                 (account) =>
                   account.type === "liability" && account.status === "active" && !account.purpose,
               )
-              .map((account) => [account.id, account.name])}
+              .map((account) => [account.id, accountName(account.name)])}
           />
           <TextArea
             form={form}

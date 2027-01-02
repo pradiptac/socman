@@ -9,6 +9,7 @@ import { z } from "zod";
 import { Done, FormDialog, Input, ReasonDialog, Select, TextArea } from "@/components/forms";
 import {
   Button,
+  buttonLook,
   Empty,
   Facts,
   Loaded,
@@ -29,6 +30,8 @@ import { usePages } from "@/lib/use-pages";
 import { useOpenNew } from "@/lib/use-open-new";
 
 import { useCommittees } from "./committees";
+import { DecidedTasks } from "@/features/tasks/decided";
+
 import { Folder } from "./folder";
 import { meetingKinds, meetingStatus } from "./words";
 
@@ -65,6 +68,14 @@ const details = {
     new Date(value).toISOString(),
   ),
   venue: optionalText(200),
+  video_url: z
+    .string()
+    .trim()
+    .max(500, say("This is too long."))
+    .refine((link) => !link || /^https:\/\/\S+\.\S+$/i.test(link), {
+      error: () => t("Copy the whole link. It begins with https://."),
+    })
+    .transform((link) => link || null),
   agenda: lines,
 };
 const newMeeting = z
@@ -73,6 +84,11 @@ const newMeeting = z
     path: ["committee_id"],
     error: () => t("Choose a committee."),
   });
+
+const videoHint = () =>
+  t(
+    "Make the meeting in Google Meet, Zoom or another program, and copy its link here. Everybody who sees this meeting can open it.",
+  );
 
 export function Meetings() {
   const { may, societyId } = useCurrent();
@@ -143,6 +159,7 @@ export function Meetings() {
             title: "",
             starts_at: "",
             venue: "",
+            video_url: "",
             agenda: "",
           }}
           save={t("Plan meeting")}
@@ -181,6 +198,13 @@ export function Meetings() {
                 label={t("Date and time")}
               />
               <Input form={form} name="venue" label={t("Place (optional)")} />
+              <Input
+                form={form}
+                name="video_url"
+                type="url"
+                label={t("Link to a video meeting (optional)")}
+                hint={videoHint()}
+              />
               <TextArea
                 form={form}
                 name="agenda"
@@ -256,6 +280,23 @@ export function MeetingDetails({ id }: { id: string }) {
                   ],
                 ]}
               />
+              {planned && meeting.video_url && (
+                <div>
+                  <a
+                    href={meeting.video_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonLook("primary")}
+                  >
+                    {t("Join by video")}
+                  </a>
+                  <p className="mt-2 text-sm break-words text-muted-foreground">
+                    {t("It opens {site}, outside this application.", {
+                      site: new URL(meeting.video_url).hostname,
+                    })}
+                  </p>
+                </div>
+              )}
               <Section title={t("Agenda")}>
                 {meeting.agenda.length === 0 ? (
                   <p className="text-muted-foreground">{t("No agenda was set.")}</p>
@@ -306,6 +347,7 @@ export function MeetingDetails({ id }: { id: string }) {
                   )}
                 </Section>
               )}
+              <DecidedTasks kind="meeting" id={id} />
             </div>
             {open?.name === "edit" && (
               <FormDialog
@@ -315,6 +357,7 @@ export function MeetingDetails({ id }: { id: string }) {
                   title: open.meeting.title,
                   starts_at: localDateTime(open.meeting.starts_at),
                   venue: open.meeting.venue ?? "",
+                  video_url: open.meeting.video_url ?? "",
                   agenda: open.meeting.agenda.join("\n"),
                 }}
                 save={t("Save changes")}
@@ -339,6 +382,13 @@ export function MeetingDetails({ id }: { id: string }) {
                       label={t("Date and time")}
                     />
                     <Input form={form} name="venue" label={t("Place (optional)")} />
+                    <Input
+                      form={form}
+                      name="video_url"
+                      type="url"
+                      label={t("Link to a video meeting (optional)")}
+                      hint={videoHint()}
+                    />
                     <TextArea
                       form={form}
                       name="agenda"

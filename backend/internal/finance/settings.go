@@ -35,6 +35,18 @@ type Look struct {
 	HasLogo bool    `json:"has_logo"`
 }
 
+// logoOf says whose logo stands on a receipt: that of the book, or of the society. A club never has the one of the society.
+func logoOf(b dbgen.FinanceBook) string {
+	switch {
+	case b.LogoFileID != nil:
+		return "book"
+	case b.ClubID != nil:
+		return "none"
+	default:
+		return "society"
+	}
+}
+
 func lookOf(b dbgen.FinanceBook) Look { return Look{b.BillColour, b.BillFooter, b.LogoFileID != nil} }
 
 // inLink writes a space as %20: payment applications show a plus sign as it is.

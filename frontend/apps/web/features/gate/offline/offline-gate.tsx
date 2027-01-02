@@ -11,6 +11,7 @@ import { t } from "@/lib/language";
 
 import { CodeField, type Code } from "../code-field";
 import { atTime, people, visitPurposes } from "../words";
+import { Names, ticked } from "../group";
 import { bundleState, insideNow, judge, type Inside, type Verdict } from "./rules";
 import { hashToken } from "./seal";
 import type { OpenShift, ThisDevice } from "./store";
@@ -218,12 +219,13 @@ function OfflineDesk({ shift, onRecorded }: { shift: OpenShift; onRecorded: () =
           onClose={close}
           onReason={() => show({ name: "reason" })}
           onExit={(person) => show({ name: "exit", person })}
-          onEnter={(pass) =>
+          onEnter={(pass, people) =>
             record(
               {
                 kind: "entered",
                 credential_id: pass.credential_id,
-                party_size: pass.party_size,
+                party_size: people?.length ?? pass.party_size,
+                people,
                 registration: pass.registration,
               },
               t("{name} came in. This will be sent later.", { name: pass.name }),
@@ -231,7 +233,34 @@ function OfflineDesk({ shift, onRecorded }: { shift: OpenShift; onRecorded: () =
           }
         />
       )}
-      {open?.name === "exit" && (
+      {open?.name === "exit" && (open.person.people?.length ?? 0) > 1 && (
+        <FormDialog
+          title={t("{name} leaves?", { name: open.person.name })}
+          schema={z.object({ people: ticked })}
+          defaults={{ people: [] }}
+          save={t("Record exit")}
+          onClose={close}
+          onSave={({ people }) =>
+            record(
+              { kind: "left", ...open.person.who, people },
+              people.length === 1
+                ? t("One person of “{name}” left.", { name: open.person.name })
+                : t("{count} people of “{name}” left.", {
+                    count: people.length,
+                    name: open.person.name,
+                  }),
+            )
+          }
+        >
+          {(form) => (
+            <>
+              <p>{open.person.units}</p>
+              <Names form={form} label={t("Who leaves?")} names={open.person.people!} />
+            </>
+          )}
+        </FormDialog>
+      )}
+      {open?.name === "exit" && (open.person.people?.length ?? 0) <= 1 && (
         <ActionDialog
           title={t("{name} leaves?", { name: open.person.name })}
           confirm={t("Record exit")}
@@ -239,12 +268,20 @@ function OfflineDesk({ shift, onRecorded }: { shift: OpenShift; onRecorded: () =
           onClose={close}
           onSave={() =>
             record(
-              { kind: "left", ...open.person.who },
+              {
+                kind: "left",
+                ...open.person.who,
+                people: open.person.people?.map((one) => one.id),
+              },
               t("{name} left.", { name: open.person.name }),
             )
           }
         >
-          <p>{open.person.units}</p>
+          <p>
+            {[open.person.units, ...(open.person.people ?? []).map((one) => one.name)]
+              .filter(Boolean)
+              .join(", ")}
+          </p>
         </ActionDialog>
       )}
       {open?.name === "reason" && (
@@ -305,6 +342,9 @@ const whyNot = {
   get closed() {
     return t("This pass is not valid at this time.");
   },
+  get nobody() {
+    return t("There is no name on the list, so nobody can come in.");
+  },
 };
 
 function VerdictDialog({
@@ -315,13 +355,35 @@ function VerdictDialog({
   onClose,
 }: {
   verdict: Verdict;
-  onEnter: (pass: Extract<Verdict, { kind: "open" }>["pass"]) => Promise<void>;
+  onEnter: (pass: Extract<Verdict, { kind: "open" }>["pass"], people?: string[]) => Promise<void>;
   onExit: (person: Inside) => void;
   onReason: () => void;
   onClose: () => void;
 }) {
   if (verdict.kind === "open") {
     const { pass } = verdict;
+    if (pass.people) {
+      return (
+        <FormDialog
+          title={pass.name}
+          schema={z.object({ people: ticked })}
+          defaults={{ people: [] }}
+          save={t("Let in")}
+          onClose={onClose}
+          onSave={({ people }) => onEnter(pass, people)}
+        >
+          {(form) => (
+            <>
+              <p className="text-xl">
+                <span className="font-semibold">{pass.units}</span>, {pass.host_names}
+              </p>
+              <Names form={form} label={t("Who has come?")} names={pass.people!} />
+              <p>{t("The pass was valid when this device last had a connection.")}</p>
+            </>
+          )}
+        </FormDialog>
+      );
+    }
     return (
       <ActionDialog
         title={pass.name}

@@ -37,6 +37,7 @@ import { formatDate, formatDay, formatMoney, today } from "@/lib/format";
 import { say, t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
+import { accountName } from "@/lib/standard-names";
 
 import { BillTable, NewBill } from "./bills";
 import { usePlaces, useVendorBills } from "./data";
@@ -166,7 +167,7 @@ export function OrderDetails({ id }: { id: string }) {
               </Link>,
             ],
             [t("Deliver by"), formatDay(order.deliver_by)],
-            [t("Budget"), order.account_name],
+            [t("Budget"), accountName(order.account_name)],
             ...(order.resolution ? [[t("Resolution"), order.resolution] as [string, string]] : []),
             ...(placed || order.received_at
               ? [
@@ -273,7 +274,7 @@ export function OrderDetails({ id }: { id: string }) {
                   {waiting && (
                     <BudgetNote
                       budget={order.budget}
-                      account={order.account_name}
+                      account={accountName(order.account_name)}
                       currency={order.currency}
                     />
                   )}

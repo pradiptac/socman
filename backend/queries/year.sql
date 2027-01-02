@@ -218,6 +218,9 @@ SELECT x.kind::text AS kind, x.id::uuid AS id, x.title::text AS title, (x.starts
     WHERE d.society_id = @society_id AND @deposits::boolean AND d.ends_on BETWEEN @from_day::date AND @until_day::date
         AND EXISTS (SELECT 1 FROM finance.counted_deposit_steps c WHERE c.fixed_deposit_id = d.id AND c.kind = 'placed')
         AND NOT EXISTS (SELECT 1 FROM finance.counted_deposit_steps c WHERE c.fixed_deposit_id = d.id AND c.kind IN ('removed', 'ended') AND NOT c.waiting)
+    UNION ALL
+    SELECT 'task', t.id, t.title, NULL, NULL, t.due_on, '', 0, ''
+    FROM organization.tasks t WHERE t.society_id = @society_id AND @tasks::boolean AND t.status = 'open' AND t.assignee_id = @user_id::uuid AND t.due_on BETWEEN @from_day::date AND @until_day::date
 ) x ORDER BY x.day, x.starts_at NULLS FIRST, x.title, x.id LIMIT 1000;
 
 -- name: FindAnything :many
@@ -261,3 +264,62 @@ SELECT * FROM finance.books WHERE society_id = @society_id AND club_id IS NULL;
 SELECT u.id FROM identity.users u WHERE u.id = ANY(@people::uuid[]) AND u.status = 'active' AND (
     EXISTS (SELECT 1 FROM iam.memberships m WHERE m.user_id = u.id AND m.society_id = @society_id AND m.status = 'active')
     OR EXISTS (SELECT 1 FROM property.current_access a WHERE a.user_id = u.id AND a.society_id = @society_id));
+
+-- Tasks of the office and the committee.
+
+-- name: ListTaskPeople :many
+-- Who can have a task: everybody who can see them.
+SELECT DISTINCT u.id, u.display_name FROM iam.role_assignments a JOIN iam.role_permissions rp ON rp.role_id = a.role_id
+JOIN iam.permissions p ON p.id = rp.permission_id AND p.code = 'society.task.view' JOIN identity.users u ON u.id = a.user_id AND u.status = 'active'
+WHERE (a.society_id = @society_id OR a.society_id IS NULL AND a.tenant_id = @tenant_id::uuid) AND a.status = 'active' AND (a.valid_until IS NULL OR a.valid_until > now())
+ORDER BY u.display_name, u.id LIMIT 500;
+
+-- name: ListTasks :many
+-- All that are open, or all of a meeting or resolution.
+SELECT t.id, t.title, t.due_on, t.status, t.assignee_id, u.display_name AS assignee_name, t.closed_at, t.created_at FROM organization.tasks t JOIN identity.users u ON u.id = t.assignee_id
+WHERE t.society_id = @society_id AND (sqlc.narg('meeting_id')::uuid IS NULL AND sqlc.narg('resolution_id')::uuid IS NULL AND t.status = 'open'
+    OR t.meeting_id = sqlc.narg('meeting_id')::uuid OR t.resolution_id = sqlc.narg('resolution_id')::uuid)
+ORDER BY t.status <> 'open', t.due_on, t.created_at, t.id LIMIT 500;
+
+-- name: ListClosedTasks :many
+SELECT t.id, t.title, t.due_on, t.status, t.assignee_id, u.display_name AS assignee_name, t.closed_at::timestamptz AS closed_at, t.created_at FROM organization.tasks t JOIN identity.users u ON u.id = t.assignee_id
+WHERE t.society_id = @society_id AND t.status <> 'open' AND (t.closed_at, t.id) < (@before_at::timestamptz, @before_id::uuid)
+ORDER BY t.closed_at DESC, t.id DESC LIMIT @row_limit;
+
+-- name: GetTask :one
+SELECT sqlc.embed(t), u.display_name AS assignee_name, c.display_name AS created_by_name, x.display_name AS closed_by_name,
+    m.title AS meeting_title, m.kind AS meeting_kind, r.title AS resolution_title
+FROM organization.tasks t JOIN identity.users u ON u.id = t.assignee_id JOIN identity.users c ON c.id = t.created_by LEFT JOIN identity.users x ON x.id = t.closed_by
+LEFT JOIN organization.meetings m ON m.id = t.meeting_id LEFT JOIN organization.resolutions r ON r.id = t.resolution_id
+WHERE t.id = @id;
+
+-- name: LockTask :one
+SELECT * FROM organization.tasks WHERE id = @id FOR UPDATE;
+
+-- name: AddTask :one
+INSERT INTO organization.tasks (tenant_id, society_id, title, details, assignee_id, due_on, meeting_id, resolution_id, created_by)
+VALUES (@tenant_id, @society_id, @title, @details, @assignee_id, @due_on, @meeting_id, @resolution_id, @created_by) RETURNING id;
+
+-- name: UpdateTask :exec
+UPDATE organization.tasks SET title = @title, details = @details, assignee_id = @assignee_id, due_on = @due_on, version = version + 1 WHERE id = @id;
+
+-- name: CloseTask :exec
+UPDATE organization.tasks SET status = @status, closed_by = @closed_by::uuid, closed_at = now(), version = version + 1 WHERE id = @id;
+
+-- name: ReopenTask :exec
+UPDATE organization.tasks SET status = 'open', closed_by = NULL, closed_at = NULL, version = version + 1 WHERE id = @id;
+
+-- name: CountTaskMoves :one
+-- How often the day of a task was changed, so that reminders of an earlier plan stay silent.
+SELECT count(*) FROM organization.task_notes WHERE task_id = @task_id AND kind = 'moved';
+
+-- name: AddTaskNote :exec
+INSERT INTO organization.task_notes (tenant_id, society_id, task_id, kind, words, created_by) VALUES (@tenant_id, @society_id, @task_id, @kind, @words, @created_by);
+
+-- name: ListTaskNotes :many
+SELECT n.id, n.kind, n.words, n.created_at, u.display_name AS created_by_name FROM organization.task_notes n JOIN identity.users u ON u.id = n.created_by
+WHERE n.task_id = @task_id ORDER BY n.created_at, n.id LIMIT 500;
+
+-- name: ListTasksOfPerson :many
+-- For handing over an office.
+SELECT t.title, t.due_on FROM organization.tasks t WHERE t.society_id = @society_id AND t.assignee_id = @assignee_id AND t.status = 'open' ORDER BY t.due_on, t.id LIMIT 200;

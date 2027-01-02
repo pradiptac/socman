@@ -66,10 +66,15 @@ func (s *table) fill(lines [][]string, columns []column, most int) error {
 	}
 	byHeading := map[string]string{}
 	for _, c := range columns {
-		byHeading[sheet.Heading(c.name)] = c.name
+		for _, other := range inOthers()[c.name] {
+			byHeading[sheet.Heading(other)] = c.name
+		}
 		for _, a := range c.also {
 			byHeading[sheet.Heading(a)] = c.name
 		}
+	}
+	for _, c := range columns {
+		byHeading[sheet.Heading(c.name)] = c.name
 	}
 	names, used := make([]string, len(lines[start])), map[string]bool{}
 	for i, text := range lines[start] {
@@ -143,7 +148,11 @@ func (s *table) optional(r row, name string, limit int) *string {
 }
 
 func (s *table) yes(r row, name string) bool {
-	switch strings.ToLower(r.cells[name]) {
+	value := strings.ToLower(r.cells[name])
+	if word, ok := english(value, "yes", "no"); ok {
+		value = word
+	}
+	switch value {
 	case "yes", "y", "1", "true", "x":
 		return true
 	case "no", "n", "0", "false", "", "-":
@@ -222,6 +231,8 @@ func (s *table) choice(r row, name string, words []string, same map[string]strin
 	}
 	if other, ok := same[value]; ok {
 		value = other
+	} else if word, ok := english(value, words...); ok {
+		value = word
 	}
 	if !slices.Contains(words, value) {
 		s.wrong(r.number, name, "“"+sheet.Short(value)+"” is not known. Write one of: "+strings.Join(words, ", ")+".")

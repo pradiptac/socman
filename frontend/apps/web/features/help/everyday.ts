@@ -16,6 +16,14 @@ export const everydayHelp: Help = {
     t("A letter that nothing is unpaid is only issued when that is true."),
     t("Whoever gets the letter can scan its code and see whether it is genuine."),
   ],
+  "/works": () => [
+    t("You want to renovate? Enter what is done, on which days, and the names of the workers."),
+    t("The office allows it or says why not. You get a message."),
+    t(
+      "The guard then finds the workers in a list, and lets them in on these days at the hours of the society.",
+    ),
+    t("Somebody else comes? Change the names here. The guard sees it at once."),
+  ],
   "/visitors": () => [
     t("Invite a visitor: say who comes and when. You get a code and a picture to send to them."),
     t("The guard scans the code and lets them in. You need not do anything more."),

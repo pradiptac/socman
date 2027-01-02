@@ -483,5 +483,21 @@ that shows only what one sees already; a search for the office that stores nothi
 | Handing over ends the old access | It shows it | Nobody should be locked out by accident (ADR-0086) |
 | A calendar to subscribe to | One entry at a time | Its address would work for anybody who finds it (ADR-0087) |
 
+## 30. What Phase 28 built differently
+
+The owner approved on 2027-01-02: tasks of the office that owners do not see; renovation work with names only and hours of each society; one pass for a group; the logo of the society, with the colours as they are; names of roles, accounts and Excel templates in the
+reader's language; numbers for us during a trial, without names; and a limit on requests that never holds up an alarm. On the same day the owner added a link to a video meeting, and decided: **"Elections should not keep waiting for the lawyer"**, and **"all partly
+features need to be full"**. Both belong to the next phase: elections, suggestions, voting in the annual meeting, a page for each special fund, events of the society, contacts of office and committee, and thanks to people. This replaces what ADR-0055 and sections 18 to
+29 say about elections waiting for a lawyer. Left out again: online payment, GST and TDS reports, visitor photos and calls.
+
+| Expected | Built | Why |
+|---|---|---|
+| The permission letter opens the gate | The work does; the letter can be written from it | Not every society wants a letter (ADR-0089) |
+| A changed list of workers is allowed again | The home changes it alone | Workers change every day (ADR-0089) |
+| A reminder each day for what is late | One before and one after | Too many messages are turned off (ADR-0090) |
+| The logo is everywhere | Not on pages without signing in | It would make a forged page look genuine (ADR-0091) |
+| We see who got stuck | How often, and where | Nobody needs the person (ADR-0092) |
+| One count for all servers | Each process counts alone | Faster, and no new point of failure (ADR-0093) |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

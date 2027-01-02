@@ -141,6 +141,8 @@ func (s *Service) Routes() []httpx.Route {
 	view, manage := authorization.InstallationView, authorization.InstallationManage
 	return []httpx.Route{
 		route("GET", "/platform/manifest", view, endpoint.Mine(s.Manifest)),
+		route("GET", "/platform/societies-in-use", authorization.UsageView, s.getUsage),
+		route("GET", "/platform/societies-in-use/{societyId}", authorization.UsageView, endpoint.Get(usedSociety, s.SocietyUsage)),
 		route("GET", "/platform/installations", view, endpoint.Mine(s.List)),
 		route("POST", "/platform/installations", manage, endpoint.MineCreate(s.Add)),
 		route("PATCH", "/platform/installations/{installationId}", manage, endpoint.Act(profile, s.Update)),

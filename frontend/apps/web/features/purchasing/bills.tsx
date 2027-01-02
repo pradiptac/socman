@@ -48,6 +48,7 @@ import { t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
+import { accountName } from "@/lib/standard-names";
 
 import { useOptions, usePlaces, useVendorBills } from "./data";
 import {
@@ -295,7 +296,7 @@ export function NewBill({
                 name="account_id"
                 label={t("Paid from the budget for")}
                 empty={t("Choose one")}
-                options={accounts.map((account) => [account.id, account.name])}
+                options={accounts.map((account) => [account.id, accountName(account.name)])}
               />
             )}
             {!source && approvalsFor(total, rules) === "resolution" && (
@@ -474,7 +475,7 @@ export function BillDetails({ id }: { id: string }) {
                   {waiting && (
                     <BudgetNote
                       budget={bill.budget}
-                      account={bill.account_name}
+                      account={accountName(bill.account_name)}
                       currency={bill.currency}
                     />
                   )}
@@ -589,7 +590,7 @@ function factsOf(bill: VendorBill, seesEntries: boolean): [string, ReactNode][] 
     ],
     [t("Date of the bill"), formatDay(bill.billed_on)],
     [t("Pay by"), formatDay(bill.due_on)],
-    [t("Budget"), bill.account_name],
+    [t("Budget"), accountName(bill.account_name)],
   ];
   if (bill.order_id) {
     facts.push([
@@ -870,7 +871,7 @@ function Pay({ bill, onClose, onDone }: { bill: VendorBill; onClose: () => void;
               name="money_account_id"
               label={t("From")}
               empty={t("Choose one")}
-              options={usable.map((account) => [account.id, account.name])}
+              options={usable.map((account) => [account.id, accountName(account.name)])}
             />
           </div>
           <Input form={form} name="reference" label={t("Reference (optional)")} />

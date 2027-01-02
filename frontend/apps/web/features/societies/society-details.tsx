@@ -15,6 +15,7 @@ import { formatDate } from "@/lib/format";
 import { languages, say, t, type Language } from "@/lib/language";
 import { meKey, useCurrent } from "@/lib/session";
 
+import { LogoOfSociety } from "./logo";
 import { statusNames } from "./status";
 
 export function SocietyDetails({ id }: { id: string }) {
@@ -52,6 +53,7 @@ export function SocietyDetails({ id }: { id: string }) {
             </dl>
           </div>
           <div className="mt-10 space-y-10">
+            {me.context.society_id === s.id && <LogoOfSociety />}
             <SocietyManagement society={s} />
           </div>
         </>

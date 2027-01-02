@@ -2669,6 +2669,7 @@ type OrganizationMeeting struct {
 	CreatedBy    uuid.UUID
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	VideoUrl     *string
 }
 
 type OrganizationMeetingAttendance struct {
@@ -2765,6 +2766,35 @@ type OrganizationResolution struct {
 	UpdatedAt   time.Time
 	ApprovedAt  *time.Time
 	PublishedAt *time.Time
+}
+
+type OrganizationTask struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	Title        string
+	Details      *string
+	AssigneeID   uuid.UUID
+	DueOn        pgtype.Date
+	MeetingID    *uuid.UUID
+	ResolutionID *uuid.UUID
+	Status       string
+	ClosedBy     *uuid.UUID
+	ClosedAt     *time.Time
+	Version      int32
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+}
+
+type OrganizationTaskNote struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	TaskID    uuid.UUID
+	Kind      string
+	Words     *string
+	CreatedBy uuid.UUID
+	CreatedAt time.Time
 }
 
 type PlatformAccountRecovery struct {
@@ -2926,6 +2956,16 @@ type PlatformProblemReport struct {
 	AnsweredAt    *time.Time
 }
 
+type PlatformRequestFailure struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	Day       pgtype.Date
+	Method    string
+	Route     string
+	Code      string
+	Times     int32
+}
+
 type PlatformSetupSkip struct {
 	SocietyID uuid.UUID
 	Step      string
@@ -2952,6 +2992,7 @@ type PlatformSociety struct {
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 	Language           string
+	LogoFileID         *uuid.UUID
 }
 
 type PlatformSubscription struct {
@@ -4256,6 +4297,17 @@ type SecurityPass struct {
 	RevokedBy      *uuid.UUID
 	Overnight      bool
 	DailyCode      bool
+	WorkID         *uuid.UUID
+}
+
+type SecurityPassPerson struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	PassID    uuid.UUID
+	Position  int16
+	Name      string
+	RemovedAt *time.Time
 }
 
 type SecurityPatrolMiss struct {
@@ -4378,4 +4430,46 @@ type SecurityVisit struct {
 	Overnight      bool
 	LongStayToldAt *time.Time
 	ParkingPlaceID *uuid.UUID
+}
+
+type SecurityVisitPerson struct {
+	VisitID   uuid.UUID
+	PersonID  uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	LeftAt    *time.Time
+}
+
+type SecurityWork struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	Title          string
+	Details        *string
+	Company        *string
+	FirstDay       pgtype.Date
+	LastDay        pgtype.Date
+	Workers        []string
+	Status         string
+	AskedBy        uuid.UUID
+	AskedAt        time.Time
+	DecidedBy      *uuid.UUID
+	DecidedAt      *time.Time
+	Answer         *string
+	EndedBy        *uuid.UUID
+	EndedAt        *time.Time
+	StopReason     *string
+	Version        int32
+}
+
+type SecurityWorkHour struct {
+	SocietyID   uuid.UUID
+	TenantID    uuid.UUID
+	FromMinute  int16
+	UntilMinute int16
+	Weekdays    []int16
+	UpdatedBy   uuid.UUID
+	UpdatedAt   time.Time
 }

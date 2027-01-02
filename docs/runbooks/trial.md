@@ -72,6 +72,7 @@ You also have the **mailbox**: every email of the trial is there. Its address an
 | 11 | 2 books the hall. 1 confirms, and then cancels it | The price is what 2 saw |
 | 12 | 1 starts a poll; 2 and 6 answer | It is clear who can see what |
 | 13 | 2 sells something; 6 writes to them; one reports the other | 1 sees the report and nothing else |
+| 13 | 1 allows the work that waits under "Renovation work", and adds a task from a meeting. The guard ticks a worker in | Nobody had to explain it |
 | 14 | Talk for an hour: what was missing, what was too much? | |
 
 Try to break it, too: wrong codes, two people at the same time, the back button, no internet.

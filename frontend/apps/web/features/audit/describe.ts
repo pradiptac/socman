@@ -324,6 +324,60 @@ const actions: Record<string, string> = {
   get "security.gate.ask_code.remove"() {
     return t("Removed the code with which visitors ask to come in");
   },
+  get "security.work.ask"() {
+    return t("Entered renovation work");
+  },
+  get "security.work.set_workers"() {
+    return t("Changed who works in a home");
+  },
+  get "security.work.approve"() {
+    return t("Allowed renovation work");
+  },
+  get "security.work.decline"() {
+    return t("Did not allow renovation work");
+  },
+  get "security.work.withdraw"() {
+    return t("Took back renovation work");
+  },
+  get "security.work.end"() {
+    return t("Said that renovation work is finished");
+  },
+  get "security.work.stop"() {
+    return t("Stopped renovation work");
+  },
+  get "security.work.set_last_day"() {
+    return t("Changed the last day of renovation work");
+  },
+  get "security.work_hours.update"() {
+    return t("Changed the hours for renovation work");
+  },
+  get "visitor.visit.some_left"() {
+    return t("Let some people of a group leave");
+  },
+  get "society.task.create"() {
+    return t("Gave somebody a task");
+  },
+  get "society.task.update"() {
+    return t("Changed a task");
+  },
+  get "society.task.note"() {
+    return t("Wrote about a task");
+  },
+  get "society.task.done"() {
+    return t("Said that a task is done");
+  },
+  get "society.task.dropped"() {
+    return t("Closed a task that is not needed");
+  },
+  get "society.task.reopen"() {
+    return t("Opened a task again");
+  },
+  get "society.settings.set_logo"() {
+    return t("Changed the logo of the society");
+  },
+  get "society.settings.remove_logo"() {
+    return t("Removed the logo of the society");
+  },
   get "security.material.create"() {
     return t("Asked to take things out through the gate");
   },

@@ -40,6 +40,7 @@ import { formatDay, formatMoney, today, typedMoney } from "@/lib/format";
 import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
+import { accountName } from "@/lib/standard-names";
 
 import { BillTable, NewBill } from "./bills";
 import { useOptions, usePlaces, useVendorBills } from "./data";
@@ -282,7 +283,7 @@ function ContractForm({
               name="account_id"
               label={t("Paid from the budget for")}
               empty={t("Choose one")}
-              options={accounts.map((account) => [account.id, account.name])}
+              options={accounts.map((account) => [account.id, accountName(account.name)])}
             />
             {approvalsFor(worth, rules) === "resolution" && (
               <Select
@@ -409,7 +410,7 @@ export function VendorContractDetails({ id }: { id: string }) {
                   {waiting && (
                     <BudgetNote
                       budget={contract.budget}
-                      account={contract.account_name}
+                      account={accountName(contract.account_name)}
                       currency={contract.currency}
                     />
                   )}
@@ -526,7 +527,7 @@ function factsOf(contract: VendorContract): [string, ReactNode][] {
     ],
     [t("From"), formatDay(contract.starts_on)],
     [t("To"), formatDay(contract.ended_on ?? contract.ends_on)],
-    [t("Budget"), contract.account_name],
+    [t("Budget"), accountName(contract.account_name)],
     [t("Billed so far"), formatMoney(contract.billed_minor, contract.currency)],
     [
       t("Reminder"),

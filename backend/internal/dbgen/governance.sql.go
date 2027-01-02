@@ -266,8 +266,8 @@ func (q *Queries) CreateDepartment(ctx context.Context, arg CreateDepartmentPara
 }
 
 const createMeeting = `-- name: CreateMeeting :one
-INSERT INTO organization.meetings (tenant_id, society_id, committee_id, kind, title, starts_at, venue, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO organization.meetings (tenant_id, society_id, committee_id, kind, title, starts_at, venue, video_url, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id
 `
 
@@ -279,6 +279,7 @@ type CreateMeetingParams struct {
 	Title       string
 	StartsAt    time.Time
 	Venue       *string
+	VideoUrl    *string
 	CreatedBy   uuid.UUID
 }
 
@@ -291,6 +292,7 @@ func (q *Queries) CreateMeeting(ctx context.Context, arg CreateMeetingParams) (u
 		arg.Title,
 		arg.StartsAt,
 		arg.Venue,
+		arg.VideoUrl,
 		arg.CreatedBy,
 	)
 	var id uuid.UUID
@@ -523,7 +525,7 @@ func (q *Queries) GetDepartment(ctx context.Context, id uuid.UUID) (Organization
 }
 
 const getMeeting = `-- name: GetMeeting :one
-SELECT m.id, m.tenant_id, m.society_id, m.committee_id, m.kind, m.title, m.starts_at, m.venue, m.status, m.cancel_reason, m.version, m.created_by, m.created_at, m.updated_at, c.name AS committee_name FROM organization.meetings m
+SELECT m.id, m.tenant_id, m.society_id, m.committee_id, m.kind, m.title, m.starts_at, m.venue, m.status, m.cancel_reason, m.version, m.created_by, m.created_at, m.updated_at, m.video_url, c.name AS committee_name FROM organization.meetings m
 LEFT JOIN organization.committees c ON c.id = m.committee_id
 WHERE m.id = $1
 `
@@ -543,6 +545,7 @@ type GetMeetingRow struct {
 	CreatedBy     uuid.UUID
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	VideoUrl      *string
 	CommitteeName *string
 }
 
@@ -564,6 +567,7 @@ func (q *Queries) GetMeeting(ctx context.Context, id uuid.UUID) (GetMeetingRow, 
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.VideoUrl,
 		&i.CommitteeName,
 	)
 	return i, err
@@ -955,7 +959,7 @@ func (q *Queries) ListDepartments(ctx context.Context, societyID uuid.UUID) ([]O
 }
 
 const listMeetings = `-- name: ListMeetings :many
-SELECT m.id, m.tenant_id, m.society_id, m.committee_id, m.kind, m.title, m.starts_at, m.venue, m.status, m.cancel_reason, m.version, m.created_by, m.created_at, m.updated_at, c.name AS committee_name,
+SELECT m.id, m.tenant_id, m.society_id, m.committee_id, m.kind, m.title, m.starts_at, m.venue, m.status, m.cancel_reason, m.version, m.created_by, m.created_at, m.updated_at, m.video_url, c.name AS committee_name,
     EXISTS (SELECT 1 FROM organization.meeting_minutes x WHERE x.meeting_id = m.id) AS has_minutes
 FROM organization.meetings m
 LEFT JOIN organization.committees c ON c.id = m.committee_id
@@ -988,6 +992,7 @@ type ListMeetingsRow struct {
 	CreatedBy     uuid.UUID
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	VideoUrl      *string
 	CommitteeName *string
 	HasMinutes    bool
 }
@@ -1022,6 +1027,7 @@ func (q *Queries) ListMeetings(ctx context.Context, arg ListMeetingsParams) ([]L
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.VideoUrl,
 			&i.CommitteeName,
 			&i.HasMinutes,
 		); err != nil {
@@ -1398,7 +1404,7 @@ func (q *Queries) ListTeamMembers(ctx context.Context, societyID *uuid.UUID) ([]
 }
 
 const lockMeeting = `-- name: LockMeeting :one
-SELECT id, tenant_id, society_id, committee_id, kind, title, starts_at, venue, status, cancel_reason, version, created_by, created_at, updated_at FROM organization.meetings WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, committee_id, kind, title, starts_at, venue, status, cancel_reason, version, created_by, created_at, updated_at, video_url FROM organization.meetings WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockMeeting(ctx context.Context, id uuid.UUID) (OrganizationMeeting, error) {
@@ -1419,6 +1425,7 @@ func (q *Queries) LockMeeting(ctx context.Context, id uuid.UUID) (OrganizationMe
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.VideoUrl,
 	)
 	return i, err
 }
@@ -1644,14 +1651,15 @@ func (q *Queries) UpdateDepartment(ctx context.Context, arg UpdateDepartmentPara
 }
 
 const updateMeeting = `-- name: UpdateMeeting :execrows
-UPDATE organization.meetings SET title = $1, starts_at = $2, venue = $3, version = version + 1, updated_at = now()
-WHERE id = $4 AND version = $5
+UPDATE organization.meetings SET title = $1, starts_at = $2, venue = $3, video_url = $4, version = version + 1, updated_at = now()
+WHERE id = $5 AND version = $6
 `
 
 type UpdateMeetingParams struct {
 	Title    string
 	StartsAt time.Time
 	Venue    *string
+	VideoUrl *string
 	ID       uuid.UUID
 	Version  int32
 }
@@ -1661,6 +1669,7 @@ func (q *Queries) UpdateMeeting(ctx context.Context, arg UpdateMeetingParams) (i
 		arg.Title,
 		arg.StartsAt,
 		arg.Venue,
+		arg.VideoUrl,
 		arg.ID,
 		arg.Version,
 	)

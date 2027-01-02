@@ -2,6 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import Link from "next/link";
+
 import { ActionDialog, Done } from "@/components/forms";
 import { Badge, Button, Facts, Loaded, PageHeader, Panel } from "@/components/ui";
 import { passStatus, people, purposes } from "@/features/gate/words";
@@ -12,6 +14,7 @@ import { gateGoesOn, useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { CodeDialog } from "./code";
+import { NamesOfGroup } from "./names-of-group";
 import { whenOf } from "./schedule";
 
 export function PassDetails({ id }: { id: string }) {
@@ -48,7 +51,26 @@ export function PassDetails({ id }: { id: string }) {
                 [t("Invited by"), `${pass.created_by_name}, ${formatDateTime(pass.created_at)}`],
               ]}
             />
-            {pass.can_change && pass.status === "active" && gateGoesOn(me) && (
+            {pass.people && (
+              <NamesOfGroup
+                rows={pass.people.map((one) => [
+                  one.name,
+                  one.state === "inside"
+                    ? t("inside")
+                    : one.state === "gone"
+                      ? t("came and left")
+                      : "",
+                ])}
+              />
+            )}
+            {pass.work_id && (
+              <p>
+                <Link href={`/works/${pass.work_id}`} className="link">
+                  {t("This pass belongs to renovation work")}
+                </Link>
+              </p>
+            )}
+            {pass.can_change && !pass.work_id && pass.status === "active" && gateGoesOn(me) && (
               <div className="flex flex-wrap gap-3">
                 <Button onClick={() => show({ name: "renew" })}>
                   {pass.daily_code ? t("Make a new link") : t("Make a new code")}

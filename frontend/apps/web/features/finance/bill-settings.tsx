@@ -12,6 +12,7 @@ import { optionalMoney, optionalText } from "@/lib/forms";
 import { formatMoney, typedMoney } from "@/lib/format";
 import { say, t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
+import { accountName } from "@/lib/standard-names";
 
 import { useAccounts } from "./data";
 import { Logo } from "./sheet";
@@ -300,7 +301,7 @@ function ChangeSettings({
                 empty={t("Choose one")}
                 options={accounts.data
                   .filter((account) => account.status === "active" && account.type === "income")
-                  .map((account) => [account.id, account.name])}
+                  .map((account) => [account.id, accountName(account.name)])}
               />
             )}
             <Select

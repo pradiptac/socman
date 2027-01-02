@@ -104,10 +104,12 @@ type Pass struct {
 	UntilMinute  int16       `json:"until_minute"`
 	Overnight    bool        `json:"overnight"`
 	// DailyCode is whether the visitor gets a new code each day.
-	DailyCode     bool      `json:"daily_code"`
-	Status        string    `json:"status"`
-	CreatedByName string    `json:"created_by_name"`
-	CreatedAt     time.Time `json:"created_at"`
+	DailyCode bool `json:"daily_code"`
+	// WorkID is set for the pass of renovation work, which ends with the work.
+	WorkID        *uuid.UUID `json:"work_id"`
+	Status        string     `json:"status"`
+	CreatedByName string     `json:"created_by_name"`
+	CreatedAt     time.Time  `json:"created_at"`
 }
 
 // Passes lists passes, newest first. A resident gets those of their household.
@@ -132,7 +134,7 @@ func (s *Service) Passes(ctx context.Context, p *authorization.Principal, societ
 				when := schedule{r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute}
 				return Pass{
 					r.ID, r.UnitID, r.UnitCode, r.VisitorName, r.Purpose, r.PartySize, r.Registration, r.SingleUse,
-					r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute, r.Overnight, r.DailyCode,
+					r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute, r.Overnight, r.DailyCode, r.WorkID,
 					passStatus(r.RevokedAt != nil || !r.HouseholdHere, r.SingleUse, r.Used, when, now, loc), r.CreatedByName, r.CreatedAt,
 				}
 			})
@@ -146,6 +148,8 @@ type PassDetail struct {
 	// Phone is null for someone who may not see it.
 	Phone     *string `json:"phone"`
 	CanChange bool    `json:"can_change"`
+	// People are the names of a group, or null.
+	People []Expected `json:"people"`
 }
 
 func (s *Service) Pass(ctx context.Context, p *authorization.Principal, id uuid.UUID) (out PassDetail, err error) {
@@ -164,10 +168,17 @@ func (s *Service) Pass(ctx context.Context, p *authorization.Principal, id uuid.
 		}
 		out.Pass = Pass{
 			r.ID, r.UnitID, r.UnitCode, r.VisitorName, r.Purpose, r.PartySize, r.Registration, r.SingleUse,
-			r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute, r.Overnight, r.DailyCode,
+			r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute, r.Overnight, r.DailyCode, r.WorkID,
 			passStatus(r.RevokedAt != nil || !r.HouseholdHere, r.SingleUse, r.Used, scheduleOf(r), now, loc), r.CreatedByName, r.CreatedAt,
 		}
 		out.CanChange = out.Status == passActive && p.Holds(authorization.PassCreate, at)
+		group := admission{pass: &r}
+		if group.people, err = q.ListPassPeople(ctx, id); err != nil {
+			return err
+		}
+		if group.group() {
+			out.People = group.expected()
+		}
 		// Whoever invited the visitor entered the number.
 		if slices.Contains(at.Owners, p.UserID) || p.Holds(authorization.ContactView, at) {
 			out.Phone, err = s.open(r.SocietyID, r.PhoneSealed)
@@ -190,7 +201,11 @@ func loadPass(ctx context.Context, q *dbgen.Queries, p *authorization.Principal,
 		return r, authorization.Resource{}, err
 	}
 	at := authorization.Resource{ID: r.ID, TenantID: r.TenantID, SocietyID: r.SocietyID, UnitID: r.UnitID}
-	if r.HouseholdHere {
+	if r.WorkID != nil {
+		if at.Owners, err = q.ListWorkReaders(ctx, *r.WorkID); err != nil {
+			return r, at, err
+		}
+	} else if r.HouseholdHere {
 		people, err := hosts(ctx, q, r.UnitID)
 		if err != nil {
 			return r, at, err
@@ -204,6 +219,8 @@ type NewPass struct {
 	VisitorName string `json:"visitor_name"`
 	Purpose     string `json:"purpose"`
 	PartySize   int32  `json:"party_size"`
+	// People are the names of a group. The guard ticks who comes in and who leaves.
+	People []string `json:"people"`
 	particulars
 	SingleUse   bool        `json:"single_use"`
 	FirstDay    pgtype.Date `json:"first_day"`
@@ -227,6 +244,9 @@ func (in *NewPass) check(now time.Time, loc *time.Location) error {
 	in.VisitorName = strings.TrimSpace(in.VisitorName)
 	v.Text("visitor_name", in.VisitorName, 120)
 	v.OneOf("purpose", in.Purpose, "guest", "delivery", "service", "other")
+	if in.People = names(&v, "people", in.People, 50); len(in.People) > 0 {
+		in.PartySize = int32(len(in.People)) //nolint:gosec // At most fifty.
+	}
 	party(&v, &in.PartySize)
 	in.particulars.check(&v)
 	v.Date("first_day", in.FirstDay)
@@ -308,10 +328,15 @@ func (s *Service) CreatePass(ctx context.Context, p *authorization.Principal, un
 		if err != nil {
 			return err
 		}
+		if len(in.People) > 0 {
+			if err := q.AddPassPeople(ctx, dbgen.AddPassPeopleParams{TenantID: u.TenantID, SocietyID: u.SocietyID, PassID: out.ID, Names: in.People}); err != nil {
+				return err
+			}
+		}
 		if out.Code, err = s.newCode(ctx, q, dbgen.AddCredentialParams{TenantID: u.TenantID, SocietyID: u.SocietyID, PassID: &out.ID, Daily: in.DailyCode}); err != nil {
 			return err
 		}
-		return record(ctx, q, p, "visitor.pass.create", "visitor_pass", u.SocietyID, out.ID, map[string]any{"unit_id": u.ID, "single_use": in.SingleUse, "daily_code": in.DailyCode})
+		return record(ctx, q, p, "visitor.pass.create", "visitor_pass", u.SocietyID, out.ID, map[string]any{"unit_id": u.ID, "single_use": in.SingleUse, "daily_code": in.DailyCode, "names": len(in.People)})
 	})
 	return out, err
 }
@@ -388,6 +413,9 @@ func (s *Service) RevokePass(ctx context.Context, p *authorization.Principal, id
 		r, _, err := s.lockPass(ctx, q, p, id)
 		if err != nil {
 			return err
+		}
+		if r.WorkID != nil {
+			return apperr.Conflict("PASS_OF_WORK", "This pass belongs to renovation work. It ends when the work ends.")
 		}
 		if n, err := q.RevokePass(ctx, dbgen.RevokePassParams{RevokedBy: p.UserID, ID: id}); err != nil || n == 0 {
 			return err

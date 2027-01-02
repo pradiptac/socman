@@ -22,6 +22,7 @@ import { isRoleOf, useRoles } from "@/lib/roles";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
+import { roleDuties, roleName } from "@/lib/standard-names";
 
 import { OwnRole } from "./own-role";
 import { rights } from "./rights";
@@ -84,7 +85,7 @@ function Assignments() {
                     <tr key={a.id}>
                       <td className="font-semibold">{a.display_name}</td>
                       <td data-label={t("Role")}>
-                        {a.role_name}
+                        {roleName(a.role_name)}
                         {(a.gate_name ?? a.department_name ?? a.club_name) && (
                           <span className="text-muted-foreground">
                             , {a.gate_name ?? a.department_name ?? a.club_name}
@@ -102,7 +103,7 @@ function Assignments() {
                             <span className="sr-only">
                               {" "}
                               {t("{role_name} from {display_name}", {
-                                role_name: a.role_name,
+                                role_name: roleName(a.role_name),
                                 display_name: a.display_name,
                               })}
                             </span>
@@ -152,7 +153,7 @@ function TakeAway({
   });
   return (
     <ConfirmDialog
-      title={t("Take away {role_name}?", { role_name: assignment.role_name })}
+      title={t("Take away {role_name}?", { role_name: roleName(assignment.role_name) })}
       confirm={t("Take role away")}
       mutation={revoke}
       onClose={onClose}
@@ -207,14 +208,14 @@ function RoleGuide() {
               .map((role) => (
                 <details key={role.code} className="group px-4 py-3">
                   <summary className="cursor-pointer">
-                    <span className="font-semibold">{role.name}</span>
+                    <span className="font-semibold">{roleName(role.name)}</span>
                     {role.own && (
                       <span className="ml-3">
                         <Badge>{t("Made here")}</Badge>
                       </span>
                     )}
                     <span className="block text-muted-foreground sm:ml-3 sm:inline">
-                      {role.description}
+                      {roleDuties(role.description)}
                     </span>
                   </summary>
                   {role.own && (
@@ -264,7 +265,7 @@ function RoleGuide() {
       )}
       {open?.name === "retire" && (
         <ActionDialog
-          title={t("End the role {name}?", { name: open.role.name })}
+          title={t("End the role {name}?", { name: roleName(open.role.name) })}
           confirm={t("End role")}
           onClose={close}
           onSave={async () => {
@@ -273,7 +274,7 @@ function RoleGuide() {
                 params: { path: { roleId: open.role.id } },
               }),
             );
-            await finish(t("The role {name} has ended.", { name: open.role.name }));
+            await finish(t("The role {name} has ended.", { name: roleName(open.role.name) }));
           }}
         >
           <p>

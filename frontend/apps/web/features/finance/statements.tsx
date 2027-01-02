@@ -10,6 +10,7 @@ import { FileLink } from "@/components/file-link";
 import { api, call, type Book } from "@/lib/api/client";
 import { formatDay, formatMoney, today } from "@/lib/format";
 import { t } from "@/lib/language";
+import { accountName } from "@/lib/standard-names";
 
 import { useBooks, yearOf } from "./data";
 import { InBook } from "./frame";
@@ -277,7 +278,7 @@ function Balances({ book, from, until }: { book: Book; from: string; until: stri
                 <tr key={account.id}>
                   <td>
                     <Link href={behind(account.id, from, until)} className="link">
-                      {account.code} {account.name}
+                      {account.code} {accountName(account.name)}
                     </Link>
                   </td>
                   <td data-label={t("Before")} className="amount">
@@ -347,7 +348,7 @@ function LedgerScreen({ book, id }: { book: Book; id: string }) {
         return (
           <>
             <PageHeader
-              title={account.name}
+              title={accountName(account.name)}
               intro={t("Account {code}, amounts in {currency}.", {
                 code: account.code,
                 currency: book.currency,

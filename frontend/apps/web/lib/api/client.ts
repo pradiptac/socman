@@ -292,6 +292,13 @@ export type Usage = Schemas["Usage"];
 export type SupportAccess = Schemas["SupportAccess"];
 export type Installation = Schemas["Installation"];
 export type TenantListItem = Schemas["TenantListItem"];
+export type WorkAtGate = Schemas["WorkAtGate"];
+export type Work = Schemas["Work"];
+export type WorkListItem = Schemas["WorkListItem"];
+export type Task = Schemas["Task"];
+export type TaskListItem = Schemas["TaskListItem"];
+export type SocietyInUse = Schemas["SocietyInUse"];
+export type SocietyInUseDetail = Schemas["SocietyInUseDetail"];
 export type FieldError = Schemas["FieldError"];
 
 export const api = createClient<paths>({

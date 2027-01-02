@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -164,6 +165,13 @@ type OfflinePass struct {
 	HostNames    string        `json:"host_names"`
 	SingleUse    bool          `json:"single_use"`
 	Open         []OfflineSpan `json:"open"`
+	// People are those of a group who can come in now. It is null for a pass without names.
+	People []OfflinePerson `json:"people"`
+}
+
+type OfflinePerson struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
 }
 
 type OfflineSpan struct {
@@ -184,6 +192,8 @@ type OfflineVisit struct {
 	PartySize    int32     `json:"party_size"`
 	Registration *string   `json:"registration"`
 	EnteredAt    time.Time `json:"entered_at"`
+	// People are those of a group who are inside. It is null for everybody else.
+	People []OfflinePerson `json:"people"`
 }
 
 // OfflineBundle is the payload that the server signs: what one guard needs at one gate for a few hours.
@@ -260,6 +270,28 @@ func (s *Service) offlinePasses(ctx context.Context, q *dbgen.Queries, societyID
 	if err != nil {
 		return nil, err
 	}
+	ids := make([]uuid.UUID, len(passes))
+	for i, r := range passes {
+		ids[i] = r.ID
+	}
+	rows, err := q.ListPeopleOfPasses(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	people, once := map[uuid.UUID][]OfflinePerson{}, map[uuid.UUID]bool{}
+	for _, r := range passes {
+		if once[r.ID] = r.SingleUse; r.WorkID != nil {
+			people[r.ID] = []OfflinePerson{}
+		}
+	}
+	for _, r := range rows {
+		if people[r.PassID] == nil {
+			people[r.PassID] = []OfflinePerson{}
+		}
+		if !r.Inside && (!r.Came || !once[r.PassID]) {
+			people[r.PassID] = append(people[r.PassID], OfflinePerson{r.ID, r.Name})
+		}
+	}
 	var daily []dbgen.SecurityCredential
 	for _, r := range passes {
 		if r.DailyCode {
@@ -275,7 +307,7 @@ func (s *Service) offlinePasses(ctx context.Context, q *dbgen.Queries, societyID
 	for _, r := range passes {
 		one := OfflinePass{
 			CredentialID: r.CredentialID, TokenHash: base64.StdEncoding.EncodeToString(r.TokenHash), Kind: byPass, Name: r.VisitorName, Purpose: r.Purpose,
-			PartySize: r.PartySize, Registration: r.Registration, Units: r.UnitCode, HostNames: r.HostNames, SingleUse: r.SingleUse,
+			PartySize: r.PartySize, Registration: r.Registration, Units: r.UnitCode, HostNames: r.HostNames, SingleUse: r.SingleUse, People: people[r.ID],
 		}
 		when := schedule{r.FirstDay, r.LastDay, r.Weekdays, r.FromMinute, r.UntilMinute}
 		if !r.DailyCode {
@@ -318,14 +350,31 @@ func offlineVisits(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID) (
 		return nil, err
 	}
 	rows, err := q.ListInside(ctx, dbgen.ListInsideParams{SocietyID: societyID, Today: today})
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	names, err := peopleOfVisits(ctx, q, ids)
 	return httpx.Convert(rows, func(r dbgen.ListInsideRow) OfflineVisit {
 		var token *string
 		if r.TokenHash != nil {
 			text := base64.StdEncoding.EncodeToString(r.TokenHash)
 			token = &text
 		}
-		return OfflineVisit{r.ID, token, r.CredentialID, httpx.Convert(r.OldHashes, base64.StdEncoding.EncodeToString), r.VisitorName, r.UnitCode, r.PartySize, r.Registration, r.EnteredAt}
+		return OfflineVisit{r.ID, token, r.CredentialID, httpx.Convert(r.OldHashes, base64.StdEncoding.EncodeToString), r.VisitorName, r.UnitCode, r.PartySize, r.Registration, r.EnteredAt, stillInside(names[r.ID])}
 	}), err
+}
+
+func stillInside(people []VisitPerson) (out []OfflinePerson) {
+	for _, x := range people {
+		if x.LeftAt == nil {
+			out = append(out, OfflinePerson{x.ID, x.Name})
+		}
+	}
+	return out
 }
 
 // OfflineEvent is one thing that a guard recorded without a connection.
@@ -337,6 +386,8 @@ type OfflineEvent struct {
 	At time.Time `json:"at"`
 	// CredentialID is what the person showed. Without it, someone was let in for a reason.
 	CredentialID *uuid.UUID `json:"credential_id"`
+	// People are those of a group who came or left. Everybody leaves without them.
+	People []uuid.UUID `json:"people"`
 	NewOverride
 	// VisitID or EntryEventID say who left: someone who was inside before, or came in without a connection.
 	VisitID      *uuid.UUID `json:"visit_id"`
@@ -521,8 +572,45 @@ func (j sync) enter(ctx context.Context, e OfflineEvent, at time.Time) (*uuid.UU
 	if e.PartySize >= 1 && e.PartySize <= row.PartySize {
 		row.PartySize = e.PartySize
 	}
+	came, flag := j.ofGroup(a, e.People, flag)
+	if len(e.People) > 0 && len(came) == 0 {
+		// Each of them is inside already, or is not on this pass.
+		if flag == nil {
+			flag = flagged("offline_unknown")
+		}
+		return nil, flag, nil
+	}
+	if a.group() && len(came) == 0 && flag == nil {
+		flag = flagged("offline_unknown")
+	}
+	if len(came) > 0 {
+		row.PartySize = int32(len(came)) //nolint:gosec // At most fifty.
+	}
 	id, err := j.q.CreateVisit(ctx, row)
+	if err == nil && len(came) > 0 {
+		err = j.q.AddVisitPeople(ctx, dbgen.AddVisitPeopleParams{VisitID: id, People: came})
+	}
 	return &id, flag, err
+}
+
+// ofGroup takes the names that a guard ticked without a connection. Who is inside already cannot come in again, so that name is left out.
+func (j sync) ofGroup(a admission, ticked []uuid.UUID, flag *string) ([]uuid.UUID, *string) {
+	var came []uuid.UUID
+	for _, x := range a.people {
+		if !slices.Contains(ticked, x.ID) {
+			continue
+		}
+		if flag == nil && x.Removed {
+			flag = flagged("offline_revoked")
+		}
+		if flag == nil && (x.Inside || x.Came && a.pass.SingleUse) {
+			flag = flagged("offline_used")
+		}
+		if !x.Inside {
+			came = append(came, x.ID)
+		}
+	}
+	return came, flag
 }
 
 // judge compares an entry with what the server knew at that time.
@@ -548,7 +636,7 @@ func (j sync) judge(ctx context.Context, a admission, c dbgen.SecurityCredential
 		return flagged("offline_blocked"), nil
 	case before(c.ReplacedAt), a.helper != nil && len(a.units) == 0, a.pass != nil && (before(a.pass.RevokedAt) || !a.pass.HouseholdHere):
 		return flagged("offline_revoked"), nil
-	case a.visit != nil, a.pass != nil && a.pass.SingleUse && a.pass.Used:
+	case a.visit != nil && !a.group(), a.pass != nil && a.pass.SingleUse && a.pass.Used:
 		return flagged("offline_used"), nil
 	case a.pass != nil && !scheduleOf(*a.pass).openAt(at, loc):
 		return flagged("offline_closed"), nil
@@ -579,12 +667,27 @@ func (j sync) leave(ctx context.Context, e OfflineEvent, at time.Time) (*uuid.UU
 	if id == nil {
 		return nil, flagged("offline_unknown"), nil
 	}
+	if err := j.q.LockPassOfVisit(ctx, *id); err != nil {
+		return nil, nil, err
+	}
 	v, err := j.q.LockVisit(ctx, *id)
 	if database.IsNoRows(err) || err == nil && (v.SocietyID != j.device.SocietyID || v.EnteredAt == nil) {
 		return nil, flagged("offline_unknown"), nil
 	}
 	if err != nil {
 		return nil, nil, err
+	}
+	if len(e.People) > 0 && v.PassID != nil {
+		gone, err := j.q.LetPeopleLeave(ctx, dbgen.LetPeopleLeaveParams{LeftAt: at, PassID: *v.PassID, VisitID: &v.ID, People: e.People})
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(gone) == 0 {
+			return &v.ID, flagged("offline_used"), nil
+		}
+		if more, err := j.q.SomebodyStillInside(ctx, v.ID); err != nil || more {
+			return &v.ID, nil, err
+		}
 	}
 	n, err := j.q.LeaveVisit(ctx, dbgen.LeaveVisitParams{LeftAt: at, GateID: j.device.GateID, ID: v.ID})
 	if n == 0 {

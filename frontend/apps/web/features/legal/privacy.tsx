@@ -59,7 +59,11 @@ export function Privacy({ contact }: { contact?: string }) {
           </li>
           <li>
             <strong>The gate:</strong> visitors with name, purpose, vehicle and times, parcels, and
-            what leaves the society. Phone numbers of visitors are stored encrypted.
+            what leaves the society. Of a group or of workers, the names. Phone numbers of visitors
+            are stored encrypted.
+          </li>
+          <li>
+            <strong>Renovation work in your home:</strong> what is done, when and by which company.
           </li>
           <li>
             <strong>Money:</strong> bills, payments and receipts of your home. We do not keep card
@@ -81,6 +85,10 @@ export function Privacy({ contact }: { contact?: string }) {
           </li>
           <li>
             <strong>What happens in the app:</strong> who changed what and when, as proof.
+          </li>
+          <li>
+            <strong>What did not work:</strong> how often something failed in a society, for 90
+            days. It does not say for whom.
           </li>
         </List>
         <p>

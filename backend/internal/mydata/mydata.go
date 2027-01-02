@@ -162,6 +162,8 @@ var kinds = []kind{
 	{"shifts", "Shifts", []string{"Place", "From", "Until"}},
 	{"letters", "Letters that you asked for", []string{"Number", "Letter", "Home", "For", "Asked for", "Issued", "*Status"}},
 	{"handovers", "Offices that you handed over or took over", []string{"Office", "*You", "Begun", "*Status"}},
+	{"works", "Renovation work that you asked for", []string{"Home", "Work", "Details", "Company", "Workers", "Asked for", "*Status"}},
+	{"tasks", "Tasks that were given to you", []string{"Task", "Until", "Given", "*Status"}},
 	{"problems", "Problems that you reported", []string{"When", "Screen", "Text", "*Status"}},
 	{"told", "Messages that the application sent you", []string{"Month", "How many"}},
 }

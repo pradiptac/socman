@@ -91,6 +91,8 @@ type meContext struct {
 	// Currency is empty outside a society.
 	Currency string `json:"currency"`
 	ReadOnly bool   `json:"read_only"`
+	// LogoID names the picture of the society, and is null without one. GET /societies/{societyId}/logo links to it.
+	LogoID *uuid.UUID `json:"logo_id"`
 	// SupportUntil is set for our own staff while the customer lets them look.
 	SupportUntil *time.Time `json:"support_until"`
 }
@@ -109,7 +111,7 @@ func describe(p *authorization.Principal) Me {
 		Context: meContext{Context{
 			p.Context, authorization.Ref(p.TenantID), p.TenantName,
 			authorization.Ref(p.SocietyID), p.SocietyName,
-		}, p.Currency, p.ReadOnly, p.SupportUntil},
+		}, p.Currency, p.ReadOnly, p.SocietyLogo, p.SupportUntil},
 		Roles:       p.Roles(),
 		Permissions: p.Permissions(),
 		MFA:         meMFA{p.MFAEnrolled, p.MFAVerifiedAt != nil, p.MFANeeded() || p.MFAPending()},

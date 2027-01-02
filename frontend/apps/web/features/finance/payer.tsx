@@ -39,6 +39,7 @@ import { formatDay, formatMoney, formatMonth, today } from "@/lib/format";
 import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
+import { accountName } from "@/lib/standard-names";
 
 import { useAccounts, useBooks } from "./data";
 import { AccountsTabs } from "./frame";
@@ -248,7 +249,7 @@ export function PayerDetails({ id }: { id: string }) {
                                       : t("Since {first_month}", {
                                           first_month: formatMonth(due.first_month),
                                         }),
-                                    account_name: due.account_name,
+                                    account_name: accountName(due.account_name),
                                     billed_until:
                                       due.billed_until &&
                                       t(", billed until {billed_until}", {

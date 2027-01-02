@@ -12,6 +12,7 @@ import { chosen, day, money, optionalText } from "@/lib/forms";
 import { formatDate, formatDay, formatMoney, today, typedMoney } from "@/lib/format";
 import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
+import { accountName } from "@/lib/standard-names";
 
 import { AskToUndo, ReduceBill } from "./ask-correction";
 import { useBooks, useMoneyAccounts } from "./data";
@@ -93,6 +94,7 @@ export function PayerBillDetails({ id }: { id: string }) {
               </div>
               <Sheet
                 issuer={bill.issuer}
+                logo={{ bookId: bill.book_id, of: bill.logo }}
                 name={
                   bill.label
                     ? t("Bill {label}", { label: bill.label })
@@ -328,7 +330,7 @@ function Pay({
               name="money_account_id"
               label={t("Arrived in")}
               empty={t("Choose one")}
-              options={usable.map((account) => [account.id, account.name])}
+              options={usable.map((account) => [account.id, accountName(account.name)])}
             />
           </div>
           <Input

@@ -1,6 +1,7 @@
 # ADR-0055: Polls show opinions, and a secret one stays secret
 
 **Status:** accepted for Phase 18. The owner approved the answers behind it on 2026-12-26.
+On 2027-01-02 they decided that elections no longer wait for a lawyer; they come with the phase after Phase 28. A poll stays no legal vote.
 
 - **A poll is no legal vote.** Every poll says so on its screen. Elections and binding decisions stay off until a lawyer has read the bylaws. Resolutions of the committee (ADR-0010) do not change.
 - **The committee and the secretary start polls** for the society, and whoever looks after a group for that group (ADR-0056).

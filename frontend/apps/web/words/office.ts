@@ -111,4 +111,6 @@ export const office = [
   "features/staff/settings.tsx",
   "features/subscription/",
   "features/support/",
+  "features/tasks/",
+  "lib/standard-names.ts",
 ];

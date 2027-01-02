@@ -17,6 +17,7 @@ import { t, tx } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { writeUnitAmounts } from "@/lib/unit-amounts";
 import { useDialogs } from "@/lib/use-dialogs";
+import { accountName } from "@/lib/standard-names";
 
 import { useAccounts } from "./data";
 import { useMeters } from "./meters";
@@ -121,7 +122,7 @@ export function Charges({ book, onDone }: { book: Book; onDone: Finish }) {
                                 : t("Since {first_month}", {
                                     first_month: formatMonth(charge.first_month),
                                   }),
-                              account_name: charge.account_name,
+                              account_name: accountName(charge.account_name),
                             })}
                           </p>
                         </div>

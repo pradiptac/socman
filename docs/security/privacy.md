@@ -15,6 +15,7 @@ contract has to say so. For our own customers' contacts and invoices we are resp
 | Name, email, phone of residents | Living together, bills, messages | The office; neighbours only if the person agreed | As long as they live there; after that no period yet |
 | Units, ownership with proof | Bills, votes | The office, the owner | No period yet |
 | Visitors: name, purpose, vehicle, times | Safety at the gate | The household, guards on shift, supervisor | 1 year, the society can change it |
+| Names of a group and of workers; company, kind and days of renovation work | Safety at the gate | The household, the office (work only), guards on shift, supervisor | The names with the visits; the work has no period yet |
 | Phone of visitors | Calling them back at the gate | Encrypted. The gate and the household | With the visit |
 | Household help | Coming and going | The households, guards | No period yet |
 | Alarms: who, where, what happened | Help in danger | The person, guards, supervisor, office | No period yet |
@@ -36,6 +37,8 @@ contract has to say so. For our own customers' contacts and invoices we are resp
 | Letters: name, home, what the person wrote | Proof for a bank or an authority | The person who asked, the office. Whoever scans the code: the title, number and day, not the name or the home | No period yet |
 | Who came to a general meeting, for which home | Minutes | The committee side. Other owners the number only | No period yet |
 | Handing over an office: who has which role, a note | Going on without a gap | The two people and who manages it | No period yet |
+| Tasks of the office: what, who, by when, notes | Getting things done | The office and the committee | No period yet |
+| How often something failed in a society, for each day and kind | Finding faults | Our staff. It does not say who tried | 90 days |
 | Staff: contract, attendance, leave, pay | Employment | The person, the staff manager; the treasurer and whoever reads the accounts see sums only | No period yet |
 | Bank accounts of vendors | Paying them | Encrypted. The last 4 digits; the proof for whoever approves | No period yet |
 | Sign-ins, audit trail | Safety, proof | Administrators, the auditor | 1 year outside the database |

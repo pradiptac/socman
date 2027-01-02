@@ -118,12 +118,30 @@ You get a message. Their bills, their home and the record you keep stay. If they
 2. Read them. Is an entry missing? Post it and put them together again. **Give them to the owners** when they are right: after that they stay as they are.
 3. On the day, **Note who came**: one person for each home, an owner or somebody acting for them. You see how many homes are there. **Whether that is enough, your bylaws say**, and not the application.
 
+A meeting can be at a place, by video, or both: enter the link to your video program when you plan it. Everybody who sees the meeting can press "Join by video".
+
 ## Somebody else takes over an office
 
 1. **Handing over**, "Start": the office, who leaves and who comes. Both need a login.
 2. The one who leaves sees what is open: decisions, contracts that end soon, money, requests, and who has access. They add what the next one should know, and hand over.
 3. The one who comes reads the same list and confirms.
 4. **No access changes by this.** Give the new one their role, and end the old one under People when it is time.
+
+## Renovation work
+
+1. **Renovation work**, "Hours for work": set them once, with the days of the week. They go for the whole society and count at once, also for work that you allowed before. Ask your adviser about rules on noise; we know none.
+2. A home enters its work, and you get a message. Open it, **Allow the work** and write what the home has to keep to, or say why not.
+3. The guard then sees the workers. The home changes the names itself. You move the last day, or stop the work with a reason.
+4. Wants the home a paper? "Write a letter" on the same page.
+
+## Tasks
+
+**Tasks** shows who does what by when, with what is late at the top. Add one there, or under "Tasks from this" on the page of a meeting or a resolution. Whoever does it gets a message, and a reminder the day before and the day after.
+They press "It is done". Residents and owners see none of it.
+
+## Your logo
+
+**Society details**, "Add a logo". It then stands beside the name on every screen, and on letters and bills. A logo that the accounts chose for their bills stays there. The colours cannot be changed.
 
 ## The committee
 

@@ -99,12 +99,12 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 - Pay has no deductions. What was approved goes into the accounts, as an entry that a second person posts. The application pays nobody. Tax that is kept back from vendors is typed in, not worked out. No GST on our own invoices.
 - A visit counts as entered even if the barrier did not open. Cheap gate cards can be copied.
 - A new `ENCRYPTION_KEY` means that devices and cards have to be connected again.
-- Customers' own domains only with an installation of their own. No name or logo of a customer yet.
-- Hindi, Kannada and Marathi were not yet read by [native speakers](../for-experts/translators.md). Office screens are in English and Hindi, SMS and WhatsApp in English only. Still English: the names of accounts
-  and of roles, and the tables for bringing in lists.
+- Customers' own domains only with an installation of their own. The logo of a society stands on its screens, letters and bills; the colours and the name of the product stay ours.
+- Hindi, Kannada and Marathi were not yet read by [native speakers](../for-experts/translators.md). Office screens are in English and Hindi, SMS and WhatsApp in English only. Names that a society wrote
+  itself stay as they are, and the tables for bringing in lists are in English or Hindi.
 - Bookings of shared places carry no tax. When a household moves out, the office sees the later ones and cancels them together. Those of a club belong to the member and stay.
 - The value of the store is worked out with the prices of now. It is off until a society turns it on with its accountant.
-- Polls are no legal votes. There are no elections until a lawyer has read the bylaws. Whoever reads the database directly while a secret poll is open, or a backup from that time, could find out who chose what.
+- Polls are no legal votes. There are no elections yet; they come with the next phase. Whoever reads the database directly while a secret poll is open, or a backup from that time, could find out who chose what.
 - Nobody checks adverts before they appear; reports find what is wrong. The app takes no money for them. The sentence that guards read to helpers was not seen by a lawyer.
 - Small shops: the app checks no licence. **The lawyer has to say what a society and we must do when residents sell food.** Pay of household help is a note of the home and no proof.
 - Fixed deposits: tax that the bank keeps back is entered by hand. Whether interest has to be booked before it is paid is a question for the accountant. Bills from a file are not in the tax report.
@@ -113,6 +113,9 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 - Letters: **the lawyer has not read our suggested wordings.** They carry no signature. That nothing is unpaid looks at the books of the society and not at those of a club.
 - The annual meeting: the application counts the homes that came and does not know the bylaws. Handing over an office changes no access.
 - Calendar: a copy in the calendar of the phone does not follow later changes. The app for Android opens the calendar of the phone, not tried on a real one. The iPhone app and older apps have no button for it.
+- A group or workers at the gate: a reader does not open for them. A gate without internet does not know who came through another gate. We know no law about hours for noisy work; the society sets them.
+- A video meeting takes place in another program. Who took part there is entered by hand.
+- The limit on requests stops a program that runs wild, not an attack by many computers.
 - The word list is short and mostly English; native speakers have to add to it. The privacy page is a draft that no lawyer has confirmed. Deleting an account leaves the records of the society.
 - GST and TDS are off until a tax adviser confirms the rules. The file for Tally was not tried in Tally. Files of real banks were not tried either, only ones that we wrote.
 - What MyGate has and we do not: [comparison](../product/mygate-gap-analysis.md).

@@ -101,7 +101,7 @@ func (s *Service) Calendar(ctx context.Context, p *authorization.Principal, soci
 			Meetings: can(authorization.CommitteeView), ClosedMeetings: can(authorization.CommitteeParticipate),
 			Bookings: uses(authorization.PlaceBookingView), Clubs: uses(authorization.BookingView), Bills: uses(authorization.InvoiceView),
 			Polls: can(authorization.PollManage), Contracts: can(authorization.ContractManage), VendorContracts: can(authorization.VendorContractView),
-			Agreements: can(authorization.AgreementView), Deposits: can(authorization.JournalView),
+			Agreements: can(authorization.AgreementView), Deposits: can(authorization.JournalView), Tasks: can(authorization.TaskView),
 		})
 		out = httpx.Convert(rows, func(r dbgen.ListCalendarRow) Entry {
 			e := Entry{Kind: r.Kind, ID: r.ID, Title: r.Title, EndsAt: r.EndsAt, Day: r.Day, Place: r.Place, Timezone: society.Timezone}

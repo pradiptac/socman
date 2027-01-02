@@ -209,7 +209,7 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (*author
 			return nil
 		}
 		p.Context = row.ActiveContext
-		p.TenantName, p.SocietyName, p.Currency = row.TenantName, row.SocietyName, row.Currency
+		p.TenantName, p.SocietyName, p.Currency, p.SocietyLogo = row.TenantName, row.SocietyName, row.Currency, row.LogoFileID
 		if row.ActiveTenantID != nil {
 			p.TenantID = *row.ActiveTenantID
 		}

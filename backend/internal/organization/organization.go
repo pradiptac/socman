@@ -51,6 +51,7 @@ func (s *Service) Routes() []httpx.Route {
 	read, write, publish := authorization.NoticeView, authorization.NoticeCreate, authorization.NoticePublish
 	department := endpoint.Record{Param: "departmentId", What: "team"}
 	group := endpoint.Record{Param: "groupId", What: "group"}
+	task := endpoint.Record{Param: "officeTaskId", What: "task"}
 	groupMember := endpoint.Record{Param: "groupMemberId", What: "member"}
 	see, lead := authorization.GroupView, authorization.GroupManage
 	return []httpx.Route{
@@ -77,6 +78,19 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/meetings/{meetingId}/papers/share", manage, endpoint.Act(meeting, s.SharePapers)),
 		route("PUT", "/meetings/{meetingId}/attendance", manage, endpoint.Act(meeting, s.NoteAttendance)),
 		route("POST", "/meetings/{meetingId}/attendance/remove", manage, endpoint.Act(meeting, s.RemoveAttendance)),
+
+		route("GET", "/societies/{societyId}/tasks", authorization.TaskView, endpoint.Get(society, s.Tasks)),
+		route("POST", "/societies/{societyId}/tasks", authorization.TaskManage, endpoint.CreateOnce(society, s.AddTask)),
+		route("GET", "/societies/{societyId}/closed-tasks", authorization.TaskView, endpoint.Page(society, s.ClosedTasks)),
+		route("GET", "/societies/{societyId}/task-people", authorization.TaskManage, endpoint.Get(society, s.TaskPeople)),
+		route("GET", "/meetings/{meetingId}/tasks", authorization.TaskView, endpoint.Get(meeting, s.MeetingTasks)),
+		route("GET", "/resolutions/{resolutionId}/tasks", authorization.TaskView, endpoint.Get(resolution, s.ResolutionTasks)),
+		route("GET", "/tasks/{officeTaskId}", authorization.TaskView, endpoint.Get(task, s.Task)),
+		route("PATCH", "/tasks/{officeTaskId}", authorization.TaskManage, endpoint.Act(task, s.UpdateTask)),
+		route("POST", "/tasks/{officeTaskId}/notes", authorization.TaskView, endpoint.Act(task, s.AddTaskNote)),
+		route("POST", "/tasks/{officeTaskId}/done", authorization.TaskView, endpoint.Act(task, s.TaskDone)),
+		route("POST", "/tasks/{officeTaskId}/drop", authorization.TaskManage, endpoint.Act(task, s.DropTask)),
+		route("POST", "/tasks/{officeTaskId}/reopen", authorization.TaskManage, endpoint.Act(task, s.ReopenTask)),
 
 		mine("GET", "/societies/{societyId}/handovers", endpoint.Get(society, s.Handovers)),
 		route("POST", "/societies/{societyId}/handovers", authorization.HandoverManage, endpoint.CreateOnce(society, s.StartHandover)),

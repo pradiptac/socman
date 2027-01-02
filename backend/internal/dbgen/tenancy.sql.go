@@ -15,7 +15,7 @@ import (
 const createSociety = `-- name: CreateSociety :one
 INSERT INTO platform.societies (tenant_id, code, name, jurisdiction_code, timezone, currency)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language
+RETURNING id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language, logo_file_id
 `
 
 type CreateSocietyParams struct {
@@ -55,6 +55,7 @@ func (q *Queries) CreateSociety(ctx context.Context, arg CreateSocietyParams) (P
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Language,
+		&i.LogoFileID,
 	)
 	return i, err
 }
@@ -100,7 +101,7 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Pla
 }
 
 const getSociety = `-- name: GetSociety :one
-SELECT id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language FROM platform.societies WHERE id = $1
+SELECT id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language, logo_file_id FROM platform.societies WHERE id = $1
 `
 
 func (q *Queries) GetSociety(ctx context.Context, id uuid.UUID) (PlatformSociety, error) {
@@ -124,6 +125,7 @@ func (q *Queries) GetSociety(ctx context.Context, id uuid.UUID) (PlatformSociety
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Language,
+		&i.LogoFileID,
 	)
 	return i, err
 }
@@ -153,7 +155,7 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (PlatformTenant, 
 }
 
 const listSocieties = `-- name: ListSocieties :many
-SELECT id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language FROM platform.societies s
+SELECT id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language, logo_file_id FROM platform.societies s
 WHERE s.tenant_id = $1 AND (s.created_at, s.id) < ($2::timestamptz, $3::uuid)
 ORDER BY s.created_at DESC, s.id DESC
 LIMIT $4
@@ -198,6 +200,7 @@ func (q *Queries) ListSocieties(ctx context.Context, arg ListSocietiesParams) ([
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Language,
+			&i.LogoFileID,
 		); err != nil {
 			return nil, err
 		}
@@ -269,6 +272,20 @@ func (q *Queries) ListTenants(ctx context.Context, arg ListTenantsParams) ([]Lis
 	return items, nil
 }
 
+const setSocietyLogo = `-- name: SetSocietyLogo :exec
+UPDATE platform.societies SET logo_file_id = $1::uuid, version = version + 1, updated_at = now() WHERE id = $2
+`
+
+type SetSocietyLogoParams struct {
+	FileID *uuid.UUID
+	ID     uuid.UUID
+}
+
+func (q *Queries) SetSocietyLogo(ctx context.Context, arg SetSocietyLogoParams) error {
+	_, err := q.db.Exec(ctx, setSocietyLogo, arg.FileID, arg.ID)
+	return err
+}
+
 const setTenantStatus = `-- name: SetTenantStatus :one
 UPDATE platform.tenants
 SET status = $1, status_reason = $2, version = version + 1, updated_at = now()
@@ -313,7 +330,7 @@ UPDATE platform.societies
 SET name = $1, registered_name = $2, registration_number = $3,
     timezone = $4, language = $5, version = version + 1, updated_at = now()
 WHERE id = $6 AND version = $7
-RETURNING id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language
+RETURNING id, tenant_id, organization_id, code, name, registered_name, registration_number, jurisdiction_code, timezone, currency, address, settings, status, version, created_at, updated_at, language, logo_file_id
 `
 
 type UpdateSocietyParams struct {
@@ -355,6 +372,7 @@ func (q *Queries) UpdateSociety(ctx context.Context, arg UpdateSocietyParams) (P
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Language,
+		&i.LogoFileID,
 	)
 	return i, err
 }

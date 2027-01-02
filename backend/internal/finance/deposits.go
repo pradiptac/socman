@@ -197,6 +197,7 @@ type Deposit struct {
 	BookID    uuid.UUID         `json:"book_id"`
 	Currency  string            `json:"currency"`
 	Issuer    accounting.Issuer `json:"issuer"`
+	Logo      string            `json:"logo"`
 	Method    string            `json:"method"`
 	Reference *string           `json:"reference"`
 	// Uses are what was paid back or kept.
@@ -229,6 +230,7 @@ func (s *Service) Deposit(ctx context.Context, p *authorization.Principal, id uu
 			return err
 		}
 		out = Deposit{DepositListItem: depositItem(d, r.UnitCode), BookID: b.ID, Currency: b.Currency, Method: d.Method, Reference: d.Reference}
+		out.Logo = logoOf(b)
 		if out.Issuer, err = accounting.IssuerOf(ctx, q, b); err != nil {
 			return err
 		}

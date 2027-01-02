@@ -28,6 +28,7 @@ import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 import { usePages } from "@/lib/use-pages";
+import { accountName } from "@/lib/standard-names";
 
 import { AskToUndo, KeepDeposit, PayBack } from "./ask-correction";
 import { useMoneyAccounts } from "./data";
@@ -278,7 +279,7 @@ export function TakeDeposit({
               name="money_account_id"
               label={t("Arrived in")}
               empty={t("Choose one")}
-              options={usable.map((account) => [account.id, account.name])}
+              options={usable.map((account) => [account.id, accountName(account.name)])}
             />
           </div>
           <Input
@@ -354,6 +355,7 @@ export function DepositDetails({ id }: { id: string }) {
               </div>
               <Sheet
                 issuer={deposit.issuer}
+                logo={{ bookId: deposit.book_id, of: deposit.logo }}
                 name={t("Deposit {number}", { number: deposit.number })}
                 badge={[depositStatus(deposit), deposit.status === "reversed"]}
                 facts={[

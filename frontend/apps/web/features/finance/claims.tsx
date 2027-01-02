@@ -31,6 +31,7 @@ import { seesDues } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
+import { accountName } from "@/lib/standard-names";
 
 import { useMoneyAccounts } from "./data";
 import { AccountsTabs, InBook } from "./frame";
@@ -568,7 +569,7 @@ function Confirm({
             name="money_account_id"
             label={t("Arrived in")}
             empty={t("Choose one")}
-            options={usable.map((account) => [account.id, account.name])}
+            options={usable.map((account) => [account.id, accountName(account.name)])}
           />
           <div className="grid items-end gap-4 sm:grid-cols-2">
             <Input

@@ -13,6 +13,7 @@ import { text } from "@/lib/forms";
 import { t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
+import { roleName } from "@/lib/standard-names";
 
 import { MaintenanceTabs } from "./tabs";
 
@@ -118,7 +119,7 @@ export function Teams() {
                           <li key={member.user_id + member.role_name}>
                             <span className="font-medium">{member.display_name}</span>
                             <span className="block text-sm text-muted-foreground">
-                              {member.role_name}
+                              {roleName(member.role_name)}
                             </span>
                           </li>
                         ))}

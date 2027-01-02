@@ -17,6 +17,9 @@ info:
     and a record outside it is reported as `404`.
 
     Lists are ordered newest first unless they say otherwise. Pass `meta.next_cursor` as `cursor` to get the next page.
+
+    Any operation but those about alarms can answer `429` with `TOO_MANY_REQUESTS` and the header `Retry-After`
+    when one person or one network address sends far more than somebody at a screen does.
 servers:
   - url: /api/v1
 tags:
@@ -33,6 +36,7 @@ tags:
   - {name: Residents, description: The register of people and organisations}
   - {name: Uploads, description: 'Bringing in what a society has in a table'}
   - {name: Governance, description: 'Committees, meetings, resolutions, notices and approvals'}
+  - {name: Tasks, description: Who of the office and the committee does what until when}
   - {name: Letters, description: 'Letters of the office: wording, wishes of residents, and a check for whoever holds the paper'}
   - {name: Notifications, description: What the signed-in person is told}
   - {name: Messages, description: 'How a society sends messages: wording, channels and delivery'}
@@ -3540,6 +3544,724 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/works:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listWorks
+      tags: [Visitors]
+      summary: 'List renovation work'
+      description: 'Newest first. Residents get that of their home.'
+      x-access: permitted
+      x-permission: security.work.view
+      parameters:
+        - {name: open, in: query, schema: {type: boolean}, description: Only what waits for an answer or goes on}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/WorkListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /units/{unitId}/works:
+    parameters:
+      - {name: unitId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: askForWork
+      tags: [Visitors]
+      summary: 'Ask for renovation work in a home'
+      description: 'Names of workers can follow. Nobody comes in before the office has allowed the work and somebody has named the workers.'
+      x-access: permitted
+      x-permission: security.work.request
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewWork'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /works/{workId}:
+    parameters:
+      - {name: workId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getWork
+      tags: [Visitors]
+      summary: 'Show renovation work'
+      x-access: permitted
+      x-permission: security.work.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Work'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /works/{workId}/workers:
+    parameters:
+      - {name: workId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setWorkers
+      tags: [Visitors]
+      summary: 'Say who works there'
+      description: 'Replaces the names. Somebody who is taken off and is inside can still leave.'
+      x-access: permitted
+      x-permission: security.work.request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkerNames'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /works/{workId}/withdraw:
+    parameters:
+      - {name: workId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: withdrawWork
+      tags: [Visitors]
+      summary: 'Withdraw the question'
+      x-access: permitted
+      x-permission: security.work.request
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /works/{workId}/end:
+    parameters:
+      - {name: workId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: endWork
+      tags: [Visitors]
+      summary: 'Say that the work is finished'
+      description: 'Nobody comes in for it any more.'
+      x-access: permitted
+      x-permission: security.work.request
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /works/{workId}/approve:
+    parameters:
+      - {name: workId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: approveWork
+      tags: [Visitors]
+      summary: 'Allow renovation work'
+      description: 'The named workers can come in on the days and in the hours for work. `NO_WORK_HOURS` while the society has set none.'
+      x-access: permitted
+      x-permission: security.work.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkReply'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /works/{workId}/decline:
+    parameters:
+      - {name: workId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: declineWork
+      tags: [Visitors]
+      summary: 'Do not allow renovation work'
+      description: 'With a reason, which the home reads.'
+      x-access: permitted
+      x-permission: security.work.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkReply'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /works/{workId}/stop:
+    parameters:
+      - {name: workId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: stopWork
+      tags: [Visitors]
+      summary: 'Stop work that was allowed'
+      x-access: permitted
+      x-permission: security.work.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Reason'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /works/{workId}/last-day:
+    parameters:
+      - {name: workId, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setWorkLastDay
+      tags: [Visitors]
+      summary: 'Change the last day'
+      x-access: permitted
+      x-permission: security.work.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkLastDay'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/work-hours:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getWorkHours
+      tags: [Visitors]
+      summary: 'Show the hours for work'
+      x-access: permitted
+      x-permission: security.work.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/WorkHoursState'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: setWorkHours
+      tags: [Visitors]
+      summary: 'Set the hours for work'
+      description: 'They go for the whole society, and for work that was allowed before.'
+      x-access: permitted
+      x-permission: security.work.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkHours'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /gates/{gateId}/works:
+    parameters:
+      - {name: gateId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listWorksAtGate
+      tags: [Gate]
+      summary: 'List the work that is allowed today'
+      description: 'With the names of the workers and who of them is inside.'
+      x-access: permitted
+      x-permission: visitor.entry.record
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/WorkAtGate'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /societies/{societyId}/tasks:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listTasks
+      tags: [Tasks]
+      summary: 'List the open tasks'
+      description: 'What is due first stands in front.'
+      x-access: permitted
+      x-permission: society.task.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/TaskList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addTask
+      tags: [Tasks]
+      summary: 'Give somebody a task'
+      x-access: permitted
+      x-permission: society.task.manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewTask'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/closed-tasks:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listClosedTasks
+      tags: [Tasks]
+      summary: 'List tasks that are done or no longer needed'
+      x-access: permitted
+      x-permission: society.task.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/TaskListItem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/task-people:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listTaskPeople
+      tags: [Tasks]
+      summary: 'List who can have a task'
+      x-access: permitted
+      x-permission: society.task.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/TaskPerson'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /meetings/{meetingId}/tasks:
+    parameters:
+      - {name: meetingId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listMeetingTasks
+      tags: [Tasks]
+      summary: 'List the tasks from a meeting'
+      description: 'Done or not.'
+      x-access: permitted
+      x-permission: society.task.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/TaskList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /resolutions/{resolutionId}/tasks:
+    parameters:
+      - {name: resolutionId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listResolutionTasks
+      tags: [Tasks]
+      summary: 'List the tasks from a resolution'
+      description: 'Done or not.'
+      x-access: permitted
+      x-permission: society.task.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/TaskList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tasks/{officeTaskId}:
+    parameters:
+      - {name: officeTaskId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getTask
+      tags: [Tasks]
+      summary: 'Show a task'
+      x-access: permitted
+      x-permission: society.task.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Task'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateTask
+      tags: [Tasks]
+      summary: 'Change a task'
+      x-access: permitted
+      x-permission: society.task.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaskChange'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tasks/{officeTaskId}/notes:
+    parameters:
+      - {name: officeTaskId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addTaskNote
+      tags: [Tasks]
+      summary: 'Write about a task'
+      description: 'For the person who has it, and for whoever manages tasks.'
+      x-access: permitted
+      x-permission: society.task.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaskWords'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tasks/{officeTaskId}/done:
+    parameters:
+      - {name: officeTaskId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: finishTask
+      tags: [Tasks]
+      summary: 'Say that a task is done'
+      description: 'For the person who has it, and for whoever manages tasks.'
+      x-access: permitted
+      x-permission: society.task.view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaskWords'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tasks/{officeTaskId}/drop:
+    parameters:
+      - {name: officeTaskId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: dropTask
+      tags: [Tasks]
+      summary: 'Say that a task is no longer needed'
+      x-access: permitted
+      x-permission: society.task.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaskWords'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /tasks/{officeTaskId}/reopen:
+    parameters:
+      - {name: officeTaskId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: reopenTask
+      tags: [Tasks]
+      summary: 'Open a task again'
+      x-access: permitted
+      x-permission: society.task.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaskWords'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/logo:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: openSocietyLogo
+      tags: [Societies]
+      summary: 'Get a link to the logo of the society'
+      description: 'The link works for one minute.'
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: setSocietyLogo
+      tags: [Societies]
+      summary: 'Set the logo of the society'
+      description: 'It stands on the screens, letters and bills.'
+      x-access: permitted
+      x-permission: society.settings.manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+    delete:
+      operationId: removeSocietyLogo
+      tags: [Societies]
+      summary: 'Remove the logo of the society'
+      x-access: permitted
+      x-permission: society.settings.manage
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /platform/societies-in-use:
+    get:
+      operationId: listSocietiesInUse
+      tags: [Platform]
+      summary: 'List how much societies use the application'
+      description: 'Numbers of the last 30 days, and no names of people.'
+      x-access: permitted
+      x-permission: platform.usage.view
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SocietyInUse'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /platform/societies-in-use/{societyId}:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getSocietyUsage
+      tags: [Platform]
+      summary: 'Show which parts a society uses, and where it gets stuck'
+      description: 'Numbers of the last 30 days, and no names of people.'
+      x-access: permitted
+      x-permission: platform.usage.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/SocietyInUseDetail'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /societies/{societyId}/handovers:
     parameters:
       - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -5733,6 +6455,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /societies/{societyId}/visits:
     parameters:
       - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -21712,6 +22435,314 @@ components:
       description: 'Too many attempts; the message says how long to wait'
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
   schemas:
+    Expected:
+      type: object
+      description: 'A name on a pass for a group.'
+      additionalProperties: false
+      required: [id, name, state]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        state: {type: string, enum: [expected, inside, gone], description: 'Gone is somebody who came and left, on a pass for one visit'}
+    VisitPerson:
+      type: object
+      description: 'Somebody of a group who came in with a visit.'
+      additionalProperties: false
+      required: [id, name, left_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        left_at: {type: [string, 'null'], format: date-time}
+    OfflinePerson:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    WorkHours:
+      type: object
+      additionalProperties: false
+      required: [from_minute, until_minute, weekdays]
+      properties:
+        from_minute: {type: integer, minimum: 0, maximum: 1439}
+        until_minute: {type: integer, minimum: 1, maximum: 1440}
+        weekdays: {type: array, items: {type: integer, minimum: 1, maximum: 7}, description: '1 for Monday'}
+    WorkHoursState:
+      type: object
+      additionalProperties: false
+      required: [hours]
+      properties:
+        hours: {anyOf: [{$ref: '#/components/schemas/WorkHours'}, {type: 'null'}], description: Null until the society has set them}
+    WorkListItem:
+      type: object
+      additionalProperties: false
+      required: [id, unit_id, unit_code, title, company, first_day, last_day, status, asked_at, worker_count]
+      properties:
+        id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        title: {type: string}
+        company: {type: [string, 'null']}
+        first_day: {type: string, format: date}
+        last_day: {type: string, format: date}
+        status: {type: string, enum: [asked, approved, declined, withdrawn, ended, stopped, over], description: 'Over is allowed work whose last day has passed'}
+        asked_at: {type: string, format: date-time}
+        worker_count: {type: integer}
+    WorkVisit:
+      type: object
+      additionalProperties: false
+      required: [visit_id, entered_at, left_at, party_size]
+      properties:
+        visit_id: {type: string, format: uuid}
+        entered_at: {type: string, format: date-time}
+        left_at: {type: [string, 'null'], format: date-time}
+        party_size: {type: integer}
+    Work:
+      type: object
+      additionalProperties: false
+      required: [id, unit_id, unit_code, title, company, first_day, last_day, status, asked_at, worker_count, details, workers, asked_by_name, decided_by, decided_at, answer, ended_by, ended_at, stop_reason, pass_id, hours, visits, can_change, can_decide]
+      properties:
+        id: {type: string, format: uuid}
+        unit_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        title: {type: string}
+        company: {type: [string, 'null']}
+        first_day: {type: string, format: date}
+        last_day: {type: string, format: date}
+        status: {type: string, enum: [asked, approved, declined, withdrawn, ended, stopped, over], description: 'Over is allowed work whose last day has passed'}
+        asked_at: {type: string, format: date-time}
+        worker_count: {type: integer}
+        details: {type: [string, 'null']}
+        workers: {type: array, items: {type: string}}
+        asked_by_name: {type: string}
+        decided_by: {type: [string, 'null']}
+        decided_at: {type: [string, 'null'], format: date-time}
+        answer: {type: [string, 'null']}
+        ended_by: {type: [string, 'null']}
+        ended_at: {type: [string, 'null'], format: date-time}
+        stop_reason: {type: [string, 'null']}
+        pass_id: {type: [string, 'null'], format: uuid, description: The visitor pass of the workers, once the office has allowed the work}
+        hours: {anyOf: [{$ref: '#/components/schemas/WorkHours'}, {type: 'null'}]}
+        visits: {type: array, items: {$ref: '#/components/schemas/WorkVisit'}, description: 'The 30 latest'}
+        can_change: {type: boolean}
+        can_decide: {type: boolean}
+    NewWork:
+      type: object
+      additionalProperties: false
+      required: [title, first_day, last_day]
+      properties:
+        title: {type: string}
+        details: {type: [string, 'null']}
+        company: {type: [string, 'null']}
+        first_day: {type: string, format: date}
+        last_day: {type: string, format: date}
+        workers: {type: array, items: {type: string}, maxItems: 30}
+    WorkerNames:
+      type: object
+      additionalProperties: false
+      required: [names]
+      properties:
+        names: {type: array, items: {type: string}, maxItems: 30}
+    WorkReply:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        answer: {type: [string, 'null']}
+    WorkLastDay:
+      type: object
+      additionalProperties: false
+      required: [last_day]
+      properties:
+        last_day: {type: string, format: date}
+    WorkAtGate:
+      type: object
+      additionalProperties: false
+      required: [id, pass_id, unit_code, title, company, last_day, from_minute, until_minute, open_now, people]
+      properties:
+        id: {type: string, format: uuid}
+        pass_id: {type: string, format: uuid}
+        unit_code: {type: string}
+        title: {type: string}
+        company: {type: [string, 'null']}
+        last_day: {type: string, format: date}
+        from_minute: {type: integer}
+        until_minute: {type: integer}
+        open_now: {type: boolean, description: The workers can come in at this moment}
+        people: {type: array, items: {$ref: '#/components/schemas/Expected'}}
+    TaskListItem:
+      type: object
+      additionalProperties: false
+      required: [id, title, due_on, status, assignee_id, assignee_name, closed_at, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        due_on: {type: string, format: date}
+        status: {type: string, enum: [open, done, dropped]}
+        assignee_id: {type: string, format: uuid}
+        assignee_name: {type: string}
+        closed_at: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+    TaskList:
+      type: object
+      additionalProperties: false
+      required: [today, tasks]
+      properties:
+        today: {type: string, format: date, description: 'The day for the society, to tell what is late'}
+        tasks: {type: array, items: {$ref: '#/components/schemas/TaskListItem'}}
+    TaskPerson:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    TaskEvent:
+      type: object
+      additionalProperties: false
+      required: [id, kind, words, created_at, created_by]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [note, done, dropped, reopened, moved], description: 'For moved, the words are the day before and the day after'}
+        words: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        created_by: {type: string}
+    TaskSource:
+      type: object
+      additionalProperties: false
+      required: [kind, id, title]
+      properties:
+        kind: {type: string, enum: [meeting, resolution]}
+        id: {type: [string, 'null'], format: uuid}
+        title: {type: [string, 'null'], description: Null for a reader who may not read it}
+    Task:
+      type: object
+      additionalProperties: false
+      required: [id, title, due_on, status, assignee_id, assignee_name, closed_at, created_at, details, created_by, closed_by, source, version, today, history, can_manage, can_finish]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        due_on: {type: string, format: date}
+        status: {type: string, enum: [open, done, dropped]}
+        assignee_id: {type: string, format: uuid}
+        assignee_name: {type: string}
+        closed_at: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+        details: {type: [string, 'null']}
+        created_by: {type: string}
+        closed_by: {type: [string, 'null']}
+        source: {anyOf: [{$ref: '#/components/schemas/TaskSource'}, {type: 'null'}]}
+        version: {type: integer}
+        today: {type: string, format: date}
+        history: {type: array, items: {$ref: '#/components/schemas/TaskEvent'}}
+        can_manage: {type: boolean}
+        can_finish: {type: boolean}
+    NewTask:
+      type: object
+      additionalProperties: false
+      required: [title, assignee_id, due_on]
+      properties:
+        title: {type: string}
+        details: {type: [string, 'null']}
+        assignee_id: {type: string, format: uuid}
+        due_on: {type: string, format: date}
+        meeting_id: {type: [string, 'null'], format: uuid}
+        resolution_id: {type: [string, 'null'], format: uuid}
+    TaskChange:
+      type: object
+      additionalProperties: false
+      required: [title, details, assignee_id, due_on, version]
+      properties:
+        title: {type: string}
+        details: {type: [string, 'null']}
+        assignee_id: {type: string, format: uuid}
+        due_on: {type: string, format: date}
+        version: {type: integer}
+    TaskWords:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        words: {type: [string, 'null']}
+    OpenTask:
+      type: object
+      additionalProperties: false
+      required: [title, due_on]
+      properties:
+        title: {type: string}
+        due_on: {type: string, format: date}
+    SocietyInUse:
+      type: object
+      additionalProperties: false
+      required: [id, name, tenant_name, status, created_at, homes, residents_with_login, people_last_week, undelivered, open_problems, failures]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        tenant_name: {type: string}
+        status: {type: string}
+        created_at: {type: string, format: date-time}
+        homes: {type: integer, format: int64}
+        residents_with_login: {type: [integer, 'null'], format: int64, description: Null for one to four people}
+        people_last_week: {type: [integer, 'null'], format: int64, description: Null for one to four people}
+        undelivered: {type: integer, format: int64}
+        open_problems: {type: integer, format: int64}
+        failures: {type: integer, format: int64}
+    PartInUse:
+      type: object
+      additionalProperties: false
+      required: [code, times]
+      properties:
+        code: {type: string, enum: [bills, payments, passes, visits, works, requests, bookings, notices, polls, documents, letters, tasks]}
+        times: {type: integer, format: int64}
+    UsageFailure:
+      type: object
+      additionalProperties: false
+      required: [method, route, code, times, days, last_day]
+      properties:
+        method: {type: string}
+        route: {type: string}
+        code: {type: string}
+        times: {type: integer, format: int64}
+        days: {type: integer, format: int64}
+        last_day: {type: string, format: date}
+    UndeliveredMessages:
+      type: object
+      additionalProperties: false
+      required: [channel, reason, times]
+      properties:
+        channel: {type: string}
+        reason: {type: string}
+        times: {type: integer, format: int64}
+    ReportedProblems:
+      type: object
+      additionalProperties: false
+      required: [open, all, waiting_for_us]
+      properties:
+        open: {type: integer, format: int64}
+        all: {type: integer, format: int64}
+        waiting_for_us: {type: integer, format: int64}
+    SocietyInUseDetail:
+      type: object
+      additionalProperties: false
+      required: [id, name, tenant_name, status, created_at, homes, residents_with_login, people_last_week, undelivered, open_problems, failures, days, parts, failed_most, not_arrived, problems]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        tenant_name: {type: string}
+        status: {type: string}
+        created_at: {type: string, format: date-time}
+        homes: {type: integer, format: int64}
+        residents_with_login: {type: [integer, 'null'], format: int64, description: Null for one to four people}
+        people_last_week: {type: [integer, 'null'], format: int64, description: Null for one to four people}
+        undelivered: {type: integer, format: int64}
+        open_problems: {type: integer, format: int64}
+        failures: {type: integer, format: int64}
+        days: {type: integer, description: How many days the numbers cover}
+        parts: {type: array, items: {$ref: '#/components/schemas/PartInUse'}}
+        failed_most: {type: array, items: {$ref: '#/components/schemas/UsageFailure'}}
+        not_arrived: {type: array, items: {$ref: '#/components/schemas/UndeliveredMessages'}}
+        problems: {$ref: '#/components/schemas/ReportedProblems'}
     UploadReport:
       type: object
       required: [saved, rows, problems, problem_count, brings, run_id]
@@ -21857,7 +22888,7 @@ components:
     ActiveContext:
       type: object
       additionalProperties: false
-      required: [kind, tenant_id, tenant_name, society_id, society_name, currency, read_only, support_until]
+      required: [kind, tenant_id, tenant_name, society_id, society_name, currency, read_only, support_until, logo_id]
       properties:
         kind: {type: string, enum: [none, platform, tenant, society]}
         tenant_id: {type: [string, 'null'], format: uuid}
@@ -21867,6 +22898,7 @@ components:
         currency: {type: string, description: 'Of the society, such as INR. Empty outside one'}
         read_only: {type: boolean, description: True while the account is suspended}
         support_until: {type: [string, 'null'], format: date-time, description: Set for our own staff while a customer lets them look}
+        logo_id: {type: [string, 'null'], format: uuid, description: 'The picture of the society, and null without one. It changes with the picture'}
     SwitchContext:
       type: object
       additionalProperties: false
@@ -22688,7 +23720,7 @@ components:
     Meeting:
       type: object
       additionalProperties: false
-      required: [id, kind, committee_id, committee_name, title, starts_at, venue, status, cancel_reason, version, agenda, minutes]
+      required: [id, kind, committee_id, committee_name, title, starts_at, venue, status, cancel_reason, version, agenda, minutes, video_url]
       properties:
         id: {type: string, format: uuid}
         kind: {type: string, enum: [committee, general, special_general]}
@@ -22702,6 +23734,7 @@ components:
         version: {type: integer}
         agenda: {type: array, items: {type: string}}
         minutes: {type: array, items: {$ref: '#/components/schemas/Minutes'}, description: 'Every revision, newest first'}
+        video_url: {type: [string, 'null'], description: Where people join by video}
     MeetingFolder:
       type: object
       additionalProperties: false
@@ -22827,7 +23860,7 @@ components:
       type: object
       description: 'A part is null when the person who handed over, or the reader, could not see it.'
       additionalProperties: false
-      required: [approvals, contracts, money, currency, open_requests, access, partly]
+      required: [approvals, contracts, money, currency, open_requests, access, partly, tasks]
       properties:
         approvals: {type: [array, 'null'], items: {$ref: '#/components/schemas/WaitingMatter'}}
         contracts: {type: [array, 'null'], items: {$ref: '#/components/schemas/EndingContract'}}
@@ -22836,6 +23869,7 @@ components:
         open_requests: {type: [integer, 'null'], format: int64}
         access: {type: array, items: {$ref: '#/components/schemas/PersonWithAccess'}}
         partly: {type: array, description: 'The parts of which the person who handed over saw only some', items: {type: string, enum: [approvals, contracts, access]}}
+        tasks: {type: [array, 'null'], items: {$ref: '#/components/schemas/OpenTask'}, description: 'Of the person who leaves'}
     WaitingMatter:
       type: object
       additionalProperties: false
@@ -23025,7 +24059,7 @@ components:
       additionalProperties: false
       required: [kind, id, title, starts_at, ends_at, day, place, amount_minor, currency, timezone]
       properties:
-        kind: {type: string, enum: [meeting, booking, club_booking, bill, shift, poll, contract, vendor_contract, agreement, deposit]}
+        kind: {type: string, enum: [meeting, booking, club_booking, bill, shift, poll, contract, vendor_contract, agreement, deposit, task]}
         id: {type: string, format: uuid}
         title: {type: string}
         starts_at: {type: [string, 'null'], format: date-time}
@@ -23076,16 +24110,18 @@ components:
         starts_at: {type: string, format: date-time}
         venue: {type: [string, 'null']}
         agenda: {type: array, items: {type: string}}
+        video_url: {type: [string, 'null'], description: 'Begins with https://'}
     MeetingChange:
       type: object
       additionalProperties: false
-      required: [title, starts_at, venue, agenda, version]
+      required: [title, starts_at, venue, agenda, version, video_url]
       properties:
         title: {type: string}
         starts_at: {type: string, format: date-time}
         venue: {type: [string, 'null']}
         agenda: {type: array, items: {type: string}}
         version: {type: integer}
+        video_url: {type: [string, 'null'], description: 'Begins with https://'}
     ResolutionListItem:
       type: object
       additionalProperties: false
@@ -24819,7 +25855,7 @@ components:
     DeskVisit:
       type: object
       additionalProperties: false
-      required: [id, kind, visitor_name, purpose, party_size, registration, status, units, host_names, asked_at, answer_by, entered_at, entry_gate_name, can_call, too_long, parking, here]
+      required: [id, kind, visitor_name, purpose, party_size, registration, status, units, host_names, asked_at, answer_by, entered_at, entry_gate_name, can_call, too_long, parking, here, people]
       properties:
         id: {type: string, format: uuid}
         kind: {type: string, enum: [pass, walk_in, helper, override, society, scan]}
@@ -24838,6 +25874,7 @@ components:
         too_long: {type: boolean, description: Inside for longer than the society allows}
         parking: {type: [string, 'null']}
         here: {type: boolean, description: On the way to the building of this desk}
+        people: {type: [array, 'null'], items: {$ref: '#/components/schemas/VisitPerson'}, description: 'The names of a group that is inside'}
     Desk:
       type: object
       additionalProperties: false
@@ -24856,15 +25893,16 @@ components:
         host_names: {type: string}
     ShownCode:
       type: object
-      description: One of the two
+      description: One of the three
       additionalProperties: false
       properties:
         token: {type: [string, 'null'], description: What the QR code holds}
         code: {type: [string, 'null'], description: The six digits}
+        pass_id: {type: [string, 'null'], format: uuid, description: 'The pass of renovation work that the guard found in the list'}
     CheckedCode:
       type: object
       additionalProperties: false
-      required: [kind, name, purpose, party_size, registration, units, host_names, inside_visit_id, inside_since]
+      required: [kind, name, purpose, party_size, registration, units, host_names, inside_visit_id, inside_since, people, refused]
       properties:
         kind: {type: string, enum: [pass, helper]}
         name: {type: string}
@@ -24875,6 +25913,8 @@ components:
         host_names: {type: string}
         inside_visit_id: {type: [string, 'null'], format: uuid, description: 'Set for someone who is inside, whose exit can be recorded'}
         inside_since: {type: [string, 'null'], format: date-time}
+        people: {type: [array, 'null'], items: {$ref: '#/components/schemas/Expected'}, description: 'The names on a pass for a group'}
+        refused: {type: [string, 'null'], description: 'Why nobody else of a group comes in now, while some are inside'}
     NewWalkIn:
       type: object
       additionalProperties: false
@@ -24901,7 +25941,7 @@ components:
         phone: {type: string}
     Arrival:
       type: object
-      description: Either a code or a visit
+      description: A code, the pass of renovation work or a visit
       additionalProperties: false
       properties:
         token: {type: [string, 'null']}
@@ -24910,6 +25950,8 @@ components:
         party_size: {type: [integer, 'null'], description: At most as many as the pass or the household allows}
         registration: {type: [string, 'null'], description: If they came in another vehicle}
         reason: {type: [string, 'null'], description: Needed when the household did not answer}
+        pass_id: {type: [string, 'null'], format: uuid, description: The pass of renovation work}
+        people: {type: [array, 'null'], items: {type: string, format: uuid}, description: 'Who of a group comes in'}
     NewOverride:
       type: object
       additionalProperties: false
@@ -24922,12 +25964,14 @@ components:
         reason: {type: string}
     Departure:
       type: object
-      description: Either a code or a visit
+      description: A code, the pass of renovation work or a visit
       additionalProperties: false
       properties:
         token: {type: [string, 'null']}
         code: {type: [string, 'null']}
         visit_id: {type: [string, 'null'], format: uuid}
+        pass_id: {type: [string, 'null'], format: uuid, description: The pass of renovation work}
+        people: {type: [array, 'null'], items: {type: string, format: uuid}, description: 'Who of a group leaves. Without it, everybody'}
     TurnedAway:
       type: object
       additionalProperties: false
@@ -24938,7 +25982,7 @@ components:
     VisitorPass:
       type: object
       additionalProperties: false
-      required: [id, unit_id, unit_code, visitor_name, purpose, party_size, registration, single_use, first_day, last_day, weekdays, from_minute, until_minute, status, created_by_name, created_at, overnight, daily_code]
+      required: [id, unit_id, unit_code, visitor_name, purpose, party_size, registration, single_use, first_day, last_day, weekdays, from_minute, until_minute, status, created_by_name, created_at, overnight, daily_code, work_id]
       properties:
         id: {type: string, format: uuid}
         unit_id: {type: string, format: uuid}
@@ -24958,10 +26002,11 @@ components:
         created_at: {type: string, format: date-time}
         overnight: {type: boolean}
         daily_code: {type: boolean, description: 'The visitor gets a new code each day'}
+        work_id: {type: [string, 'null'], format: uuid}
     VisitorPassDetail:
       type: object
       additionalProperties: false
-      required: [id, unit_id, unit_code, visitor_name, purpose, party_size, registration, single_use, first_day, last_day, weekdays, from_minute, until_minute, status, created_by_name, created_at, phone, can_change, overnight, daily_code]
+      required: [id, unit_id, unit_code, visitor_name, purpose, party_size, registration, single_use, first_day, last_day, weekdays, from_minute, until_minute, status, created_by_name, created_at, phone, can_change, overnight, daily_code, work_id, people]
       properties:
         id: {type: string, format: uuid}
         unit_id: {type: string, format: uuid}
@@ -24983,6 +26028,8 @@ components:
         can_change: {type: boolean}
         overnight: {type: boolean}
         daily_code: {type: boolean, description: 'The visitor gets a new code each day'}
+        work_id: {type: [string, 'null'], format: uuid}
+        people: {type: [array, 'null'], items: {$ref: '#/components/schemas/Expected'}, description: 'The names of a group'}
     NewVisitorPass:
       type: object
       additionalProperties: false
@@ -25001,6 +26048,7 @@ components:
         until_minute: {type: integer, minimum: 1, maximum: 1440, description: 'Minutes after midnight. If it is not after the start, it is on the next day'}
         overnight: {type: boolean, description: The visitor stays the night}
         daily_code: {type: boolean, description: 'The visitor opens a link to see the code of the day. Only for a pass for several visits'}
+        people: {type: [array, 'null'], items: {type: string}, maxItems: 50, description: 'The names of a group. They set how many people come'}
     DayCodeQuestion:
       type: object
       additionalProperties: false
@@ -25155,7 +26203,7 @@ components:
     Visit:
       type: object
       additionalProperties: false
-      required: [id, kind, visitor_name, purpose, party_size, registration, status, unit_code, created_at, answer_by, entered_at, entry_gate_name, left_at, exit_gate_name, phone, can_answer, answer_needs_reason, events, too_long, overnight, can_stay, parking]
+      required: [id, kind, visitor_name, purpose, party_size, registration, status, unit_code, created_at, answer_by, entered_at, entry_gate_name, left_at, exit_gate_name, phone, can_answer, answer_needs_reason, events, too_long, overnight, can_stay, parking, people]
       properties:
         id: {type: string, format: uuid}
         kind: {type: string, enum: [pass, walk_in, helper, override, society, scan]}
@@ -25179,6 +26227,7 @@ components:
         overnight: {type: boolean}
         can_stay: {type: boolean, description: The caller may say that this visitor stays the night}
         parking: {type: [string, 'null']}
+        people: {type: [array, 'null'], items: {$ref: '#/components/schemas/VisitPerson'}, description: 'The names of a group'}
     VisitAnswer:
       type: object
       additionalProperties: false
@@ -25697,7 +26746,7 @@ components:
     OfflinePass:
       type: object
       additionalProperties: false
-      required: [credential_id, token_hash, kind, name, purpose, party_size, registration, units, host_names, single_use, open]
+      required: [credential_id, token_hash, kind, name, purpose, party_size, registration, units, host_names, single_use, open, people]
       properties:
         credential_id: {type: string, format: uuid}
         token_hash: {type: string, description: SHA-256 of the token in base64}
@@ -25710,10 +26759,11 @@ components:
         host_names: {type: string}
         single_use: {type: boolean}
         open: {type: array, items: {$ref: '#/components/schemas/OfflineSpan'}}
+        people: {type: [array, 'null'], items: {$ref: '#/components/schemas/OfflinePerson'}, description: 'Those of a group who can come in now. Null for a pass without names'}
     OfflineVisit:
       type: object
       additionalProperties: false
-      required: [visit_id, token_hash, credential_id, old_hashes, name, units, party_size, registration, entered_at]
+      required: [visit_id, token_hash, credential_id, old_hashes, name, units, party_size, registration, entered_at, people]
       properties:
         visit_id: {type: string, format: uuid}
         token_hash: {type: [string, 'null']}
@@ -25724,6 +26774,7 @@ components:
         party_size: {type: integer}
         registration: {type: [string, 'null']}
         entered_at: {type: string, format: date-time}
+        people: {type: [array, 'null'], items: {$ref: '#/components/schemas/OfflinePerson'}, description: 'Who of a group is inside'}
     OfflineBundle:
       type: object
       additionalProperties: false
@@ -25752,6 +26803,7 @@ components:
         reason: {type: string}
         visit_id: {type: [string, 'null'], format: uuid}
         entry_event_id: {type: [string, 'null'], format: uuid}
+        people: {type: [array, 'null'], items: {type: string, format: uuid}, description: 'Who of a group came in or left. Without it, everybody leaves'}
     OfflineEvents:
       type: object
       additionalProperties: false
@@ -27542,7 +28594,7 @@ components:
     Payment:
       type: object
       additionalProperties: false
-      required: [id, number, unit_id, unit_code, payer, method, reference, received_on, amount_minor, left_minor, refunded_minor, status, book_id, currency, issuer, allocations, money_account, note, recorded_by, entry_id, correction_id, purpose]
+      required: [id, number, unit_id, unit_code, payer, method, reference, received_on, amount_minor, left_minor, refunded_minor, status, book_id, currency, issuer, logo, allocations, money_account, note, recorded_by, entry_id, correction_id, purpose]
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
@@ -27559,6 +28611,7 @@ components:
         book_id: {type: string, format: uuid}
         currency: {type: string}
         issuer: {$ref: '#/components/schemas/LegalEntity'}
+        logo: {type: string, enum: [book, society, none], description: 'Whose logo stands on it'}
         allocations: {type: array, items: {$ref: '#/components/schemas/Allocation'}}
         money_account: {type: [string, 'null'], description: For the office}
         note: {type: [string, 'null'], description: For the office}
@@ -27723,7 +28776,7 @@ components:
     Deposit:
       type: object
       additionalProperties: false
-      required: [id, number, unit_id, unit_code, purpose, payer, received_on, amount_minor, held_minor, returned_minor, kept_minor, status, book_id, currency, issuer, method, reference, uses, money_account, recorded_by, entry_id, correction_id]
+      required: [id, number, unit_id, unit_code, purpose, payer, received_on, amount_minor, held_minor, returned_minor, kept_minor, status, book_id, currency, issuer, logo, method, reference, uses, money_account, recorded_by, entry_id, correction_id]
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
@@ -27740,6 +28793,7 @@ components:
         book_id: {type: string, format: uuid}
         currency: {type: string}
         issuer: {$ref: '#/components/schemas/LegalEntity'}
+        logo: {type: string, enum: [book, society, none], description: 'Whose logo stands on it'}
         method: {type: string, enum: [transfer, upi, cheque, cash, other]}
         reference: {type: [string, 'null']}
         uses: {type: array, items: {$ref: '#/components/schemas/DepositUse'}}
@@ -28357,7 +29411,7 @@ components:
     PayerBill:
       type: object
       additionalProperties: false
-      required: [id, payer_id, label, bill_to, issue_on, due_on, total_minor, credited_minor, paid_minor, open_minor, status, title, book_id, run_id, month, currency, issuer, address, tax_number, lines, payments, reductions, entry_id, correction_id]
+      required: [id, payer_id, label, bill_to, issue_on, due_on, total_minor, credited_minor, paid_minor, open_minor, status, title, book_id, run_id, month, currency, issuer, logo, address, tax_number, lines, payments, reductions, entry_id, correction_id]
       properties:
         id: {type: string, format: uuid}
         payer_id: {type: string, format: uuid}
@@ -28376,6 +29430,7 @@ components:
         month: {type: [string, 'null'], format: date, description: Null for a single bill}
         currency: {type: string}
         issuer: {$ref: '#/components/schemas/LegalEntity'}
+        logo: {type: string, enum: [book, society, none], description: 'Whose logo stands on it'}
         address: {type: [string, 'null']}
         tax_number: {type: [string, 'null']}
         lines: {type: array, items: {$ref: '#/components/schemas/PayerBillLine'}}

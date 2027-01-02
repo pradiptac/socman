@@ -13,6 +13,7 @@ import { useRoles } from "@/lib/roles";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
+import { roleName } from "@/lib/standard-names";
 
 type Open =
   | { name: "accept" | "leave" | "send"; link: ManagementLink }
@@ -106,7 +107,7 @@ export function ManagedSocieties() {
                           >
                             <span>
                               <span className="font-semibold">{person.display_name}</span>:{" "}
-                              {person.role_names || t("no role")}
+                              {roleName(person.role_names) || t("no role")}
                             </span>
                             {mayManage && (
                               <Button
@@ -294,7 +295,7 @@ function Send({
             empty={t("Choose a role")}
             options={(roles.data ?? [])
               .filter((role) => role.assignable_scopes.includes("society"))
-              .map((role) => [role.code, role.name])}
+              .map((role) => [role.code, roleName(role.name)])}
           />
         </>
       )}

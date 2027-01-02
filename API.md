@@ -15,6 +15,7 @@ The description in OpenAPI holds everything about each field. Any viewer for Ope
 - `404` also means "exists, but not for you". `409` means that something changed in the meantime: load it again.
 - **Sending twice:** money, visits and everything else that must happen once need `Idempotency-Key`, any unique text. The same key with the same content gives the first answer again.
 - **Changing** needs the `version` that was read, so that nobody overwrites what somebody else just wrote.
+- **Too much at once** is `429` with `TOO_MANY_REQUESTS`, and `Retry-After` says for how many seconds to wait. Alarms are never refused like this.
 - Money is a whole number in the smallest unit (`amount_minor`: paise). Days are `2026-04-01`, times have a zone.
 - **Devices** speak a protocol of their own under `/device-gateway`: [ADR-0028](docs/decisions/ADR-0028-devices.md).
 
@@ -29,30 +30,31 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 
 ## Areas
 
-872 calls.
+902 calls.
 
 | Area | What it holds | Calls |
 |---|---|---|
 | [Sign-in](#sign-in) | Sessions, passwords and two-step verification | 9 |
 | [Me](#me) | The signed-in user | 15 |
-| [Platform](#platform) | Customer accounts, managed by platform staff | 6 |
+| [Platform](#platform) | Customer accounts, managed by platform staff | 8 |
 | [Billing](#billing) | Plans, prices, and the invoices and payments of customers | 17 |
 | [Plan](#plan) | What an account can use, what it uses and what it pays | 8 |
 | [Support](#support) | Our own staff looking into a society, after the customer agreed | 17 |
 | [Account recovery](#account-recovery) | Letting people back in who lost their second step, or whose account has no administrator | 5 |
 | [Installations](#installations) | Customers with an installation of their own | 5 |
-| [Societies](#societies) | Societies of a customer account | 21 |
+| [Societies](#societies) | Societies of a customer account | 24 |
 | [Property](#property) | Buildings, units, and who owns and lives in them | 38 |
 | [Residents](#residents) | The register of people and organisations | 16 |
 | [Uploads](#uploads) | Bringing in what a society has in a table | 7 |
 | [Governance](#governance) | Committees, meetings, resolutions, notices and approvals | 45 |
+| [Tasks](#tasks) | Who of the office and the committee does what until when | 12 |
 | [Letters](#letters) | Letters of the office: wording, wishes of residents, and a check for whoever holds the paper | 13 |
 | [Notifications](#notifications) | What the signed-in person is told | 14 |
 | [Messages](#messages) | How a society sends messages: wording, channels and delivery | 8 |
 | [Documents](#documents) | Documents that a society shares, and how long records are kept | 10 |
 | [Reports](#reports) | Reports, files of them, and monthly reminders | 6 |
-| [Visitors](#visitors) | Passes, visits and household help | 29 |
-| [Gate](#gate) | Gates, guards, parcels, incidents and work without a connection | 55 |
+| [Visitors](#visitors) | Passes, visits and household help | 41 |
+| [Gate](#gate) | Gates, guards, parcels, incidents and work without a connection | 56 |
 | [Safety](#safety) | Alarms, children who leave alone and things that leave | 18 |
 | [Patrols](#patrols) | Patrols of guards, their points and rounds | 14 |
 | [Devices](#devices) | Readers, barriers, attendance machines and cards | 16 |
@@ -120,6 +122,8 @@ Customer accounts, managed by platform staff.
 | `PATCH /platform/tenants/{tenantId}` | Edit a customer account | name, timezone, version | Tenant | `platform.tenant.manage` |
 | `POST /platform/tenants/{tenantId}/suspend` | Suspend a customer account. Members can still read their records but cannot change them | reason | Tenant | `platform.tenant.suspend` |
 | `POST /platform/tenants/{tenantId}/activate` | Activate a customer account |  | Tenant | `platform.tenant.suspend` |
+| `GET /platform/societies-in-use` | List how much societies use the application. Numbers of the last 30 days, and no names of people | ?(cursor), (limit) | SocietyInUse list | `platform.usage.view` |
+| `GET /platform/societies-in-use/{societyId}` | Show which parts a society uses, and where it gets stuck. Numbers of the last 30 days, and no names of people |  | SocietyInUseDetail | `platform.usage.view` |
 
 ## Billing
 
@@ -218,6 +222,9 @@ Societies of a customer account.
 | `POST /tenants/{tenantId}/societies` | Add a society | code, name, jurisdiction_code, timezone, currency | Society | `tenant.society.create` |
 | `GET /societies/{societyId}` | Get a society |  | Society | `society.settings.view` |
 | `PATCH /societies/{societyId}` | Edit a society | name, (registered_name), (registration_number), timezone, (language), version | Society | `society.settings.manage` |
+| `GET /societies/{societyId}/logo` | Get a link to the logo of the society. The link works for one minute |  | Download | Everybody who is signed in |
+| `PUT /societies/{societyId}/logo` | Set the logo of the society. It stands on the screens, letters and bills | file |  | `society.settings.manage` |
+| `DELETE /societies/{societyId}/logo` | Remove the logo of the society |  |  | `society.settings.manage` |
 | `GET /societies/{societyId}/calendar` | List what happens in some days. What the reader may see elsewhere: meetings, their own bookings, bills and shifts, polls, and for the office what ends. At most 45 days | ?from, until | CalendarEntry list | Everybody who is signed in |
 | `POST /societies/{societyId}/find` | Find homes, people, bills, requests and vehicles. For those who see all homes. At most eight of each kind, and only what the reader could open. The words are not kept | words | Found list | `property.unit.view` |
 | `GET /tenants/{tenantId}` | Show the account that you work in |  | Account | `tenant.society.view` |
@@ -332,9 +339,9 @@ Committees, meetings, resolutions, notices and approvals.
 | `POST /committees/{committeeId}/members` | Record a term on a committee. Gives no permissions. Roles do that | resident_id, position, valid_from, (valid_until) | Created | `society.committee.manage` |
 | `POST /committee-members/{committeeMemberId}/end` | End a term | valid_until |  | `society.committee.manage` |
 | `GET /societies/{societyId}/meetings` | List meetings. Committee meetings appear only for those who take part in the committee | ?(cursor), (limit) | MeetingListItem list | `society.committee.view` |
-| `POST /societies/{societyId}/meetings` | Schedule a meeting | kind, (committee_id), title, starts_at, (venue), agenda | Created | `society.committee.manage` |
+| `POST /societies/{societyId}/meetings` | Schedule a meeting | kind, (committee_id), title, starts_at, (venue), agenda, (video_url) | Created | `society.committee.manage` |
 | `GET /meetings/{meetingId}` | Show a meeting |  | Meeting | `society.committee.view` |
-| `PATCH /meetings/{meetingId}` | Change a scheduled meeting | title, starts_at, venue, agenda, version |  | `society.committee.manage` |
+| `PATCH /meetings/{meetingId}` | Change a scheduled meeting | title, starts_at, venue, agenda, version, video_url |  | `society.committee.manage` |
 | `POST /meetings/{meetingId}/cancel` | Cancel a meeting | reason |  | `society.committee.manage` |
 | `POST /meetings/{meetingId}/minutes` | Record or correct the minutes. A correction is a new revision; earlier ones stay | body |  | `society.committee.manage` |
 | `GET /meetings/{meetingId}/folder` | Show the papers and the attendance of a general meeting. Owners see what was shared with them, and how many homes came. Tenants see nothing of it |  | MeetingFolder | `society.committee.view` |
@@ -369,6 +376,25 @@ Committees, meetings, resolutions, notices and approvals.
 | `GET /societies/{societyId}/departments` | List teams and who works in them |  | Department list | `society.department.view` |
 | `POST /societies/{societyId}/departments` | Add a team | name, (club_id) | Created | `society.department.manage` |
 | `PATCH /departments/{departmentId}` | Rename, close or reopen a team. A team cannot close while kinds of requests or unfinished work go to it | name, status, version |  | `society.department.manage` |
+
+## Tasks
+
+Who of the office and the committee does what until when.
+
+| Call | What it does | Send | Answer | Who |
+|---|---|---|---|---|
+| `GET /societies/{societyId}/tasks` | List the open tasks. What is due first stands in front |  | TaskList | `society.task.view` |
+| `POST /societies/{societyId}/tasks` | Give somebody a task | title, (details), assignee_id, due_on, (meeting_id), (resolution_id) | Created | `society.task.manage` |
+| `GET /societies/{societyId}/closed-tasks` | List tasks that are done or no longer needed | ?(cursor), (limit) | TaskListItem list | `society.task.view` |
+| `GET /societies/{societyId}/task-people` | List who can have a task |  | TaskPerson list | `society.task.manage` |
+| `GET /meetings/{meetingId}/tasks` | List the tasks from a meeting. Done or not |  | TaskList | `society.task.view` |
+| `GET /resolutions/{resolutionId}/tasks` | List the tasks from a resolution. Done or not |  | TaskList | `society.task.view` |
+| `GET /tasks/{officeTaskId}` | Show a task |  | Task | `society.task.view` |
+| `PATCH /tasks/{officeTaskId}` | Change a task | title, details, assignee_id, due_on, version |  | `society.task.manage` |
+| `POST /tasks/{officeTaskId}/notes` | Write about a task. For the person who has it, and for whoever manages tasks | (words) |  | `society.task.view` |
+| `POST /tasks/{officeTaskId}/done` | Say that a task is done. For the person who has it, and for whoever manages tasks | (words) |  | `society.task.view` |
+| `POST /tasks/{officeTaskId}/drop` | Say that a task is no longer needed | (words) |  | `society.task.manage` |
+| `POST /tasks/{officeTaskId}/reopen` | Open a task again | (words) |  | `society.task.manage` |
 
 ## Letters
 
@@ -462,8 +488,20 @@ Passes, visits and household help.
 
 | Call | What it does | Send | Answer | Who |
 |---|---|---|---|---|
+| `GET /societies/{societyId}/works` | List renovation work. Newest first. Residents get that of their home | ?(open), (cursor), (limit) | WorkListItem list | `security.work.view` |
+| `POST /units/{unitId}/works` | Ask for renovation work in a home. Names of workers can follow. Nobody comes in before the office has allowed the work and somebody has named the workers | title, (details), (company), first_day, last_day, (workers) | Created | `security.work.request` |
+| `GET /works/{workId}` | Show renovation work |  | Work | `security.work.view` |
+| `PUT /works/{workId}/workers` | Say who works there. Replaces the names. Somebody who is taken off and is inside can still leave | names |  | `security.work.request` |
+| `POST /works/{workId}/withdraw` | Withdraw the question |  |  | `security.work.request` |
+| `POST /works/{workId}/end` | Say that the work is finished. Nobody comes in for it any more |  |  | `security.work.request` |
+| `POST /works/{workId}/approve` | Allow renovation work. The named workers can come in on the days and in the hours for work. `NO_WORK_HOURS` while the society has set none | (answer) |  | `security.work.manage` |
+| `POST /works/{workId}/decline` | Do not allow renovation work. With a reason, which the home reads | (answer) |  | `security.work.manage` |
+| `POST /works/{workId}/stop` | Stop work that was allowed | reason |  | `security.work.manage` |
+| `PUT /works/{workId}/last-day` | Change the last day | last_day |  | `security.work.manage` |
+| `GET /societies/{societyId}/work-hours` | Show the hours for work |  | WorkHoursState | `security.work.view` |
+| `PUT /societies/{societyId}/work-hours` | Set the hours for work. They go for the whole society, and for work that was allowed before | from_minute, until_minute, weekdays |  | `security.work.manage` |
 | `GET /societies/{societyId}/visitor-passes` | List visitor passes. Residents get those of their household | ?(cursor), (limit) | VisitorPass list | `visitor.pass.view` |
-| `POST /units/{unitId}/visitor-passes` | Invite a visitor. The code is in this answer only. Nobody can look it up later | visitor_name, purpose, (party_size), (phone), (registration), single_use, first_day, last_day, (weekdays), from_minute, until_minute, (overnight), (daily_code) | NewGateCode | `visitor.pass.create` |
+| `POST /units/{unitId}/visitor-passes` | Invite a visitor. The code is in this answer only. Nobody can look it up later | visitor_name, purpose, (party_size), (phone), (registration), single_use, first_day, last_day, (weekdays), from_minute, until_minute, (overnight), (daily_code), (people) | NewGateCode | `visitor.pass.create` |
 | `GET /visitor-passes/{passId}` | Show a visitor pass |  | VisitorPassDetail | `visitor.pass.view` |
 | `POST /visitor-passes/{passId}/code` | Replace the code of a pass. The old code stops working at once |  | GateCode | `visitor.pass.create` |
 | `POST /visitor-passes/{passId}/revoke` | Cancel a pass |  |  | `visitor.pass.create` |
@@ -498,6 +536,7 @@ Gates, guards, parcels, incidents and work without a connection.
 
 | Call | What it does | Send | Answer | Who |
 |---|---|---|---|---|
+| `GET /gates/{gateId}/works` | List the work that is allowed today. With the names of the workers and who of them is inside |  | WorkAtGate list | `visitor.entry.record` |
 | `GET /societies/{societyId}/gates` | List the gates. Ordered by name |  | Gate list | `security.gate.view` |
 | `POST /societies/{societyId}/gates` | Add a gate | name, (building_id) | Created | `security.gate.manage` |
 | `PATCH /gates/{gateId}` | Rename, close or reopen a gate | name, status, version, (building_id) |  | `security.gate.manage` |
@@ -512,12 +551,12 @@ Gates, guards, parcels, incidents and work without a connection.
 | `POST /shifts/{shiftId}/end` | End the shift of someone who forgot to |  |  | `security.shift.manage` |
 | `GET /gates/{gateId}/desk` | Show who is waiting and who is inside. Includes people who came to another gate. Needs a shift at this one |  | Desk | `visitor.event.view` |
 | `GET /gates/{gateId}/units` | Find the unit that a visitor wants to go to. At most 20. Shows names and units and nothing else about the people who live here | ?search | GateUnit list | `visitor.entry.record` |
-| `POST /gates/{gateId}/checks` | Look up a code without recording an entry. A code that does not let anyone in is refused with `409`, and the attempt is recorded | (token), (code) | CheckedCode | `visitor.entry.record` |
+| `POST /gates/{gateId}/checks` | Look up a code without recording an entry. A code that does not let anyone in is refused with `409`, and the attempt is recorded | (token), (code), (pass_id) | CheckedCode | `visitor.entry.record` |
 | `POST /gates/{gateId}/walk-ins` | Register someone without a pass and ask the household | unit_id, visitor_name, purpose, (party_size), (phone), (registration) | Created | `visitor.entry.record` |
 | `POST /gates/{gateId}/calls` | Get a number to phone the household of a waiting visitor. Only of someone who agreed to it. Every call is recorded. Hand the number to the phone; do not show it | visit_id | GateCall | `visitor.entry.record` |
-| `POST /gates/{gateId}/entries` | Let someone in. With a code, or for a visitor whom the household was asked about. Five minutes after asking, the guard may decide with a reason. Two gates that use one pass at once get one success | (token), (code), (visit_id), (party_size), (registration), (reason) | Created | `visitor.entry.record` |
+| `POST /gates/{gateId}/entries` | Let someone in. With a code, or for a visitor whom the household was asked about. Five minutes after asking, the guard may decide with a reason. Two gates that use one pass at once get one success | (token), (code), (visit_id), (party_size), (registration), (reason), (pass_id), (people) | Created | `visitor.entry.record` |
 | `POST /gates/{gateId}/overrides` | Let someone in past every check. For emergencies. The supervisors are told and have to review it | visitor_name, (party_size), (registration), (unit_id), reason | Created | `visitor.entry.record` |
-| `POST /gates/{gateId}/exits` | Record that someone left. At any gate, whichever one they came in by | (token), (code), (visit_id) |  | `visitor.exit.record` |
+| `POST /gates/{gateId}/exits` | Record that someone left. At any gate, whichever one they came in by | (token), (code), (visit_id), (pass_id), (people) |  | `visitor.exit.record` |
 | `POST /gates/{gateId}/refusals` | Record that a visitor did not come in | visit_id, (reason) |  | `visitor.entry.record` |
 | `GET /societies/{societyId}/gate-events` | List what happened at the gates. Nobody can change or remove these events | ?(to_review), (cursor), (limit) | GateEvent list | `visitor.event.view` |
 | `POST /gate-events/{eventId}/review` | Review an exception. Not by the person who caused it | note |  | `security.override.review` |
@@ -542,7 +581,7 @@ Gates, guards, parcels, incidents and work without a connection.
 | `POST /gate-devices/{deviceId}/bundle` | Get what a device needs for a few hours without a connection. The payload is a signed `OfflineBundleRequest`, and the answer a signed `OfflineBundle` | payload, signature | SignedPayload | `visitor.entry.record` |
 | `POST /gate-devices/{deviceId}/sync` | Send what a device recorded without a connection. The payload is a signed `OfflineEvents`. Sending an event again changes nothing. What broke a rule is recorded with a flag for the supervisor | payload, signature | SyncedEvents | `visitor.entry.record` |
 | `POST /gates/{gateId}/society-visits` | Let in someone who comes to the society itself. Such as a water tanker. There is no household to ask | visitor_name, purpose, (party_size), (phone), (registration) | Created | `visitor.entry.record` |
-| `POST /gates/{gateId}/tower-checks` | Check a visitor at the desk of a building. Records that a visitor who came in at a gate came by | (token), (code), (visit_id) | TowerVisitor | `visitor.entry.record` |
+| `POST /gates/{gateId}/tower-checks` | Check a visitor at the desk of a building. Records that a visitor who came in at a gate came by | (token), (code), (visit_id), (pass_id), (people) | TowerVisitor | `visitor.entry.record` |
 | `POST /gates/{gateId}/vehicle-checks` | Look up whose vehicle this is. Needs the whole number. Every look is recorded | registration | VehicleFound | `visitor.entry.record` |
 | `GET /gates/{gateId}/visitor-parking` | List the places for visitors and who stands there |  | ParkingSpot list | `property.parking.view` |
 | `POST /gates/{gateId}/visitor-parking` | Give a visitor a place to park | visit_id, parking_place_id |  | `visitor.entry.record` |

@@ -2321,6 +2321,535 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/societies/{societyId}/works": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List renovation work
+     * @description Newest first. Residents get that of their home.
+     */
+    get: operations["listWorks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/units/{unitId}/works": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask for renovation work in a home
+     * @description Names of workers can follow. Nobody comes in before the office has allowed the work and somebody has named the workers.
+     */
+    post: operations["askForWork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/works/{workId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    /** Show renovation work */
+    get: operations["getWork"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/works/{workId}/workers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Say who works there
+     * @description Replaces the names. Somebody who is taken off and is inside can still leave.
+     */
+    put: operations["setWorkers"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/works/{workId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Withdraw the question */
+    post: operations["withdrawWork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/works/{workId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Say that the work is finished
+     * @description Nobody comes in for it any more.
+     */
+    post: operations["endWork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/works/{workId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Allow renovation work
+     * @description The named workers can come in on the days and in the hours for work. `NO_WORK_HOURS` while the society has set none.
+     */
+    post: operations["approveWork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/works/{workId}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Do not allow renovation work
+     * @description With a reason, which the home reads.
+     */
+    post: operations["declineWork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/works/{workId}/stop": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop work that was allowed */
+    post: operations["stopWork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/works/{workId}/last-day": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Change the last day */
+    put: operations["setWorkLastDay"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/work-hours": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** Show the hours for work */
+    get: operations["getWorkHours"];
+    /**
+     * Set the hours for work
+     * @description They go for the whole society, and for work that was allowed before.
+     */
+    put: operations["setWorkHours"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gates/{gateId}/works": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the work that is allowed today
+     * @description With the names of the workers and who of them is inside.
+     */
+    get: operations["listWorksAtGate"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/tasks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the open tasks
+     * @description What is due first stands in front.
+     */
+    get: operations["listTasks"];
+    put?: never;
+    /** Give somebody a task */
+    post: operations["addTask"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/closed-tasks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List tasks that are done or no longer needed */
+    get: operations["listClosedTasks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/task-people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List who can have a task */
+    get: operations["listTaskPeople"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{meetingId}/tasks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the tasks from a meeting
+     * @description Done or not.
+     */
+    get: operations["listMeetingTasks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/resolutions/{resolutionId}/tasks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List the tasks from a resolution
+     * @description Done or not.
+     */
+    get: operations["listResolutionTasks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tasks/{officeTaskId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        officeTaskId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a task */
+    get: operations["getTask"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a task */
+    patch: operations["updateTask"];
+    trace?: never;
+  };
+  "/tasks/{officeTaskId}/notes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        officeTaskId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Write about a task
+     * @description For the person who has it, and for whoever manages tasks.
+     */
+    post: operations["addTaskNote"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tasks/{officeTaskId}/done": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        officeTaskId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Say that a task is done
+     * @description For the person who has it, and for whoever manages tasks.
+     */
+    post: operations["finishTask"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tasks/{officeTaskId}/drop": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        officeTaskId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Say that a task is no longer needed */
+    post: operations["dropTask"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tasks/{officeTaskId}/reopen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        officeTaskId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Open a task again */
+    post: operations["reopenTask"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/logo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to the logo of the society
+     * @description The link works for one minute.
+     */
+    get: operations["openSocietyLogo"];
+    /**
+     * Set the logo of the society
+     * @description It stands on the screens, letters and bills.
+     */
+    put: operations["setSocietyLogo"];
+    post?: never;
+    /** Remove the logo of the society */
+    delete: operations["removeSocietyLogo"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/societies-in-use": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List how much societies use the application
+     * @description Numbers of the last 30 days, and no names of people.
+     */
+    get: operations["listSocietiesInUse"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/societies-in-use/{societyId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show which parts a society uses, and where it gets stuck
+     * @description Numbers of the last 30 days, and no names of people.
+     */
+    get: operations["getSocietyUsage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/societies/{societyId}/handovers": {
     parameters: {
       query?: never;
@@ -14670,6 +15199,356 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** @description A name on a pass for a group. */
+    Expected: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /**
+       * @description Gone is somebody who came and left, on a pass for one visit
+       * @enum {string}
+       */
+      state: "expected" | "inside" | "gone";
+    };
+    /** @description Somebody of a group who came in with a visit. */
+    VisitPerson: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: date-time */
+      left_at: string | null;
+    };
+    OfflinePerson: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+    };
+    WorkHours: {
+      from_minute: number;
+      until_minute: number;
+      /** @description 1 for Monday */
+      weekdays: number[];
+    };
+    WorkHoursState: {
+      /** @description Null until the society has set them */
+      hours: components["schemas"]["WorkHours"] | null;
+    };
+    WorkListItem: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      title: string;
+      company: string | null;
+      /** Format: date */
+      first_day: string;
+      /** Format: date */
+      last_day: string;
+      /**
+       * @description Over is allowed work whose last day has passed
+       * @enum {string}
+       */
+      status: "asked" | "approved" | "declined" | "withdrawn" | "ended" | "stopped" | "over";
+      /** Format: date-time */
+      asked_at: string;
+      worker_count: number;
+    };
+    WorkVisit: {
+      /** Format: uuid */
+      visit_id: string;
+      /** Format: date-time */
+      entered_at: string;
+      /** Format: date-time */
+      left_at: string | null;
+      party_size: number;
+    };
+    Work: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      title: string;
+      company: string | null;
+      /** Format: date */
+      first_day: string;
+      /** Format: date */
+      last_day: string;
+      /**
+       * @description Over is allowed work whose last day has passed
+       * @enum {string}
+       */
+      status: "asked" | "approved" | "declined" | "withdrawn" | "ended" | "stopped" | "over";
+      /** Format: date-time */
+      asked_at: string;
+      worker_count: number;
+      details: string | null;
+      workers: string[];
+      asked_by_name: string;
+      decided_by: string | null;
+      /** Format: date-time */
+      decided_at: string | null;
+      answer: string | null;
+      ended_by: string | null;
+      /** Format: date-time */
+      ended_at: string | null;
+      stop_reason: string | null;
+      /**
+       * Format: uuid
+       * @description The visitor pass of the workers
+       */
+      pass_id: string | null;
+      hours: components["schemas"]["WorkHours"] | null;
+      /** @description The 30 latest */
+      visits: components["schemas"]["WorkVisit"][];
+      can_change: boolean;
+      can_decide: boolean;
+    };
+    NewWork: {
+      title: string;
+      details?: string | null;
+      company?: string | null;
+      /** Format: date */
+      first_day: string;
+      /** Format: date */
+      last_day: string;
+      workers?: string[];
+    };
+    WorkerNames: {
+      names: string[];
+    };
+    WorkReply: {
+      answer?: string | null;
+    };
+    WorkLastDay: {
+      /** Format: date */
+      last_day: string;
+    };
+    WorkAtGate: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      pass_id: string;
+      unit_code: string;
+      title: string;
+      company: string | null;
+      /** Format: date */
+      last_day: string;
+      from_minute: number;
+      until_minute: number;
+      /** @description The workers can come in at this moment */
+      open_now: boolean;
+      people: components["schemas"]["Expected"][];
+    };
+    TaskListItem: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** Format: date */
+      due_on: string;
+      /** @enum {string} */
+      status: "open" | "done" | "dropped";
+      /** Format: uuid */
+      assignee_id: string;
+      assignee_name: string;
+      /** Format: date-time */
+      closed_at: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    TaskList: {
+      /**
+       * Format: date
+       * @description The day for the society, to tell what is late
+       */
+      today: string;
+      tasks: components["schemas"]["TaskListItem"][];
+    };
+    TaskPerson: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+    };
+    TaskEvent: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description For moved, the words are the day before and the day after
+       * @enum {string}
+       */
+      kind: "note" | "done" | "dropped" | "reopened" | "moved";
+      words: string | null;
+      /** Format: date-time */
+      created_at: string;
+      created_by: string;
+    };
+    TaskSource: {
+      /** @enum {string} */
+      kind: "meeting" | "resolution";
+      /** Format: uuid */
+      id: string | null;
+      /** @description Null for a reader who may not read it */
+      title: string | null;
+    };
+    Task: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** Format: date */
+      due_on: string;
+      /** @enum {string} */
+      status: "open" | "done" | "dropped";
+      /** Format: uuid */
+      assignee_id: string;
+      assignee_name: string;
+      /** Format: date-time */
+      closed_at: string | null;
+      /** Format: date-time */
+      created_at: string;
+      details: string | null;
+      created_by: string;
+      closed_by: string | null;
+      source: components["schemas"]["TaskSource"] | null;
+      version: number;
+      /** Format: date */
+      today: string;
+      history: components["schemas"]["TaskEvent"][];
+      can_manage: boolean;
+      can_finish: boolean;
+    };
+    NewTask: {
+      title: string;
+      details?: string | null;
+      /** Format: uuid */
+      assignee_id: string;
+      /** Format: date */
+      due_on: string;
+      /** Format: uuid */
+      meeting_id?: string | null;
+      /** Format: uuid */
+      resolution_id?: string | null;
+    };
+    TaskChange: {
+      title: string;
+      details: string | null;
+      /** Format: uuid */
+      assignee_id: string;
+      /** Format: date */
+      due_on: string;
+      version: number;
+    };
+    TaskWords: {
+      words?: string | null;
+    };
+    OpenTask: {
+      title: string;
+      /** Format: date */
+      due_on: string;
+    };
+    SocietyInUse: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      tenant_name: string;
+      status: string;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: int64 */
+      homes: number;
+      /**
+       * Format: int64
+       * @description Null for one to four people
+       */
+      residents_with_login: number | null;
+      /**
+       * Format: int64
+       * @description Null for one to four people
+       */
+      people_last_week: number | null;
+      /** Format: int64 */
+      undelivered: number;
+      /** Format: int64 */
+      open_problems: number;
+      /** Format: int64 */
+      failures: number;
+    };
+    PartInUse: {
+      /** @enum {string} */
+      code:
+        | "bills"
+        | "payments"
+        | "passes"
+        | "visits"
+        | "works"
+        | "requests"
+        | "bookings"
+        | "notices"
+        | "polls"
+        | "documents"
+        | "letters"
+        | "tasks";
+      /** Format: int64 */
+      times: number;
+    };
+    UsageFailure: {
+      method: string;
+      route: string;
+      code: string;
+      /** Format: int64 */
+      times: number;
+      /** Format: int64 */
+      days: number;
+      /** Format: date */
+      last_day: string;
+    };
+    UndeliveredMessages: {
+      channel: string;
+      reason: string;
+      /** Format: int64 */
+      times: number;
+    };
+    ReportedProblems: {
+      /** Format: int64 */
+      open: number;
+      /** Format: int64 */
+      all: number;
+      /** Format: int64 */
+      waiting_for_us: number;
+    };
+    SocietyInUseDetail: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      tenant_name: string;
+      status: string;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: int64 */
+      homes: number;
+      /**
+       * Format: int64
+       * @description Null for one to four people
+       */
+      residents_with_login: number | null;
+      /**
+       * Format: int64
+       * @description Null for one to four people
+       */
+      people_last_week: number | null;
+      /** Format: int64 */
+      undelivered: number;
+      /** Format: int64 */
+      open_problems: number;
+      /** Format: int64 */
+      failures: number;
+      /** @description How many days the numbers cover */
+      days: number;
+      parts: components["schemas"]["PartInUse"][];
+      failed_most: components["schemas"]["UsageFailure"][];
+      not_arrived: components["schemas"]["UndeliveredMessages"][];
+      problems: components["schemas"]["ReportedProblems"];
+    };
     UploadReport: {
       /** @description False after a check and whenever there is a mistake */
       saved: boolean;
@@ -14798,6 +15677,11 @@ export interface components {
        * @description Set for our own staff while a customer lets them look
        */
       support_until: string | null;
+      /**
+       * Format: uuid
+       * @description The picture of the society, and null without one. It changes with the picture
+       */
+      logo_id: string | null;
     };
     SwitchContext: {
       /** @enum {string} */
@@ -15686,6 +16570,8 @@ export interface components {
       agenda: string[];
       /** @description Every revision, newest first */
       minutes: components["schemas"]["Minutes"][];
+      /** @description Where people join by video */
+      video_url: string | null;
     };
     MeetingFolder: {
       papers: components["schemas"]["MeetingPapersState"] | null;
@@ -15803,6 +16689,8 @@ export interface components {
       access: components["schemas"]["PersonWithAccess"][];
       /** @description The parts of which the person who handed over saw only some */
       partly: ("approvals" | "contracts" | "access")[];
+      /** @description Of the person who leaves */
+      tasks: components["schemas"]["OpenTask"][] | null;
     };
     WaitingMatter: {
       summary: string;
@@ -15998,7 +16886,8 @@ export interface components {
         | "contract"
         | "vendor_contract"
         | "agreement"
-        | "deposit";
+        | "deposit"
+        | "task";
       /** Format: uuid */
       id: string;
       title: string;
@@ -16047,6 +16936,8 @@ export interface components {
       starts_at: string;
       venue?: string | null;
       agenda: string[];
+      /** @description Begins with https:// */
+      video_url?: string | null;
     };
     MeetingChange: {
       title: string;
@@ -16055,6 +16946,8 @@ export interface components {
       venue: string | null;
       agenda: string[];
       version: number;
+      /** @description Begins with https:// */
+      video_url: string | null;
     };
     ResolutionListItem: {
       /** Format: uuid */
@@ -17857,6 +18750,8 @@ export interface components {
       parking: string | null;
       /** @description On the way to the building of this desk */
       here: boolean;
+      /** @description The names of a group that is inside */
+      people: components["schemas"]["VisitPerson"][] | null;
     };
     Desk: {
       /**
@@ -17873,12 +18768,17 @@ export interface components {
       building_name: string;
       host_names: string;
     };
-    /** @description One of the two */
+    /** @description One of the three */
     ShownCode: {
       /** @description What the QR code holds */
       token?: string | null;
       /** @description The six digits */
       code?: string | null;
+      /**
+       * Format: uuid
+       * @description The pass of renovation work that the guard found in the list
+       */
+      pass_id?: string | null;
     };
     CheckedCode: {
       /** @enum {string} */
@@ -17907,6 +18807,10 @@ export interface components {
       inside_visit_id: string | null;
       /** Format: date-time */
       inside_since: string | null;
+      /** @description The names on a pass for a group */
+      people: components["schemas"]["Expected"][] | null;
+      /** @description Why nobody else of a group comes in now, while some are inside */
+      refused: string | null;
     };
     NewWalkIn: {
       /** Format: uuid */
@@ -17926,7 +18830,7 @@ export interface components {
       name: string;
       phone: string;
     };
-    /** @description Either a code or a visit */
+    /** @description A code, the pass of renovation work or a visit */
     Arrival: {
       token?: string | null;
       code?: string | null;
@@ -17938,6 +18842,13 @@ export interface components {
       registration?: string | null;
       /** @description Needed when the household did not answer */
       reason?: string | null;
+      /**
+       * Format: uuid
+       * @description The pass of renovation work
+       */
+      pass_id?: string | null;
+      /** @description Who of a group comes in */
+      people?: string[] | null;
     };
     NewOverride: {
       visitor_name: string;
@@ -17947,12 +18858,19 @@ export interface components {
       unit_id?: string | null;
       reason: string;
     };
-    /** @description Either a code or a visit */
+    /** @description A code, the pass of renovation work or a visit */
     Departure: {
       token?: string | null;
       code?: string | null;
       /** Format: uuid */
       visit_id?: string | null;
+      /**
+       * Format: uuid
+       * @description The pass of renovation work
+       */
+      pass_id?: string | null;
+      /** @description Who of a group leaves. Without it, everybody */
+      people?: string[] | null;
     };
     TurnedAway: {
       /** Format: uuid */
@@ -17989,6 +18907,8 @@ export interface components {
       overnight: boolean;
       /** @description The visitor gets a new code each day */
       daily_code: boolean;
+      /** Format: uuid */
+      work_id: string | null;
     };
     VisitorPassDetail: {
       /** Format: uuid */
@@ -18023,6 +18943,10 @@ export interface components {
       overnight: boolean;
       /** @description The visitor gets a new code each day */
       daily_code: boolean;
+      /** Format: uuid */
+      work_id: string | null;
+      /** @description The names of a group */
+      people: components["schemas"]["Expected"][] | null;
     };
     NewVisitorPass: {
       visitor_name: string;
@@ -18046,6 +18970,8 @@ export interface components {
       overnight?: boolean;
       /** @description The visitor opens a link to see the code of the day. Only for a pass for several visits */
       daily_code?: boolean;
+      /** @description The names of a group. They set how many people come */
+      people?: string[] | null;
     };
     DayCodeQuestion: {
       token: string;
@@ -18308,6 +19234,8 @@ export interface components {
       /** @description The caller may say that this visitor stays the night */
       can_stay: boolean;
       parking: string | null;
+      /** @description The names of a group */
+      people: components["schemas"]["VisitPerson"][] | null;
     };
     VisitAnswer: {
       reason?: string | null;
@@ -18957,6 +19885,8 @@ export interface components {
       host_names: string;
       single_use: boolean;
       open: components["schemas"]["OfflineSpan"][];
+      /** @description Those of a group who can come in now. Null for a pass without names */
+      people: components["schemas"]["OfflinePerson"][] | null;
     };
     OfflineVisit: {
       /** Format: uuid */
@@ -18972,6 +19902,8 @@ export interface components {
       registration: string | null;
       /** Format: date-time */
       entered_at: string;
+      /** @description Who of a group is inside */
+      people: components["schemas"]["OfflinePerson"][] | null;
     };
     OfflineBundle: {
       /** Format: uuid */
@@ -19010,6 +19942,8 @@ export interface components {
       visit_id?: string | null;
       /** Format: uuid */
       entry_event_id?: string | null;
+      /** @description Who of a group came in or left. Without it, everybody leaves */
+      people?: string[] | null;
     };
     OfflineEvents: {
       /** Format: uuid */
@@ -21327,6 +22261,11 @@ export interface components {
       book_id: string;
       currency: string;
       issuer: components["schemas"]["LegalEntity"];
+      /**
+       * @description Whose logo stands on it
+       * @enum {string}
+       */
+      logo: "book" | "society" | "none";
       allocations: components["schemas"]["Allocation"][];
       /** @description For the office */
       money_account: string | null;
@@ -21565,6 +22504,11 @@ export interface components {
       book_id: string;
       currency: string;
       issuer: components["schemas"]["LegalEntity"];
+      /**
+       * @description Whose logo stands on it
+       * @enum {string}
+       */
+      logo: "book" | "society" | "none";
       /** @enum {string} */
       method: "transfer" | "upi" | "cheque" | "cash" | "other";
       reference: string | null;
@@ -22437,6 +23381,11 @@ export interface components {
       month: string | null;
       currency: string;
       issuer: components["schemas"]["LegalEntity"];
+      /**
+       * @description Whose logo stands on it
+       * @enum {string}
+       */
+      logo: "book" | "society" | "none";
       address: string | null;
       tax_number: string | null;
       lines: components["schemas"]["PayerBillLine"][];
@@ -30146,6 +31095,902 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  listWorks: {
+    parameters: {
+      query?: {
+        /** @description Only what waits for an answer or goes on */
+        open?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["WorkListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  askForWork: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewWork"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getWork: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Work"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setWorkers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WorkerNames"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawWork: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  endWork: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  approveWork: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WorkReply"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  declineWork: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WorkReply"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  stopWork: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  setWorkLastDay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WorkLastDay"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getWorkHours: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["WorkHoursState"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setWorkHours: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WorkHours"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listWorksAtGate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["WorkAtGate"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listTasks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TaskList"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addTask: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewTask"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listClosedTasks: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TaskListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listTaskPeople: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TaskPerson"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listMeetingTasks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meetingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TaskList"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listResolutionTasks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resolutionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TaskList"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        officeTaskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Task"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        officeTaskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TaskChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addTaskNote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        officeTaskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TaskWords"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  finishTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        officeTaskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TaskWords"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  dropTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        officeTaskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TaskWords"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  reopenTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        officeTaskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TaskWords"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  openSocietyLogo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setSocietyLogo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  removeSocietyLogo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listSocietiesInUse: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SocietyInUse"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getSocietyUsage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SocietyInUseDetail"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
   listHandovers: {
     parameters: {
       query?: never;
@@ -32834,6 +34679,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   listVisits: {

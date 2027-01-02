@@ -48,3 +48,6 @@ SET name = @name, registered_name = @registered_name, registration_number = @reg
     timezone = @timezone, language = @language, version = version + 1, updated_at = now()
 WHERE id = @id AND version = @version
 RETURNING *;
+
+-- name: SetSocietyLogo :exec
+UPDATE platform.societies SET logo_file_id = sqlc.narg('file_id')::uuid, version = version + 1, updated_at = now() WHERE id = @id;

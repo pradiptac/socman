@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -42,7 +43,9 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/breached"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
+	"github.com/pradiptac/socman/backend/internal/platform/flood"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
+	"github.com/pradiptac/socman/backend/internal/platform/reqctx"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
 	"github.com/pradiptac/socman/backend/internal/platform/tracing"
 	"github.com/pradiptac/socman/backend/internal/poll"
@@ -63,13 +66,14 @@ const BasePath = "/api/v1"
 const requestTimeout = 30 * time.Second
 
 type Server struct {
-	db       *database.DB
-	log      *slog.Logger
-	cfg      config.Config
-	identity *identity.Service
-	routes   []httpx.Route
-	registry *prometheus.Registry
-	duration *prometheus.HistogramVec
+	byPerson, byAddress *flood.Limiter
+	db                  *database.DB
+	log                 *slog.Logger
+	cfg                 config.Config
+	identity            *identity.Service
+	routes              []httpx.Route
+	registry            *prometheus.Registry
+	duration            *prometheus.HistogramVec
 }
 
 func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Logger) (*Server, error) {
@@ -96,7 +100,7 @@ func New(cfg config.Config, db *database.DB, hasher *secure.Hasher, log *slog.Lo
 
 	gates := security.NewService(db, box, signer, cfg.SMSProvider != "")
 	s := &Server{
-		db: db, log: log, cfg: cfg, identity: people, registry: newRegistry(db),
+		db: db, log: log, cfg: cfg, byPerson: flood.New(cfg.PersonLimit), byAddress: flood.New(cfg.AddressLimit), identity: people, registry: newRegistry(db),
 		routes: slices.Concat(people.Routes(), members.Routes(), tenants.Routes(), approval.NewService(db).Routes(),
 			resident.NewService(db, members).Routes(), property.NewService(db, files).Routes(), organization.NewService(db).Routes(), letter.NewService(db).Routes(), overview.NewService(db).Routes(),
 			notification.NewService(db, box, pushKeys.Public, cfg.PushApps(), cfg.SMSProvider != "", cfg.WhatsAppProvider != "").Routes(),
@@ -161,7 +165,7 @@ func (s *Server) serve(route httpx.Route) http.Handler {
 			}
 		}()
 
-		p, err := s.admit(ctx, route, r)
+		p, err := s.admit(ctx, route, r, rec)
 		if err == nil {
 			if p != nil {
 				ctx = authorization.WithPrincipal(ctx, p)
@@ -170,6 +174,7 @@ func (s *Server) serve(route httpx.Route) http.Handler {
 		}
 		if err != nil {
 			s.recordDenial(ctx, p, route, err)
+			s.countFailure(ctx, p, route, err)
 			httpx.Fail(rec, r.WithContext(ctx), s.log, err)
 		}
 
@@ -189,9 +194,12 @@ func (s *Server) serve(route httpx.Route) http.Handler {
 }
 
 // admit applies the route's declared requirement.
-func (s *Server) admit(ctx context.Context, route httpx.Route, r *http.Request) (*authorization.Principal, error) {
+func (s *Server) admit(ctx context.Context, route httpx.Route, r *http.Request, w http.ResponseWriter) (*authorization.Principal, error) {
 	if strings.Contains(r.URL.RawQuery, "%00") {
 		return nil, httpx.ErrNUL()
+	}
+	if err := slowDown(w, route, s.byAddress, flood.Address(reqctx.From(ctx).IP)); err != nil {
+		return nil, err
 	}
 	if route.Access == httpx.Public || route.Access == httpx.ByDevice {
 		return nil, nil
@@ -199,6 +207,9 @@ func (s *Server) admit(ctx context.Context, route httpx.Route, r *http.Request) 
 	p, err := s.identity.Authenticate(ctx, s.identity.AccessToken(r))
 	if err != nil {
 		return nil, err
+	}
+	if err := slowDown(w, route, s.byPerson, p.UserID.String()); err != nil {
+		return p, err
 	}
 	if p.MFAPending() && route.Access != httpx.HalfSignedIn {
 		return p, apperr.MFARequired(route.Permission)
@@ -222,6 +233,41 @@ func (s *Server) admit(ctx context.Context, route httpx.Route, r *http.Request) 
 		return p, s.recordLook(ctx, p, route)
 	}
 	return p, nil
+}
+
+var errTooMany = apperr.New(http.StatusTooManyRequests, "TOO_MANY_REQUESTS", "That was too much at once. Wait a moment and try again.")
+
+// slowDown refuses a request that is one too many. An alarm is never one too many.
+func slowDown(w http.ResponseWriter, route httpx.Route, limit *flood.Limiter, key string) error {
+	if strings.HasPrefix(route.Permission, "security.emergency.") {
+		return nil
+	}
+	wait, ok := limit.Allow(key)
+	if ok {
+		return nil
+	}
+	w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+	return errTooMany
+}
+
+// countFailure notes for a society that something did not work, and not for whom. Our staff see from it where people get stuck.
+func (s *Server) countFailure(ctx context.Context, p *authorization.Principal, route httpx.Route, err error) {
+	if p == nil || p.SocietyID == uuid.Nil || p.SupportID != uuid.Nil || errors.Is(err, errTooMany) || errors.Is(err, context.Canceled) {
+		return
+	}
+	code := "INTERNAL"
+	var e *apperr.Error
+	if errors.As(err, &e) {
+		code = e.Code
+	}
+	// The request may have failed because its time was over.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	defer cancel()
+	if err := s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		return q.CountFailure(ctx, dbgen.CountFailureParams{TenantID: p.TenantID, SocietyID: p.SocietyID, Method: route.Method, Route: route.Path, Code: code})
+	}); err != nil {
+		s.log.ErrorContext(ctx, "could not count a failure", "error", err)
+	}
 }
 
 // recordLook keeps what our own staff opened in the audit trail of the customer. Without the record there is

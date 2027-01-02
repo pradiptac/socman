@@ -6,6 +6,8 @@
 |---|---|
 | Expect a visitor | Visitors, new pass. Say who, when, and whether it is for once. Send the code or the picture. You can cancel it at any time |
 | Invite somebody for many days | The same, "Several visits". Tick "New code each day" if an old picture of the code should open nothing. They then need internet to see the code of the day |
+| Invite a group | In the invitation, write the names below each other. Send everybody the same code. The guard ticks who has come |
+| Renovate | Renovation work, "Enter work": what is done, the days, the company and the names of the workers. The office allows it or says why not. Somebody else comes tomorrow? Change the names yourself. Make a "Code for the gate" too: with it they can come in when the gate has no internet |
 | Answer the gate | The message on your phone, or Home: let in or turn down. If nobody answers within five minutes, the guard decides and writes why |
 | Sell, give away or look for something | Buy, sell and services. Your advert stays for 30 days. Neighbours write to you in the app, or call if you enter a number. The society does not check adverts and takes no money |
 | Order from a neighbour, or sell food and crafts | Buy, sell and services, Small shops. The shop has to accept your order. You pay each other yourselves. To sell, press "Open your shop", and find out yourself whether you need a licence |
@@ -44,6 +46,7 @@
 | Join a group | Groups. The others in it see your name and home. Its notices and polls then reach you |
 | Get a letter from the society | Letters, "Ask for a letter": that nothing is unpaid, where you live, permission for work, or what your society offers. You get a message when it is ready. Print it or save it as PDF. Whoever gets it can scan its code to see that it is genuine |
 | See what is coming up | Calendar |
+| Join a meeting by video | Meetings, the meeting, "Join by video" |
 | Read the accounts before the annual meeting | Meetings, the meeting, "Read the papers". For owners |
 | Look after a group | Groups, open yours: write to it, start a poll, let people in |
 | Book the club | Clubs, if your society has one and you are a member |

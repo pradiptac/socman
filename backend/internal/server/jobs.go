@@ -19,6 +19,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/maintenance"
 	"github.com/pradiptac/socman/backend/internal/mydata"
 	"github.com/pradiptac/socman/backend/internal/notification"
+	"github.com/pradiptac/socman/backend/internal/organization"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
 	"github.com/pradiptac/socman/backend/internal/platform/mail"
@@ -87,7 +88,7 @@ func NewJobs(cfg config.Config, db *database.DB, hasher *secure.Hasher, sender m
 	handlers := identity.NewService(db, hasher, box, cfg.PublicURL).Handlers(sender)
 	for _, more := range []map[string]outbox.Handler{
 		notification.Handlers(out), document.Handlers(files, scanner), approval.Handlers(), maintenance.Handlers(), finance.Handlers(), property.Handlers(),
-		club.Handlers(), amenity.Handlers(), poll.Handlers(), community.Handlers(), procurement.Handlers(), hr.Handlers(), reporting.Handlers(files),
+		club.Handlers(), amenity.Handlers(), poll.Handlers(), community.Handlers(), procurement.Handlers(), hr.Handlers(), organization.Handlers(), reporting.Handlers(files),
 		subscription.Handlers(sender, cfg.PublicURL), support.Handlers(sender, cfg.PublicURL), security.Handlers(out.SMS), recovery.Handlers(sender, cfg.PublicURL),
 	} {
 		maps.Copy(handlers, more)
@@ -118,5 +119,6 @@ func (j Jobs) Sweep(ctx context.Context, q *dbgen.Queries) error {
 	_, throttleErr := q.PurgeExpiredThrottles(ctx)
 	_, devicesErr := q.PurgePushDevices(ctx)
 	codesErr := q.DropOldDayCodes(ctx)
-	return errors.Join(keysErr, throttleErr, devicesErr, codesErr, reporting.RemoveExpired(ctx, q, j.files), subscription.NewDays(ctx, q), finance.PrepareDue(ctx, q), finance.ValueDue(ctx, q), amenity.LookAgain(ctx, q))
+	failuresErr := q.DropOldFailures(ctx)
+	return errors.Join(keysErr, failuresErr, throttleErr, devicesErr, codesErr, reporting.RemoveExpired(ctx, q, j.files), subscription.NewDays(ctx, q), finance.PrepareDue(ctx, q), finance.ValueDue(ctx, q), amenity.LookAgain(ctx, q))
 }

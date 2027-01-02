@@ -365,6 +365,7 @@ type Payment struct {
 	BookID      uuid.UUID         `json:"book_id"`
 	Currency    string            `json:"currency"`
 	Issuer      accounting.Issuer `json:"issuer"`
+	Logo        string            `json:"logo"`
 	Allocations []Allocated       `json:"allocations"`
 	// The rest is for the office.
 	MoneyAccount *string    `json:"money_account"`
@@ -405,6 +406,7 @@ func (s *Service) Payment(ctx context.Context, p *authorization.Principal, id uu
 			return err
 		}
 		out = Payment{PaymentListItem: paymentItem(r.FinancePayment, r.UnitCode, r.Purpose), BookID: b.ID, Currency: b.Currency}
+		out.Logo = logoOf(b)
 		if out.Issuer, err = accounting.IssuerOf(ctx, q, b); err != nil {
 			return err
 		}

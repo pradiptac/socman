@@ -6,6 +6,7 @@ import { FormDialog, Input, TextArea } from "@/components/forms";
 import { api, call, type Permission, type Role } from "@/lib/api/client";
 import { text } from "@/lib/forms";
 import { say, t } from "@/lib/language";
+import { roleName } from "@/lib/standard-names";
 
 import { areaOf, areas } from "./words";
 
@@ -34,7 +35,7 @@ export function OwnRole({
   const offered = rights.filter((right) => right.may_give || has.includes(right.code));
   return (
     <FormDialog
-      title={role ? t("Change {name}", { name: role.name }) : t("Make your own role")}
+      title={role ? t("Change {name}", { name: roleName(role.name) }) : t("Make your own role")}
       schema={roleForm}
       defaults={{ name: role?.name ?? "", description: role?.description ?? "", permissions: has }}
       save={role ? t("Save changes") : t("Make role")}

@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+import { SocietyLogo } from "@/components/society-logo";
 import { Badge, Button, Panel } from "@/components/ui";
 import { api, call, type BillLook } from "@/lib/api/client";
 import { canPrint, print } from "@/lib/app";
 import { t } from "@/lib/language";
+import { useCurrent } from "@/lib/session";
 
 /** The logo that a society puts on its bills. The bill is right without it, so a failure stays silent. */
 export function Logo({ bookId }: { bookId: string }) {
@@ -24,13 +26,24 @@ export function Logo({ bookId }: { bookId: string }) {
   return <img src={logo.data.url} alt="" className="max-h-20 max-w-48 object-contain" />;
 }
 
+/** Bills and receipts without a logo of their own have that of the society. */
+function OfSociety() {
+  const { society_id, logo_id } = useCurrent().me.context;
+  return (
+    <SocietyLogo
+      society={{ id: society_id, logo_id }}
+      className="max-h-20 max-w-48 object-contain"
+    />
+  );
+}
+
 /** A bill or receipt, laid out so that it can be printed as it is. */
 export function Sheet({
   issuer,
   name,
   badge,
   facts,
-  bookId,
+  logo,
   look,
   children,
 }: {
@@ -43,8 +56,8 @@ export function Sheet({
   name: string;
   badge?: [words: string, attention: boolean];
   facts: [string, ReactNode][];
-  /** For what the society chose for its bills. */
-  bookId?: string;
+  /** Whose logo stands on it. A page without signing in shows none. */
+  logo?: { bookId: string; of: "book" | "society" | "none" };
   look?: BillLook;
   children: ReactNode;
 }) {
@@ -68,7 +81,8 @@ export function Sheet({
               .join(", ")}
           </p>
         </div>
-        {bookId && look?.has_logo && <Logo bookId={bookId} />}
+        {logo?.of === "book" && <Logo bookId={logo.bookId} />}
+        {logo?.of === "society" && <OfSociety />}
       </div>
       {/* A drawing, because the security policy refuses a style that names a colour. */}
       <svg aria-hidden className="mb-8 h-[3px] w-full text-primary">

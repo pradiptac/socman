@@ -13,6 +13,7 @@ import { formatDay, formatMoney, today, typedMoney } from "@/lib/format";
 import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
+import { accountName } from "@/lib/standard-names";
 
 import { useAccounts, useBooks, useMoneyAccounts } from "./data";
 import { AccountsTabs, InBook, Sums } from "./frame";
@@ -191,7 +192,7 @@ const holds = (accounts: BookAccount[]): [string, string][] =>
         account.type === "asset" &&
         (!account.purpose || account.purpose === "fixed_deposits"),
     )
-    .map((account) => [account.id, account.name]);
+    .map((account) => [account.id, accountName(account.name)]);
 
 function AddFixedDeposit({
   book,
@@ -270,7 +271,7 @@ function AddFixedDeposit({
             options={[
               ...banks.data
                 .filter((account) => account.status === "active")
-                .map((account): [string, string] => [account.id, account.name]),
+                .map((account): [string, string] => [account.id, accountName(account.name)]),
               [before, t("It is in the books already")],
             ]}
           />
@@ -583,14 +584,14 @@ function BankPaid({
             name="money_account_id"
             label={t("Arrived in")}
             empty={t("Choose one")}
-            options={usable.map((account) => [account.id, account.name])}
+            options={usable.map((account) => [account.id, accountName(account.name)])}
           />
           <Select
             form={form}
             name="account_id"
             label={t("Account for the interest")}
             empty={t("Choose one")}
-            options={income.map((account) => [account.id, account.name])}
+            options={income.map((account) => [account.id, accountName(account.name)])}
           />
         </>
       )}

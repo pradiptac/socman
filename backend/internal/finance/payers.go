@@ -727,6 +727,7 @@ type PayerBill struct {
 	Month     pgtype.Date       `json:"month"`
 	Currency  string            `json:"currency"`
 	Issuer    accounting.Issuer `json:"issuer"`
+	Logo      string            `json:"logo"`
 	Address   *string           `json:"address"`
 	TaxNumber *string           `json:"tax_number"`
 	Lines     []PayerBillLine   `json:"lines"`
@@ -783,6 +784,7 @@ func (s *Service) PayerBill(ctx context.Context, p *authorization.Principal, id 
 			PayerBillItem: PayerBillItem{x.ID, x.PayerID, x.Label, x.BillTo, x.IssueOn, x.DueOn, x.TotalMinor, x.CreditedMinor, x.PaidMinor, x.OpenMinor, x.Status, r.Title},
 			BookID:        b.ID, RunID: x.RunID, Month: r.Month, Currency: b.Currency, Address: x.Address, TaxNumber: x.TaxNumber,
 		}
+		out.Logo = logoOf(b)
 		if out.Issuer, err = accounting.IssuerOf(ctx, q, b); err != nil {
 			return err
 		}

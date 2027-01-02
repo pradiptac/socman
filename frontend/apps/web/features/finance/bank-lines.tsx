@@ -35,6 +35,7 @@ import { formatDate, formatDay, formatMoney, typedMoney } from "@/lib/format";
 import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
+import { accountName } from "@/lib/standard-names";
 
 import { useBooks, useMoneyAccounts } from "./data";
 import { InBook } from "./frame";
@@ -234,7 +235,7 @@ function Account({
           <>
             <p className="mb-4">
               <Link href={`/bank/${id}`} className="link">
-                {account.name}
+                {accountName(account.name)}
               </Link>
             </p>
             {children(account.name)}

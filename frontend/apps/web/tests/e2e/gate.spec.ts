@@ -54,12 +54,16 @@ async function enter(page: Page, code: string) {
 }
 
 /** Invites someone and returns what the message to them holds. */
-async function invite(page: Page, name: string, several = false) {
+async function invite(page: Page, name: string, several = false, people: string[] = []) {
   await go(page, "Visitors");
   await page.getByRole("button", { name: "Invite a visitor" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name of the visitor").fill(name);
-  await dialog.getByLabel("How many people").fill("2");
+  if (people.length) {
+    await dialog.getByLabel("Names of a group (optional)").fill(people.join("\n"));
+    await expect(dialog.getByLabel("How many people")).toHaveCount(0);
+    await inspect(page, "phone-invite-group");
+  } else await dialog.getByLabel("How many people").fill("2");
   if (several) {
     await dialog.getByLabel("How often").selectOption("Several visits");
     const day = await dialog.getByLabel("From", { exact: true }).inputValue();
@@ -433,11 +437,109 @@ test("household help, parcels, incidents and people who are not let in", async (
   await endShift(guard);
 });
 
+test("a group and workers come in one after the other", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const host = await hostPhone(browser);
+  const band = await invite(host, "Wedding band", false, ["Asha Singer", "Binu Drummer"]);
+
+  // The home enters its work, and the office says at which hours and whether.
+  await go(host, "Renovation work");
+  await host.getByRole("button", { name: "Enter work" }).click();
+  const asks = host.getByRole("dialog");
+  await asks.getByLabel("What is done").fill("New bathroom");
+  const today = await asks.getByLabel("First day").getAttribute("min");
+  await asks.getByLabel("First day").fill(today!);
+  await asks.getByLabel("Last day").fill(today!);
+  await asks.getByLabel("Names of the workers").fill("Mohan Mason\nmohan mason");
+  await asks.getByRole("button", { name: "Ask the office" }).click();
+  await expect(asks.getByText(/is there twice/)).toBeVisible();
+  await inspect(host, "phone-work-enter");
+  await asks.getByLabel("Names of the workers").fill("Mohan Mason\nPriya Plumber");
+  await asks.getByRole("button", { name: "Ask the office" }).click();
+  await expect(host.getByRole("heading", { level: 1, name: "New bathroom" })).toBeVisible();
+  await expect(host.getByText("Waits for the office")).toBeVisible();
+
+  const office = await (await browser.newContext()).newPage();
+  const dialog = office.getByRole("dialog");
+  await signIn(office, "secretary@example.com");
+  await go(office, "Renovation work");
+  await expect(office.getByText(/^Work is allowed at these times/)).toBeVisible();
+  await office.getByRole("button", { name: "Hours for work" }).click();
+  await dialog.getByLabel("From this time").fill("00:00");
+  await dialog.getByLabel("Until this time").fill("23:59");
+  await dialog.getByLabel("Sunday").check();
+  await inspect(office, "work-hours");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(office.getByText(/Every day, 00:00 to 24:00/)).toBeVisible();
+  await office.getByLabel("Only what waits or is going on").check();
+  await expect(office.getByRole("link", { name: /^New bathroom/ })).toBeVisible();
+  await inspect(office, "works");
+  await office.getByRole("link", { name: /^New bathroom/ }).click();
+  await office.getByRole("button", { name: "Allow the work" }).click();
+  await dialog.getByLabel(/^What the home has to keep to/).fill("No drilling before ten.");
+  await inspect(office, "work-allow");
+  await dialog.getByRole("button", { name: "Allow the work" }).click();
+  await expect(office.getByText(/^The work is allowed\./)).toBeVisible();
+  await host.reload();
+  await expect(host.getByText("The office writes: No drilling before ten.")).toBeVisible();
+  await expect(host.getByText("Priya Plumber")).toBeVisible();
+  await inspect(host, "phone-work");
+
+  const guard = await (await browser.newContext(tabletSize)).newPage();
+  await startShift(guard);
+  const gate = guard.getByRole("dialog");
+  await enter(guard, band.digits);
+  await expect(gate.getByText("Who has come?")).toBeVisible();
+  await gate.getByRole("button", { name: "Let in" }).click();
+  await expect(gate.getByText("Tick at least one name.")).toBeVisible();
+  await gate.getByLabel("Asha Singer").check();
+  await inspect(guard, "tablet-group");
+  await gate.getByRole("button", { name: "Let in" }).click();
+  await expect(guard.getByText("One person of “Wedding band” came in.")).toBeVisible();
+  // The other one comes later, with the same code.
+  await enter(guard, band.token);
+  await expect(gate.getByLabel("Asha Singer")).toHaveCount(0);
+  await gate.getByLabel("Binu Drummer").check();
+  await gate.getByRole("button", { name: "Let in" }).click();
+  await expect(gate).toHaveCount(0);
+  await enter(guard, band.token);
+  await gate.getByRole("button", { name: "Tick all" }).click();
+  await gate.getByRole("button", { name: "Record exit" }).click();
+  await expect(guard.getByText("2 people of “Wedding band” left.")).toBeVisible();
+  await enter(guard, band.digits);
+  await expect(guard.getByText(/has been used/)).toBeVisible();
+
+  // Workers need no code.
+  const works = guard.getByRole("region", { name: "Renovation work today" });
+  await expect(works.getByText(/Mohan Mason, Priya Plumber/)).toBeVisible();
+  await inspect(guard, "tablet-works");
+  await works.getByRole("button", { name: /^In or out ?: B-201, New bathroom/ }).click();
+  await gate.getByLabel("Mohan Mason").check();
+  await gate.getByRole("button", { name: "Let in" }).click();
+  await expect(guard.getByText("One person of “New bathroom” came in.")).toBeVisible();
+  await guard.getByRole("button", { name: "Record exit of New bathroom" }).click();
+  await gate.getByLabel("Mohan Mason").check();
+  await gate.getByRole("button", { name: "Record exit" }).click();
+  await expect(guard.getByText("One person of “New bathroom” left.")).toBeVisible();
+  await endShift(guard);
+
+  await host.reload();
+  await expect(host.getByRole("heading", { name: "When workers came" })).toBeVisible();
+  await host.getByRole("button", { name: "The work is finished" }).click();
+  await asks.getByRole("button", { name: "It is finished" }).click();
+  await expect(host.getByText(/^The work is finished\./)).toBeVisible();
+  await go(host, "Visitors");
+  await host.getByRole("link", { name: "Wedding band" }).first().click();
+  await expect(host.getByText("Names of the group")).toBeVisible();
+  await inspect(host, "phone-group-visit");
+});
+
 test("a gate goes on without a connection, and nothing is lost or left behind", async ({
   browser,
 }) => {
   const host = await hostPhone(browser);
   const known = await invite(host, "Olga Offline");
+  const team = await invite(host, "Cricket team", false, ["Ravi", "Sunil"]);
 
   // A supervisor prepares the device.
   const context = await browser.newContext(tabletSize);
@@ -512,12 +614,27 @@ test("a gate goes on without a connection, and nothing is lost or left behind", 
   expect(stored).not.toContain("Olga");
   expect(stored).not.toContain("B-201");
 
+  // A group is ticked off by name here too.
+  await enter(page, team.token);
+  await dialog.getByLabel("Ravi").check();
+  await inspect(page, "tablet-offline-group");
+  await dialog.getByRole("button", { name: "Let in" }).click();
+  await expect(page.getByText(/^Cricket team came in/)).toBeVisible();
+  await enter(page, team.token);
+  await expect(dialog.getByLabel("Sunil")).toBeVisible();
+  await expect(dialog.getByLabel("Ravi")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
   await context.setOffline(false);
   await page.getByRole("link", { name: "Go back to the gate and send what was recorded" }).click();
   await expect(page.getByText(/recorded without a connection broke a rule/)).toBeVisible();
   await expect(page.getByText(/Everything is sent/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Record exit of Late Guest" })).toBeVisible();
   await inspect(page, "tablet-back");
+  await page.getByRole("button", { name: "Record exit of Cricket team" }).click();
+  await dialog.getByLabel("Ravi").check();
+  await dialog.getByRole("button", { name: "Record exit" }).click();
+  await expect(page.getByText("One person of “Cricket team” left.")).toBeVisible();
   // Whoever signs out leaves nothing behind either, and can go on later.
   expect(await keptOn(page)).toEqual([1, 0]);
   await page.getByRole("button", { name: "Menu" }).click();

@@ -34,6 +34,7 @@ import { formatDateTime, formatDay, formatMoney } from "@/lib/format";
 import { say, t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
+import { accountName } from "@/lib/standard-names";
 
 import { useOptions, usePlaces } from "./data";
 import { Back, BudgetNote, InPlace, OpenOnly, PurchasingTabs, StateBadge } from "./frame";
@@ -221,7 +222,7 @@ export function NewRequest({
               name="account_id"
               label={t("Paid from the budget for")}
               empty={t("Purchasing decides")}
-              options={accounts.map((account) => [account.id, account.name])}
+              options={accounts.map((account) => [account.id, accountName(account.name)])}
             />
           </div>
         </>
@@ -420,7 +421,11 @@ export function RequestDetails({ id }: { id: string }) {
                     </p>
                   )}
                   {r.account_name && r.status === "accepted" && !r.order_id && (
-                    <BudgetNote budget={r.budget} account={r.account_name} currency={r.currency} />
+                    <BudgetNote
+                      budget={r.budget}
+                      account={accountName(r.account_name)}
+                      currency={r.currency}
+                    />
                   )}
                 </Panel>
                 <Wanted request={r} />

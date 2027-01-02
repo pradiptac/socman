@@ -18,7 +18,7 @@ import { seesDues } from "@/lib/navigation";
 import { useCurrent } from "@/lib/session";
 
 import { InviteAll } from "./invite-all";
-import { brings, emptyTable, tables, type Kind } from "./words";
+import { brings, emptyTable, tables, type Kind, inTable } from "./words";
 
 export function BringIn() {
   const { can, may } = useCurrent();
@@ -250,9 +250,7 @@ function Upload({ kind }: { kind: Kind }) {
             <tbody>
               {table.columns.map(([name, about, required]) => (
                 <tr key={name}>
-                  <td lang="en" className="font-semibold whitespace-nowrap">
-                    {name}
-                  </td>
+                  <td className="font-semibold whitespace-nowrap">{inTable(name)}</td>
                   <td>
                     {about}
                     {required && <span className="text-muted-foreground"> {t("Required.")}</span>}
@@ -529,7 +527,7 @@ function Problems({ report, name }: { report: UploadReport; name: string }) {
               <td data-label={t("Row")} className="tabular-nums">
                 {problem.row}
               </td>
-              <td data-label={t("Column")}>{problem.column}</td>
+              <td data-label={t("Column")}>{inTable(problem.column)}</td>
               <td>{problem.message}</td>
             </tr>
           ))}

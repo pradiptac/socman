@@ -16,6 +16,7 @@ import {
 import { chosen, money, optionalMoney, optionalText, text, useIdempotencyKey } from "@/lib/forms";
 import { formatMoney, typedMoney } from "@/lib/format";
 import { t } from "@/lib/language";
+import { accountName } from "@/lib/standard-names";
 
 import { useAccounts, useBook, useMoneyAccounts } from "./data";
 import { methods } from "./words";
@@ -134,7 +135,7 @@ export function PayBack({
               empty={t("Choose one")}
               options={accounts.data
                 .filter((account) => account.status === "active")
-                .map((account) => [account.id, account.name])}
+                .map((account) => [account.id, accountName(account.name)])}
             />
             <Input form={form} name="reference" label={t("Reference (optional)")} />
           </div>
@@ -203,7 +204,7 @@ export function KeepDeposit({
               empty={t("Choose one")}
               options={accounts.data
                 .filter((account) => account.status === "active" && account.type === "income")
-                .map((account) => [account.id, account.name])}
+                .map((account) => [account.id, accountName(account.name)])}
             />
           </div>
           <TextArea form={form} name="reason" label={t("Reason")} rows={3} />

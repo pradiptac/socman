@@ -85,6 +85,10 @@ func (s *Service) ReadCode(ctx context.Context, q *dbgen.Queries, r Reader, toke
 	if again, err := q.JustLetThrough(ctx, dbgen.JustLetThroughParams{DeviceID: r.ID, Since: time.Now().Add(-twice), PassID: c.PassID, HelperID: c.HelperID}); err != nil || again {
 		return Seen{Outcome: Ignored, Reason: "twice"}, err
 	}
+	// Somebody has to look who of the names it is.
+	if a.group() {
+		return ask("group"), nil
+	}
 	if g.BuildingID != nil {
 		if a.visit == nil {
 			return ask("not_inside"), nil

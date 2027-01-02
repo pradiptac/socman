@@ -29,6 +29,11 @@ export function navigation(me: Me): NavItem[] {
         label: t("Reports from societies"),
       },
     kind === "platform" &&
+      can("platform.usage.view") && {
+        href: "/societies-in-use",
+        label: t("Societies in use"),
+      },
+    kind === "platform" &&
       can("platform.recovery.view") && { href: "/recovery", label: t("Account recovery") },
     kind === "platform" &&
       can("platform.installation.view") && { href: "/installations", label: t("Installations") },
@@ -115,6 +120,7 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
       also: ["/find-help", "/helper-pay"],
     },
     can("security.parcel.view") && { href: "/parcels", label: t("Parcels") },
+    can("security.work.view") && { href: "/works", label: t("Renovation work") },
     can("security.material.view") && { href: "/material", label: t("Things that leave") },
     maintenance(me),
     can("finance.invoice.view") &&
@@ -177,6 +183,7 @@ function societyScreens(me: Me, can: (permission: string) => boolean): (NavItem 
     },
     can("community.pet.view") && { href: "/pets", label: t("Pets") },
     { href: "/calendar", label: t("Calendar") },
+    can("society.task.view") && { href: "/tasks", label: t("Tasks") },
     decides(can) && { href: "/approvals", label: t("Approvals") },
     can("society.notice.view") && { href: "/notices", label: t("Notices") },
     can("society.poll.view") && { href: "/polls", label: t("Polls") },

@@ -4,7 +4,7 @@ test("a society administrator manages people and roles, in their society only", 
   page,
   browser,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   await signIn(page, "palm.admin@example.com");
   await turnOnTwoStep(page);
   await page.getByRole("link", { name: "People" }).click();
@@ -172,6 +172,30 @@ test("a society administrator manages people and roles, in their society only", 
   await page.getByRole("link", { name: "Society details" }).click();
   await expect(page.getByRole("heading", { name: "Palm Grove Heights" })).toBeVisible();
   const address = page.url();
+
+  // Its logo stands above every screen of everybody, and goes again.
+  await page.getByRole("button", { name: "Add a logo" }).click();
+  await page
+    .getByRole("dialog")
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "logo.png",
+      mimeType: "image/png",
+      buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 80, height: 80 } }),
+    });
+  await page.getByRole("dialog").getByRole("button", { name: "Use this logo" }).click();
+  await expect(page.getByText(/^The logo was saved/)).toBeVisible();
+  const plate = { name: /^Palm Grove Heights/ };
+  const logo = page.getByRole("button", plate).locator("img");
+  await expect(logo).toBeVisible({ timeout: 15_000 });
+  await inspect(page, "society-logo");
+  await tanvi.reload();
+  await expect(tanvi.getByRole("button", plate).locator("img")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Remove the logo" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.getByText("There is no logo yet.")).toBeVisible();
+  await expect(logo).toHaveCount(0);
+
   const stranger = await (await browser.newContext()).newPage();
   await signIn(stranger, "sunrise.admin@example.com");
   await turnOnTwoStep(stranger);

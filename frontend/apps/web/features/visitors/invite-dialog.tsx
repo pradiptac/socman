@@ -2,12 +2,13 @@
 
 import { z } from "zod";
 
-import { FormDialog, Input, Select, Tick } from "@/components/forms";
+import { FormDialog, Input, Select, TextArea, Tick } from "@/components/forms";
 import { purposes } from "@/features/gate/words";
 import { choices, codesOf } from "@/features/property/words";
 import { unitChoices, useMyRecord } from "@/features/residents/use-my-record";
 import { api, call, type GateCode, type NewVisitorPass } from "@/lib/api/client";
 import { chosen, day, headcount, optionalText, text } from "@/lib/forms";
+import { nameList } from "@/features/works/names";
 import { today } from "@/lib/format";
 import { say, t } from "@/lib/language";
 
@@ -19,6 +20,7 @@ const invitation = z
     visitor_name: text(120),
     purpose: z.enum(codesOf(purposes)),
     party_size: headcount,
+    people: nameList(50),
     often: z.enum(["once", "several"]),
     first_day: day,
     last_day: z.string(),
@@ -60,6 +62,7 @@ export function InviteDialog({
         visitor_name: "",
         purpose: "guest",
         party_size: "1",
+        people: "",
         often: "once",
         first_day: today(),
         last_day: "",
@@ -79,7 +82,8 @@ export function InviteDialog({
         const body: NewVisitorPass = {
           visitor_name: v.visitor_name,
           purpose: v.purpose,
-          party_size: v.party_size,
+          party_size: v.people.length || v.party_size,
+          people: v.people.length > 0 ? v.people : null,
           registration: v.registration,
           phone: v.phone,
           single_use: !several,
@@ -121,13 +125,24 @@ export function InviteDialog({
             )}
             <Input form={form} name="visitor_name" label={t("Name of the visitor")} />
             <Select form={form} name="purpose" label={t("Comes for")} options={choices(purposes)} />
-            <Input
+            {!form.watch("people").trim() && (
+              <Input
+                form={form}
+                name="party_size"
+                type="number"
+                min={1}
+                max={50}
+                label={t("How many people")}
+              />
+            )}
+            <TextArea
               form={form}
-              name="party_size"
-              type="number"
-              min={1}
-              max={50}
-              label={t("How many people")}
+              name="people"
+              rows={3}
+              label={t("Names of a group (optional)")}
+              hint={t(
+                "One name on each line. The guard then ticks who comes and who leaves, and nobody else of them gets in.",
+              )}
             />
             <Select
               form={form}

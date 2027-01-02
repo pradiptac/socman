@@ -86,6 +86,14 @@ test("platform staff create a customer, whose administrator sets it up", async (
   await expect(customer.getByRole("button", { name: "Add society" })).toHaveCount(0);
   await inspect(customer, "suspended");
 
+  // How each society gets on, in numbers.
+  await page.getByRole("link", { name: "Societies in use" }).click();
+  await inspect(page, "societies-in-use");
+  await page.getByRole("link", { name: "Lakeview Residency" }).click();
+  await expect(page.getByRole("heading", { name: "What they use" })).toBeVisible();
+  await expect(page.getByText("Visits at the gate")).toBeVisible();
+  await inspect(page, "society-in-use");
+
   await page.getByRole("link", { name: "Audit trail" }).click();
   await expect(page.getByText("Reason: Contract ended")).toBeVisible();
   await readInHindi(page, ["/"], true);

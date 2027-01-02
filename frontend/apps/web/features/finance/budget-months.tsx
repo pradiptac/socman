@@ -11,6 +11,7 @@ import { optionalMoney } from "@/lib/forms";
 import { formatMoney, formatMonth, today, typedMoney } from "@/lib/format";
 import { t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
+import { accountName } from "@/lib/standard-names";
 
 import { useBooks } from "./data";
 
@@ -88,7 +89,7 @@ export function BudgetByMonth({ book, yearId }: { book: Book; yearId: string }) 
                           <option value={everything}>{t("All accounts with a budget")}</option>
                           {planned.map((each) => (
                             <option key={each.account_id} value={each.account_id}>
-                              {each.code} {each.name}
+                              {each.code} {accountName(each.name)}
                             </option>
                           ))}
                         </select>
@@ -163,7 +164,7 @@ function EditMonths({
 }) {
   return (
     <FormDialog
-      title={t("Months of {name}", { name: line.name })}
+      title={t("Months of {name}", { name: accountName(line.name) })}
       schema={z.object({ months: z.array(optionalMoney(book.currency)) })}
       defaults={{
         months: line.months.map((month) =>
@@ -183,7 +184,7 @@ function EditMonths({
             },
           }),
         );
-        await onDone(t("The months of {name} were saved.", { name: line.name }));
+        await onDone(t("The months of {name} were saved.", { name: accountName(line.name) }));
       }}
     >
       {(form) => (

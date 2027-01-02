@@ -2,6 +2,7 @@ package organization
 
 import (
 	"context"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -61,10 +62,12 @@ type Meeting struct {
 	Title         string     `json:"title"`
 	StartsAt      time.Time  `json:"starts_at"`
 	Venue         *string    `json:"venue"`
-	Status        string     `json:"status"`
-	CancelReason  *string    `json:"cancel_reason"`
-	Version       int32      `json:"version"`
-	Agenda        []string   `json:"agenda"`
+	// VideoURL is where people join by video. The meeting takes place in another program.
+	VideoURL     *string  `json:"video_url"`
+	Status       string   `json:"status"`
+	CancelReason *string  `json:"cancel_reason"`
+	Version      int32    `json:"version"`
+	Agenda       []string `json:"agenda"`
 	// Minutes holds every revision, newest first.
 	Minutes []Minutes `json:"minutes"`
 }
@@ -81,7 +84,7 @@ func (s *Service) Meeting(ctx context.Context, p *authorization.Principal, id uu
 		}
 		minutes, err := q.ListMinutes(ctx, id)
 		out = Meeting{
-			m.ID, m.Kind, m.CommitteeID, m.CommitteeName, m.Title, m.StartsAt, m.Venue, m.Status, m.CancelReason, m.Version, agenda,
+			m.ID, m.Kind, m.CommitteeID, m.CommitteeName, m.Title, m.StartsAt, m.Venue, m.VideoUrl, m.Status, m.CancelReason, m.Version, agenda,
 			httpx.Convert(minutes, func(r dbgen.ListMinutesRow) Minutes {
 				return Minutes{r.Revision, r.Body, r.RecordedAt, r.RecordedByName}
 			}),
@@ -95,14 +98,23 @@ type MeetingDetails struct {
 	Title    string    `json:"title"`
 	StartsAt time.Time `json:"starts_at"`
 	Venue    *string   `json:"venue"`
+	VideoURL *string   `json:"video_url"`
 	Agenda   []string  `json:"agenda"`
 }
 
 func (in *MeetingDetails) check(v *validate.Validator) {
-	in.Title, in.Venue = strings.TrimSpace(in.Title), validate.Clean(in.Venue)
+	in.Title, in.Venue, in.VideoURL = strings.TrimSpace(in.Title), validate.Clean(in.Venue), validate.Clean(in.VideoURL)
 	v.Text("title", in.Title, maxTitle)
 	v.Check(in.StartsAt.Year() >= 1900 && in.StartsAt.Year() <= 2200, "starts_at", "Choose a date and time.")
 	v.Optional("venue", in.Venue, 200)
+	if in.VideoURL != nil {
+		link, err := url.Parse(*in.VideoURL)
+		v.Check(err == nil && link.Scheme == "https" && link.Host != "" && link.User == nil && !strings.ContainsAny(*in.VideoURL, " \t\n") && len(*in.VideoURL) <= 500,
+			"video_url", "Copy the whole link of the video meeting. It begins with https://.")
+		if err == nil && link.Scheme == "https" {
+			*in.VideoURL = "https" + (*in.VideoURL)[len("https"):]
+		}
+	}
 	v.Check(len(in.Agenda) <= 50, "agenda", "List at most 50 items.")
 	for i, item := range in.Agenda {
 		in.Agenda[i] = strings.TrimSpace(item)
@@ -127,7 +139,7 @@ func (s *Service) CreateMeeting(ctx context.Context, p *authorization.Principal,
 		}
 		id, err := q.CreateMeeting(ctx, dbgen.CreateMeetingParams{
 			TenantID: p.TenantID, SocietyID: societyID, CommitteeID: in.CommitteeID, Kind: in.Kind,
-			Title: in.Title, StartsAt: in.StartsAt, Venue: in.Venue, CreatedBy: p.UserID,
+			Title: in.Title, StartsAt: in.StartsAt, Venue: in.Venue, VideoUrl: in.VideoURL, CreatedBy: p.UserID,
 		})
 		if database.Violated(err) == "meetings_tenant_id_society_id_committee_id_fkey" {
 			return id, apperr.Invalid(apperr.Detail{Field: "committee_id", Message: "Choose a committee of this society."})
@@ -163,7 +175,7 @@ func (s *Service) UpdateMeeting(ctx context.Context, p *authorization.Principal,
 		if m.Status != "scheduled" {
 			return errMeetingClosed
 		}
-		n, err := q.UpdateMeeting(ctx, dbgen.UpdateMeetingParams{Title: in.Title, StartsAt: in.StartsAt, Venue: in.Venue, ID: id, Version: in.Version})
+		n, err := q.UpdateMeeting(ctx, dbgen.UpdateMeetingParams{Title: in.Title, StartsAt: in.StartsAt, Venue: in.Venue, VideoUrl: in.VideoURL, ID: id, Version: in.Version})
 		if err := one(n, err, apperr.StaleVersion()); err != nil {
 			return err
 		}
@@ -181,7 +193,7 @@ func (s *Service) UpdateMeeting(ctx context.Context, p *authorization.Principal,
 		if !slices.Equal(before, in.Agenda) {
 			meta["agenda"] = map[string]any{"from": before, "to": in.Agenda}
 		}
-		if !in.StartsAt.Equal(m.StartsAt) || text(in.Venue) != text(m.Venue) {
+		if !in.StartsAt.Equal(m.StartsAt) || text(in.Venue) != text(m.Venue) || text(in.VideoURL) != text(m.VideoUrl) {
 			moved := m
 			moved.Title, moved.StartsAt = in.Title, in.StartsAt
 			if err := announceMeeting(ctx, q, p, "Meeting moved", moved); err != nil {

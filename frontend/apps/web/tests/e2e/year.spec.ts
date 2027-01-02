@@ -106,6 +106,65 @@ test("the office writes a letter that anybody can check", async ({ browser }) =>
   await expect(office.getByText("The letter was declined.")).toBeVisible();
 });
 
+test("tasks come from a meeting by video, and are done", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const office = await as(browser, "secretary@example.com");
+  const dialog = office.getByRole("dialog");
+  await office.getByRole("navigation").getByRole("link", { name: "Meetings" }).click();
+  await office.getByRole("button", { name: "Plan a meeting" }).click();
+  await dialog.getByLabel("Title").fill("Talk about the garden");
+  await dialog.getByLabel("Date and time").fill("2030-01-10T18:30");
+  await dialog.getByLabel("Link to a video meeting (optional)").fill("meet.example.com/garden");
+  await dialog.getByRole("button", { name: "Plan meeting" }).click();
+  await expect(dialog.getByText(/It begins with https/)).toBeVisible();
+  await dialog
+    .getByLabel("Link to a video meeting (optional)")
+    .fill("https://meet.example.com/garden");
+  await dialog.getByRole("button", { name: "Plan meeting" }).click();
+  const join = office.getByRole("link", { name: "Join by video" });
+  await expect(join).toHaveAttribute("href", "https://meet.example.com/garden");
+  await office.getByRole("button", { name: "Add a task" }).click();
+  await dialog.getByLabel("What has to be done").fill("Ask a gardener for a price");
+  await dialog.getByLabel("Who does it").selectOption("Prem President");
+  await dialog.getByLabel("By when").fill("2020-01-01");
+  await inspect(office, "task-add");
+  await dialog.getByRole("button", { name: "Add task" }).click();
+  await expect(office.getByText("The task was added. They were told.")).toBeVisible();
+  await expect(office.getByText(/days late$/)).toBeVisible();
+  await inspect(office, "meeting-by-video");
+  const address = office.url();
+
+  // Residents can join, and see no tasks.
+  const resident = await as(browser, "host@example.com");
+  await resident.goto(address);
+  await expect(resident.getByRole("link", { name: "Join by video" })).toBeVisible();
+  await expect(resident.getByText("Ask a gardener")).toHaveCount(0);
+  await expect(resident.getByRole("link", { name: "Tasks" })).toHaveCount(0);
+
+  const president = await as(browser, "president@example.com");
+  const answer = president.getByRole("dialog");
+  await president.getByRole("navigation").getByRole("link", { name: "Tasks" }).click();
+  await president.getByLabel("Only mine").check();
+  await expect(president.getByRole("heading", { name: /^Late/ })).toBeVisible();
+  await inspect(president, "tasks");
+  await president.getByRole("link", { name: "Ask a gardener for a price" }).click();
+  await president.getByRole("button", { name: "Write something" }).click();
+  await answer.getByLabel(/^How far it is/).fill("Two have answered.");
+  await answer.getByRole("button", { name: "Save" }).click();
+  await expect(president.getByText("Two have answered.")).toBeVisible();
+  await expect(president.getByRole("link", { name: "Talk about the garden" })).toBeVisible();
+  await president.getByRole("button", { name: "Edit" }).click();
+  await answer.getByLabel("By when").fill("2030-01-05");
+  await answer.getByRole("button", { name: "Save changes" }).click();
+  await expect(president.getByText(/^Moved from/)).toBeVisible();
+  await president.getByRole("button", { name: "It is done" }).click();
+  await answer.getByRole("button", { name: "It is done" }).click();
+  await expect(president.getByText("The task is done.")).toBeVisible();
+  await inspect(president, "task");
+  await office.reload();
+  await expect(office.getByText(/^Done on/)).toBeVisible();
+});
+
 test("the annual meeting has its papers, and the homes that came", async ({ browser }) => {
   const office = await as(browser, "joint.secretary@example.com");
   const dialog = office.getByRole("dialog");

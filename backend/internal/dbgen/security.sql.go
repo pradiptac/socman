@@ -242,6 +242,45 @@ func (q *Queries) AddIncidentUpdate(ctx context.Context, arg AddIncidentUpdatePa
 	return id, err
 }
 
+const addPassPeople = `-- name: AddPassPeople :exec
+INSERT INTO security.pass_people (tenant_id, society_id, pass_id, position, name)
+SELECT $1::uuid, $2::uuid, $3::uuid, $4::integer + x.position, x.name FROM unnest($5::text[]) WITH ORDINALITY AS x (name, position)
+`
+
+type AddPassPeopleParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	PassID    uuid.UUID
+	After     int32
+	Names     []string
+}
+
+func (q *Queries) AddPassPeople(ctx context.Context, arg AddPassPeopleParams) error {
+	_, err := q.db.Exec(ctx, addPassPeople,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.PassID,
+		arg.After,
+		arg.Names,
+	)
+	return err
+}
+
+const addVisitPeople = `-- name: AddVisitPeople :exec
+INSERT INTO security.visit_people (visit_id, person_id, tenant_id, society_id)
+SELECT $1::uuid, x.id, x.tenant_id, x.society_id FROM security.pass_people x WHERE x.id = ANY($2::uuid[])
+`
+
+type AddVisitPeopleParams struct {
+	VisitID uuid.UUID
+	People  []uuid.UUID
+}
+
+func (q *Queries) AddVisitPeople(ctx context.Context, arg AddVisitPeopleParams) error {
+	_, err := q.db.Exec(ctx, addVisitPeople, arg.VisitID, arg.People)
+	return err
+}
+
 const answerVisit = `-- name: AnswerVisit :exec
 UPDATE security.visits SET status = $1, answered_at = now(), answered_by = $2::uuid WHERE id = $3
 `
@@ -255,6 +294,44 @@ type AnswerVisitParams struct {
 func (q *Queries) AnswerVisit(ctx context.Context, arg AnswerVisitParams) error {
 	_, err := q.db.Exec(ctx, answerVisit, arg.Status, arg.AnsweredBy, arg.ID)
 	return err
+}
+
+const askForWork = `-- name: AskForWork :one
+INSERT INTO security.works (tenant_id, society_id, unit_id, household_since, title, details, company, first_day, last_day, workers, asked_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
+`
+
+type AskForWorkParams struct {
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	Title          string
+	Details        *string
+	Company        *string
+	FirstDay       pgtype.Date
+	LastDay        pgtype.Date
+	Workers        []string
+	AskedBy        uuid.UUID
+}
+
+func (q *Queries) AskForWork(ctx context.Context, arg AskForWorkParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, askForWork,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.UnitID,
+		arg.HouseholdSince,
+		arg.Title,
+		arg.Details,
+		arg.Company,
+		arg.FirstDay,
+		arg.LastDay,
+		arg.Workers,
+		arg.AskedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const blockCard = `-- name: BlockCard :execrows
@@ -518,9 +595,9 @@ func (q *Queries) CreateParcel(ctx context.Context, arg CreateParcelParams) (uui
 
 const createPass = `-- name: CreatePass :one
 INSERT INTO security.passes (tenant_id, society_id, unit_id, household_since, visitor_name, purpose, party_size,
-    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, overnight, daily_code, created_by)
+    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, overnight, daily_code, work_id, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
-    $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+    $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
 RETURNING id
 `
 
@@ -543,6 +620,7 @@ type CreatePassParams struct {
 	UntilMinute    int16
 	Overnight      bool
 	DailyCode      bool
+	WorkID         *uuid.UUID
 	CreatedBy      uuid.UUID
 }
 
@@ -566,6 +644,7 @@ func (q *Queries) CreatePass(ctx context.Context, arg CreatePassParams) (uuid.UU
 		arg.UntilMinute,
 		arg.Overnight,
 		arg.DailyCode,
+		arg.WorkID,
 		arg.CreatedBy,
 	)
 	var id uuid.UUID
@@ -633,6 +712,27 @@ func (q *Queries) CreateVisit(ctx context.Context, arg CreateVisitParams) (uuid.
 	return id, err
 }
 
+const decideWork = `-- name: DecideWork :exec
+UPDATE security.works SET status = $1, answer = $2, decided_by = $3::uuid, decided_at = now(), version = version + 1 WHERE id = $4
+`
+
+type DecideWorkParams struct {
+	Status    string
+	Answer    *string
+	DecidedBy uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) DecideWork(ctx context.Context, arg DecideWorkParams) error {
+	_, err := q.db.Exec(ctx, decideWork,
+		arg.Status,
+		arg.Answer,
+		arg.DecidedBy,
+		arg.ID,
+	)
+	return err
+}
+
 const dropOldDayCodes = `-- name: DropOldDayCodes :exec
 DELETE FROM security.day_codes WHERE day < current_date - 7
 `
@@ -669,6 +769,27 @@ func (q *Queries) EndShift(ctx context.Context, arg EndShiftParams) (int64, erro
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const endWork = `-- name: EndWork :exec
+UPDATE security.works SET status = $1, stop_reason = $2, ended_by = $3::uuid, ended_at = now(), version = version + 1 WHERE id = $4
+`
+
+type EndWorkParams struct {
+	Status  string
+	Reason  *string
+	EndedBy uuid.UUID
+	ID      uuid.UUID
+}
+
+func (q *Queries) EndWork(ctx context.Context, arg EndWorkParams) error {
+	_, err := q.db.Exec(ctx, endWork,
+		arg.Status,
+		arg.Reason,
+		arg.EndedBy,
+		arg.ID,
+	)
+	return err
 }
 
 const engage = `-- name: Engage :one
@@ -1678,9 +1799,10 @@ func (q *Queries) GetParcel(ctx context.Context, id uuid.UUID) (SecurityParcel, 
 }
 
 const getPass = `-- name: GetPass :one
-SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, ps.overnight, ps.daily_code, u.code AS unit_code, c.display_name AS created_by_name,
-    EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
-    COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
+SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, ps.overnight, ps.daily_code, ps.work_id, u.code AS unit_code, c.display_name AS created_by_name,
+    (ps.single_use AND security.pass_used(ps.id))::boolean AS used,
+    (CASE WHEN ps.work_id IS NULL THEN COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)
+        ELSE security.work_goes_on(ps.unit_id, ps.household_since, ps.created_by) END)::boolean AS household_here
 FROM security.passes ps
 JOIN property.units u ON u.id = ps.unit_id
 JOIN identity.users c ON c.id = ps.created_by
@@ -1711,6 +1833,7 @@ type GetPassRow struct {
 	RevokedBy      *uuid.UUID
 	Overnight      bool
 	DailyCode      bool
+	WorkID         *uuid.UUID
 	UnitCode       string
 	CreatedByName  string
 	Used           bool
@@ -1744,6 +1867,7 @@ func (q *Queries) GetPass(ctx context.Context, id uuid.UUID) (GetPassRow, error)
 		&i.RevokedBy,
 		&i.Overnight,
 		&i.DailyCode,
+		&i.WorkID,
 		&i.UnitCode,
 		&i.CreatedByName,
 		&i.Used,
@@ -1859,6 +1983,96 @@ func (q *Queries) GetVisit(ctx context.Context, id uuid.UUID) (GetVisitRow, erro
 		&i.HouseholdHere,
 	)
 	return i, err
+}
+
+const getWork = `-- name: GetWork :one
+SELECT w.id, w.tenant_id, w.society_id, w.unit_id, w.household_since, w.title, w.details, w.company, w.first_day, w.last_day, w.workers, w.status, w.asked_by, w.asked_at, w.decided_by, w.decided_at, w.answer, w.ended_by, w.ended_at, w.stop_reason, w.version, u.code AS unit_code, u.building_id, a.display_name AS asked_by_name, d.display_name AS decided_by_name, e.display_name AS ended_by_name,
+    ps.id AS pass_id, ps.from_minute, ps.until_minute, ps.weekdays, security.work_goes_on(w.unit_id, w.household_since, w.asked_by) AS goes_on
+FROM security.works w JOIN property.units u ON u.id = w.unit_id JOIN identity.users a ON a.id = w.asked_by LEFT JOIN identity.users d ON d.id = w.decided_by
+LEFT JOIN identity.users e ON e.id = w.ended_by LEFT JOIN security.passes ps ON ps.work_id = w.id
+WHERE w.id = $1
+`
+
+type GetWorkRow struct {
+	SecurityWork  SecurityWork
+	UnitCode      string
+	BuildingID    uuid.UUID
+	AskedByName   string
+	DecidedByName *string
+	EndedByName   *string
+	PassID        *uuid.UUID
+	FromMinute    *int16
+	UntilMinute   *int16
+	Weekdays      []int16
+	GoesOn        bool
+}
+
+func (q *Queries) GetWork(ctx context.Context, id uuid.UUID) (GetWorkRow, error) {
+	row := q.db.QueryRow(ctx, getWork, id)
+	var i GetWorkRow
+	err := row.Scan(
+		&i.SecurityWork.ID,
+		&i.SecurityWork.TenantID,
+		&i.SecurityWork.SocietyID,
+		&i.SecurityWork.UnitID,
+		&i.SecurityWork.HouseholdSince,
+		&i.SecurityWork.Title,
+		&i.SecurityWork.Details,
+		&i.SecurityWork.Company,
+		&i.SecurityWork.FirstDay,
+		&i.SecurityWork.LastDay,
+		&i.SecurityWork.Workers,
+		&i.SecurityWork.Status,
+		&i.SecurityWork.AskedBy,
+		&i.SecurityWork.AskedAt,
+		&i.SecurityWork.DecidedBy,
+		&i.SecurityWork.DecidedAt,
+		&i.SecurityWork.Answer,
+		&i.SecurityWork.EndedBy,
+		&i.SecurityWork.EndedAt,
+		&i.SecurityWork.StopReason,
+		&i.SecurityWork.Version,
+		&i.UnitCode,
+		&i.BuildingID,
+		&i.AskedByName,
+		&i.DecidedByName,
+		&i.EndedByName,
+		&i.PassID,
+		&i.FromMinute,
+		&i.UntilMinute,
+		&i.Weekdays,
+		&i.GoesOn,
+	)
+	return i, err
+}
+
+const getWorkHours = `-- name: GetWorkHours :one
+SELECT society_id, tenant_id, from_minute, until_minute, weekdays, updated_by, updated_at FROM security.work_hours WHERE society_id = $1
+`
+
+func (q *Queries) GetWorkHours(ctx context.Context, societyID uuid.UUID) (SecurityWorkHour, error) {
+	row := q.db.QueryRow(ctx, getWorkHours, societyID)
+	var i SecurityWorkHour
+	err := row.Scan(
+		&i.SocietyID,
+		&i.TenantID,
+		&i.FromMinute,
+		&i.UntilMinute,
+		&i.Weekdays,
+		&i.UpdatedBy,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const holdWorkHours = `-- name: HoldWorkHours :exec
+SELECT 1 FROM security.work_hours WHERE society_id = $1 FOR SHARE
+`
+
+// Whoever changes the hours waits until the work that was allowed with them is there.
+func (q *Queries) HoldWorkHours(ctx context.Context, societyID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, holdWorkHours, societyID)
+	return err
 }
 
 const isBlocked = `-- name: IsBlocked :one
@@ -1979,12 +2193,57 @@ type LeaveVisitParams struct {
 	ID     uuid.UUID
 }
 
+// A trigger lets those of a group who are still inside leave with it.
 func (q *Queries) LeaveVisit(ctx context.Context, arg LeaveVisitParams) (int64, error) {
 	result, err := q.db.Exec(ctx, leaveVisit, arg.LeftAt, arg.GateID, arg.ID)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const letPeopleLeave = `-- name: LetPeopleLeave :many
+UPDATE security.visit_people y SET left_at = $1::timestamptz FROM security.visits v
+WHERE y.visit_id = v.id AND v.pass_id = $2::uuid AND ($3::uuid IS NULL OR v.id = $3::uuid) AND v.status = 'inside' AND y.left_at IS NULL AND y.person_id = ANY($4::uuid[])
+RETURNING y.visit_id, y.person_id
+`
+
+type LetPeopleLeaveParams struct {
+	LeftAt  time.Time
+	PassID  uuid.UUID
+	VisitID *uuid.UUID
+	People  []uuid.UUID
+}
+
+type LetPeopleLeaveRow struct {
+	VisitID  uuid.UUID
+	PersonID uuid.UUID
+}
+
+// Some of a group. It names the visits that they came with.
+func (q *Queries) LetPeopleLeave(ctx context.Context, arg LetPeopleLeaveParams) ([]LetPeopleLeaveRow, error) {
+	rows, err := q.db.Query(ctx, letPeopleLeave,
+		arg.LeftAt,
+		arg.PassID,
+		arg.VisitID,
+		arg.People,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LetPeopleLeaveRow{}
+	for rows.Next() {
+		var i LetPeopleLeaveRow
+		if err := rows.Scan(&i.VisitID, &i.PersonID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listBlocklist = `-- name: ListBlocklist :many
@@ -2088,7 +2347,7 @@ func (q *Queries) ListBundleHelpers(ctx context.Context, societyID uuid.UUID) ([
 }
 
 const listBundlePasses = `-- name: ListBundlePasses :many
-SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, ps.overnight, ps.daily_code, c.id AS credential_id, c.token_hash, u.code AS unit_code,
+SELECT ps.id, ps.tenant_id, ps.society_id, ps.unit_id, ps.household_since, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.phone_sealed, ps.phone_hash, ps.single_use, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.created_by, ps.created_at, ps.revoked_at, ps.revoked_by, ps.overnight, ps.daily_code, ps.work_id, c.id AS credential_id, c.token_hash, u.code AS unit_code,
     COALESCE((SELECT string_agg(h.display_name, ', ' ORDER BY h.display_name) FROM property.unit_hosts h
         WHERE h.unit_id = ps.unit_id), '')::text AS host_names
 FROM security.passes ps
@@ -2096,8 +2355,9 @@ JOIN security.credentials c ON c.pass_id = ps.id AND c.replaced_at IS NULL
 JOIN property.units u ON u.id = ps.unit_id
 WHERE ps.society_id = $1 AND ps.revoked_at IS NULL
     AND ps.first_day <= $2::date AND ps.last_day >= $3::date
-    AND property.household_since(ps.unit_id) = ps.household_since
-    AND NOT (ps.single_use AND EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL))
+    AND CASE WHEN ps.work_id IS NULL THEN property.household_since(ps.unit_id) = ps.household_since
+        ELSE security.work_goes_on(ps.unit_id, ps.household_since, ps.created_by) END
+    AND NOT (ps.single_use AND security.pass_used(ps.id))
     AND NOT EXISTS (SELECT 1 FROM security.blocklist b WHERE b.society_id = ps.society_id AND b.removed_at IS NULL
         AND (b.phone_hash = ps.phone_hash OR b.registration = ps.registration))
 `
@@ -2132,6 +2392,7 @@ type ListBundlePassesRow struct {
 	RevokedBy      *uuid.UUID
 	Overnight      bool
 	DailyCode      bool
+	WorkID         *uuid.UUID
 	CredentialID   uuid.UUID
 	TokenHash      []byte
 	UnitCode       string
@@ -2172,6 +2433,7 @@ func (q *Queries) ListBundlePasses(ctx context.Context, arg ListBundlePassesPara
 			&i.RevokedBy,
 			&i.Overnight,
 			&i.DailyCode,
+			&i.WorkID,
 			&i.CredentialID,
 			&i.TokenHash,
 			&i.UnitCode,
@@ -2328,7 +2590,7 @@ func (q *Queries) ListDayCodes(ctx context.Context, arg ListDayCodesParams) ([]S
 }
 
 const listDeskVisits = `-- name: ListDeskVisits :many
-SELECT v.id, v.kind, v.visitor_name, v.purpose, v.party_size, v.registration, v.status, v.answer_by, v.created_at,
+SELECT v.id, v.kind, v.visitor_name, v.purpose, COALESCE((SELECT count(*)::integer FROM security.visit_people vp WHERE vp.visit_id = v.id AND vp.left_at IS NULL HAVING count(*) > 0), v.party_size)::integer AS party_size, v.registration, v.status, v.answer_by, v.created_at,
     v.entered_at, v.unit_id, v.helper_id, u.code AS unit_code, u.building_id, g.name AS entry_gate_name, pk.label AS parking_label,
     (v.long_stay_told_at IS NOT NULL AND NOT v.overnight)::boolean AS too_long
 FROM security.visits v
@@ -2366,7 +2628,7 @@ type ListDeskVisitsRow struct {
 	TooLong       bool
 }
 
-// Who is waiting and who is inside, at whichever gate they came.
+// Who is waiting and who is inside, at whichever gate they came. Of a group, those who are still inside.
 func (q *Queries) ListDeskVisits(ctx context.Context, arg ListDeskVisitsParams) ([]ListDeskVisitsRow, error) {
 	rows, err := q.db.Query(ctx, listDeskVisits, arg.SocietyID, arg.Since)
 	if err != nil {
@@ -3245,7 +3507,7 @@ func (q *Queries) ListIncidents(ctx context.Context, arg ListIncidentsParams) ([
 }
 
 const listInside = `-- name: ListInside :many
-SELECT v.id, v.visitor_name, v.party_size, v.registration, v.entered_at::timestamptz AS entered_at,
+SELECT v.id, v.visitor_name, COALESCE((SELECT count(*)::integer FROM security.visit_people vp WHERE vp.visit_id = v.id AND vp.left_at IS NULL HAVING count(*) > 0), v.party_size)::integer AS party_size, v.registration, v.entered_at::timestamptz AS entered_at,
     CASE WHEN c.daily THEN (SELECT d.token_hash FROM security.day_codes d WHERE d.credential_id = c.id AND d.day = $1::date) ELSE c.token_hash END::bytea AS token_hash, c.id AS credential_id,
     ARRAY(SELECT d.token_hash FROM security.day_codes d WHERE d.credential_id = c.id AND d.day < $1::date)::bytea[] AS old_hashes,
     COALESCE(u.code::text, (SELECT string_agg(DISTINCT eu.code::text, ', ') FROM security.current_engagements e
@@ -3386,12 +3648,57 @@ func (q *Queries) ListParcels(ctx context.Context, arg ListParcelsParams) ([]Lis
 	return items, nil
 }
 
+const listPassPeople = `-- name: ListPassPeople :many
+SELECT x.id, x.name, x.position, (x.removed_at IS NOT NULL)::boolean AS removed,
+    EXISTS (SELECT 1 FROM security.visit_people y WHERE y.person_id = x.id) AS came,
+    EXISTS (SELECT 1 FROM security.visit_people y WHERE y.person_id = x.id AND y.left_at IS NULL) AS inside
+FROM security.pass_people x WHERE x.pass_id = $1 ORDER BY x.position, x.id
+`
+
+type ListPassPeopleRow struct {
+	ID       uuid.UUID
+	Name     string
+	Position int16
+	Removed  bool
+	Came     bool
+	Inside   bool
+}
+
+// Who is on a pass, and whether they are inside or have been.
+func (q *Queries) ListPassPeople(ctx context.Context, passID uuid.UUID) ([]ListPassPeopleRow, error) {
+	rows, err := q.db.Query(ctx, listPassPeople, passID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPassPeopleRow{}
+	for rows.Next() {
+		var i ListPassPeopleRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Position,
+			&i.Removed,
+			&i.Came,
+			&i.Inside,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPasses = `-- name: ListPasses :many
 SELECT ps.id, ps.unit_id, u.code AS unit_code, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.single_use,
-    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.daily_code, ps.created_at, ps.revoked_at,
+    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.daily_code, ps.work_id, ps.created_at, ps.revoked_at,
     c.display_name AS created_by_name,
-    EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
-    COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
+    (ps.single_use AND security.pass_used(ps.id))::boolean AS used,
+    (CASE WHEN ps.work_id IS NULL THEN COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)
+        ELSE security.work_goes_on(ps.unit_id, ps.household_since, ps.created_by) END)::boolean AS household_here
 FROM security.passes ps
 JOIN property.units u ON u.id = ps.unit_id
 JOIN identity.users c ON c.id = ps.created_by
@@ -3428,6 +3735,7 @@ type ListPassesRow struct {
 	UntilMinute   int16
 	Overnight     bool
 	DailyCode     bool
+	WorkID        *uuid.UUID
 	CreatedAt     time.Time
 	RevokedAt     *time.Time
 	CreatedByName string
@@ -3467,6 +3775,7 @@ func (q *Queries) ListPasses(ctx context.Context, arg ListPassesParams) ([]ListP
 			&i.UntilMinute,
 			&i.Overnight,
 			&i.DailyCode,
+			&i.WorkID,
 			&i.CreatedAt,
 			&i.RevokedAt,
 			&i.CreatedByName,
@@ -3488,7 +3797,7 @@ SELECT ps.id, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_m
 WHERE ps.society_id = $1 AND ps.registration = $2::text AND ps.revoked_at IS NULL
     AND ps.first_day <= $3::date AND ps.last_day >= $4::date
     AND property.household_since(ps.unit_id) = ps.household_since
-    AND NOT (ps.single_use AND EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL))
+    AND NOT (ps.single_use AND security.pass_used(ps.id))
 ORDER BY ps.first_day, ps.id
 `
 
@@ -3530,6 +3839,46 @@ func (q *Queries) ListPassesByPlate(ctx context.Context, arg ListPassesByPlatePa
 			&i.Weekdays,
 			&i.FromMinute,
 			&i.UntilMinute,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPeopleOfPasses = `-- name: ListPeopleOfPasses :many
+SELECT x.pass_id, x.id, x.name, EXISTS (SELECT 1 FROM security.visit_people y WHERE y.person_id = x.id) AS came,
+    EXISTS (SELECT 1 FROM security.visit_people y WHERE y.person_id = x.id AND y.left_at IS NULL) AS inside
+FROM security.pass_people x WHERE x.pass_id = ANY($1::uuid[]) AND x.removed_at IS NULL ORDER BY x.pass_id, x.position
+`
+
+type ListPeopleOfPassesRow struct {
+	PassID uuid.UUID
+	ID     uuid.UUID
+	Name   string
+	Came   bool
+	Inside bool
+}
+
+func (q *Queries) ListPeopleOfPasses(ctx context.Context, passIds []uuid.UUID) ([]ListPeopleOfPassesRow, error) {
+	rows, err := q.db.Query(ctx, listPeopleOfPasses, passIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPeopleOfPassesRow{}
+	for rows.Next() {
+		var i ListPeopleOfPassesRow
+		if err := rows.Scan(
+			&i.PassID,
+			&i.ID,
+			&i.Name,
+			&i.Came,
+			&i.Inside,
 		); err != nil {
 			return nil, err
 		}
@@ -3710,6 +4059,43 @@ func (q *Queries) ListVisitEvents(ctx context.Context, visitID uuid.UUID) ([]Lis
 	return items, nil
 }
 
+const listVisitPeople = `-- name: ListVisitPeople :many
+SELECT y.visit_id, x.id, x.name, y.left_at FROM security.visit_people y JOIN security.pass_people x ON x.id = y.person_id
+WHERE y.visit_id = ANY($1::uuid[]) ORDER BY y.visit_id, x.position
+`
+
+type ListVisitPeopleRow struct {
+	VisitID uuid.UUID
+	ID      uuid.UUID
+	Name    string
+	LeftAt  *time.Time
+}
+
+func (q *Queries) ListVisitPeople(ctx context.Context, visitIds []uuid.UUID) ([]ListVisitPeopleRow, error) {
+	rows, err := q.db.Query(ctx, listVisitPeople, visitIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListVisitPeopleRow{}
+	for rows.Next() {
+		var i ListVisitPeopleRow
+		if err := rows.Scan(
+			&i.VisitID,
+			&i.ID,
+			&i.Name,
+			&i.LeftAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listVisits = `-- name: ListVisits :many
 SELECT v.id, v.kind, v.visitor_name, v.purpose, v.party_size, v.registration, v.status, v.answer_by, v.created_at,
     v.entered_at, v.left_at, v.unit_id, u.code AS unit_code, eg.name AS entry_gate_name, xg.name AS exit_gate_name,
@@ -3789,6 +4175,206 @@ func (q *Queries) ListVisits(ctx context.Context, arg ListVisitsParams) ([]ListV
 			&i.EntryGateName,
 			&i.ExitGateName,
 			&i.TooLong,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWorkReaders = `-- name: ListWorkReaders :many
+SELECT DISTINCT a.user_id::uuid AS user_id FROM security.works w JOIN property.current_access a ON a.unit_id = w.unit_id JOIN platform.societies s ON s.id = w.society_id
+WHERE w.id = $1 AND a.user_id IS NOT NULL AND (a.user_id = w.asked_by OR a.relation = 'owner' AND w.status IN ('asked', 'approved')
+        AND w.last_day >= (now() AT TIME ZONE s.timezone)::date AND security.work_goes_on(w.unit_id, w.household_since, w.asked_by)
+    OR EXISTS (SELECT 1 FROM property.homes_of(a.user_id) h WHERE h.unit_id = w.unit_id AND h.since = w.household_since))
+`
+
+// Who reads about the work of a home: whoever asked and still belongs to it, the household that it is for, and while it is not over the owners.
+func (q *Queries) ListWorkReaders(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listWorkReaders, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWorkVisits = `-- name: ListWorkVisits :many
+SELECT v.id, v.entered_at::timestamptz AS entered_at, v.left_at, v.party_size FROM security.visits v JOIN security.passes ps ON ps.id = v.pass_id
+WHERE ps.work_id = $1::uuid AND v.entered_at IS NOT NULL ORDER BY v.entered_at DESC LIMIT 30
+`
+
+type ListWorkVisitsRow struct {
+	ID        uuid.UUID
+	EnteredAt time.Time
+	LeftAt    *time.Time
+	PartySize int32
+}
+
+func (q *Queries) ListWorkVisits(ctx context.Context, workID uuid.UUID) ([]ListWorkVisitsRow, error) {
+	rows, err := q.db.Query(ctx, listWorkVisits, workID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWorkVisitsRow{}
+	for rows.Next() {
+		var i ListWorkVisitsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EnteredAt,
+			&i.LeftAt,
+			&i.PartySize,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWorks = `-- name: ListWorks :many
+SELECT w.id, w.unit_id, u.code AS unit_code, w.title, w.company, w.first_day, w.last_day, w.status, w.asked_at, cardinality(w.workers)::integer AS workers,
+    security.work_goes_on(w.unit_id, w.household_since, w.asked_by) AS goes_on
+FROM security.works w JOIN property.units u ON u.id = w.unit_id
+WHERE w.society_id = $1 AND (w.asked_at, w.id) < ($2::timestamptz, $3::uuid)
+    AND (NOT $4::boolean OR w.status = 'asked' OR w.status = 'approved' AND w.last_day >= $5::date AND security.work_goes_on(w.unit_id, w.household_since, w.asked_by))
+    AND ($6::uuid IS NULL OR EXISTS (SELECT 1 FROM property.current_access a WHERE a.unit_id = w.unit_id AND a.user_id = $6::uuid
+        AND (a.user_id = w.asked_by OR a.relation = 'owner' AND w.status IN ('asked', 'approved')
+            AND w.last_day >= $5::date AND security.work_goes_on(w.unit_id, w.household_since, w.asked_by)))
+        OR EXISTS (SELECT 1 FROM property.homes_of($6::uuid) h WHERE h.unit_id = w.unit_id AND h.since = w.household_since))
+ORDER BY w.asked_at DESC, w.id DESC LIMIT $7
+`
+
+type ListWorksParams struct {
+	SocietyID uuid.UUID
+	BeforeAt  time.Time
+	BeforeID  uuid.UUID
+	OpenOnly  bool
+	Today     pgtype.Date
+	OnlyFor   *uuid.UUID
+	RowLimit  int32
+}
+
+type ListWorksRow struct {
+	ID       uuid.UUID
+	UnitID   uuid.UUID
+	UnitCode string
+	Title    string
+	Company  *string
+	FirstDay pgtype.Date
+	LastDay  pgtype.Date
+	Status   string
+	AskedAt  time.Time
+	Workers  int32
+	GoesOn   bool
+}
+
+// With only_for, those that this login reads about, as in ListWorkReaders.
+func (q *Queries) ListWorks(ctx context.Context, arg ListWorksParams) ([]ListWorksRow, error) {
+	rows, err := q.db.Query(ctx, listWorks,
+		arg.SocietyID,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.OpenOnly,
+		arg.Today,
+		arg.OnlyFor,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWorksRow{}
+	for rows.Next() {
+		var i ListWorksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UnitID,
+			&i.UnitCode,
+			&i.Title,
+			&i.Company,
+			&i.FirstDay,
+			&i.LastDay,
+			&i.Status,
+			&i.AskedAt,
+			&i.Workers,
+			&i.GoesOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWorksAtGate = `-- name: ListWorksAtGate :many
+SELECT w.id, ps.id AS pass_id, u.code AS unit_code, w.title, w.company, w.last_day, ps.from_minute, ps.until_minute, ps.weekdays, ps.first_day
+FROM security.works w JOIN security.passes ps ON ps.work_id = w.id AND ps.revoked_at IS NULL JOIN property.units u ON u.id = w.unit_id
+WHERE w.society_id = $1 AND w.status = 'approved' AND $2::date BETWEEN w.first_day AND w.last_day
+    AND security.work_goes_on(w.unit_id, w.household_since, w.asked_by) ORDER BY u.code, w.asked_at LIMIT 300
+`
+
+type ListWorksAtGateParams struct {
+	SocietyID uuid.UUID
+	Today     pgtype.Date
+}
+
+type ListWorksAtGateRow struct {
+	ID          uuid.UUID
+	PassID      uuid.UUID
+	UnitCode    string
+	Title       string
+	Company     *string
+	LastDay     pgtype.Date
+	FromMinute  int16
+	UntilMinute int16
+	Weekdays    []int16
+	FirstDay    pgtype.Date
+}
+
+// What is allowed today, for the guard.
+func (q *Queries) ListWorksAtGate(ctx context.Context, arg ListWorksAtGateParams) ([]ListWorksAtGateRow, error) {
+	rows, err := q.db.Query(ctx, listWorksAtGate, arg.SocietyID, arg.Today)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWorksAtGateRow{}
+	for rows.Next() {
+		var i ListWorksAtGateRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PassID,
+			&i.UnitCode,
+			&i.Title,
+			&i.Company,
+			&i.LastDay,
+			&i.FromMinute,
+			&i.UntilMinute,
+			&i.Weekdays,
+			&i.FirstDay,
 		); err != nil {
 			return nil, err
 		}
@@ -3920,6 +4506,16 @@ func (q *Queries) LockPass(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	return id_2, err
 }
 
+const lockPassOfVisit = `-- name: LockPassOfVisit :exec
+SELECT 1 FROM security.passes WHERE id = (SELECT v.pass_id FROM security.visits v WHERE v.id = $1) FOR UPDATE
+`
+
+// Before the visit itself, in the same order as somebody who shows the code.
+func (q *Queries) LockPassOfVisit(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockPassOfVisit, id)
+	return err
+}
+
 const lockVisit = `-- name: LockVisit :one
 SELECT id, tenant_id, society_id, kind, pass_id, helper_id, unit_id, household_since, visitor_name, purpose, party_size, registration, phone_sealed, phone_hash, status, answer_by, answered_at, answered_by, entered_at, entry_gate_id, left_at, exit_gate_id, created_by, created_at, reader_id, overnight, long_stay_told_at, parking_place_id FROM security.visits WHERE id = $1 FOR UPDATE
 `
@@ -3958,6 +4554,38 @@ func (q *Queries) LockVisit(ctx context.Context, id uuid.UUID) (SecurityVisit, e
 		&i.ParkingPlaceID,
 	)
 	return i, err
+}
+
+const lockWork = `-- name: LockWork :exec
+SELECT 1 FROM security.works WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockWork(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockWork, id)
+	return err
+}
+
+const moveWorkPasses = `-- name: MoveWorkPasses :exec
+UPDATE security.passes ps SET from_minute = $1, until_minute = $2, weekdays = $3::smallint[]
+FROM security.works w WHERE w.id = ps.work_id AND w.society_id = $4 AND w.status = 'approved' AND ps.revoked_at IS NULL
+`
+
+type MoveWorkPassesParams struct {
+	FromMinute  int16
+	UntilMinute int16
+	Weekdays    []int16
+	SocietyID   uuid.UUID
+}
+
+// The hours go for work that has been allowed before, too.
+func (q *Queries) MoveWorkPasses(ctx context.Context, arg MoveWorkPassesParams) error {
+	_, err := q.db.Exec(ctx, moveWorkPasses,
+		arg.FromMinute,
+		arg.UntilMinute,
+		arg.Weekdays,
+		arg.SocietyID,
+	)
+	return err
 }
 
 const oneAskAtATime = `-- name: OneAskAtATime :exec
@@ -4043,6 +4671,15 @@ DELETE FROM security.helper_payments WHERE id = $1
 
 func (q *Queries) RemoveHelperPayment(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, removeHelperPayment, id)
+	return err
+}
+
+const removePassPeople = `-- name: RemovePassPeople :exec
+UPDATE security.pass_people SET removed_at = now() WHERE id = ANY($1::uuid[]) AND removed_at IS NULL
+`
+
+func (q *Queries) RemovePassPeople(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, removePassPeople, ids)
 	return err
 }
 
@@ -4255,6 +4892,88 @@ func (q *Queries) SetParcelCode(ctx context.Context, arg SetParcelCodeParams) (i
 	return result.RowsAffected(), nil
 }
 
+const setPassSize = `-- name: SetPassSize :exec
+UPDATE security.passes SET party_size = $1 WHERE id = $2
+`
+
+type SetPassSizeParams struct {
+	PartySize int32
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetPassSize(ctx context.Context, arg SetPassSizeParams) error {
+	_, err := q.db.Exec(ctx, setPassSize, arg.PartySize, arg.ID)
+	return err
+}
+
+const setWorkHours = `-- name: SetWorkHours :exec
+INSERT INTO security.work_hours (society_id, tenant_id, from_minute, until_minute, weekdays, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (society_id) DO UPDATE SET from_minute = excluded.from_minute, until_minute = excluded.until_minute, weekdays = excluded.weekdays,
+    updated_by = excluded.updated_by, updated_at = now()
+`
+
+type SetWorkHoursParams struct {
+	SocietyID   uuid.UUID
+	TenantID    uuid.UUID
+	FromMinute  int16
+	UntilMinute int16
+	Weekdays    []int16
+	UpdatedBy   uuid.UUID
+}
+
+func (q *Queries) SetWorkHours(ctx context.Context, arg SetWorkHoursParams) error {
+	_, err := q.db.Exec(ctx, setWorkHours,
+		arg.SocietyID,
+		arg.TenantID,
+		arg.FromMinute,
+		arg.UntilMinute,
+		arg.Weekdays,
+		arg.UpdatedBy,
+	)
+	return err
+}
+
+const setWorkLastDay = `-- name: SetWorkLastDay :exec
+WITH moved AS (UPDATE security.passes SET last_day = $1 WHERE work_id = $2::uuid)
+UPDATE security.works SET last_day = $1, version = version + 1 WHERE id = $2::uuid
+`
+
+type SetWorkLastDayParams struct {
+	LastDay pgtype.Date
+	ID      uuid.UUID
+}
+
+func (q *Queries) SetWorkLastDay(ctx context.Context, arg SetWorkLastDayParams) error {
+	_, err := q.db.Exec(ctx, setWorkLastDay, arg.LastDay, arg.ID)
+	return err
+}
+
+const setWorkers = `-- name: SetWorkers :exec
+UPDATE security.works SET workers = $1, version = version + 1 WHERE id = $2
+`
+
+type SetWorkersParams struct {
+	Workers []string
+	ID      uuid.UUID
+}
+
+func (q *Queries) SetWorkers(ctx context.Context, arg SetWorkersParams) error {
+	_, err := q.db.Exec(ctx, setWorkers, arg.Workers, arg.ID)
+	return err
+}
+
+const somebodyStillInside = `-- name: SomebodyStillInside :one
+SELECT EXISTS (SELECT 1 FROM security.visit_people WHERE visit_id = $1 AND left_at IS NULL)
+`
+
+func (q *Queries) SomebodyStillInside(ctx context.Context, visitID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, somebodyStillInside, visitID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const startShift = `-- name: StartShift :one
 INSERT INTO security.shifts (tenant_id, society_id, gate_id, user_id)
 VALUES ($1, $2, $3, $4)
@@ -4288,6 +5007,16 @@ func (q *Queries) StartShift(ctx context.Context, arg StartShiftParams) (Securit
 		&i.HandoverNote,
 	)
 	return i, err
+}
+
+const takeBackPassPeople = `-- name: TakeBackPassPeople :exec
+UPDATE security.pass_people SET removed_at = NULL WHERE id = ANY($1::uuid[])
+`
+
+// Somebody who was taken off the list is on it again.
+func (q *Queries) TakeBackPassPeople(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, takeBackPassPeople, ids)
+	return err
 }
 
 const turnAwayVisit = `-- name: TurnAwayVisit :exec
@@ -4332,4 +5061,13 @@ func (q *Queries) UpdateGate(ctx context.Context, arg UpdateGateParams) (int64, 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const withdrawWork = `-- name: WithdrawWork :exec
+UPDATE security.works SET status = 'withdrawn', version = version + 1 WHERE id = $1
+`
+
+func (q *Queries) WithdrawWork(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, withdrawWork, id)
+	return err
 }

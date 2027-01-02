@@ -46,7 +46,7 @@ society, on servers in India. It is ready, and no real person uses it yet. We ha
 
 ## The society
 
-11. **Polls.** The application asks opinions and says each time that they are no legal vote. Elections are not built. What would an election need under the cooperative law and the bylaws of the state, so that it is valid?
+11. **Polls.** The application asks opinions and says each time that they are no legal vote. Elections will be built, with rules that each society sets for itself. What would an election need under the cooperative law and the bylaws of the state, so that it is valid?
 12. **Late payers.** A society can choose that a home with an overdue bill cannot book the hall, the court or the club. Is that allowed? What may a society never block?
 13. **Late fees.** They are off until the society enters a rate and who confirmed it. Is there a highest rate?
 14. **Moving out.** The office sees what a home still owes, and can go on all the same. May a society hold a household back? We built nothing that does.

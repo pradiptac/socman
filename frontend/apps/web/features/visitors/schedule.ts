@@ -24,15 +24,16 @@ type Times = Pick<
   "first_day" | "last_day" | "weekdays" | "from_minute" | "until_minute"
 >;
 
+export const daysOf = (x: { first_day: string; last_day: string }) =>
+  x.first_day === x.last_day
+    ? formatDay(x.first_day)
+    : t("{first_day} to {last_day}", {
+        first_day: formatDay(x.first_day),
+        last_day: formatDay(x.last_day),
+      });
+
 /** "3 Mar 2026, 09:00 to 17:00", or the days of the week between two dates. */
 export function whenOf(pass: Times): string {
-  const days =
-    pass.first_day === pass.last_day
-      ? formatDay(pass.first_day)
-      : t("{first_day} to {last_day}", {
-          first_day: formatDay(pass.first_day),
-          last_day: formatDay(pass.last_day),
-        });
   const only = pass.weekdays?.length
     ? t("only {value}", { value: pass.weekdays.map((day) => weekdays[day - 1]!.name).join(", ") })
     : "";
@@ -45,5 +46,5 @@ export function whenOf(pass: Times): string {
         value2: toTime(pass.until_minute),
         overnight,
       });
-  return [days, only, hours].filter(Boolean).join(", ");
+  return [daysOf(pass), only, hours].filter(Boolean).join(", ");
 }

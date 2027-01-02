@@ -20,6 +20,7 @@ import { day, optionalMoney, optionalText, share, text, wholeNumber } from "@/li
 import { formatDate, formatMoney, formatMonth, formatShare, today, typedMoney } from "@/lib/format";
 import { say, t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
+import { accountName } from "@/lib/standard-names";
 
 import { BillSettingsSection } from "./bill-settings";
 import { useAccounts, useBooks } from "./data";
@@ -692,7 +693,7 @@ function Chart({ book, onEdit }: { book: Book; onEdit?: (account?: BookAccount) 
                   <tr key={account.id}>
                     <td>
                       <Link href={`/statements/${account.id}`} className="link">
-                        {account.code} {account.name}
+                        {account.code} {accountName(account.name)}
                       </Link>{" "}
                       {account.status === "closed" && <Badge>{t("Closed")}</Badge>}
                     </td>
@@ -709,7 +710,7 @@ function Chart({ book, onEdit }: { book: Book; onEdit?: (account?: BookAccount) 
                         ) : (
                           <Button variant="quiet" onClick={() => onEdit(account)}>
                             {t("Edit")}
-                            <span className="sr-only"> {account.name}</span>
+                            <span className="sr-only"> {accountName(account.name)}</span>
                           </Button>
                         )}
                       </td>
@@ -745,7 +746,7 @@ function AccountForm({
 }) {
   return (
     <FormDialog
-      title={account ? t("Edit {name}", { name: account.name }) : t("Add an account")}
+      title={account ? t("Edit {name}", { name: accountName(account.name) }) : t("Add an account")}
       schema={accountForm}
       defaults={{
         code: account?.code ?? "",

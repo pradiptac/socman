@@ -9,6 +9,7 @@ import { api, call, type Requisition } from "@/lib/api/client";
 import { chosen, day, optionalText } from "@/lib/forms";
 import { formatMoney, today } from "@/lib/format";
 import { t } from "@/lib/language";
+import { accountName } from "@/lib/standard-names";
 
 import { useOptions, usePlaces } from "./data";
 import { noPrices, Prices, pricesForm, totalOf } from "./prices";
@@ -142,7 +143,7 @@ export function MakeOrder({
                 name="account_id"
                 label={t("Paid from the budget for")}
                 empty={t("Choose one")}
-                options={accounts.map((account) => [account.id, account.name])}
+                options={accounts.map((account) => [account.id, accountName(account.name)])}
               />
               <Input
                 form={form}

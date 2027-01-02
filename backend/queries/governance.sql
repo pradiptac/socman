@@ -106,12 +106,12 @@ WHERE m.id = @id;
 SELECT * FROM organization.meetings WHERE id = @id FOR UPDATE;
 
 -- name: CreateMeeting :one
-INSERT INTO organization.meetings (tenant_id, society_id, committee_id, kind, title, starts_at, venue, created_by)
-VALUES (@tenant_id, @society_id, @committee_id, @kind, @title, @starts_at, @venue, @created_by)
+INSERT INTO organization.meetings (tenant_id, society_id, committee_id, kind, title, starts_at, venue, video_url, created_by)
+VALUES (@tenant_id, @society_id, @committee_id, @kind, @title, @starts_at, @venue, @video_url, @created_by)
 RETURNING id;
 
 -- name: UpdateMeeting :execrows
-UPDATE organization.meetings SET title = @title, starts_at = @starts_at, venue = @venue, version = version + 1, updated_at = now()
+UPDATE organization.meetings SET title = @title, starts_at = @starts_at, venue = @venue, video_url = @video_url, version = version + 1, updated_at = now()
 WHERE id = @id AND version = @version;
 
 -- name: CancelMeeting :execrows

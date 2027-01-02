@@ -148,6 +148,12 @@ type PersonWithAccess struct {
 	Roles  string    `json:"roles"`
 }
 
+// OpenTask is a task of the person who leaves.
+type OpenTask struct {
+	Title string      `json:"title"`
+	DueOn pgtype.Date `json:"due_on"`
+}
+
 // OpenMatters is what stands open at an office. A part is null when the person who handed over could not see it, which
 // is not the same as nothing. Partly names those of which they saw only some.
 type OpenMatters struct {
@@ -157,7 +163,9 @@ type OpenMatters struct {
 	Currency     string             `json:"currency"`
 	OpenRequests *int64             `json:"open_requests"`
 	Access       []PersonWithAccess `json:"access"`
-	Partly       []string           `json:"partly"`
+	// Tasks are those of the person who leaves. Null in lists from before there were tasks.
+	Tasks  []OpenTask `json:"tasks"`
+	Partly []string   `json:"partly"`
 }
 
 type Handover struct {
@@ -230,6 +238,9 @@ func hide(p *authorization.Principal, at authorization.Resource, m *OpenMatters)
 	}
 	if !p.Holds(authorization.ReportView, at) {
 		m.Money = nil
+	}
+	if !p.Holds(authorization.TaskView, at) {
+		m.Tasks = nil
 	}
 }
 
@@ -307,6 +318,13 @@ func openMatters(ctx context.Context, q *dbgen.Queries, p *authorization.Princip
 			return out, err
 		}
 		out.OpenRequests = &n
+	}
+	if p.Holds(authorization.TaskView, at) {
+		rows, err := q.ListTasksOfPerson(ctx, dbgen.ListTasksOfPersonParams{SocietyID: h.SocietyID, AssigneeID: h.FromUser})
+		if err != nil {
+			return out, err
+		}
+		out.Tasks = httpx.Convert(rows, func(r dbgen.ListTasksOfPersonRow) OpenTask { return OpenTask(r) })
 	}
 	// Who works here and as what is for those who manage it. Others see the two people.
 	all := p.Holds(authorization.HandoverManage, at) || p.Holds(authorization.MembershipView, at)

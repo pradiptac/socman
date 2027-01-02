@@ -64,6 +64,7 @@ func (s *Service) Routes() []httpx.Route {
 	patrol := endpoint.Record{Param: "patrolRouteId", What: "patrol"}
 	point := endpoint.Record{Param: "patrolPointId", What: "point"}
 	round := endpoint.Record{Param: "patrolRoundId", What: "round"}
+	work := endpoint.Record{Param: "workId", What: "work"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
 	}
@@ -147,6 +148,20 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/visitor-passes/{passId}", authorization.PassView, endpoint.Get(pass, s.Pass)),
 		route("POST", "/visitor-passes/{passId}/code", authorization.PassCreate, endpoint.Get(pass, s.RenewPassCode)),
 		route("POST", "/visitor-passes/{passId}/revoke", authorization.PassCreate, endpoint.Do(pass, s.RevokePass)),
+
+		route("GET", "/societies/{societyId}/works", authorization.RenovationView, s.getWorks(society)),
+		route("POST", "/units/{unitId}/works", authorization.RenovationAsk, endpoint.CreateOnce(unit, s.AskForWork)),
+		route("GET", "/works/{workId}", authorization.RenovationView, endpoint.Get(work, s.Work)),
+		route("PUT", "/works/{workId}/workers", authorization.RenovationAsk, endpoint.Act(work, s.SetWorkers)),
+		route("POST", "/works/{workId}/withdraw", authorization.RenovationAsk, endpoint.Do(work, s.WithdrawWork)),
+		route("POST", "/works/{workId}/end", authorization.RenovationAsk, endpoint.Do(work, s.EndWork)),
+		route("POST", "/works/{workId}/approve", authorization.RenovationManage, endpoint.Act(work, s.ApproveWork)),
+		route("POST", "/works/{workId}/decline", authorization.RenovationManage, endpoint.Act(work, s.DeclineWork)),
+		route("POST", "/works/{workId}/stop", authorization.RenovationManage, endpoint.Act(work, s.StopWork)),
+		route("PUT", "/works/{workId}/last-day", authorization.RenovationManage, endpoint.Act(work, s.SetWorkLastDay)),
+		route("GET", "/societies/{societyId}/work-hours", authorization.RenovationView, endpoint.Get(society, s.WorkHours)),
+		route("PUT", "/societies/{societyId}/work-hours", authorization.RenovationManage, endpoint.Act(society, s.SetWorkHours)),
+		route("GET", "/gates/{gateId}/works", authorization.EntryRecord, endpoint.Get(gate, s.WorksAtGate)),
 
 		route("GET", "/societies/{societyId}/visits", authorization.PassView, s.getVisits),
 		route("GET", "/visits/{visitId}", authorization.PassView, endpoint.Get(visit, s.Visit)),

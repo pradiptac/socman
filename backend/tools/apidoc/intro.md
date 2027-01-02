@@ -15,6 +15,7 @@ The description in OpenAPI holds everything about each field. Any viewer for Ope
 - `404` also means "exists, but not for you". `409` means that something changed in the meantime: load it again.
 - **Sending twice:** money, visits and everything else that must happen once need `Idempotency-Key`, any unique text. The same key with the same content gives the first answer again.
 - **Changing** needs the `version` that was read, so that nobody overwrites what somebody else just wrote.
+- **Too much at once** is `429` with `TOO_MANY_REQUESTS`, and `Retry-After` says for how many seconds to wait. Alarms are never refused like this.
 - Money is a whole number in the smallest unit (`amount_minor`: paise). Days are `2026-04-01`, times have a zone.
 - **Devices** speak a protocol of their own under `/device-gateway`: [ADR-0028](docs/decisions/ADR-0028-devices.md).
 

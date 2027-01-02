@@ -11,6 +11,8 @@
 | They have | Do |
 |---|---|
 | A code or picture | Scan or type it. **Green:** let in. **Red:** it says why. Ask the household |
+| A group with one code | Tick the names of those who have come, then "Let in". The others come later with the same code. When they leave, tick who leaves. A name that is not on the list is not in the group: ask the household |
+| Workers for a renovation | No code needed. Find the home under "Renovation work today", press "In or out" and tick the names. Nobody else comes in with them, and nobody before or after the hours on the screen |
 | A code of another day | Some codes change each day. Ask them to open their link again and show the code of today |
 | Nothing | Find the unit by number or name, enter who it is, and ask the household. They answer on their phone |
 | Scanned the code at the gate themselves | They are on your list, with "Asked by scanning the code". **Look at the person** and compare the name. Let them in only when the household said yes. No answer? Call, or enter the visitor yourself |
@@ -51,7 +53,7 @@ Open **Patrol** on your phone, start the round, and scan the code at each point,
 
 ## Without internet
 
-The device keeps working with what it knew. It says so at the top. Codes are checked, entries are kept, and go out by themselves when the connection is back. **Do not sign out until then.**
+The device keeps working with what it knew. It says so at the top. Codes are checked, entries are kept, and go out by themselves when the connection is back. **Do not sign out until then.** Groups are ticked by name as usual. Workers for a renovation are not in a list then: they need the code that the home made for them.
 
 ## Something in the application does not work
 

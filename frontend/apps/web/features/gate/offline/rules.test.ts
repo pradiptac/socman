@@ -15,6 +15,7 @@ const pass = (id: string, more: Partial<OfflinePass> = {}): OfflinePass => ({
   purpose: "guest",
   party_size: 2,
   registration: null,
+  people: null,
   single_use: true,
   open: [{ from: at("09:00"), until: at("17:00") }],
   ...more,
@@ -89,6 +90,51 @@ describe("judge", () => {
     });
     events.push({ id: "e2", at: at("11:00"), kind: "left", entry_event_id: "e1" });
     expect(judge(bundle, events, "hash-one", noon)).toMatchObject({ kind: "refused", why: "used" });
+  });
+
+  it("lets the people of a group in one after the other", () => {
+    const people = ["Asha", "Binu", "Chitra"].map((name) => ({
+      id: name,
+      name,
+      state: "expected" as const,
+    }));
+    const group = { ...bundle, passes: [pass("group", { people })] };
+    const came = (id: string, ...names: string[]) => ({ ...entered(id, "group"), people: names });
+    const went = (id: string, entry: string, ...names: string[]): OfflineEvent => ({
+      id,
+      at: at("11:00"),
+      kind: "left",
+      entry_event_id: entry,
+      people: names,
+    });
+    expect(judge(group, [], "hash-group", noon)).toMatchObject({ kind: "open", pass: { people } });
+    const events: OfflineEvent[] = [came("e1", "Asha")];
+    expect(judge(group, events, "hash-group", noon)).toMatchObject({
+      kind: "open",
+      pass: { people: [{ name: "Binu" }, { name: "Chitra" }] },
+    });
+    events.push(came("e2", "Binu", "Chitra"));
+    expect(judge(group, events, "hash-group", noon).kind).toBe("inside");
+    events.push(went("e3", "e2", "Binu"));
+    expect(insideNow(group, events)).toMatchObject([
+      { people: [{ name: "Chitra" }], party_size: 1 },
+      { people: [{ name: "Asha" }], party_size: 1 },
+      { name: "Early" },
+    ]);
+    // Workers go to lunch and come back. Somebody of a pass for one visit does not.
+    const workers = { ...bundle, passes: [pass("group", { people, single_use: false })] };
+    expect(judge(workers, events, "hash-group", noon)).toMatchObject({
+      kind: "open",
+      pass: { people: [{ name: "Binu" }] },
+    });
+    const once = { ...bundle, passes: [pass("group", { people, single_use: true })] };
+    expect(judge(once, events, "hash-group", noon).kind).toBe("inside");
+    // Without names everybody leaves.
+    events.push(went("e4", "e1", "Asha"), went("e5", "e2"));
+    expect(insideNow(group, events)).toMatchObject([{ name: "Early" }]);
+    expect(judge(once, events, "hash-group", noon)).toMatchObject({ kind: "refused", why: "used" });
+    const nobody = { ...bundle, passes: [pass("group", { people: [] })] };
+    expect(judge(nobody, [], "hash-group", noon)).toMatchObject({ kind: "refused", why: "nobody" });
   });
 
   it("accepts a pass for several visits again", () => {

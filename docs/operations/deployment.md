@@ -24,6 +24,8 @@ installation starts these same images.
 - **Leave `API_URL` unset on the web container.** It is for development. Next.js passes on a client's own
   `X-Forwarded-For`.
 - `TRUSTED_PROXIES` names the networks of the edge, and no wider.
+- `REQUESTS_PER_PERSON` (600) and `REQUESTS_PER_ADDRESS` (6000) are the requests in a minute after which somebody has to wait. The second needs the
+  right `TRUSTED_PROXIES`: behind a proxy that is not named there, the limit by address does not work. The limits stop programs that run wild, not an attack by many computers: that is for the edge.
 - Port 9090 of the api and worker (`/livez`, `/readyz`, `/metrics`) stays private.
 - **The virus scanner (`CLAMAV_ADDR`) listens on the private network only.** It has no password. It needs about 1.5 GB of memory and must reach its
   update server each day. While it is down, new files stay closed and are checked later.

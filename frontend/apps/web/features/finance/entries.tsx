@@ -16,6 +16,7 @@ import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 import { usePages } from "@/lib/use-pages";
+import { accountName } from "@/lib/standard-names";
 
 import { AskToUndo } from "./ask-correction";
 import { useAccounts, useBooks } from "./data";
@@ -237,7 +238,7 @@ function EntryForm({
                   account.purpose !== "credit" &&
                   account.purpose !== "payers",
               )
-              .map((account) => [account.id, `${account.code} ${account.name}`])}
+              .map((account) => [account.id, `${account.code} ${accountName(account.name)}`])}
           />
         </>
       )}
@@ -455,7 +456,7 @@ export function EntryDetails({ id }: { id: string }) {
                           <tr key={i}>
                             <td>
                               <Link href={`/statements/${line.account_id}`} className="link">
-                                {line.account_code} {line.account_name}
+                                {line.account_code} {accountName(line.account_name)}
                               </Link>
                             </td>
                             <td data-label={line.unit_code || line.note ? t("Note") : undefined}>

@@ -24,6 +24,7 @@ import { formatDate, formatDay, formatMoney } from "@/lib/format";
 import { say, t } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
+import { accountName } from "@/lib/standard-names";
 
 import { useBooks, useMoneyAccounts } from "./data";
 import { InBook, Sums } from "./frame";
@@ -93,7 +94,7 @@ function AccountList({ book }: { book: Book }) {
                 <tr key={account.id}>
                   <td>
                     <Link href={`/bank/${account.id}`} className="link">
-                      {account.name}
+                      {accountName(account.name)}
                     </Link>{" "}
                     {account.status === "closed" && <Badge>{t("Closed")}</Badge>}
                     <p className="text-sm text-muted-foreground">{aboutAccount(account)}</p>
@@ -153,7 +154,9 @@ function AccountForm({
   return (
     <FormDialog
       title={
-        account ? t("Edit {name}", { name: account.name }) : t("Add a bank account or cash box")
+        account
+          ? t("Edit {name}", { name: accountName(account.name) })
+          : t("Add a bank account or cash box")
       }
       schema={accountForm}
       defaults={{
@@ -301,7 +304,7 @@ function OneAccount({
         return (
           <>
             <PageHeader
-              title={account.name}
+              title={accountName(account.name)}
               intro={aboutAccount(account)}
               action={actions(account)}
             />
@@ -424,7 +427,7 @@ function StartComparing({
 }) {
   return (
     <FormDialog
-      title={t("Compare {name}", { name: account.name })}
+      title={t("Compare {name}", { name: accountName(account.name) })}
       schema={z.object({ ends_on: day, closing_minor: balance(book.currency) })}
       defaults={{ ends_on: "", closing_minor: "" }}
       save={t("Start")}

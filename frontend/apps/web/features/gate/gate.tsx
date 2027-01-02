@@ -42,6 +42,7 @@ import { useDialogs } from "@/lib/use-dialogs";
 import { big, Board, EndShift, useDesk, Who, type Shift } from "./board";
 import { CodeField, type Code } from "./code-field";
 import { ParcelDialog, ParcelsHere, type ParcelOpen } from "./desk-parcels";
+import { GroupDialog, GroupExit, WorksHere } from "./group";
 import { MoreDialogs, ThingsHere, type MoreOpen } from "./more";
 import { clearDevice } from "./offline/sync";
 import { PlacesToday } from "./places-today";
@@ -118,7 +119,7 @@ function StartShift({ gates }: Pick<MyShift, "gates">) {
 }
 
 type Open =
-  | { name: "checked"; code: Code; found: CheckedCode }
+  | { name: "checked"; code: Code | { pass_id: string }; found: CheckedCode }
   | { name: "walk-in" | "override" | "incident" | "end" }
   | { name: "decide" | "enter" | "turn-away" | "exit"; visit: DeskVisit }
   | ParcelOpen
@@ -130,7 +131,7 @@ function Desk({ shift }: { shift: Shift }) {
   const { open, done, show, close, finish } = useDialogs<Open>();
   const desk = useDesk(gateId);
   const check = useMutation({
-    mutationFn: async (code: Code) => ({
+    mutationFn: async (code: Code | { pass_id: string }) => ({
       code,
       found: (await call(api.POST("/gates/{gateId}/checks", { ...at, body: code }))).data,
     }),
@@ -268,6 +269,11 @@ function Desk({ shift }: { shift: Shift }) {
           </>
         )}
       </Loaded>
+      <WorksHere
+        gateId={gateId}
+        busy={check.isPending}
+        onPick={(work) => check.mutate({ pass_id: work.pass_id })}
+      />
       <PlacesToday gateId={gateId} />
       <ThingsHere gateId={gateId} onShow={(name, pass) => show({ name, pass })} />
       <ParcelsHere gateId={gateId} onShow={(name, parcel) => show({ name, parcel })} />
@@ -394,6 +400,17 @@ function DeskDialogs({
   switch (open.name) {
     case "checked": {
       const { code, found } = open;
+      if (found.people) {
+        return (
+          <GroupDialog
+            gateId={gateId}
+            shown={code}
+            found={found}
+            onClose={onClose}
+            onDone={onDone}
+          />
+        );
+      }
       if (found.inside_visit_id) {
         return (
           <ActionDialog
@@ -627,6 +644,9 @@ function DeskDialogs({
         </ActionDialog>
       );
     case "exit":
+      if (open.visit.people) {
+        return <GroupExit gateId={gateId} visit={open.visit} onClose={onClose} onDone={onDone} />;
+      }
       return (
         <ActionDialog
           title={t("{visitor_name} leaves?", { visitor_name: open.visit.visitor_name })}

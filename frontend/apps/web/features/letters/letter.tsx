@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useQuery } from "@tanstack/react-query";
 
 import { ActionDialog, Done } from "@/components/forms";
+import { SocietyLogo } from "@/components/society-logo";
 import { Badge, Button, Facts, Loaded, Notice, PageHeader, Panel, Prose } from "@/components/ui";
 import { PrintButton } from "@/features/finance/sheet";
 import { api, call, type Letter } from "@/lib/api/client";
@@ -126,21 +127,28 @@ export function LetterDetails({ id }: { id: string }) {
 /** The letter as it is printed. The browser makes the PDF, which writes every script of India correctly. */
 function Paper({ letter }: { letter: Letter }) {
   const { head } = letter;
+  const { me } = useCurrent();
   const address = Object.values(head.address ?? {}).filter(
     (line): line is string => typeof line === "string" && line !== "",
   );
   return (
     <Panel className="max-w-3xl p-6 sm:p-10 print:max-w-none print:border-0 print:p-0 print:shadow-none">
-      <div className="mb-8 border-b-2 border-foreground pb-4">
-        <p className="text-xl font-semibold">{head.registered_name ?? head.society}</p>
-        {address.length > 0 && <p className="text-sm">{address.join(", ")}</p>}
-        {head.registration_number && (
-          <p className="text-sm">
-            {t("Registration number {registration_number}", {
-              registration_number: head.registration_number,
-            })}
-          </p>
-        )}
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-x-8 gap-y-4 border-b-2 border-foreground pb-4">
+        <div>
+          <p className="text-xl font-semibold">{head.registered_name ?? head.society}</p>
+          {address.length > 0 && <p className="text-sm">{address.join(", ")}</p>}
+          {head.registration_number && (
+            <p className="text-sm">
+              {t("Registration number {registration_number}", {
+                registration_number: head.registration_number,
+              })}
+            </p>
+          )}
+        </div>
+        <SocietyLogo
+          society={{ id: me.context.society_id, logo_id: me.context.logo_id }}
+          className="max-h-20 max-w-48 object-contain"
+        />
       </div>
       <p className="mb-6 flex flex-wrap justify-between gap-x-8 gap-y-1">
         <span>{t("Number {number}", { number: letter.number })}</span>

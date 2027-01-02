@@ -36,6 +36,8 @@ import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
 import { useOpenNew } from "@/lib/use-open-new";
 
+import { DecidedTasks } from "@/features/tasks/decided";
+
 import { useMeetings } from "./meetings";
 import { resolutionStatus } from "./words";
 
@@ -282,6 +284,7 @@ export function ResolutionDetails({ id }: { id: string }) {
                   </ul>
                 </Section>
               )}
+              <DecidedTasks kind="resolution" id={id} />
             </div>
 
             {open?.name === "edit" && (

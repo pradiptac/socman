@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { AccountGroup } from "@/lib/api/client";
+import { accountName } from "@/lib/standard-names";
 
 /** Accounts of one kind with their sum, as a part of a table with two columns. */
 export function AccountGroupRows({
@@ -34,10 +35,10 @@ export function AccountGroupRows({
           <td>
             {link ? (
               <Link href={link(account.id)} className="link">
-                {account.name}
+                {accountName(account.name)}
               </Link>
             ) : (
-              account.name
+              accountName(account.name)
             )}
           </td>
           <td className="amount">{amount(account.amount_minor)}</td>

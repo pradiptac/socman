@@ -186,7 +186,7 @@ export function BillDetails({ id }: { id: string }) {
               </div>
               <Sheet
                 issuer={bill.issuer}
-                bookId={bill.book_id}
+                logo={{ bookId: bill.book_id, of: bill.look.has_logo ? "book" : "society" }}
                 look={bill.look}
                 name={bill.label === null ? bill.title : t("Bill {number}", { number: bill.label })}
                 badge={billStatus(bill)}

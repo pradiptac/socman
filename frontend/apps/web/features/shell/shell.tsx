@@ -154,7 +154,11 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
             onClick={() => setSwitching(true)}
             className="group flex min-w-0 flex-1 items-center gap-1.5 rounded-lg text-left lg:block lg:w-full"
           >
-            <Plate {...place} className="min-w-0 group-hover:to-primary max-lg:py-1.5 text-base" />
+            <Plate
+              {...place}
+              logo={{ id: me.context.society_id, logo_id: me.context.logo_id }}
+              className="min-w-0 group-hover:to-primary max-lg:py-1.5 text-base"
+            />
             <span className="mt-1.5 flex items-center gap-1 text-sm font-medium text-muted-foreground group-hover:text-foreground lg:px-1">
               <span className="max-lg:sr-only">{t("Change workspace")}</span>
               <ChevronsUpDown aria-hidden className="size-4 shrink-0" />

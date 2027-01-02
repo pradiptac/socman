@@ -33,6 +33,7 @@ import { say, t } from "@/lib/language";
 import { belongsToClub, belongsToGate, isRoleOf, teamOf, useRoles } from "@/lib/roles";
 import { useCurrent } from "@/lib/session";
 import { usePages } from "@/lib/use-pages";
+import { roleDuties, roleName } from "@/lib/standard-names";
 
 type Open = { name: "invite" } | { name: "role" | "remove"; member: Member };
 
@@ -411,9 +412,9 @@ function Invite({
                         {...register("roles")}
                       />
                       <span>
-                        <span className="block font-medium">{role.name}</span>
+                        <span className="block font-medium">{roleName(role.name)}</span>
                         <span className="block text-sm text-muted-foreground">
-                          {role.description}
+                          {roleDuties(role.description)}
                         </span>
                       </span>
                     </label>
@@ -503,7 +504,7 @@ function GiveRole({
                   <option value="">{t("Choose a role")}</option>
                   {list.map((role) => (
                     <option key={role.code} value={role.code}>
-                      {role.name}
+                      {roleName(role.name)}
                     </option>
                   ))}
                 </select>

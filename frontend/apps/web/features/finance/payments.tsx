@@ -161,6 +161,7 @@ export function Receipt({ id }: { id: string }) {
               </div>
               <Sheet
                 issuer={payment.issuer}
+                logo={{ bookId: payment.book_id, of: payment.logo }}
                 name={t("Receipt {number}", { number: payment.number })}
                 badge={payment.status === "reversed" ? [t("Undone"), true] : undefined}
                 facts={[

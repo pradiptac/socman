@@ -15,6 +15,7 @@ export const kinds: Record<Kind, { name: () => string; href: (id: string) => str
   contract: { name: () => t("Contract ends"), href: () => "/contracts" },
   vendor_contract: { name: () => t("Contract ends"), href: () => "/purchasing/contracts" },
   agreement: { name: () => t("Rental agreement ends"), href: () => "/rental-agreements" },
+  task: { name: () => t("Your task"), href: (id) => `/tasks/${id}` },
   deposit: { name: () => t("Fixed deposit ends"), href: (id) => `/fixed-deposits/${id}` },
 };
 

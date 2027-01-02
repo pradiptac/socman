@@ -65,6 +65,10 @@ found AS (
     FROM security.access_cards c JOIN me ON me.id = c.resident_id
     UNION ALL SELECT 'passes', p.tenant_id, p.society_id, p.created_at, ARRAY[p.created_at::text, p.purpose, p.party_size::text, to_char(p.first_day, 'YYYY-MM-DD'), to_char(p.last_day, 'YYYY-MM-DD')]
     FROM security.passes p WHERE p.society_id IN (SELECT id FROM places) AND p.created_by = @user_id::uuid
+    UNION ALL SELECT 'works', w.tenant_id, w.society_id, w.asked_at, ARRAY[u.code, w.title, COALESCE(w.details, ''), COALESCE(w.company, ''), array_to_string(w.workers, ', '), w.asked_at::text, w.status]
+    FROM security.works w JOIN property.units u ON u.id = w.unit_id WHERE w.society_id IN (SELECT id FROM places) AND w.asked_by = @user_id::uuid
+    UNION ALL SELECT 'tasks', t.tenant_id, t.society_id, t.created_at, ARRAY[t.title, to_char(t.due_on, 'YYYY-MM-DD'), t.created_at::text, t.status]
+    FROM organization.tasks t WHERE t.assignee_id = @user_id::uuid
     UNION ALL SELECT 'answers', v.tenant_id, v.society_id, v.answered_at, ARRAY[v.answered_at::text, v.purpose, v.status]
     FROM security.visits v WHERE v.society_id IN (SELECT id FROM places) AND v.answered_by = @user_id::uuid AND v.answered_at IS NOT NULL
     UNION ALL SELECT 'requests', t.tenant_id, t.society_id, t.created_at, ARRAY[t.number::text, t.title, COALESCE(t.description, ''), t.created_at::text, t.status]

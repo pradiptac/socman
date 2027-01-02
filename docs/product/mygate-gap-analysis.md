@@ -63,7 +63,7 @@ installations for one customer, and support that sees a society only after it ag
 | Email, SMS, push; delivery reports | Yes | SMS and WhatsApp wait for a company |
 | Groups, and messages to one building or some units | Yes | The office makes the groups, and a resident looks after each. No chat |
 | Polls, secret polls, surveys | Yes | They show opinions and are no legal vote |
-| Elections | No | Rules for an election come from the bylaws and the law |
+| Elections | No, in the next phase | The owner decided on 2027-01-02 not to wait for a lawyer |
 | Meetings and minutes, calendar | Yes | One entry at a time into the calendar of the phone |
 | Documents of the society and of the committee | Yes | |
 | Documents for one unit | Yes | |
@@ -152,7 +152,7 @@ another company starts early because contracts take time.
 | 15 Bills and money, **built** | UPI QR on bills, own layout and logo, discounts and part credit notes, deposits, statement reading and matching, resident reports a transfer, automatic preparation, consumption, charge for moving, Tally file | Tax adviser for GST and TDS |
 | 16 Online payment | One payment company, automatic receipts and matching | Contract with that company |
 | 17 Amenities and helpdesk, **built** | Amenities without a club, repeated bookings, prices by time, extras, approval; automatic assignment, levels, reports | |
-| 18 Deciding together, **built** without elections | Polls, surveys, groups; elections later | Bylaws and a lawyer for elections |
+| 18 Deciding together, **built** without elections | Polls, surveys, groups; elections in Phase 29 | |
 | 19 Community, **built** | Pets, helpers with ratings and search, local services, buy and sell, property adverts | |
 | 20 Apps in the stores, **built** but not in the stores | Resident and guard apps, locked guard phone. Later: calls without numbers, automatic calls | Store accounts, telephone company |
 | 21 Ready for the stores, **built** | Deleting an account, reports, house rules, privacy draft | Lawyer |
@@ -160,5 +160,7 @@ another company starts early because contracts take time.
 | 23 Money and daily use, **built** | Parking fees, shops and others, prices in steps, budget by month, limits and waiting for places, repairs by skill and shift, visitors who ask, own start page | |
 | 24 Smaller gaps, **built** | Who came to a place, a pause after frequent cancelling, a new code each day, pay of household help, fixed deposits, advances for one purpose, bills from files, small shops | Lawyer on selling food |
 | 25 Speed and the office, **built** | 1,000 people at once, pay and spare parts in the accounts, later bookings of a home that leaves, office in Hindi | Accountant on pay and store |
+| 28 Work and workers, **built** | Groups by name, renovation work, tasks, video link for meetings, own logo, numbers during a trial, limit on requests | |
+| 29 Everything complete | Elections, suggestions, voting in the meeting, special funds, events of the society, contacts, thanks | |
 | 26 Easy to begin with, **built** | Report a problem, first steps, help on the screens, readings from files, lower bills for shops and a link to them, a copy of one's own data | Lawyer on the copy |
 | Later, if customers ask | Prepaid meters by brand, cabs, laboratories, home services | One contract each |

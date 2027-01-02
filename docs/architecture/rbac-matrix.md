@@ -434,4 +434,18 @@ No new permissions.
 - Papers of a general meeting need `society.committee.manage` and `finance.report.view` together. Who came needs the first. Owners of a home read what was shared, and the number of homes.
 - Checking a letter needs no account: whoever has the code sees the society, the title, the number, the day and whether it counts.
 - The calendar needs no permission of its own. Each kind of entry is shown to who sees it on its own screen.
+
+## Added in Phase 28
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `security.work.view` | See renovation work | Society admin, secretary, president, maintenance manager, security supervisor. Residents that of their home |
+| `security.work.request` | Enter work, change the names, end it | Society admin, secretary. Residents for the home that they own or live in |
+| `security.work.manage` | Set the hours, allow, decline, move the last day, stop | Society admin, secretary, maintenance manager |
+| `society.task.view` | See all tasks, and do one's own | Society admin, secretary, president, treasurer, committee, accountant, auditor, staff manager, purchasing, maintenance manager, security supervisor |
+| `society.task.manage` | Add, change, give to somebody else, drop | Society admin, secretary, president, treasurer |
+| `platform.usage.view` | See in numbers how societies get on | Super admin, operations, support |
+
+- At the gate, groups and workers need the same right as other visits, on a shift at that gate.
+- The logo needs `society.settings.manage`. Everybody who is signed in to the society sees it.
 - Finding needs `property.unit.view` for the whole society, and for each other kind the right to see it there.

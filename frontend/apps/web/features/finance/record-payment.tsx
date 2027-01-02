@@ -9,6 +9,7 @@ import { ApiError, api, call, type Book } from "@/lib/api/client";
 import { chosen, day, money, optionalText, text } from "@/lib/forms";
 import { formatMoney, today } from "@/lib/format";
 import { t } from "@/lib/language";
+import { accountName } from "@/lib/standard-names";
 
 import { useAccounts, useMoneyAccounts } from "./data";
 import { useBills } from "./lists";
@@ -128,7 +129,7 @@ export function RecordPayment({
               name="money_account_id"
               label={t("Arrived in")}
               empty={t("Choose one")}
-              options={usable.map((account) => [account.id, account.name])}
+              options={usable.map((account) => [account.id, accountName(account.name)])}
             />
           </div>
           <Input

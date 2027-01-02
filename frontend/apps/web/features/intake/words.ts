@@ -1,5 +1,7 @@
 import type { UploadReport } from "@/lib/api/client";
-import { t } from "@/lib/language";
+import { language, t } from "@/lib/language";
+
+import words from "./words.json";
 
 export type Kind = "units" | "people" | "vehicles" | "dues" | "bills" | "payments" | "readings";
 
@@ -195,10 +197,18 @@ export const tables: Record<Kind, Table> = {
   },
 };
 
+/**
+ * A heading or a fixed word such as "yes", as the empty table has it in the language of the reader. The server reads
+ * both that and English: it has the same words in `backend/internal/intake/words.json`.
+ */
+export const inTable = (word: string): string =>
+  (words as Record<string, Record<string, string>>)[language()]?.[word] ?? word;
+
 /** A table that spreadsheet programs open with its letters intact. */
 export function emptyTable(kind: Kind): string {
   const { columns, examples } = tables[kind];
   return `\uFEFF${[columns.map(([name]) => name), ...examples]
+    .map((cells) => cells.map(inTable))
     .map((cells) =>
       cells.map((cell) => (/[",]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell)).join(","),
     )

@@ -31,7 +31,7 @@ import { usePages } from "@/lib/use-pages";
 
 import { letterStatus } from "./words";
 
-export function useTemplates() {
+export function useTemplates(wanted = true) {
   const { societyId } = useCurrent();
   return useQuery({
     queryKey: ["letter-templates", societyId],
@@ -41,6 +41,7 @@ export function useTemplates() {
           api.GET("/societies/{societyId}/letter-templates", { params: { path: { societyId } } }),
         )
       ).data,
+    enabled: wanted,
   });
 }
 
@@ -155,18 +156,21 @@ export function Letters() {
   );
 }
 
-function Ask({
+export function Ask({
   office,
   templates,
+  about,
   onClose,
 }: {
   office: boolean;
   templates: LetterTemplate[];
+  /** What is known already, such as work that the office allowed. */
+  about?: { unit: PickedUnit; details: string };
   onClose: () => void;
 }) {
   const openNew = useOpenNew();
   const mine = useMyRecord();
-  const [unit, setUnit] = useState<PickedUnit | null>(null);
+  const [unit, setUnit] = useState<PickedUnit | null>(about?.unit ?? null);
   const homes = unitChoices(mine.data?.units ?? []);
   if (!office && mine.isPending) return null;
   return (
@@ -180,9 +184,9 @@ function Ask({
       })}
       defaults={{
         template_id: templates.length === 1 ? templates[0]!.id : "",
-        unit_id: !office && homes.length === 1 ? homes[0]![0] : "",
+        unit_id: about ? about.unit.id : !office && homes.length === 1 ? homes[0]![0] : "",
         name: "",
-        details: "",
+        details: about?.details ?? "",
       }}
       save={office ? t("Write a letter") : t("Ask the office")}
       onClose={onClose}
@@ -215,6 +219,7 @@ function Ask({
               }}
             />
           ) : (
+            !about &&
             homes.length !== 1 && (
               <Select
                 form={form}

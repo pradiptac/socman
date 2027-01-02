@@ -76,19 +76,24 @@ LIMIT 20;
 
 -- name: CreatePass :one
 INSERT INTO security.passes (tenant_id, society_id, unit_id, household_since, visitor_name, purpose, party_size,
-    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, overnight, daily_code, created_by)
+    registration, phone_sealed, phone_hash, single_use, first_day, last_day, weekdays, from_minute, until_minute, overnight, daily_code, work_id, created_by)
 VALUES (@tenant_id, @society_id, @unit_id, @household_since, @visitor_name, @purpose, @party_size,
-    @registration, @phone_sealed, @phone_hash, @single_use, @first_day, @last_day, @weekdays, @from_minute, @until_minute, @overnight, @daily_code, @created_by)
+    @registration, @phone_sealed, @phone_hash, @single_use, @first_day, @last_day, @weekdays, @from_minute, @until_minute, @overnight, @daily_code, sqlc.narg('work_id'), @created_by)
 RETURNING id;
 
 -- name: GetPass :one
 SELECT ps.*, u.code AS unit_code, c.display_name AS created_by_name,
-    EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
-    COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
+    (ps.single_use AND security.pass_used(ps.id))::boolean AS used,
+    (CASE WHEN ps.work_id IS NULL THEN COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)
+        ELSE security.work_goes_on(ps.unit_id, ps.household_since, ps.created_by) END)::boolean AS household_here
 FROM security.passes ps
 JOIN property.units u ON u.id = ps.unit_id
 JOIN identity.users c ON c.id = ps.created_by
 WHERE ps.id = @id;
+
+-- name: LockPassOfVisit :exec
+-- Before the visit itself, in the same order as somebody who shows the code.
+SELECT 1 FROM security.passes WHERE id = (SELECT v.pass_id FROM security.visits v WHERE v.id = @id) FOR UPDATE;
 
 -- name: LockPass :one
 -- Two guards with the same pass take turns.
@@ -97,10 +102,11 @@ SELECT id FROM security.passes WHERE id = @id FOR UPDATE;
 -- name: ListPasses :many
 -- With only_for, those of the household that this login belongs to today.
 SELECT ps.id, ps.unit_id, u.code AS unit_code, ps.visitor_name, ps.purpose, ps.party_size, ps.registration, ps.single_use,
-    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.daily_code, ps.created_at, ps.revoked_at,
+    ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_minute, ps.overnight, ps.daily_code, ps.work_id, ps.created_at, ps.revoked_at,
     c.display_name AS created_by_name,
-    EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL) AS used,
-    COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)::boolean AS household_here
+    (ps.single_use AND security.pass_used(ps.id))::boolean AS used,
+    (CASE WHEN ps.work_id IS NULL THEN COALESCE(property.household_since(ps.unit_id) = ps.household_since, false)
+        ELSE security.work_goes_on(ps.unit_id, ps.household_since, ps.created_by) END)::boolean AS household_here
 FROM security.passes ps
 JOIN property.units u ON u.id = ps.unit_id
 JOIN identity.users c ON c.id = ps.created_by
@@ -199,12 +205,13 @@ WHERE id = @id;
 UPDATE security.visits SET status = 'turned_away' WHERE id = @id;
 
 -- name: LeaveVisit :execrows
+-- A trigger lets those of a group who are still inside leave with it.
 UPDATE security.visits SET status = 'left', left_at = GREATEST(@left_at::timestamptz, entered_at), exit_gate_id = @gate_id::uuid
 WHERE id = @id AND status = 'inside';
 
 -- name: ListDeskVisits :many
--- Who is waiting and who is inside, at whichever gate they came.
-SELECT v.id, v.kind, v.visitor_name, v.purpose, v.party_size, v.registration, v.status, v.answer_by, v.created_at,
+-- Who is waiting and who is inside, at whichever gate they came. Of a group, those who are still inside.
+SELECT v.id, v.kind, v.visitor_name, v.purpose, COALESCE((SELECT count(*)::integer FROM security.visit_people vp WHERE vp.visit_id = v.id AND vp.left_at IS NULL HAVING count(*) > 0), v.party_size)::integer AS party_size, v.registration, v.status, v.answer_by, v.created_at,
     v.entered_at, v.unit_id, v.helper_id, u.code AS unit_code, u.building_id, g.name AS entry_gate_name, pk.label AS parking_label,
     (v.long_stay_told_at IS NOT NULL AND NOT v.overnight)::boolean AS too_long
 FROM security.visits v
@@ -422,8 +429,9 @@ JOIN security.credentials c ON c.pass_id = ps.id AND c.replaced_at IS NULL
 JOIN property.units u ON u.id = ps.unit_id
 WHERE ps.society_id = @society_id AND ps.revoked_at IS NULL
     AND ps.first_day <= @last_day::date AND ps.last_day >= @first_day::date
-    AND property.household_since(ps.unit_id) = ps.household_since
-    AND NOT (ps.single_use AND EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL))
+    AND CASE WHEN ps.work_id IS NULL THEN property.household_since(ps.unit_id) = ps.household_since
+        ELSE security.work_goes_on(ps.unit_id, ps.household_since, ps.created_by) END
+    AND NOT (ps.single_use AND security.pass_used(ps.id))
     AND NOT EXISTS (SELECT 1 FROM security.blocklist b WHERE b.society_id = ps.society_id AND b.removed_at IS NULL
         AND (b.phone_hash = ps.phone_hash OR b.registration = ps.registration));
 
@@ -510,7 +518,7 @@ WHERE iu.incident_id = @incident_id ORDER BY iu.created_at, iu.id;
 
 -- name: ListInside :many
 -- With the code that each came in with, so that a device can recognise it when they leave.
-SELECT v.id, v.visitor_name, v.party_size, v.registration, v.entered_at::timestamptz AS entered_at,
+SELECT v.id, v.visitor_name, COALESCE((SELECT count(*)::integer FROM security.visit_people vp WHERE vp.visit_id = v.id AND vp.left_at IS NULL HAVING count(*) > 0), v.party_size)::integer AS party_size, v.registration, v.entered_at::timestamptz AS entered_at,
     CASE WHEN c.daily THEN (SELECT d.token_hash FROM security.day_codes d WHERE d.credential_id = c.id AND d.day = @today::date) ELSE c.token_hash END::bytea AS token_hash, c.id AS credential_id,
     ARRAY(SELECT d.token_hash FROM security.day_codes d WHERE d.credential_id = c.id AND d.day < @today::date)::bytea[] AS old_hashes,
     COALESCE(u.code::text, (SELECT string_agg(DISTINCT eu.code::text, ', ') FROM security.current_engagements e
@@ -565,7 +573,7 @@ SELECT ps.id, ps.first_day, ps.last_day, ps.weekdays, ps.from_minute, ps.until_m
 WHERE ps.society_id = @society_id AND ps.registration = @registration::text AND ps.revoked_at IS NULL
     AND ps.first_day <= @last_day::date AND ps.last_day >= @first_day::date
     AND property.household_since(ps.unit_id) = ps.household_since
-    AND NOT (ps.single_use AND EXISTS (SELECT 1 FROM security.visits v WHERE v.pass_id = ps.id AND v.entered_at IS NOT NULL))
+    AND NOT (ps.single_use AND security.pass_used(ps.id))
 ORDER BY ps.first_day, ps.id;
 
 -- name: ListCameras :many
@@ -722,3 +730,125 @@ SELECT * FROM security.helper_payments WHERE id = @id;
 
 -- name: RemoveHelperPayment :exec
 DELETE FROM security.helper_payments WHERE id = @id;
+
+-- name: AddPassPeople :exec
+INSERT INTO security.pass_people (tenant_id, society_id, pass_id, position, name)
+SELECT @tenant_id::uuid, @society_id::uuid, @pass_id::uuid, @after::integer + x.position, x.name FROM unnest(@names::text[]) WITH ORDINALITY AS x (name, position);
+
+-- name: ListPassPeople :many
+-- Who is on a pass, and whether they are inside or have been.
+SELECT x.id, x.name, x.position, (x.removed_at IS NOT NULL)::boolean AS removed,
+    EXISTS (SELECT 1 FROM security.visit_people y WHERE y.person_id = x.id) AS came,
+    EXISTS (SELECT 1 FROM security.visit_people y WHERE y.person_id = x.id AND y.left_at IS NULL) AS inside
+FROM security.pass_people x WHERE x.pass_id = @pass_id ORDER BY x.position, x.id;
+
+-- name: ListPeopleOfPasses :many
+SELECT x.pass_id, x.id, x.name, EXISTS (SELECT 1 FROM security.visit_people y WHERE y.person_id = x.id) AS came,
+    EXISTS (SELECT 1 FROM security.visit_people y WHERE y.person_id = x.id AND y.left_at IS NULL) AS inside
+FROM security.pass_people x WHERE x.pass_id = ANY(@pass_ids::uuid[]) AND x.removed_at IS NULL ORDER BY x.pass_id, x.position;
+
+-- name: RemovePassPeople :exec
+UPDATE security.pass_people SET removed_at = now() WHERE id = ANY(@ids::uuid[]) AND removed_at IS NULL;
+
+-- name: TakeBackPassPeople :exec
+-- Somebody who was taken off the list is on it again.
+UPDATE security.pass_people SET removed_at = NULL WHERE id = ANY(@ids::uuid[]);
+
+-- name: AddVisitPeople :exec
+INSERT INTO security.visit_people (visit_id, person_id, tenant_id, society_id)
+SELECT @visit_id::uuid, x.id, x.tenant_id, x.society_id FROM security.pass_people x WHERE x.id = ANY(@people::uuid[]);
+
+-- name: ListVisitPeople :many
+SELECT y.visit_id, x.id, x.name, y.left_at FROM security.visit_people y JOIN security.pass_people x ON x.id = y.person_id
+WHERE y.visit_id = ANY(@visit_ids::uuid[]) ORDER BY y.visit_id, x.position;
+
+-- name: LetPeopleLeave :many
+-- Some of a group. It names the visits that they came with.
+UPDATE security.visit_people y SET left_at = @left_at::timestamptz FROM security.visits v
+WHERE y.visit_id = v.id AND v.pass_id = @pass_id::uuid AND (sqlc.narg('visit_id')::uuid IS NULL OR v.id = sqlc.narg('visit_id')::uuid) AND v.status = 'inside' AND y.left_at IS NULL AND y.person_id = ANY(@people::uuid[])
+RETURNING y.visit_id, y.person_id;
+
+-- name: SomebodyStillInside :one
+SELECT EXISTS (SELECT 1 FROM security.visit_people WHERE visit_id = @visit_id AND left_at IS NULL);
+
+-- name: GetWorkHours :one
+SELECT * FROM security.work_hours WHERE society_id = @society_id;
+
+-- name: HoldWorkHours :exec
+-- Whoever changes the hours waits until the work that was allowed with them is there.
+SELECT 1 FROM security.work_hours WHERE society_id = @society_id FOR SHARE;
+
+-- name: SetWorkHours :exec
+INSERT INTO security.work_hours (society_id, tenant_id, from_minute, until_minute, weekdays, updated_by)
+VALUES (@society_id, @tenant_id, @from_minute, @until_minute, @weekdays, @updated_by)
+ON CONFLICT (society_id) DO UPDATE SET from_minute = excluded.from_minute, until_minute = excluded.until_minute, weekdays = excluded.weekdays,
+    updated_by = excluded.updated_by, updated_at = now();
+
+-- name: MoveWorkPasses :exec
+-- The hours go for work that has been allowed before, too.
+UPDATE security.passes ps SET from_minute = @from_minute, until_minute = @until_minute, weekdays = @weekdays::smallint[]
+FROM security.works w WHERE w.id = ps.work_id AND w.society_id = @society_id AND w.status = 'approved' AND ps.revoked_at IS NULL;
+
+-- name: AskForWork :one
+INSERT INTO security.works (tenant_id, society_id, unit_id, household_since, title, details, company, first_day, last_day, workers, asked_by)
+VALUES (@tenant_id, @society_id, @unit_id, @household_since, @title, @details, @company, @first_day, @last_day, @workers, @asked_by) RETURNING id;
+
+-- name: GetWork :one
+SELECT sqlc.embed(w), u.code AS unit_code, u.building_id, a.display_name AS asked_by_name, d.display_name AS decided_by_name, e.display_name AS ended_by_name,
+    ps.id AS pass_id, ps.from_minute, ps.until_minute, ps.weekdays, security.work_goes_on(w.unit_id, w.household_since, w.asked_by) AS goes_on
+FROM security.works w JOIN property.units u ON u.id = w.unit_id JOIN identity.users a ON a.id = w.asked_by LEFT JOIN identity.users d ON d.id = w.decided_by
+LEFT JOIN identity.users e ON e.id = w.ended_by LEFT JOIN security.passes ps ON ps.work_id = w.id
+WHERE w.id = @id;
+
+-- name: LockWork :exec
+SELECT 1 FROM security.works WHERE id = @id FOR UPDATE;
+
+-- name: ListWorkReaders :many
+-- Who reads about the work of a home: whoever asked and still belongs to it, the household that it is for, and while it is not over the owners.
+SELECT DISTINCT a.user_id::uuid AS user_id FROM security.works w JOIN property.current_access a ON a.unit_id = w.unit_id JOIN platform.societies s ON s.id = w.society_id
+WHERE w.id = @id AND a.user_id IS NOT NULL AND (a.user_id = w.asked_by OR a.relation = 'owner' AND w.status IN ('asked', 'approved')
+        AND w.last_day >= (now() AT TIME ZONE s.timezone)::date AND security.work_goes_on(w.unit_id, w.household_since, w.asked_by)
+    OR EXISTS (SELECT 1 FROM property.homes_of(a.user_id) h WHERE h.unit_id = w.unit_id AND h.since = w.household_since));
+
+-- name: ListWorks :many
+-- With only_for, those that this login reads about, as in ListWorkReaders.
+SELECT w.id, w.unit_id, u.code AS unit_code, w.title, w.company, w.first_day, w.last_day, w.status, w.asked_at, cardinality(w.workers)::integer AS workers,
+    security.work_goes_on(w.unit_id, w.household_since, w.asked_by) AS goes_on
+FROM security.works w JOIN property.units u ON u.id = w.unit_id
+WHERE w.society_id = @society_id AND (w.asked_at, w.id) < (@before_at::timestamptz, @before_id::uuid)
+    AND (NOT @open_only::boolean OR w.status = 'asked' OR w.status = 'approved' AND w.last_day >= @today::date AND security.work_goes_on(w.unit_id, w.household_since, w.asked_by))
+    AND (sqlc.narg('only_for')::uuid IS NULL OR EXISTS (SELECT 1 FROM property.current_access a WHERE a.unit_id = w.unit_id AND a.user_id = sqlc.narg('only_for')::uuid
+        AND (a.user_id = w.asked_by OR a.relation = 'owner' AND w.status IN ('asked', 'approved')
+            AND w.last_day >= @today::date AND security.work_goes_on(w.unit_id, w.household_since, w.asked_by)))
+        OR EXISTS (SELECT 1 FROM property.homes_of(sqlc.narg('only_for')::uuid) h WHERE h.unit_id = w.unit_id AND h.since = w.household_since))
+ORDER BY w.asked_at DESC, w.id DESC LIMIT @row_limit;
+
+-- name: DecideWork :exec
+UPDATE security.works SET status = @status, answer = sqlc.narg('answer'), decided_by = @decided_by::uuid, decided_at = now(), version = version + 1 WHERE id = @id;
+
+-- name: WithdrawWork :exec
+UPDATE security.works SET status = 'withdrawn', version = version + 1 WHERE id = @id;
+
+-- name: EndWork :exec
+UPDATE security.works SET status = @status, stop_reason = sqlc.narg('reason'), ended_by = @ended_by::uuid, ended_at = now(), version = version + 1 WHERE id = @id;
+
+-- name: SetWorkers :exec
+UPDATE security.works SET workers = @workers, version = version + 1 WHERE id = @id;
+
+-- name: SetPassSize :exec
+UPDATE security.passes SET party_size = @party_size WHERE id = @id;
+
+-- name: SetWorkLastDay :exec
+WITH moved AS (UPDATE security.passes SET last_day = @last_day WHERE work_id = @id::uuid)
+UPDATE security.works SET last_day = @last_day, version = version + 1 WHERE id = @id::uuid;
+
+-- name: ListWorksAtGate :many
+-- What is allowed today, for the guard.
+SELECT w.id, ps.id AS pass_id, u.code AS unit_code, w.title, w.company, w.last_day, ps.from_minute, ps.until_minute, ps.weekdays, ps.first_day
+FROM security.works w JOIN security.passes ps ON ps.work_id = w.id AND ps.revoked_at IS NULL JOIN property.units u ON u.id = w.unit_id
+WHERE w.society_id = @society_id AND w.status = 'approved' AND @today::date BETWEEN w.first_day AND w.last_day
+    AND security.work_goes_on(w.unit_id, w.household_since, w.asked_by) ORDER BY u.code, w.asked_at LIMIT 300;
+
+-- name: ListWorkVisits :many
+SELECT v.id, v.entered_at::timestamptz AS entered_at, v.left_at, v.party_size FROM security.visits v JOIN security.passes ps ON ps.id = v.pass_id
+WHERE ps.work_id = @work_id::uuid AND v.entered_at IS NOT NULL ORDER BY v.entered_at DESC LIMIT 30;

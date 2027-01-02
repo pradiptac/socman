@@ -240,6 +240,24 @@ function Open({ matters, now }: { matters: OpenMatters; now: boolean }) {
           {matters.approvals && partly("approvals")}
         </Panel>
       </Section>
+      {matters.tasks && (
+        <Section title={t("Tasks of the one who leaves")}>
+          <Panel>
+            {matters.tasks.length === 0 ? (
+              <Empty>{t("They have no open task.")}</Empty>
+            ) : (
+              <ul className="divide-y divide-border">
+                {matters.tasks.map((one, index) => (
+                  <li key={index} className="flex flex-wrap justify-between gap-x-6 px-4 py-2">
+                    {one.title}
+                    <span>{t("until {day}", { day: formatDay(one.due_on) })}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </Section>
+      )}
       <Section title={t("Contracts that end within 90 days")}>
         <Panel>
           {!matters.contracts ? (

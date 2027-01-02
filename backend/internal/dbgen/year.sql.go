@@ -58,6 +58,65 @@ func (q *Queries) AddLetterTemplate(ctx context.Context, arg AddLetterTemplatePa
 	return id, err
 }
 
+const addTask = `-- name: AddTask :one
+INSERT INTO organization.tasks (tenant_id, society_id, title, details, assignee_id, due_on, meeting_id, resolution_id, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id
+`
+
+type AddTaskParams struct {
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	Title        string
+	Details      *string
+	AssigneeID   uuid.UUID
+	DueOn        pgtype.Date
+	MeetingID    *uuid.UUID
+	ResolutionID *uuid.UUID
+	CreatedBy    uuid.UUID
+}
+
+func (q *Queries) AddTask(ctx context.Context, arg AddTaskParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addTask,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.Title,
+		arg.Details,
+		arg.AssigneeID,
+		arg.DueOn,
+		arg.MeetingID,
+		arg.ResolutionID,
+		arg.CreatedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const addTaskNote = `-- name: AddTaskNote :exec
+INSERT INTO organization.task_notes (tenant_id, society_id, task_id, kind, words, created_by) VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type AddTaskNoteParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	TaskID    uuid.UUID
+	Kind      string
+	Words     *string
+	CreatedBy uuid.UUID
+}
+
+func (q *Queries) AddTaskNote(ctx context.Context, arg AddTaskNoteParams) error {
+	_, err := q.db.Exec(ctx, addTaskNote,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.TaskID,
+		arg.Kind,
+		arg.Words,
+		arg.CreatedBy,
+	)
+	return err
+}
+
 const askForLetter = `-- name: AskForLetter :one
 INSERT INTO organization.letters (tenant_id, society_id, template_id, unit_id, kind, title, name, details, requested_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id
@@ -155,6 +214,21 @@ func (q *Queries) CheckLetter(ctx context.Context, checkCode string) (CheckLette
 	return i, err
 }
 
+const closeTask = `-- name: CloseTask :exec
+UPDATE organization.tasks SET status = $1, closed_by = $2::uuid, closed_at = now(), version = version + 1 WHERE id = $3
+`
+
+type CloseTaskParams struct {
+	Status   string
+	ClosedBy uuid.UUID
+	ID       uuid.UUID
+}
+
+func (q *Queries) CloseTask(ctx context.Context, arg CloseTaskParams) error {
+	_, err := q.db.Exec(ctx, closeTask, arg.Status, arg.ClosedBy, arg.ID)
+	return err
+}
+
 const confirmLetterTemplate = `-- name: ConfirmLetterTemplate :exec
 UPDATE organization.letter_templates SET status = 'active', confirmed_by = $1::uuid, confirmed_at = now(), version = version + 1 WHERE id = $2
 `
@@ -197,6 +271,18 @@ SELECT count(*) FROM maintenance.tickets WHERE society_id = $1 AND ended_at IS N
 
 func (q *Queries) CountOpenTickets(ctx context.Context, societyID uuid.UUID) (int64, error) {
 	row := q.db.QueryRow(ctx, countOpenTickets, societyID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countTaskMoves = `-- name: CountTaskMoves :one
+SELECT count(*) FROM organization.task_notes WHERE task_id = $1 AND kind = 'moved'
+`
+
+// How often the day of a task was changed, so that reminders of an earlier plan stay silent.
+func (q *Queries) CountTaskMoves(ctx context.Context, taskID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countTaskMoves, taskID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -507,6 +593,53 @@ func (q *Queries) GetOwnBook(ctx context.Context, societyID uuid.UUID) (FinanceB
 	return i, err
 }
 
+const getTask = `-- name: GetTask :one
+SELECT t.id, t.tenant_id, t.society_id, t.title, t.details, t.assignee_id, t.due_on, t.meeting_id, t.resolution_id, t.status, t.closed_by, t.closed_at, t.version, t.created_by, t.created_at, u.display_name AS assignee_name, c.display_name AS created_by_name, x.display_name AS closed_by_name,
+    m.title AS meeting_title, m.kind AS meeting_kind, r.title AS resolution_title
+FROM organization.tasks t JOIN identity.users u ON u.id = t.assignee_id JOIN identity.users c ON c.id = t.created_by LEFT JOIN identity.users x ON x.id = t.closed_by
+LEFT JOIN organization.meetings m ON m.id = t.meeting_id LEFT JOIN organization.resolutions r ON r.id = t.resolution_id
+WHERE t.id = $1
+`
+
+type GetTaskRow struct {
+	OrganizationTask OrganizationTask
+	AssigneeName     string
+	CreatedByName    string
+	ClosedByName     *string
+	MeetingTitle     *string
+	MeetingKind      *string
+	ResolutionTitle  *string
+}
+
+func (q *Queries) GetTask(ctx context.Context, id uuid.UUID) (GetTaskRow, error) {
+	row := q.db.QueryRow(ctx, getTask, id)
+	var i GetTaskRow
+	err := row.Scan(
+		&i.OrganizationTask.ID,
+		&i.OrganizationTask.TenantID,
+		&i.OrganizationTask.SocietyID,
+		&i.OrganizationTask.Title,
+		&i.OrganizationTask.Details,
+		&i.OrganizationTask.AssigneeID,
+		&i.OrganizationTask.DueOn,
+		&i.OrganizationTask.MeetingID,
+		&i.OrganizationTask.ResolutionID,
+		&i.OrganizationTask.Status,
+		&i.OrganizationTask.ClosedBy,
+		&i.OrganizationTask.ClosedAt,
+		&i.OrganizationTask.Version,
+		&i.OrganizationTask.CreatedBy,
+		&i.OrganizationTask.CreatedAt,
+		&i.AssigneeName,
+		&i.CreatedByName,
+		&i.ClosedByName,
+		&i.MeetingTitle,
+		&i.MeetingKind,
+		&i.ResolutionTitle,
+	)
+	return i, err
+}
+
 const handOver = `-- name: HandOver :exec
 UPDATE organization.handovers SET status = 'handed_over', content = $1::jsonb, words = $2, handed_over_by = $3::uuid, handed_over_at = now() WHERE id = $4
 `
@@ -679,6 +812,9 @@ SELECT x.kind::text AS kind, x.id::uuid AS id, x.title::text AS title, (x.starts
     WHERE d.society_id = $2 AND $17::boolean AND d.ends_on BETWEEN $11::date AND $12::date
         AND EXISTS (SELECT 1 FROM finance.counted_deposit_steps c WHERE c.fixed_deposit_id = d.id AND c.kind = 'placed')
         AND NOT EXISTS (SELECT 1 FROM finance.counted_deposit_steps c WHERE c.fixed_deposit_id = d.id AND c.kind IN ('removed', 'ended') AND NOT c.waiting)
+    UNION ALL
+    SELECT 'task', t.id, t.title, NULL, NULL, t.due_on, '', 0, ''
+    FROM organization.tasks t WHERE t.society_id = $2 AND $18::boolean AND t.status = 'open' AND t.assignee_id = $8::uuid AND t.due_on BETWEEN $11::date AND $12::date
 ) x ORDER BY x.day, x.starts_at NULLS FIRST, x.title, x.id LIMIT 1000
 `
 
@@ -700,6 +836,7 @@ type ListCalendarParams struct {
 	VendorContracts bool
 	Agreements      bool
 	Deposits        bool
+	Tasks           bool
 }
 
 type ListCalendarRow struct {
@@ -735,6 +872,7 @@ func (q *Queries) ListCalendar(ctx context.Context, arg ListCalendarParams) ([]L
 		arg.VendorContracts,
 		arg.Agreements,
 		arg.Deposits,
+		arg.Tasks,
 	)
 	if err != nil {
 		return nil, err
@@ -754,6 +892,64 @@ func (q *Queries) ListCalendar(ctx context.Context, arg ListCalendarParams) ([]L
 			&i.Place,
 			&i.AmountMinor,
 			&i.Currency,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listClosedTasks = `-- name: ListClosedTasks :many
+SELECT t.id, t.title, t.due_on, t.status, t.assignee_id, u.display_name AS assignee_name, t.closed_at::timestamptz AS closed_at, t.created_at FROM organization.tasks t JOIN identity.users u ON u.id = t.assignee_id
+WHERE t.society_id = $1 AND t.status <> 'open' AND (t.closed_at, t.id) < ($2::timestamptz, $3::uuid)
+ORDER BY t.closed_at DESC, t.id DESC LIMIT $4
+`
+
+type ListClosedTasksParams struct {
+	SocietyID uuid.UUID
+	BeforeAt  time.Time
+	BeforeID  uuid.UUID
+	RowLimit  int32
+}
+
+type ListClosedTasksRow struct {
+	ID           uuid.UUID
+	Title        string
+	DueOn        pgtype.Date
+	Status       string
+	AssigneeID   uuid.UUID
+	AssigneeName string
+	ClosedAt     time.Time
+	CreatedAt    time.Time
+}
+
+func (q *Queries) ListClosedTasks(ctx context.Context, arg ListClosedTasksParams) ([]ListClosedTasksRow, error) {
+	rows, err := q.db.Query(ctx, listClosedTasks,
+		arg.SocietyID,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListClosedTasksRow{}
+	for rows.Next() {
+		var i ListClosedTasksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.DueOn,
+			&i.Status,
+			&i.AssigneeID,
+			&i.AssigneeName,
+			&i.ClosedAt,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1222,6 +1418,174 @@ func (q *Queries) ListRolesOfPeople(ctx context.Context, arg ListRolesOfPeoplePa
 	return items, nil
 }
 
+const listTaskNotes = `-- name: ListTaskNotes :many
+SELECT n.id, n.kind, n.words, n.created_at, u.display_name AS created_by_name FROM organization.task_notes n JOIN identity.users u ON u.id = n.created_by
+WHERE n.task_id = $1 ORDER BY n.created_at, n.id LIMIT 500
+`
+
+type ListTaskNotesRow struct {
+	ID            uuid.UUID
+	Kind          string
+	Words         *string
+	CreatedAt     time.Time
+	CreatedByName string
+}
+
+func (q *Queries) ListTaskNotes(ctx context.Context, taskID uuid.UUID) ([]ListTaskNotesRow, error) {
+	rows, err := q.db.Query(ctx, listTaskNotes, taskID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTaskNotesRow{}
+	for rows.Next() {
+		var i ListTaskNotesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Words,
+			&i.CreatedAt,
+			&i.CreatedByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTaskPeople = `-- name: ListTaskPeople :many
+
+SELECT DISTINCT u.id, u.display_name FROM iam.role_assignments a JOIN iam.role_permissions rp ON rp.role_id = a.role_id
+JOIN iam.permissions p ON p.id = rp.permission_id AND p.code = 'society.task.view' JOIN identity.users u ON u.id = a.user_id AND u.status = 'active'
+WHERE (a.society_id = $1 OR a.society_id IS NULL AND a.tenant_id = $2::uuid) AND a.status = 'active' AND (a.valid_until IS NULL OR a.valid_until > now())
+ORDER BY u.display_name, u.id LIMIT 500
+`
+
+type ListTaskPeopleParams struct {
+	SocietyID *uuid.UUID
+	TenantID  uuid.UUID
+}
+
+type ListTaskPeopleRow struct {
+	ID          uuid.UUID
+	DisplayName string
+}
+
+// Tasks of the office and the committee.
+// Who can have a task: everybody who can see them.
+func (q *Queries) ListTaskPeople(ctx context.Context, arg ListTaskPeopleParams) ([]ListTaskPeopleRow, error) {
+	rows, err := q.db.Query(ctx, listTaskPeople, arg.SocietyID, arg.TenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTaskPeopleRow{}
+	for rows.Next() {
+		var i ListTaskPeopleRow
+		if err := rows.Scan(&i.ID, &i.DisplayName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTasks = `-- name: ListTasks :many
+SELECT t.id, t.title, t.due_on, t.status, t.assignee_id, u.display_name AS assignee_name, t.closed_at, t.created_at FROM organization.tasks t JOIN identity.users u ON u.id = t.assignee_id
+WHERE t.society_id = $1 AND ($2::uuid IS NULL AND $3::uuid IS NULL AND t.status = 'open'
+    OR t.meeting_id = $2::uuid OR t.resolution_id = $3::uuid)
+ORDER BY t.status <> 'open', t.due_on, t.created_at, t.id LIMIT 500
+`
+
+type ListTasksParams struct {
+	SocietyID    uuid.UUID
+	MeetingID    *uuid.UUID
+	ResolutionID *uuid.UUID
+}
+
+type ListTasksRow struct {
+	ID           uuid.UUID
+	Title        string
+	DueOn        pgtype.Date
+	Status       string
+	AssigneeID   uuid.UUID
+	AssigneeName string
+	ClosedAt     *time.Time
+	CreatedAt    time.Time
+}
+
+// All that are open, or all of a meeting or resolution.
+func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTasksRow, error) {
+	rows, err := q.db.Query(ctx, listTasks, arg.SocietyID, arg.MeetingID, arg.ResolutionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTasksRow{}
+	for rows.Next() {
+		var i ListTasksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.DueOn,
+			&i.Status,
+			&i.AssigneeID,
+			&i.AssigneeName,
+			&i.ClosedAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTasksOfPerson = `-- name: ListTasksOfPerson :many
+SELECT t.title, t.due_on FROM organization.tasks t WHERE t.society_id = $1 AND t.assignee_id = $2 AND t.status = 'open' ORDER BY t.due_on, t.id LIMIT 200
+`
+
+type ListTasksOfPersonParams struct {
+	SocietyID  uuid.UUID
+	AssigneeID uuid.UUID
+}
+
+type ListTasksOfPersonRow struct {
+	Title string
+	DueOn pgtype.Date
+}
+
+// For handing over an office.
+func (q *Queries) ListTasksOfPerson(ctx context.Context, arg ListTasksOfPersonParams) ([]ListTasksOfPersonRow, error) {
+	rows, err := q.db.Query(ctx, listTasksOfPerson, arg.SocietyID, arg.AssigneeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTasksOfPersonRow{}
+	for rows.Next() {
+		var i ListTasksOfPersonRow
+		if err := rows.Scan(&i.Title, &i.DueOn); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockHandover = `-- name: LockHandover :one
 SELECT id, tenant_id, society_id, office, from_user, to_user, status, content, words, handed_over_by, handed_over_at, accepted_words, accepted_at, cancelled_by, cancelled_at, cancel_reason, created_by, created_at FROM organization.handovers WHERE id = $1 FOR UPDATE
 `
@@ -1321,6 +1685,33 @@ func (q *Queries) LockLetterTemplate(ctx context.Context, id uuid.UUID) (Organiz
 	return i, err
 }
 
+const lockTask = `-- name: LockTask :one
+SELECT id, tenant_id, society_id, title, details, assignee_id, due_on, meeting_id, resolution_id, status, closed_by, closed_at, version, created_by, created_at FROM organization.tasks WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockTask(ctx context.Context, id uuid.UUID) (OrganizationTask, error) {
+	row := q.db.QueryRow(ctx, lockTask, id)
+	var i OrganizationTask
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.Title,
+		&i.Details,
+		&i.AssigneeID,
+		&i.DueOn,
+		&i.MeetingID,
+		&i.ResolutionID,
+		&i.Status,
+		&i.ClosedBy,
+		&i.ClosedAt,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const noteMeetingAttendance = `-- name: NoteMeetingAttendance :exec
 INSERT INTO organization.meeting_attendance (meeting_id, unit_id, tenant_id, society_id, name, came_as, noted_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -1381,6 +1772,15 @@ func (q *Queries) RemoveMeetingAttendance(ctx context.Context, arg RemoveMeeting
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const reopenTask = `-- name: ReopenTask :exec
+UPDATE organization.tasks SET status = 'open', closed_by = NULL, closed_at = NULL, version = version + 1 WHERE id = $1
+`
+
+func (q *Queries) ReopenTask(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, reopenTask, id)
+	return err
 }
 
 const retireLetterTemplate = `-- name: RetireLetterTemplate :exec
@@ -1486,6 +1886,29 @@ func (q *Queries) UpdateLetterTemplate(ctx context.Context, arg UpdateLetterTemp
 		arg.Title,
 		arg.Body,
 		arg.MayAsk,
+		arg.ID,
+	)
+	return err
+}
+
+const updateTask = `-- name: UpdateTask :exec
+UPDATE organization.tasks SET title = $1, details = $2, assignee_id = $3, due_on = $4, version = version + 1 WHERE id = $5
+`
+
+type UpdateTaskParams struct {
+	Title      string
+	Details    *string
+	AssigneeID uuid.UUID
+	DueOn      pgtype.Date
+	ID         uuid.UUID
+}
+
+func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) error {
+	_, err := q.db.Exec(ctx, updateTask,
+		arg.Title,
+		arg.Details,
+		arg.AssigneeID,
+		arg.DueOn,
 		arg.ID,
 	)
 	return err

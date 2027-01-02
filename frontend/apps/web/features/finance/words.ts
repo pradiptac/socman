@@ -16,6 +16,7 @@ import type {
 } from "@/lib/api/client";
 import { formatMoney } from "@/lib/format";
 import { t } from "@/lib/language";
+import { accountName } from "@/lib/standard-names";
 
 import { showMilli } from "./readings";
 
@@ -334,7 +335,7 @@ export const billable = (accounts: BookAccount[]): [string, string][] =>
         account.purpose !== "credit",
     )
     .sort((a, b) => Number(b.type === "income") - Number(a.type === "income"))
-    .map((account) => [account.id, account.name]);
+    .map((account) => [account.id, accountName(account.name)]);
 
 export const claimStatus: Record<PaymentClaim["status"], string> = {
   get reported() {

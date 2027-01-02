@@ -14,15 +14,16 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Feature | What it does | For | Screens |
 |---|---|---|---|
 | Sign in | Email and password. Leaked and obvious passwords are refused | Everybody | `/login`, `/forgot-password`, `/set-password` |
+| Too much at once | Whoever sends far more requests than anybody at a screen waits some seconds. An alarm never waits | Everybody | |
 | Two-step verification | A code from an app on the phone, with recovery codes. Required for roles with power | Everybody | `/verify` |
 | Your devices | See where you are signed in, and sign a device out | Everybody | `/security` |
 | Several societies in one login | Change between societies, clubs and companies. The name plate and its colour show where you are | Everybody | `/workspaces` |
-| Help on the screen | “How does this work?” explains 35 of the most important screens in a few sentences. In all four languages for residents, guards and technicians, in English and Hindi for the office | Everybody | At the top of those screens |
+| Help on the screen | “How does this work?” explains 37 of the most important screens in a few sentences. In all four languages for residents, guards and technicians, in English and Hindi for the office | Everybody | At the top of those screens |
 | Report a problem | At the end of every screen: a few words and a picture about something in the application that does not work. It goes to the office, and the answer comes back. Name, screen and time go along, what is on the screen does not | Everybody | `/my-reports` |
 | A copy of your data | One file with what is stored about the person, after the password. It names nobody else. Without files and the audit trail | Everybody | `/security` |
 | Languages | English, Hindi, Kannada and Marathi for residents, guards and technicians. The screens of the office and the accounts are in English and Hindi. No native speaker has read the translations yet | Everybody | `/language` |
 | Home | What waits for you. For the office also dues, repairs, staff at work, decisions and the budget. Everybody chooses what stands first and what is left out; an emergency, visitors at the gate and what waits for you always stay | Everybody | `/` |
-| Calendar | One month with what concerns you: meetings, your bookings, bills that are due, your shifts, the last day to vote, and for the office also contracts, rental agreements and fixed deposits that end. You see nothing that is closed to you elsewhere. One entry at a time can go into the calendar of the phone or computer; it is a copy and does not follow later changes. Not in the iPhone app | Everybody but guards, vendors and staff | `/calendar` |
+| Calendar | One month with what concerns you: meetings, your bookings, bills that are due, your shifts, your tasks, the last day to vote, and for the office also contracts, rental agreements and fixed deposits that end. You see nothing that is closed to you elsewhere. One entry at a time can go into the calendar of the phone or computer; it is a copy and does not follow later changes. Not in the iPhone app | Everybody but guards, vendors and staff | `/calendar` |
 | Find anything | Beside “Find a screen” (Ctrl K): homes, people, bills by their number, requests and vehicles. It finds only what the person can open anyway, at most eight of each kind. What somebody looked for is not stored | Office | In the menu |
 | Your details | Phone number, whom to call in an emergency, and what neighbours may see | Residents | `/my-details` |
 | Delete your account | In the app and on a public page, which says what the society keeps | Everybody | `/delete-my-account`, `/delete-account` |
@@ -47,6 +48,8 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Feature | What it does | For | Screens |
 |---|---|---|---|
 | Visitors | Invite with a code or QR code, once or repeatedly, also overnight. A repeated pass can have a new code each day. Answer the gate from the phone | Residents | `/visitors`, `/visits/…` |
+| Groups | Up to 50 names on one pass. The guard ticks who came in and who left, together or one after the other, also without internet. A reader does not open for a group | Residents, guards | In the invitation under `/visitors`, and at the gate |
+| Renovation work | The home enters the work, its days, the company and the names of the workers. The office allows it or says why not, and can stop it. The guard finds the workers in a list and ticks them, at the hours that the society has set. The home changes the names itself. It ends when the household that asked moves out. Names only, no photos and no identity numbers. The permission letter can be written from it | Residents, office, guards | `/works` |
 | Pass of a visitor | The page that a visitor opens from the link, without signing in. With a new code each day, it shows the one of today | Visitors | `/pass`, `/pass/today` |
 | Asking at the gate | A visitor scans a printed code and asks the home without an account. The home must agree, and the guard still decides. Nobody learns whether a home exists. No SMS is sent for it. Off until the office makes the code under “Gates” | Visitors | `/ask` |
 | The gate | Shifts, scanning, asking the home, several visitors at once, deliveries, visits to the society itself, a second check at the desk of a building, and who came to a booked place | Guards | `/gate` |
@@ -139,9 +142,10 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Feature | What it does | For | Screens |
 |---|---|---|---|
 | Committees | Who holds which office, and since when | Committee | `/committees` |
-| Meetings | Invitation, who came, minutes. For a general meeting one person is noted for each home; the product counts the homes and does not say whether that is enough | Committee, owners | `/meetings` |
+| Meetings | At a place, with a link to a video meeting, or both. Invitation, who came, minutes. The video takes place in another program. For a general meeting one person is noted for each home; the product counts the homes and does not say whether that is enough | Committee, owners | `/meetings` |
 | Papers for the annual meeting | Accounts of a year, what the society owns and owes, the budget, the resolutions and the agenda in one document. Whoever manages meetings and can read the accounts puts them together and checks them; then the owners get them to read and print, and they no longer change | Committee, owners | `/meetings/…/papers` |
 | Handing over an office | What waits for a decision, contracts that end within 90 days, money in bank and cash, open requests, and who has access. The one who leaves hands over, the one who comes confirms, and both keep the same list. It takes no right away and gives none | Committee, office | `/handovers` |
+| Tasks | Who does what by when, also straight from a meeting or a resolution. A reminder the day before and the day after, what is late at the top, notes, and a history. Residents and owners do not see them | Committee, office | `/tasks`, and on meetings and resolutions |
 | Resolutions | Approved and published, and not changed afterwards | Committee | `/resolutions` |
 | Approvals | What waits for you. Nobody approves what they asked for | Committee, office | `/approvals` |
 | Notices | For everybody, or for owners, tenants, buildings or units, and who read them | Office | `/notices` |
@@ -176,7 +180,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 |---|---|---|---|
 | First steps | What a new society enters, from the homes to the first bills. It ticks itself off and says what is missing. Steps can be skipped, and nothing is blocked | Office | `/setup` |
 | Reported problems | What people say does not work in the application. The office answers, or passes it on to us without the name | Office | `/problems` |
-| Society | Name, time zone, language. An account can have several societies | Administrators | `/societies` |
+| Society | Name, time zone, language, and a logo that stands on the screens, letters and bills. The colours stay the same. An account can have several societies | Administrators | `/societies` |
 | People and roles | Invite, give roles, and make roles of your own | Administrators | `/people`, `/roles` |
 | Audit trail | Who did what, and when, in plain words. Copied daily to storage where it cannot be changed | Administrators, auditor | `/audit` |
 | Management companies | A company works in societies of others, as long as they allow it | Companies | `/companies`, `/managed-societies` |
@@ -191,6 +195,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Plans, prices, invoices | Prices for each unit and month; payments are entered by hand. No GST yet | Our staff | `/pricing`, `/invoices` |
 | Support | Ask to look into a society | Our staff | `/support` |
 | Reports from societies | Problems that an office passed on. We answer the office | Our staff | `/passed-problems` |
+| Societies in use | Which society uses what, where people get stuck, which messages did not arrive, and how many problems are open. Numbers of 30 days, without names; fewer than five people are not counted out | Our staff | `/societies-in-use` |
 | Account recovery | Two of us let somebody back in | Our staff | `/recovery` |
 | Installations | Customers with a server of their own | Our staff | `/installations` |
 | Trial | An installation full of invented people, with one command. A strip on each screen says not to enter real ones, and its emails go to one mailbox instead of the world. [How it works](docs/runbooks/trial.md) | Our staff | On every screen of a trial |
@@ -217,6 +222,6 @@ More: [apps](docs/operations/apps.md).
 | SMS and WhatsApp | A company that sends them |
 | Hindi, Kannada and Marathi | Native speakers who read them: [what to do](docs/for-experts/translators.md) |
 | Real barriers, readers and phones | Somebody who tries them at a gate |
-| Elections | The bylaws and a lawyer |
+| Elections, suggestions, voting in a meeting | The next phase |
 
 What others have and we do not: [comparison with MyGate](docs/product/mygate-gap-analysis.md).

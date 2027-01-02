@@ -23,7 +23,16 @@ export const officeHelp: Help = {
       "For a general meeting, put the papers together: accounts, budget and resolutions. Check them.",
     ),
     t("Then give them to the owners. From then on they no longer change."),
+    t("You can add a link to a video meeting. Who came by video you note like the others."),
     t("On the day, note who came for each home. Whether that is enough, your bylaws say."),
+  ],
+  "/tasks": () => [
+    t(
+      "Write what has to be done, who does it and by when. They get a message, and a reminder the day before.",
+    ),
+    t("You can also add a task from a meeting or a resolution. Then it says where it was decided."),
+    t("What is late stands at the top. Whoever gave the task hears of it too."),
+    t("Only the office and the committee see tasks. Whoever does one says here when it is done."),
   ],
   "/handovers": () => [
     t("Start it when somebody in the committee or the office passes their work on."),

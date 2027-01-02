@@ -29,6 +29,7 @@ import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 import { useOpenNew } from "@/lib/use-open-new";
 import { usePages } from "@/lib/use-pages";
+import { accountName } from "@/lib/standard-names";
 
 import { AskToUndo } from "./ask-correction";
 import { useAccounts, useBooks, useMoneyAccounts } from "./data";
@@ -125,7 +126,7 @@ function Found({ book, search }: { book: Book; search: string }) {
                     </td>
                     <td data-label={t("Paid to")}>{expense.payee}</td>
                     <td data-label={t("Paid on")}>{formatDay(expense.paid_on)}</td>
-                    <td data-label={t("Account")}>{expense.account_name}</td>
+                    <td data-label={t("Account")}>{accountName(expense.account_name)}</td>
                     <td data-label={t("Amount")} className="amount">
                       {formatMoney(expense.amount_minor, book.currency)}
                     </td>
@@ -239,14 +240,14 @@ function RecordExpense({
                     ["expense", "asset", "liability"].includes(account.type),
                 )
                 .sort((a, b) => Number(b.type === "expense") - Number(a.type === "expense"))
-                .map((account) => [account.id, account.name])}
+                .map((account) => [account.id, accountName(account.name)])}
             />
             <Select
               form={form}
               name="money_account_id"
               label={t("Paid from")}
               empty={t("Choose one")}
-              options={usable.map((account) => [account.id, account.name])}
+              options={usable.map((account) => [account.id, accountName(account.name)])}
             />
             <Select form={form} name="method" label={t("How")} options={choices(methods)} />
             <Input form={form} name="reference" label={t("Reference (optional)")} />
@@ -372,7 +373,7 @@ export function ExpenseDetails({ id }: { id: string }) {
                 <Facts
                   items={[
                     [t("Paid on"), formatDay(expense.paid_on)],
-                    [t("Account"), expense.account_name],
+                    [t("Account"), accountName(expense.account_name)],
                     [t("Paid from"), expense.money_account],
                     [
                       t("How"),

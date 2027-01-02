@@ -43,13 +43,12 @@ type Service struct {
 func NewService(db *database.DB, files Store) *Service { return &Service{db, files} }
 
 func (s *Service) Routes() []httpx.Route {
-	society := endpoint.Record{Param: "societyId", What: "society"}
 	one := endpoint.Record{Param: "documentId", What: "document"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
 	}
 	view, manage := authorization.DocumentView, authorization.DocumentManage
-	return []httpx.Route{
+	return append(logoRoutes(NewShelf(s.db, s.files)), []httpx.Route{
 		route("GET", "/societies/{societyId}/documents", view, s.list),
 		route("POST", "/societies/{societyId}/documents", manage, endpoint.CreateOnce(society, s.Create)),
 		route("GET", "/documents/{documentId}", view, endpoint.Get(one, s.Get)),
@@ -60,7 +59,7 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/documents/{documentId}/restore", manage, endpoint.Do(one, s.Restore)),
 		route("GET", "/societies/{societyId}/retention", authorization.RetentionManage, endpoint.Get(society, s.Retention)),
 		route("PUT", "/societies/{societyId}/retention", authorization.RetentionManage, endpoint.Act(society, s.SetRetention)),
-	}
+	}...)
 }
 
 // audiences are the groups that the reader belongs to, and whether they look after the library. The people of

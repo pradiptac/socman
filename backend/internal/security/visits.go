@@ -125,15 +125,19 @@ func (s *Service) atAGate(ctx context.Context, p *authorization.Principal, gateI
 type Shown struct {
 	Token *string `json:"token"`
 	Code  *string `json:"code"`
+	// PassID is for renovation work that is allowed today: the guard finds it in a list, and the workers show nothing.
+	PassID *uuid.UUID `json:"pass_id"`
 }
 
-func (in Shown) given() bool { return in.Token != nil || in.Code != nil }
+func (in Shown) given() bool { return in.Token != nil || in.Code != nil || in.PassID != nil }
 
 // admission is what a code stands for.
 type admission struct {
 	credential uuid.UUID
 	pass       *dbgen.GetPassRow
-	helper     *dbgen.SecurityHelper
+	// people are those on a pass for a group, also those who were taken off it.
+	people []dbgen.ListPassPeopleRow
+	helper *dbgen.SecurityHelper
 	// units are the ones that a helper works for.
 	units []dbgen.ListEngagementsRow
 	// visit is the open one of someone who already came in with it.
@@ -142,6 +146,16 @@ type admission struct {
 
 // recognise finds what a code stands for, and locks it so that two gates decide one after another.
 func (s *Service) recognise(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, g dbgen.SecurityGate, in Shown) (admission, error) {
+	if in.PassID != nil {
+		ps, err := q.GetPass(ctx, *in.PassID)
+		if database.IsNoRows(err) || err == nil && (ps.SocietyID != g.SocietyID || ps.WorkID == nil) {
+			return admission{}, apperr.NotFound("work")
+		}
+		if err != nil {
+			return admission{}, err
+		}
+		return describe(ctx, q, dbgen.SecurityCredential{PassID: in.PassID})
+	}
 	n, err := q.CountUnknownCodes(ctx, dbgen.CountUnknownCodesParams{ActorID: &p.UserID, Since: time.Now().Add(-guessWindow)})
 	if err != nil {
 		return admission{}, err
@@ -184,6 +198,9 @@ func describe(ctx context.Context, q *dbgen.Queries, c dbgen.SecurityCredential)
 			return a, err
 		}
 		a.pass = &pass
+		if a.people, err = q.ListPassPeople(ctx, pass.ID); err != nil {
+			return a, err
+		}
 	} else {
 		helper, err := q.LockHelper(ctx, *c.HelperID)
 		if err != nil {
@@ -221,7 +238,7 @@ func (a admission) refuse(ctx context.Context, q *dbgen.Queries, society dbgen.P
 	switch {
 	case blocked || a.helper != nil && a.helper.BlockedAt != nil:
 		return &refusal{"blocked", errBlocked()}
-	case a.visit != nil:
+	case a.visit != nil && !a.group():
 		return &refusal{"inside", apperr.Conflict("ALREADY_INSIDE", "Someone came in with this code at "+a.visit.EnteredAt.In(loc).Format("15:04")+" and has not left. Record the exit first.")}
 	case a.helper != nil && len(a.units) == 0:
 		return &refusal{"no_work", apperr.Conflict("NO_WORK", "This person does not work for anyone here now.")}
@@ -261,6 +278,10 @@ type Checked struct {
 	Purpose      string  `json:"purpose"`
 	PartySize    int32   `json:"party_size"`
 	Registration *string `json:"registration"`
+	// People are the names on a pass for a group, and null for any other.
+	People []Expected `json:"people"`
+	// Refused says why nobody else of a group comes in now, while some are inside and can leave.
+	Refused *string `json:"refused"`
 	// Units and HostNames say where the person is going.
 	Units     string `json:"units"`
 	HostNames string `json:"host_names"`
@@ -292,12 +313,21 @@ func (s *Service) Check(ctx context.Context, p *authorization.Principal, gateID 
 		}
 		if a.visit != nil {
 			out.InsideVisitID, out.InsideSince = &a.visit.ID, a.visit.EnteredAt
-		} else {
+		}
+		if a.group() {
+			out.People = a.expected()
+		}
+		if a.visit == nil || a.group() {
 			society, err := q.GetSociety(ctx, g.SocietyID)
 			if err != nil {
 				return err
 			}
-			if err := a.refuse(ctx, q, society, out.Registration); err != nil {
+			err = a.refuse(ctx, q, society, out.Registration)
+			var no *refusal
+			if a.visit != nil && errors.As(err, &no) {
+				out.Refused, err = &no.err.Message, nil
+			}
+			if err != nil {
 				return err
 			}
 		}
@@ -422,6 +452,9 @@ func happened(ctx context.Context, q *dbgen.Queries, who author, g dbgen.Securit
 
 // lockVisit reads a visit of the gate's society that is not over yet, and keeps others from deciding on it.
 func lockVisit(ctx context.Context, q *dbgen.Queries, g dbgen.SecurityGate, id uuid.UUID) (dbgen.SecurityVisit, error) {
+	if err := q.LockPassOfVisit(ctx, id); err != nil {
+		return dbgen.SecurityVisit{}, err
+	}
 	v, err := q.LockVisit(ctx, id)
 	if database.IsNoRows(err) || err == nil && (v.TenantID != g.TenantID || v.SocietyID != g.SocietyID) {
 		return v, apperr.Invalid(apperr.Detail{Field: "visit_id", Message: "Choose a visitor from the list."})
@@ -478,6 +511,8 @@ type Arrival struct {
 	// PartySize and Registration replace what the pass says, if they differ.
 	PartySize    *int32  `json:"party_size"`
 	Registration *string `json:"registration"`
+	// People are those of a group who came.
+	People []uuid.UUID `json:"people"`
 	// Reason is needed when the guard decides because the household did not answer.
 	Reason *string `json:"reason"`
 }
@@ -523,7 +558,15 @@ func (s *Service) enterWithCode(ctx context.Context, q *dbgen.Queries, p *author
 	if in.Registration != nil {
 		row.Registration = in.Registration
 	}
-	if in.PartySize != nil {
+	switch {
+	case a.group():
+		if err := a.choose(in.People, stateExpected, "Choose who of the names has come."); err != nil {
+			return uuid.Nil, err
+		}
+		row.PartySize = int32(len(in.People)) //nolint:gosec // At most fifty.
+	case len(in.People) > 0:
+		return uuid.Nil, apperr.Invalid(apperr.Detail{Field: "people", Message: "There are no names on this pass."})
+	case in.PartySize != nil:
 		if *in.PartySize > row.PartySize {
 			return uuid.Nil, apperr.Invalid(apperr.Detail{Field: "party_size", Message: "More people than the pass is for. Ask the household about the others."})
 		}
@@ -532,7 +575,11 @@ func (s *Service) enterWithCode(ctx context.Context, q *dbgen.Queries, p *author
 	if err := a.refuse(ctx, q, society, row.Registration); err != nil {
 		return uuid.Nil, err
 	}
-	return a.comeIn(ctx, q, by(p), g, row)
+	id, err := a.comeIn(ctx, q, by(p), g, row)
+	if err != nil || !a.group() {
+		return id, err
+	}
+	return id, q.AddVisitPeople(ctx, dbgen.AddVisitPeopleParams{VisitID: id, People: in.People})
 }
 
 // comeIn records the visit of someone who may come in, and tells whoever invited them.
@@ -544,8 +591,8 @@ func (a admission) comeIn(ctx context.Context, q *dbgen.Queries, who author, g d
 	if err := happened(ctx, q, who, g, id, entered, nil, nil); err != nil {
 		return id, err
 	}
-	// Helpers come every day. Their household looks at the list of days instead.
-	if a.pass == nil {
+	// Helpers come every day, and so do workers. Their household looks at the list of days instead.
+	if a.pass == nil || a.pass.WorkID != nil {
 		return id, nil
 	}
 	people, err := hosts(ctx, q, a.pass.UnitID)
@@ -701,6 +748,8 @@ func tellReviewers(ctx context.Context, q *dbgen.Queries, p *authorization.Princ
 type Departure struct {
 	Shown
 	VisitID *uuid.UUID `json:"visit_id"`
+	// People are those of a group who leave. Without them, everybody does.
+	People []uuid.UUID `json:"people"`
 }
 
 // Leave records an exit, at whichever gate the person came in. A pass that has ended meanwhile does not
@@ -720,6 +769,13 @@ func (s *Service) Leave(ctx context.Context, p *authorization.Principal, gateID 
 			if a.visit == nil {
 				return apperr.Conflict("NOT_INSIDE", "Nobody came in with this code, or they have already left.")
 			}
+			// Without names, a group came in before anybody could tick them, and leaves together.
+			if all := a.inside(); a.group() && len(in.People)+len(all) > 0 {
+				if len(in.People) == 0 {
+					in.People = all
+				}
+				return a.someLeave(ctx, q, p, g, in.People)
+			}
 			in.VisitID = &a.visit.ID
 		}
 		v, err := lockVisit(ctx, q, g, *in.VisitID)
@@ -728,6 +784,16 @@ func (s *Service) Leave(ctx context.Context, p *authorization.Principal, gateID 
 		}
 		if v.Status != inside {
 			return errClosed
+		}
+		if len(in.People) > 0 {
+			if v.PassID == nil {
+				return apperr.Invalid(apperr.Detail{Field: "people", Message: "There are no names on this pass."})
+			}
+			a, err := describe(ctx, q, dbgen.SecurityCredential{PassID: v.PassID})
+			if err != nil {
+				return err
+			}
+			return a.someLeave(ctx, q, p, g, in.People)
 		}
 		if _, err := q.LeaveVisit(ctx, dbgen.LeaveVisitParams{LeftAt: time.Now(), GateID: g.ID, ID: v.ID}); err != nil {
 			return err
@@ -785,6 +851,8 @@ type DeskVisit struct {
 	Parking *string `json:"parking"`
 	// Here is for the desk of a building: this visitor is on the way to it.
 	Here bool `json:"here"`
+	// People are the names of a group that is inside, or null.
+	People []VisitPerson `json:"people"`
 }
 
 // Desk is what a guard on shift works with: who waits and who is inside.
@@ -801,8 +869,11 @@ func (s *Service) Desk(ctx context.Context, p *authorization.Principal, gateID u
 		if err != nil {
 			return err
 		}
-		var units, helpers []uuid.UUID
+		var units, helpers, groups []uuid.UUID
 		for _, r := range rows {
+			if r.Kind == byPass && r.Status == inside {
+				groups = append(groups, r.ID)
+			}
 			if r.UnitID != nil && r.Status != inside {
 				units = append(units, *r.UnitID)
 			}
@@ -818,10 +889,14 @@ func (s *Service) Desk(ctx context.Context, p *authorization.Principal, gateID u
 		if err != nil {
 			return err
 		}
+		names, err := peopleOfVisits(ctx, q, groups)
+		if err != nil {
+			return err
+		}
 		out.Visits = httpx.Convert(rows, func(r dbgen.ListDeskVisitsRow) DeskVisit {
 			v := DeskVisit{
 				r.ID, r.Kind, r.VisitorName, r.Purpose, r.PartySize, r.Registration, r.Status, "", "",
-				r.CreatedAt, r.AnswerBy, r.EnteredAt, r.EntryGateName, false, r.TooLong, r.ParkingLabel, g.BuildingID != nil && deref(r.BuildingID) == *g.BuildingID,
+				r.CreatedAt, r.AnswerBy, r.EnteredAt, r.EntryGateName, false, r.TooLong, r.ParkingLabel, g.BuildingID != nil && deref(r.BuildingID) == *g.BuildingID, names[r.ID],
 			}
 			switch {
 			case r.UnitCode != nil:
@@ -945,6 +1020,8 @@ type Visit struct {
 	Overnight bool    `json:"overnight"`
 	CanStay   bool    `json:"can_stay"`
 	Parking   *string `json:"parking"`
+	// People are the names of a group, or null.
+	People []VisitPerson `json:"people"`
 }
 
 func loadVisit(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.GetVisitRow, authorization.Resource, error) {
@@ -977,12 +1054,16 @@ func (s *Service) Visit(ctx context.Context, p *authorization.Principal, id uuid
 			return err
 		}
 		own := slices.Contains(at.Owners, p.UserID)
+		names, err := peopleOfVisits(ctx, q, []uuid.UUID{id})
+		if err != nil {
+			return err
+		}
 		out = Visit{
 			VisitListItem: VisitListItem{
 				r.ID, r.Kind, r.VisitorName, r.Purpose, r.PartySize, r.Registration, status(r.Status, r.CreatedAt), r.UnitCode, r.CreatedAt,
 				r.AnswerBy, r.EnteredAt, r.EntryGateName, r.LeftAt, r.ExitGateName, r.LongStayToldAt != nil && !r.Overnight,
 			},
-			Overnight: r.Overnight, Parking: r.ParkingLabel,
+			Overnight: r.Overnight, Parking: r.ParkingLabel, People: names[id],
 			AnswerNeedsReason: !own,
 			Events: httpx.Convert(events, func(e dbgen.ListVisitEventsRow) VisitEvent {
 				return VisitEvent{e.ID, e.Kind, e.Reason, e.Flag, e.OccurredAt, e.DeviceID != nil, e.GateName, e.ActorName}

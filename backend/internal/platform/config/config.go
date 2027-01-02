@@ -25,12 +25,14 @@ type Config struct {
 	PublicURL      *url.URL
 	EncryptionKey  []byte
 	TrustedProxies []netip.Prefix
-	SMTPAddr       string
-	SMTPUser       string
-	SMTPPassword   string
-	MailFrom       string
-	Storage        Storage
-	AuditStorage   AuditStorage
+	// PersonLimit and AddressLimit are how many requests a minute one person and one network address can send. 0 is no limit.
+	PersonLimit, AddressLimit int
+	SMTPAddr                  string
+	SMTPUser                  string
+	SMTPPassword              string
+	MailFrom                  string
+	Storage                   Storage
+	AuditStorage              AuditStorage
 	// ClamAVAddr is the virus scanner. Without one only the text for testing scanners is found.
 	ClamAVAddr string
 	// SMSProvider and WhatsAppProvider are empty until a company was chosen, or "simulator".
@@ -214,5 +216,13 @@ func Load() (Config, error) {
 		}
 		c.TrustedProxies = append(c.TrustedProxies, p)
 	}
+	limit := func(name, fallback string) int {
+		n, err := strconv.Atoi(get(name, fallback))
+		if err != nil || n < 0 {
+			errs = append(errs, fmt.Errorf("%s must be a number of requests a minute, or 0 for no limit", name))
+		}
+		return n
+	}
+	c.PersonLimit, c.AddressLimit = limit("REQUESTS_PER_PERSON", "600"), limit("REQUESTS_PER_ADDRESS", "6000")
 	return c, errors.Join(errs...)
 }
