@@ -162,7 +162,7 @@ func closable(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, a dbge
 	}
 	used, err := q.AccountInUse(ctx, dbgen.AccountInUseParams{AccountID: a.ID, Today: today})
 	if err == nil && used {
-		err = Field("status", "A charge, a tax or a place to book still uses this account.")
+		err = Field("status", "A charge, a tax, a shop or other payer, or a place to book still uses this account.")
 	}
 	return err
 }

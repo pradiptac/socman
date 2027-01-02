@@ -8,7 +8,7 @@ import { z } from "zod";
 import { ActionDialog, Done, FormDialog, Input, Tick } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, Notice, PageHeader, Panel, Section } from "@/components/ui";
 import { formatSpan } from "@/features/clubs/booking-list";
-import { api, ApiError, call, type Place } from "@/lib/api/client";
+import { api, ApiError, call, type Place, type PlaceGroup } from "@/lib/api/client";
 import { text, wholeNumber } from "@/lib/forms";
 import { formatMoney } from "@/lib/format";
 import { count } from "@/lib/language";
@@ -16,6 +16,8 @@ import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { usePlaces } from "./data";
+import { GroupForm } from "./group-form";
+import { HolidaysOf } from "./holidays-of";
 import { PlaceForm } from "./place-form";
 import { PlaceTabs } from "./tabs";
 import { priceWords } from "./words";
@@ -23,7 +25,10 @@ import { priceWords } from "./words";
 type Open =
   | { name: "place" | "close"; place?: Place }
   | { name: "reopen"; place: Place; closure: Place["closures"][0] }
-  | { name: "late" };
+  | { name: "late" }
+  | { name: "holidays"; place: Place }
+  | { name: "group"; group?: PlaceGroup }
+  | { name: "ungroup"; group: PlaceGroup };
 
 /** The places that can be booked, with their prices and rules, for the office. */
 export function Manage() {
@@ -85,6 +90,8 @@ export function Manage() {
                                 : "booked at once",
                               place.max_per_month !== null &&
                                 `at most ${count(place.max_per_month, "booking", "bookings")} a month for each home`,
+                              place.group_id &&
+                                `shares a limit: ${places.data?.groups.find((group) => group.id === place.group_id)?.name}`,
                             ]
                               .filter(Boolean)
                               .join(", ")}
@@ -99,6 +106,14 @@ export function Manage() {
                                 onClick={() => show({ name: "close", place })}
                               >
                                 Close for some time<span className="sr-only"> {place.name}</span>
+                              </Button>
+                            )}
+                            {place.status === "active" && settings.data && (
+                              <Button
+                                variant="quiet"
+                                onClick={() => show({ name: "holidays", place })}
+                              >
+                                Holidays<span className="sr-only"> of {place.name}</span>
                               </Button>
                             )}
                             {settings.data && (
@@ -142,6 +157,52 @@ export function Manage() {
             )}
           </Loaded>
         </Section>
+        {places.data && (manages || places.data.groups.length > 0) && (
+          <Section
+            title="One limit for similar places"
+            action={manages && <Button onClick={() => show({ name: "group" })}>Add a limit</Button>}
+          >
+            <Panel>
+              {places.data.groups.length === 0 && (
+                <Empty>
+                  There is none. With one, two tennis courts can count together, so that a home does
+                  not book its share on each of them.
+                </Empty>
+              )}
+              <ul className="divide-y divide-border">
+                {places.data.groups.map((group) => (
+                  <li
+                    key={group.id}
+                    className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-6"
+                  >
+                    <div>
+                      <h3 className="font-semibold">{group.name}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        At most {count(group.max_per_month, "booking", "bookings")} a month for each
+                        home, all counted together:{" "}
+                        {places.data.items
+                          .filter((place) => place.group_id === group.id)
+                          .map((place) => place.name)
+                          .join(", ") || "no place yet. Choose it under “Edit” of a place"}
+                        .
+                      </p>
+                    </div>
+                    {manages && (
+                      <div className="flex flex-wrap gap-x-4">
+                        <Button variant="quiet" onClick={() => show({ name: "group", group })}>
+                          Edit<span className="sr-only"> {group.name}</span>
+                        </Button>
+                        <Button variant="quiet" onClick={() => show({ name: "ungroup", group })}>
+                          Remove<span className="sr-only"> {group.name}</span>
+                        </Button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          </Section>
+        )}
         <Loaded query={settings}>
           {(current) => (
             <Section
@@ -164,9 +225,48 @@ export function Manage() {
           place={open.place}
           currency={places.data.currency}
           income={settings.data.income}
+          groups={places.data.groups}
           onClose={close}
           onDone={() => finish(open.place ? "The changes were saved." : "The place was added.")}
         />
+      )}
+      {open?.name === "holidays" && settings.data && (
+        <HolidaysOf
+          place={open.place}
+          known={settings.data.holidays}
+          onClose={close}
+          onDone={() => finish(`${open.place.name} is closed on those days.`)}
+        />
+      )}
+      {open?.name === "group" && (
+        <GroupForm
+          group={open.group}
+          onClose={close}
+          onDone={() =>
+            finish(
+              open.group
+                ? "The changes were saved."
+                : "The limit was added. Choose it under “Edit” of each place that it is for.",
+            )
+          }
+        />
+      )}
+      {open?.name === "ungroup" && (
+        <ActionDialog
+          title={`Remove the limit ${open.group.name}?`}
+          confirm="Remove it"
+          onClose={close}
+          onSave={async () => {
+            await call(
+              api.DELETE("/place-groups/{placeGroupId}", {
+                params: { path: { placeGroupId: open.group.id } },
+              }),
+            );
+            await finish("The limit was removed.");
+          }}
+        >
+          <p>The places stay, each with only its own limit.</p>
+        </ActionDialog>
       )}
       {open?.name === "close" && open.place && (
         <CloseFor

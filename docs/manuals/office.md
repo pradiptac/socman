@@ -54,6 +54,18 @@ as a board, with a column for each stage.
 5. Someone cancelled late for a good reason? Open the booking, "Lower the costs", before it is on a bill.
 6. When a household moves out, the app shows its bookings. Open each and cancel it if nobody needs it.
 
+- **Two courts that are alike?** "Add a limit", and choose it under "Edit" of each. A home then has one limit for both.
+- **Holidays** of a place: tick the days. Who booked is told and pays nothing.
+- **Waiting list**: under Bookings you see who waits. When a time becomes free, it is kept for the first in line for 12 hours.
+
+## A code for visitors at the gate
+
+**Gates**, "Code for visitors", print it, and put it up where the guard sees who stands there. Visitors then type who they are, and the home is asked. The guard still lets them in. If somebody misuses it, make a new code: the old one stops at once.
+
+## Your own start page
+
+Home, at the bottom, "Arrange this page": what comes first, and what you do not need. Only you see it this way.
+
 ## Messages that somebody reported
 
 1. **Buy, sell and services**, "Reported messages" shows conversations and group notices that a resident reported. The start page tells you when one waits. Look within a day: the app stores expect it.

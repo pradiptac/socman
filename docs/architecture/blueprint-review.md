@@ -415,5 +415,19 @@ of bill numbers from the next bill on; late fees proposed back with a second per
 | A payment file waits for approval | It counts at once | So does a typed payment. One file is saved whole or not at all |
 | The value of stock in the books | One price for each part, as last typed | What it is worth in the accounts is a question for the accountant |
 
+## 25. What Phase 23 built differently
+
+The owner approved on 2027-01-02: parking fees and shops in the books of the society, off until prices are entered; steps and months that each society sets; twelve hours for the first in line; repairs by skill and shift, or else the least work
+as before; visitors who ask with a code, while the home agrees and the guard decides; and a start page that each person arranges. Left out again: elections, GST and TDS reports, visitor photos and calls.
+
+| Expected | Built | Why |
+|---|---|---|
+| A bill of a shop can be lowered | Only cancelled as a whole | It is rare, and one way less to make a mistake (ADR-0068) |
+| Shops see their bills in the app | The office prints them | They have no login, and nobody asked for one |
+| Steps for a month | Steps for one bill | Readings are not on the first of each month (ADR-0068) |
+| The code of a gate is safe | Everybody can photograph it | So the home is told, the guard looks, and the office can change it (ADR-0071) |
+| A visitor sees the answer on the phone | The guard tells them | Otherwise one could find out who is at home |
+| The start page is free | What waits for the person stays | Nobody should miss a visitor because of an old choice (ADR-0072) |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

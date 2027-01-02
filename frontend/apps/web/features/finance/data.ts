@@ -37,6 +37,8 @@ const societyOnly = [
   "/payments",
   "/payment-reports",
   "/deposits",
+  "/payers",
+  "/payer-bills",
 ];
 
 // The choice belongs to a tab of the browser, so that two of them can show different books.
@@ -119,8 +121,9 @@ export function useBooks(bookId?: string) {
 
 export const useBook = () => useBooks().book;
 
-export function useAccounts(bookId: string) {
+export function useAccounts(bookId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["book-accounts", bookId],
     queryFn: async () =>
       (await call(api.GET("/books/{bookId}/accounts", { params: { path: { bookId } } }))).data,

@@ -133,6 +133,53 @@ test("a court is booked every week, and only its free days", async ({ browser })
   await expect(page.getByText("Cancelled", { exact: true })).toHaveCount(5);
 });
 
+test("who waits for a time gets it when it becomes free", async ({ browser }) => {
+  const host = await (await browser.newContext(phone)).newPage();
+  await signIn(host, "host@example.com");
+  await heading(host, /^Hello/);
+  const open = async (page: Page) => {
+    await page.goto("/places");
+    await page.getByRole("link", { name: "Badminton court" }).click();
+    await page.getByRole("group", { name: "Days" }).getByRole("button").nth(4).click();
+  };
+  const time = "9:00 AM to 10:00 AM";
+  await open(host);
+  await host.getByRole("button", { name: `Book ${time}` }).click();
+  await host.getByRole("dialog").getByLabel("How many people").fill("2");
+  await host.getByRole("dialog").getByRole("button", { name: "Book", exact: true }).click();
+  await expect(host.getByRole("button", { name: "Cancel this booking" })).toBeVisible();
+
+  const rohan = await (await browser.newContext(phone)).newPage();
+  await signIn(rohan, "resident@example.com");
+  await rohan.getByRole("button", { name: /^Lakeview Residency/ }).click();
+  await heading(rohan, /^Hello/);
+  await open(rohan);
+  await rohan.getByRole("button", { name: `Wait for it ${time}` }).click();
+  await inspect(rohan, "phone-place-wait");
+  await rohan.getByRole("dialog").getByRole("button", { name: "Wait for it" }).click();
+  await expect(rohan.getByText("You are in the line.")).toBeVisible();
+  await expect(rohan.getByText("A-101, first in line")).toBeVisible();
+
+  await host.getByRole("button", { name: "Cancel this booking" }).click();
+  await host.getByRole("dialog").getByRole("button", { name: "Cancel the booking" }).click();
+  await expect(host.getByText("The booking was cancelled.")).toBeVisible();
+  // It is kept for the first in line, so others cannot take it.
+  await open(host);
+  await expect(host.getByRole("button", { name: `Book ${time}` })).toHaveCount(0);
+
+  await tab(rohan, "Bookings");
+  await expect(rohan.getByText(/^Free now\. Kept until/)).toBeVisible();
+  await inspect(rohan, "phone-place-offer");
+  await rohan.getByRole("link", { name: "Book it" }).click();
+  await rohan.getByRole("button", { name: `Book ${time}` }).click();
+  await rohan.getByRole("dialog").getByLabel("How many people").fill("2");
+  await rohan.getByRole("dialog").getByRole("button", { name: "Book", exact: true }).click();
+  await expect(rohan.getByRole("button", { name: "Cancel this booking" })).toBeVisible();
+  await tab(rohan, "Bookings");
+  await expect(rohan.getByRole("link", { name: "Badminton court" })).toBeVisible();
+  await expect(rohan.getByRole("heading", { name: "Waiting for a time" })).toHaveCount(0);
+});
+
 test("the office adds a place, changes its prices and closes it for some time", async ({
   page,
 }) => {
@@ -181,6 +228,26 @@ test("the office adds a place, changes its prices and closes it for some time", 
   await page.getByRole("button", { name: "Open again Roof terrace, Painting" }).click();
   await form.getByRole("button", { name: "Open it again" }).click();
   await expect(page.getByText(/: Painting$/)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Holidays of Roof terrace" }).click();
+  await form.getByRole("button", { name: "Close on these days" }).click();
+  await expect(form.getByText("Choose at least one day.")).toBeVisible();
+  await form.getByLabel(/^(Another day|Day)/).fill(`${year}-12-25`);
+  await form.getByLabel("What it is called").fill("Christmas");
+  await inspect(page, "place-holidays");
+  await form.getByRole("button", { name: "Close on these days" }).click();
+  await expect(page.getByText(/^Closed .*: Christmas$/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Add a limit" }).click();
+  await form.getByLabel("Name").fill("Places outside");
+  await form.getByLabel("Bookings of one home in a month").fill("3");
+  await form.getByRole("button", { name: "Add limit" }).click();
+  await expect(page.getByText("The limit was added.")).toBeVisible();
+  await page.getByRole("button", { name: "Edit Roof terrace" }).click();
+  await form.getByLabel("Shares a limit with similar places").selectOption("Places outside");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText(/all counted together: Roof terrace\./)).toBeVisible();
+  await inspect(page, "place-limits");
 
   await page.getByRole("button", { name: "Change", exact: true }).click();
   await form.getByLabel("Homes with late bills cannot book").check();

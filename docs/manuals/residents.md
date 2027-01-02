@@ -31,6 +31,8 @@
 | Read the app in my language | Language, in the menu |
 | Be found by neighbours, or not | Neighbours shows only people who agreed. Change your own choice in your profile |
 | Book the hall, a guest room or a court | Shared places. Choose a day and a time. You see the price, the deposit and until when you can cancel for free. Some places need the office to confirm. The price comes with the next bill |
+| Get a time that is taken | Press "Wait for it". If it becomes free, you get a message, and it is kept for you for 12 hours. Then book it yourself |
+| See first what I need | Home, at the bottom, "Arrange this page" |
 | Say what I think | Polls, or the link on Home. You can change your answer until the end, and see the result afterwards. The screen says who can see what you chose |
 | Join a group | Groups. The others in it see your name and home. Its notices and polls then reach you |
 | Look after a group | Groups, open yours: write to it, start a poll, let people in |

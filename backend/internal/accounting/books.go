@@ -193,6 +193,8 @@ const (
 	Vendors    = "vendors"
 	// Deposits are what the society holds for others. A club has none.
 	Deposits = "deposits"
+	// Payers owe the society although they own no home, such as a shop. A club has none.
+	Payers = "payers"
 )
 
 type starting struct{ code, name, kind, purpose string }
@@ -227,6 +229,7 @@ var clubChart = []starting{
 // chart is what a new book starts with. The society can rename accounts and add more.
 var chart = []starting{
 	{"1100", "Dues from units", "asset", Dues},
+	{"1150", "Owed by others", "asset", Payers},
 	{"1200", "Deposits paid", "asset", ""},
 	{"2100", "Paid ahead by units", "liability", Credit},
 	{"2200", "Bills to pay", "liability", ""},

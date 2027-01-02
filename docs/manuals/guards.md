@@ -12,6 +12,7 @@
 |---|---|
 | A code or picture | Scan or type it. **Green:** let in. **Red:** it says why. Ask the household |
 | Nothing | Find the unit by number or name, enter who it is, and ask the household. They answer on their phone |
+| Scanned the code at the gate themselves | They are on your list, with "Asked by scanning the code". **Look at the person** and compare the name. Let them in only when the household said yes. No answer? Call, or enter the visitor yourself |
 | No answer | You can call, if the household agreed to calls. After five minutes you may decide yourself and **write the reason**. The supervisor reads it |
 | A household that says no | Do not let them in. You need not say who said no |
 | A name on the list "Not let in" | Do not let them in, and call the supervisor |

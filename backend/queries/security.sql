@@ -234,7 +234,7 @@ WHERE actor_id = @actor_id AND kind = 'refused' AND reason = 'unknown' AND occur
 -- name: ListGateEvents :many
 -- With to_review, only what a supervisor has not looked at yet.
 SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.received_at, e.visit_id, v.visitor_name, u.code AS unit_code,
-    g.name AS gate_name, COALESCE(a.display_name, rd.name)::text AS actor_name, d.name AS device_name, e.device_time,
+    g.name AS gate_name, COALESCE(a.display_name, rd.name, '')::text AS actor_name, d.name AS device_name, e.device_time,
     r.note AS review_note, r.reviewed_at, ru.display_name AS reviewed_by_name
 FROM security.gate_events e
 LEFT JOIN identity.users a ON a.id = e.actor_id
@@ -251,7 +251,7 @@ ORDER BY e.occurred_at DESC, e.id DESC
 LIMIT @row_limit;
 
 -- name: ListVisitEvents :many
-SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.device_id, g.name AS gate_name, COALESCE(a.display_name, rd.name)::text AS actor_name
+SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.device_id, g.name AS gate_name, COALESCE(a.display_name, rd.name, '')::text AS actor_name
 FROM security.gate_events e
 LEFT JOIN identity.users a ON a.id = e.actor_id
 LEFT JOIN integrations.devices rd ON rd.id = e.reader_id
@@ -578,3 +578,27 @@ UPDATE security.helpers SET listed_at = now(), listed_by = @listed_by::uuid, sho
 
 -- name: UnlistHelper :exec
 UPDATE security.helpers SET listed_at = NULL, listed_by = NULL, shows_phone = false, free_times = NULL WHERE id = @id;
+
+-- name: SetGateAskCode :exec
+-- Null turns off that visitors can ask by themselves at this gate.
+UPDATE security.gates SET ask_hash = sqlc.narg('ask_hash')::bytea WHERE id = @id;
+
+-- name: FindGateByAskCode :one
+-- Only for a society that is in use and has the gate.
+SELECT g.id, g.tenant_id, g.society_id, g.name, s.name AS society_name FROM security.gates g
+JOIN platform.societies s ON s.id = g.society_id AND s.status IN ('onboarding', 'active')
+JOIN platform.tenants t ON t.id = g.tenant_id AND t.status = 'active'
+JOIN platform.subscription_entitlements e ON e.tenant_id = g.tenant_id AND e.module = 'gate' AND e.access = 'full'
+WHERE g.ask_hash = @ask_hash::bytea AND g.status = 'active' AND g.building_id IS NULL;
+
+-- name: FindUnitsTyped :many
+-- The homes whose number is this one without spaces and signs. A visitor does not know how the society writes it.
+SELECT id FROM property.units WHERE society_id = @society_id AND status = 'active'
+    AND regexp_replace(lower(code), '[^[:alnum:]]', '', 'g') = @typed::text LIMIT 2;
+
+-- name: OneAskAtATime :exec
+-- Visitors can ask the same home at two gates at once.
+SELECT pg_advisory_xact_lock(hashtextextended('asked:' || @unit_id::uuid::text, 0));
+
+-- name: CountSelfAsked :one
+SELECT count(*) FROM security.visits WHERE unit_id = @unit_id::uuid AND kind = 'scan' AND created_at > now() - interval '15 minutes';

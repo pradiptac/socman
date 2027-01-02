@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { ActionDialog, Done, FormDialog, Input, Select } from "@/components/forms";
+import { ActionDialog, Checks, Done, FormDialog, Input, Select } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, PageHeader, Panel, Section } from "@/components/ui";
 import { toMinutes, toTime, weekdays } from "@/features/visitors/schedule";
 import {
@@ -13,13 +13,14 @@ import {
   type Deadlines,
   type MaintenanceSettings,
   type TicketCategory,
+  type WorkerSkills,
 } from "@/lib/api/client";
 import { day, text } from "@/lib/forms";
 import { formatDay } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
 import { useDialogs } from "@/lib/use-dialogs";
 
-import { useCategories } from "./settings-data";
+import { categoryChoices, useCategories } from "./settings-data";
 import { MaintenanceTabs } from "./tabs";
 import { useTeams } from "./teams";
 import { howBad, priorities, targetWords } from "./words";
@@ -33,6 +34,7 @@ type Open =
       settings: MaintenanceSettings;
       holiday: MaintenanceSettings["holidays"][0];
     }
+  | { name: "skills"; worker: WorkerSkills }
   | { name: "deadlines"; settings: MaintenanceSettings; policy: Deadlines };
 
 /** Emergencies come first here, as the most important promise. */
@@ -259,6 +261,7 @@ export function Settings() {
                   </p>
                 </Panel>
               </Section>
+              {manages && <Skills onChange={(worker) => show({ name: "skills", worker })} />}
               <Section
                 title="Holidays"
                 action={
@@ -416,9 +419,36 @@ export function Settings() {
           <p>
             {open.settings.auto_assign
               ? "New requests then wait until a supervisor chooses who does them."
-              : "New requests then go to whoever of the team has the least open work. A supervisor can still give them to someone else."}
+              : "New requests then go to somebody of the team who knows the work and is on duty, or else to whoever has the least open work. A supervisor can still give them to someone else."}
           </p>
         </ActionDialog>
+      )}
+      {open?.name === "skills" && categories.data && (
+        <FormDialog
+          title={`What ${open.worker.name} knows`}
+          schema={z.object({ category_ids: z.array(z.string()) })}
+          defaults={{ category_ids: open.worker.category_ids }}
+          save="Save changes"
+          onClose={close}
+          onSave={async (body) => {
+            await call(
+              api.PUT("/societies/{societyId}/maintenance-skills", {
+                params: { path: { societyId } },
+                body: { user_id: open.worker.user_id, ...body },
+              }),
+            );
+            await finish("The change counts for new requests.");
+          }}
+        >
+          {(form) => (
+            <Checks
+              form={form}
+              name="category_ids"
+              label="Kinds of work"
+              options={categoryChoices(categories.data)}
+            />
+          )}
+        </FormDialog>
       )}
       {open?.name === "deadlines" && (
         <FormDialog
@@ -509,6 +539,59 @@ export function Settings() {
         </FormDialog>
       )}
     </>
+  );
+}
+
+/** Who knows which kinds of work. New requests go to them first. */
+function Skills({ onChange }: { onChange: (worker: WorkerSkills) => void }) {
+  const { societyId } = useCurrent();
+  const categories = useCategories();
+  const skills = useQuery({
+    queryKey: ["maintenance-skills", societyId],
+    queryFn: async () =>
+      (
+        await call(
+          api.GET("/societies/{societyId}/maintenance-skills", { params: { path: { societyId } } }),
+        )
+      ).data,
+  });
+  const nameOf = (id: string) => categories.data?.find((category) => category.id === id)?.name;
+  return (
+    <Section title="Who knows what">
+      <p className="mb-4 text-muted-foreground">
+        A new request goes first to somebody who knows the work and is on duty now. If nobody fits,
+        it goes to whoever has the least open work. Who is on duty comes from the shifts under
+        “Staff”.
+      </p>
+      <Loaded query={skills}>
+        {(workers) => (
+          <Panel>
+            {workers.length === 0 && (
+              <Empty>Nobody is in a team yet. Add people under “Teams” first.</Empty>
+            )}
+            <ul className="divide-y divide-border">
+              {workers.map((worker) => (
+                <li
+                  key={worker.user_id}
+                  className="flex flex-wrap items-center justify-between gap-x-6 px-4 py-2"
+                >
+                  <p>
+                    <span className="font-medium">{worker.name}</span>
+                    <span className="block text-sm text-muted-foreground">
+                      {worker.category_ids.map(nameOf).filter(Boolean).join(", ") ||
+                        "Nothing is entered"}
+                    </span>
+                  </p>
+                  <Button variant="quiet" onClick={() => onChange(worker)}>
+                    Change<span className="sr-only"> what {worker.name} knows</span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+      </Loaded>
+    </Section>
   );
 }
 

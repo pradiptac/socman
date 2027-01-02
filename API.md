@@ -29,12 +29,12 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 
 ## Areas
 
-751 calls.
+783 calls.
 
 | Area | What it holds | Calls |
 |---|---|---|
 | [Sign-in](#sign-in) | Sessions, passwords and two-step verification | 9 |
-| [Me](#me) | The signed-in user | 9 |
+| [Me](#me) | The signed-in user | 11 |
 | [Platform](#platform) | Customer accounts, managed by platform staff | 6 |
 | [Billing](#billing) | Plans, prices, and the invoices and payments of customers | 17 |
 | [Plan](#plan) | What an account can use, what it uses and what it pays | 8 |
@@ -51,14 +51,14 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 | [Documents](#documents) | Documents that a society shares, and how long records are kept | 10 |
 | [Reports](#reports) | Reports, files of them, and monthly reminders | 6 |
 | [Visitors](#visitors) | Passes, visits and household help | 21 |
-| [Gate](#gate) | Gates, guards, parcels, incidents and work without a connection | 49 |
+| [Gate](#gate) | Gates, guards, parcels, incidents and work without a connection | 53 |
 | [Safety](#safety) | Alarms, children who leave alone and things that leave | 18 |
 | [Patrols](#patrols) | Patrols of guards, their points and rounds | 14 |
 | [Devices](#devices) | Readers, barriers, attendance machines and cards | 16 |
-| [Maintenance](#maintenance) | Requests, equipment, regular work and spare parts | 48 |
-| [Accounts](#accounts) | Books, entries, bank accounts and reports | 42 |
-| [Bills](#bills) | Charges, bills, payments, expenses and corrections | 57 |
-| [Shared places](#shared-places) | The hall, the guest room and other places that residents can book | 14 |
+| [Maintenance](#maintenance) | Requests, equipment, regular work and spare parts | 50 |
+| [Accounts](#accounts) | Books, entries, bank accounts and reports | 44 |
+| [Bills](#bills) | Charges, bills, payments, expenses and corrections | 72 |
+| [Shared places](#shared-places) | The hall, the guest room and other places that residents can book | 21 |
 | [Polls](#polls) | Polls and surveys. They show opinions and are no legal vote | 9 |
 | [Neighbours](#neighbours) | Adverts between neighbours, conversations about them, and pets | 33 |
 | [Groups](#groups) | Groups of residents with notices and polls of their own | 12 |
@@ -93,6 +93,8 @@ The signed-in user.
 |---|---|---|---|---|
 | `GET /me` | Get your profile, workspace and permissions |  | Me | Signed in, second step not needed yet |
 | `PUT /me/language` | Choose the language of your screens and messages | language |  | Signed in, second step not needed yet |
+| `GET /me/home` | Show how you arranged your start page |  | StartPage | Everybody who is signed in |
+| `PUT /me/home` | Arrange your start page. It counts for the society that you work in now | parts, hidden |  | Everybody who is signed in |
 | `GET /me/deletion` | Show whether you can delete your account |  | AccountDeletion | Everybody who is signed in |
 | `POST /me/deletion` | Delete your account. It ends every session at once and cannot be undone. What societies keep about a person stays with them | password |  | Everybody who is signed in |
 | `GET /me/contexts` | List the workspaces you can enter |  | Context list | Everybody who is signed in |
@@ -441,6 +443,10 @@ Gates, guards, parcels, incidents and work without a connection.
 | `GET /societies/{societyId}/gates` | List the gates. Ordered by name |  | Gate list | `security.gate.view` |
 | `POST /societies/{societyId}/gates` | Add a gate | name, (building_id) | Created | `security.gate.manage` |
 | `PATCH /gates/{gateId}` | Rename, close or reopen a gate | name, status, version, (building_id) |  | `security.gate.manage` |
+| `POST /gates/{gateId}/ask-code` | Make a code with which visitors ask a home by themselves. It is shown once, to be printed at the gate. A code that was made before stops working |  | GateAskCode | `security.gate.manage` |
+| `DELETE /gates/{gateId}/ask-code` | Turn off the code for visitors |  |  | `security.gate.manage` |
+| `POST /gate-asks/look` | Show a visitor where they are | token | GateAskPlace | Everybody |
+| `POST /gate-asks` | Ask a home whether you may come in. The answer is always the same, also when there is no such home. The home has to agree, and the guard decides at the gate | token, home, visitor_name, purpose, party_size, (phone), (registration) |  | Everybody |
 | `GET /me/shift` | Show the caller's open shift and the gates where they may work |  | MyShift | `visitor.entry.record` |
 | `POST /me/shift/end` | End the caller's shift | (handover_note) |  | `visitor.entry.record` |
 | `POST /gates/{gateId}/shifts` | Start a shift at a gate. Nothing else can be recorded at a gate without one |  |  | `visitor.entry.record` |
@@ -565,6 +571,8 @@ Requests, equipment, regular work and spare parts.
 |---|---|---|---|---|
 | `GET /societies/{societyId}/maintenance-settings` | Show working hours, holidays and deadlines |  | MaintenanceSettings | `maintenance.settings.manage` |
 | `PUT /societies/{societyId}/maintenance-settings` | Set working hours, holidays and deadlines. Requests that are already open keep their deadlines | weekdays, from_minute, until_minute, holidays, policies, auto_assign, version |  | `maintenance.settings.manage` |
+| `GET /societies/{societyId}/maintenance-skills` | List who knows which kinds of work |  | WorkerSkills list | `maintenance.settings.manage` |
+| `PUT /societies/{societyId}/maintenance-skills` | Set which kinds of work somebody knows. New requests go first to somebody who knows the work and is on duty. A kind of work that nobody is listed for is known by all | user_id, category_ids |  | `maintenance.settings.manage` |
 | `GET /societies/{societyId}/ticket-categories` | List the kinds of requests |  | TicketCategory list | `maintenance.category.view` |
 | `POST /societies/{societyId}/ticket-categories` | Add a kind of request | name, (department_id) | Created | `maintenance.settings.manage` |
 | `PATCH /ticket-categories/{categoryId}` | Change a kind of request. Requests that already came in stay with their team | name, (department_id), status, version |  | `maintenance.settings.manage` |
@@ -660,6 +668,8 @@ Books, entries, bank accounts and reports.
 | `POST /clubs/{clubId}/books` | Open the books of a club | (legal_entity), year_starts_on | Created | `club.accounting.manage` |
 | `GET /books/{bookId}/budget` | Compare the budget with what was spent. For the current financial year if none is named | ?(year_id) | Budget | `finance.report.view`, in a club `club.accounting.view` |
 | `PUT /books/{bookId}/budget` | Change the budget of some accounts. A budget stops nobody. Purchases that go over it show a warning | year_id, lines |  | `finance.budget.manage`, in a club `club.accounting.manage` |
+| `GET /books/{bookId}/budget-months` | Compare the budget with what was spent, month by month. A yearly budget is split evenly over the months that nobody set by hand | ?(year_id) | MonthlyBudget | `finance.report.view`, in a club `club.accounting.view` |
+| `PUT /books/{bookId}/budget-months` | Set some months of a budget by hand. What is left of the year is split over the other months | year_id, account_id, months |  | `finance.budget.manage`, in a club `club.accounting.manage` |
 
 ## Bills
 
@@ -671,8 +681,8 @@ Charges, bills, payments, expenses and corrections.
 | `POST /books/{bookId}/taxes` | Add a tax. The application suggests no rate. A note says who confirmed it | name, rate_basis_points, account_id, basis, (kind) | Created | `finance.account.manage` |
 | `PATCH /taxes/{taxId}` | Change a tax for bills that are prepared from now on | name, rate_basis_points, account_id, basis, status, version, (kind) |  | `finance.account.manage` |
 | `GET /books/{bookId}/charges` | List what units pay every month |  | Charge list | `finance.report.view` |
-| `POST /books/{bookId}/charges` | Add a monthly charge | name, account_id, method, (amount_minor), (units), (unit_types), (tax_ids), first_month, (last_month), (meter_id), (building_ids), (occupancy) | Created | `finance.account.manage` |
-| `POST /charges/{chargeId}/change` | Change a charge from a month on. Months before keep the old charge. A charge that no bill has used is corrected in place | name, account_id, method, (amount_minor), (units), (unit_types), (tax_ids), first_month, (last_month), version, (meter_id), (building_ids), (occupancy) | Created | `finance.account.manage` |
+| `POST /books/{bookId}/charges` | Add a monthly charge | name, account_id, method, (amount_minor), (steps), (units), (unit_types), (tax_ids), first_month, (last_month), (meter_id), (building_ids), (occupancy) | Created | `finance.account.manage` |
+| `POST /charges/{chargeId}/change` | Change a charge from a month on. Months before keep the old charge. A charge that no bill has used is corrected in place | name, account_id, method, (amount_minor), (steps), (units), (unit_types), (tax_ids), first_month, (last_month), version, (meter_id), (building_ids), (occupancy) | Created | `finance.account.manage` |
 | `POST /charges/{chargeId}/end` | End a charge | last_month, version |  | `finance.account.manage` |
 | `GET /books/{bookId}/billing-runs` | List sets of bills. Newest first | ?(cursor), (limit) | BillingRunListItem list | `finance.invoice.create` |
 | `POST /books/{bookId}/billing-runs` | Prepare the bills of a month, or extra bills. Nobody gets them until someone else has approved them. A month has only one set | (month), (title), issue_on, (due_on), (extra) | Created | `finance.invoice.create` |
@@ -694,6 +704,21 @@ Charges, bills, payments, expenses and corrections.
 | `GET /expenses/{expenseId}` | Show an expense |  | Expense | `finance.report.view`, in a club `club.accounting.view` |
 | `PUT /expenses/{expenseId}/receipt` | Add the receipt of an expense. Only once | file |  | `finance.expense.record`, in a club `club.accounting.manage` |
 | `GET /expenses/{expenseId}/receipt` | Get a link to the receipt. The link works for one minute |  | Download | `finance.report.view`, in a club `club.accounting.view` |
+| `GET /books/{bookId}/payers` | List shops and others who pay without owning a home |  | PayerListItem list | `finance.invoice.view` |
+| `POST /books/{bookId}/payers` | Add somebody who pays without owning a home | name, kind, (contact), (phone), (email), (address), (tax_number), (note) | Created | `finance.invoice.create` |
+| `GET /payers/{payerId}` | Show a payer with their monthly amounts and bills |  | Payer | `finance.invoice.view` |
+| `PATCH /payers/{payerId}` | Change a payer. Bills that are written already stay as they are | name, kind, (contact), (phone), (email), (address), (tax_number), (note), status, version |  | `finance.invoice.create` |
+| `POST /payers/{payerId}/dues` | Add an amount that a payer owes every month | name, account_id, amount_minor, (tax_ids), first_month, (last_month) | Created | `finance.invoice.create` |
+| `POST /payer-dues/{payerDueId}/end` | End a monthly amount | last_month |  | `finance.invoice.create` |
+| `DELETE /payer-dues/{payerDueId}` | Remove a monthly amount that is on no bill, or only on bills that were discarded or cancelled |  |  | `finance.invoice.create` |
+| `GET /books/{bookId}/payer-runs` | List the sets of bills for shops and others | ?(cursor), (limit) | PayerRunItem list | `finance.invoice.view` |
+| `POST /books/{bookId}/payer-runs` | Prepare bills for shops and others. The monthly amounts of everybody, or one bill with lines of its own. Somebody else has to approve them | (month), (payer_id), (title), issue_on, (due_on), (lines) | Created | `finance.invoice.create` |
+| `GET /payer-runs/{payerRunId}` | Show a set of bills for shops and others |  | PayerRun | `finance.invoice.view` |
+| `POST /payer-runs/{payerRunId}/approve` | Approve bills for shops and others. Numbers and posts each bill. Not by whoever prepared them |  |  | `finance.invoice.approve` |
+| `POST /payer-runs/{payerRunId}/reject` | Refuse bills for shops and others | reason |  | `finance.invoice.approve` |
+| `POST /payer-runs/{payerRunId}/withdraw` | Take back bills that nobody approved |  |  | `finance.invoice.create` |
+| `GET /payer-bills/{payerBillId}` | Show a bill of a payer |  | PayerBill | `finance.invoice.view` |
+| `POST /payer-bills/{payerBillId}/payments` | Enter money for a bill of a payer. Never more than is open on the bill | money_account_id, method, (reference), received_on, amount_minor | Created | `finance.payment.record` |
 | `GET /books/{bookId}/corrections` | List corrections and refunds. Newest first | ?(cursor), (limit) | CorrectionListItem list | `finance.correction.view`, in a club `club.accounting.view` |
 | `POST /books/{bookId}/corrections` | Ask to undo something or to pay money back. Nothing happens until someone else has approved it | kind, subject_id, reason, (amount_minor), (money_account_id), (method), (reference), (lines), (account_id) | Created | `finance.correction.request`, in a club `club.accounting.manage` |
 | `GET /books/{bookId}/bill-settings` | Show what the society decided about its bills |  | BillSettings | `finance.book.manage` |
@@ -734,10 +759,17 @@ The hall, the guest room and other places that residents can book.
 | `GET /societies/{societyId}/place-settings` | Show what holds for all shared places |  | PlaceSettings | `amenity.place.manage` |
 | `PUT /societies/{societyId}/place-settings` | Set what holds for all shared places | block_late_dues, block_after_days, version |  | `amenity.place.manage` |
 | `GET /societies/{societyId}/places` | List the places that can be booked. Those who manage them also get closed ones |  | Places | `amenity.place.view` |
-| `POST /societies/{societyId}/places` | Add a place | name, (description), (rules), slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, (account_id), deposit_minor, needs_approval, book_ahead_days, (max_per_month), can_repeat, free_cancel_hours, keep_percent, hours, prices, extras | Created | `amenity.place.manage` |
-| `PATCH /places/{placeId}` | Change a place. What is booked already keeps its time, price and rules. `STILL_BOOKED` when it is closed while something is booked | name, (description), (rules), slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, (account_id), deposit_minor, needs_approval, book_ahead_days, (max_per_month), can_repeat, free_cancel_hours, keep_percent, hours, prices, extras, status, version |  | `amenity.place.manage` |
+| `POST /societies/{societyId}/places` | Add a place | name, (description), (rules), slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, (account_id), deposit_minor, needs_approval, book_ahead_days, (max_per_month), (group_id), can_repeat, free_cancel_hours, keep_percent, hours, prices, extras | Created | `amenity.place.manage` |
+| `PATCH /places/{placeId}` | Change a place. What is booked already keeps its time, price and rules. `STILL_BOOKED` when it is closed while something is booked | name, (description), (rules), slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people, price_minor, (account_id), deposit_minor, needs_approval, book_ahead_days, (max_per_month), (group_id), can_repeat, free_cancel_hours, keep_percent, hours, prices, extras, status, version |  | `amenity.place.manage` |
 | `GET /places/{placeId}/availability` | Show the times of a place. Nobody learns who has booked | ?(from), (days) | PlaceAvailability | `amenity.place.view` |
 | `POST /places/{placeId}/closures` | Close a place for some time. `BOOKED_TIMES` when something is booked and `cancel_bookings` is not true. Cancelled bookings cost nothing | starts_at, ends_at, reason, (cancel_bookings) | Created | `amenity.place.manage` |
+| `POST /societies/{societyId}/place-groups` | Put places that are alike under one limit | name, max_per_month | Created | `amenity.place.manage` |
+| `PATCH /place-groups/{placeGroupId}` | Change a group of places | name, max_per_month, version |  | `amenity.place.manage` |
+| `DELETE /place-groups/{placeGroupId}` | Remove a group of places. The places stay, with only their own limit |  |  | `amenity.place.manage` |
+| `POST /places/{placeId}/holidays` | Close a place on whole days. `BOOKED_TIMES` when something is booked and `cancel_bookings` is not true | days, (cancel_bookings) |  | `amenity.place.manage` |
+| `GET /societies/{societyId}/place-waiting` | List who waits for a time. Residents get what their own home waits for |  | PlaceWaiting list | `amenity.booking.view` |
+| `POST /places/{placeId}/waiting` | Wait for a time that is taken. When it becomes free, the first in line has 12 hours to book it | unit_id, starts_at, slots | Created | `amenity.booking.create` |
+| `DELETE /place-waiting/{placeWaitingId}` | Stop waiting for a time, or turn it down |  |  | `amenity.booking.create` |
 | `DELETE /place-closures/{placeClosureId}` | Open a place again |  |  | `amenity.place.manage` |
 | `GET /societies/{societyId}/place-bookings` | List bookings of shared places. Earliest first, at most 500. Residents get those of their home | ?(from), (until), (place_id), (waiting), (ended), (mine) | PlaceBookings | `amenity.booking.view` |
 | `POST /places/{placeId}/bookings` | Book a place. `TIME_TAKEN`, `LIMIT_REACHED`, `TOO_FAR_AHEAD`, `PRICE_CHANGED`, `BOOKING_PAUSED`, or `SOME_TAKEN` when some weeks of a series are not free. Returns the first of a series | unit_id, starts_at, slots, people, (purpose), (extras), price_minor, weeks, (skip_taken) | Created | `amenity.booking.create` |

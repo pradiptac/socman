@@ -3,7 +3,7 @@
 Compared on 26 December 2026: the public list at mygate.com/offerings against our code (database, endpoints and screens),
 not against our plans. MyGate's list is their own advertising. We did not try their product.
 
-**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, Phase 15 bills and money, Phase 17 shared places and the helpdesk, Phase 18 polls and groups, Phase 19 pets, adverts and ratings, Phase 20 the apps, Phase 21 what the app stores ask for, and Phase 22 the gaps in the office. The tables show the state after it.
+**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, Phase 15 bills and money, Phase 17 shared places and the helpdesk, Phase 18 polls and groups, Phase 19 pets, adverts and ratings, Phase 20 the apps, Phase 21 what the app stores ask for, Phase 22 the gaps in the office, and Phase 23 money and daily use. The tables show the state after it.
 
 **Yes** works today. **Partly** works in a simpler way. **No** is missing. **Left out** was decided on purpose.
 
@@ -11,15 +11,15 @@ not against our plans. MyGate's list is their own advertising. We did not try th
 
 | Area | What works today | Biggest gaps |
 |---|---|---|
-| Bills and accounts | Monthly bills by unit or area, taxes per charge, late fees, payments in parts, credit used by itself, receipts, reminders, UPI codes, payments that owners report, discounts, deposits, meters, full books, bank statements read and matched, budget, purchasing with approvals | Online payment; GST and TDS confirmed by a tax adviser; Tally file tried in Tally |
+| Bills and accounts | Monthly bills by unit or area, taxes per charge, late fees, payments in parts, credit used by itself, receipts, reminders, UPI codes, payments that owners report, discounts, deposits, meters with prices in steps, parking fees, bills for shops and others, full books, bank statements read and matched, budget by month, purchasing with approvals | Online payment; GST and TDS confirmed by a tax adviser; Tally file tried in Tally |
 | Messages | Email, SMS and WhatsApp (company still to be chosen), push, delivery reports, notices for all or for chosen buildings, units, owners or tenants, meetings and minutes, documents for all or for one unit | Elections |
-| Amenities | Places of the society and of clubs, slots, capacity, guests, repeated bookings, prices by time, extras, approval, waiting list in clubs, refunds by time, closures, late payers blocked, restaurant | Limits shared by similar places, holidays for single places |
-| Helpdesk | Photos, teams, kinds in detail, automatic assignment, deadlines with alerts on four levels, reopening, ratings, checklists, planned work, reports by building | Assignment by skills or shifts |
-| Assets and stock | Equipment, manuals, contracts with reminders, meter readings, spare parts with minimum, price and value | Dues of shops and other non-members |
-| Gate, for residents | Passes with code and QR, repeated visits, answer from the phone, helpers with attendance, search and ratings, parcels with a code, emergency button, message when a child leaves or a visitor stays too long, passes for things | Automatic phone call, payments of helpers |
+| Amenities | Places of the society and of clubs, slots, capacity, guests, repeated bookings, prices by time, extras, approval, waiting list, limits shared by similar places, holidays, refunds by time, closures, late payers blocked, restaurant | A charge for frequent cancelling |
+| Helpdesk | Photos, teams, kinds in detail, automatic assignment by skill, shift and work, deadlines with alerts on four levels, reopening, ratings, checklists, planned work, reports by building | |
+| Assets and stock | Equipment, manuals, contracts with reminders, meter readings, spare parts with minimum, price and value | Their value in the accounts |
+| Gate, for residents | Passes with code and QR, repeated visits, visitors who ask with a code at the gate, answer from the phone, helpers with attendance, search and ratings, parcels with a code, emergency button, message when a child leaves or a visitor stays too long, passes for things | Automatic phone call, payments of helpers |
 | Gate, for guards | Works offline, several visitors at once, blocklist, incidents, shifts, barriers, cards and plate cameras (own standard), alarms, patrols, passes for things, tankers and other visits to the society, desks at buildings, Hindi, Kannada and Marathi | Visitor photos |
-| Vehicles and parking | Register of vehicles, plate lookup by office and guard, parking places of units and visitors | Fees and rules for places |
-| Administration | Many societies in one login, 23 fixed roles and own ones, lists brought in from Excel, audit trail, staff attendance, leave and pay | Own start page, approving in an app |
+| Vehicles and parking | Register of vehicles, plate lookup by office and guard, parking places of units and visitors, with a fee | |
+| Administration | Many societies in one login, 23 fixed roles and own ones, lists brought in from Excel, audit trail, staff attendance, leave and pay, own start page | |
 | Community | Directory of neighbours who agreed, pets, adverts, local services, homes to let or for sale | Shops with orders, calls between residents |
 | Partners | None connected | Payment company, prepaid meters, Tally, cabs, laboratories, home services |
 | Apps | A web app, and apps for residents and guards around it, with push and a locked guard phone. Not yet tried on many phones | Being in the Play Store and App Store |
@@ -37,7 +37,7 @@ installations for one customer, and support that sees a society only after it ag
 | Several kinds of charges, by area or fixed; several charges on one bill with taxes of their own | Yes | |
 | Bills for certain groups | Yes | By kind of unit, building, named units, or homes that are let. The bill goes to the owner |
 | Bills prepared by themselves on a date | Yes | Prepared only. A person approves before they go out |
-| Charge by consumption; prepaid meters | Partly | Readings are typed. One price without steps, no prepaid meters |
+| Charge by consumption; prepaid meters | Partly | Readings are typed. One price or steps. No prepaid meters |
 | Late fees and interest | Yes | Off until the society enters its rule |
 | Fine taken back by itself when the payment came in time | Yes | Proposed by itself. A second person approves |
 | Own logo and layout, own number series | Yes | Logo, colour, footer and a prefix. One series for each book |
@@ -49,12 +49,12 @@ installations for one customer, and support that sees a society only after it ag
 | Resident tells the office about a transfer or cheque | Yes | |
 | Payment in parts; credit used by itself; dues and statement for the resident | Yes | Several kinds of advances are missing |
 | Bank comparison | Yes | Statements from Excel or CSV, with a suggestion for each line. No direct connection to a bank |
-| Ledger, vouchers, trial balance, income and expenses, balance sheet, dues, collection, budget | Yes | No layout "Schedule VI" or "N"; budget by year only |
+| Ledger, vouchers, trial balance, income and expenses, balance sheet, dues, collection, budget | Yes | No layout "Schedule VI" or "N"; budget by year and month |
 | GST report, TDS on vendors and TDS report, e-invoice | Partly | Taxes and amounts kept back are listed. No official forms, no e-invoice: needs a tax adviser |
 | Tally | Partly | A file in the format of Tally, not yet tried in Tally |
 | Reports sent by schedule | Yes | Monthly |
 | Purchase requests, quotations, orders, deliveries, bills, approvals | Yes | |
-| Dues of shops and other non-members | No | |
+| Dues of shops and other non-members | Yes | Printed by the office. They have no login |
 
 ### Messages, documents and decisions
 
@@ -75,10 +75,10 @@ installations for one customer, and support that sees a society only after it ag
 | MyGate | We | What is missing |
 |---|---|---|
 | Free and paid, hours, slots, capacity, booking ahead, limit of open bookings, guests | Yes | In a club, and for any place of the society. Guests are only counted outside a club |
-| Limits per unit and month, shared by similar places | Partly | For each place, not shared |
+| Limits per unit and month, shared by similar places | Yes | |
 | Gap between bookings; repeated bookings; prices by time; extras; approval; terms to accept | Yes | |
-| Refund rules, waiting list with a message, closures, late payers blocked, pay later | Yes | Waiting list only in clubs. No charge for frequent cancelling |
-| Holidays for single places | Partly | Each closure is entered by hand |
+| Refund rules, waiting list with a message, closures, late payers blocked, pay later | Yes | No charge for frequent cancelling |
+| Holidays for single places | Yes | |
 | Check-in | Partly | In clubs, at the desk |
 
 ### Helpdesk, equipment and stock
@@ -86,7 +86,7 @@ installations for one customer, and support that sees a society only after it ag
 | MyGate | We | What is missing |
 |---|---|---|
 | Requests with photos, state, teams, staff, reopening, rating | Yes | |
-| Automatic assignment | Yes | To whoever has the least open work. No skills or shifts |
+| Automatic assignment | Yes | By skill, shift and open work |
 | Escalation in four levels | Yes | |
 | Late payers cannot ask for help | No | We advise against it for water, lifts and safety |
 | Time to close by kind and building | Yes | |
@@ -98,7 +98,7 @@ installations for one customer, and support that sees a society only after it ag
 | MyGate | We | What is missing |
 |---|---|---|
 | Pass in advance, repeated pass, answer on the phone, guests get code or QR | Yes | No new code each day |
-| Visitor asks for an invitation | No | |
+| Visitor asks for an invitation | Yes | With a code at the gate, not from home |
 | Automatic phone call when the app does not answer; calls without showing numbers; calls between gates | No | Needs a telephone company |
 | Visitor stays too long | Yes | |
 | Child leaves | Yes | The lawyer has to look at it first |
@@ -115,7 +115,7 @@ installations for one customer, and support that sees a society only after it ag
 | Speaking instead of typing | No | |
 | Work without a connection | Yes | |
 | Barriers and plate cameras | Partly | Our own standard. No brand was tried |
-| Parking places of units, visitor parking | Yes | No fees |
+| Parking places of units, visitor parking | Yes | One fee for all places |
 | Whose vehicle is this | Yes | |
 | Shifts, attendance, leave | Yes | |
 | Selfie with face recognition | Left out | Owner decided: no biometrics |
@@ -127,7 +127,7 @@ installations for one customer, and support that sees a society only after it ag
 |---|---|---|
 | Moving in and out | Yes | Shows dues, deposit and bookings, and stops nobody. With a charge for moving |
 | Tenancy agreements | Yes | With reminders. No signing in the app, no police form |
-| Own roles; own start page | Partly | No own start page |
+| Own roles; own start page | Yes | |
 | Several units or societies in one login | Yes | |
 | Pets with vaccinations and reminders | Yes | |
 | Buy and sell, chat, property adverts, small shops with orders | Yes | Inside one society. No shops with orders |
@@ -155,4 +155,5 @@ another company starts early because contracts take time.
 | 20 Apps in the stores, **built** but not in the stores | Resident and guard apps, locked guard phone. Later: calls without numbers, automatic calls | Store accounts, telephone company |
 | 21 Ready for the stores, **built** | Deleting an account, reports, house rules, privacy draft | Lawyer |
 | 22 Gaps in the office, **built** | Moving out, rental agreements, charges for some homes, bill prefixes, late fees back, payments from files, kinds in detail, value of stock | |
+| 23 Money and daily use, **built** | Parking fees, shops and others, prices in steps, budget by month, limits and waiting for places, repairs by skill and shift, visitors who ask, own start page | |
 | Later, if customers ask | Shops with orders, prepaid meters by brand, cabs, laboratories, home services | One contract each |

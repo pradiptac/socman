@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { Done } from "@/components/forms";
 import { Button, Empty, Loaded, Notice, PageHeader, Panel, Prose, Section } from "@/components/ui";
 import { openingTimes } from "@/features/clubs/words";
 import { formatTime } from "@/features/clubs/booking-list";
@@ -16,6 +17,7 @@ import { useOpenNew } from "@/lib/use-open-new";
 import { BookDialog } from "./book-dialog";
 import { usePlaces, useTimes } from "./data";
 import { PlaceTabs } from "./tabs";
+import { WaitDialog, WaitingList } from "./waiting";
 import { cancelRules, length, priceWords } from "./words";
 
 /** One place with its free times. */
@@ -62,7 +64,10 @@ function Times({
   const router = useRouter();
   const path = usePathname();
   const query = useSearchParams();
-  const { open, show, close } = useDialogs<{ name: "book"; slot: PlaceSlot }>();
+  const { open, done, show, close, finish } = useDialogs<{
+    name: "book" | "wait";
+    slot: PlaceSlot;
+  }>();
   // The day stays in the address, so that going back leads to the same times.
   const day = query.get("day") ?? today();
   const pick = (next: string) => router.replace(`${path}?day=${next}`, { scroll: false });
@@ -74,6 +79,7 @@ function Times({
   return (
     <>
       <PageHeader title={place.name} intro={place.description ?? undefined} />
+      <Done message={done} />
       <div className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
         <label>
           <span className="block font-medium">{t("Day")}</span>
@@ -114,7 +120,7 @@ function Times({
                 several={place.bookings_at_once > 1}
                 onPick={
                   books && (forOthers || day <= last_day)
-                    ? (slot) => show({ name: "book", slot })
+                    ? (slot) => show({ name: slot.state === "free" ? "book" : "wait", slot })
                     : undefined
                 }
               />
@@ -128,6 +134,7 @@ function Times({
             </Panel>
           )}
         </Loaded>
+        <WaitingList placeId={place.id} />
         <Section title={t("Good to know")}>
           <Panel className="space-y-4 p-6">
             <dl className="grid gap-x-8 gap-y-1 sm:grid-cols-[max-content_1fr]">
@@ -164,7 +171,17 @@ function Times({
           </Panel>
         </Section>
       </div>
-      {open && times.data && (
+      {open?.name === "wait" && times.data && (
+        <WaitDialog
+          place={place}
+          slot={open.slot}
+          slots={times.data.slots}
+          forOthers={forOthers}
+          onClose={close}
+          onDone={finish}
+        />
+      )}
+      {open?.name === "book" && times.data && (
         <BookDialog
           place={place}
           currency={currency}
@@ -225,6 +242,12 @@ function DaySheet({
                 {slot.state === "free" && slot.yours && `, ${t("Your booking")}`}
               </span>
             </span>
+            {slot.state === "taken" && !slot.yours && onPick && (
+              <Button variant="quiet" onClick={() => onPick(slot)}>
+                {t("Wait for it")}
+                <span className="sr-only"> {when}</span>
+              </Button>
+            )}
             {slot.state === "free" && onPick && (
               <Button onClick={() => onPick(slot)}>
                 {t("Book")}

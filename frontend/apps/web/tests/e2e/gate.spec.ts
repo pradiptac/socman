@@ -1,6 +1,6 @@
 import type { Browser, Page } from "@playwright/test";
 
-import { expect, film, inspect, signIn, test } from "./kit";
+import { expect, film, inspect, signIn, test, turnOnTwoStep } from "./kit";
 
 // One after the other: they share the main gate, where only one shift of a guard can be open.
 test.describe.configure({ mode: "serial" });
@@ -268,6 +268,68 @@ test("the household answers for a visitor without a code", async ({ browser }) =
   await supervisor.getByRole("button", { name: "Everything" }).click();
   await expect(supervisor.getByText("Checked with block A. It was right.")).toBeVisible();
   await endShift(guard);
+});
+
+test("a visitor asks a home with the code at the gate", async ({ browser }) => {
+  const admin = await (await browser.newContext()).newPage();
+  await signIn(admin, "gates.admin@example.com");
+  await turnOnTwoStep(admin);
+  await admin.getByRole("link", { name: "Gates" }).click();
+  await admin.getByRole("button", { name: "Code for visitors at Main gate" }).click();
+  const made = admin.waitForResponse(/\/ask-code$/);
+  await admin.getByRole("dialog").getByRole("button", { name: "Make the code" }).click();
+  const { token } = (await (await made).json()).data as { token: string };
+  await expect(admin.getByRole("img", { name: "QR code for visitors at Main gate" })).toBeVisible();
+  await inspect(admin, "gate-poster");
+  await admin.getByRole("button", { name: "Back to the gates" }).click();
+  await expect(admin.getByText("Visitors can scan a code here")).toBeVisible();
+  await inspect(admin, "gates-with-code");
+
+  const guard = await (await browser.newContext(tabletSize)).newPage();
+  await startShift(guard);
+  // A visitor has no login. The phone shows only where they are.
+  const visitor = await (await browser.newContext(phoneSize)).newPage();
+  await visitor.goto("/ask#short");
+  await expect(visitor.getByText("This code is not complete.")).toBeVisible();
+  await visitor.goto("about:blank");
+  await visitor.goto(`/ask#${token}`);
+  await expect(visitor.getByRole("heading", { name: "Lakeview Residency" })).toBeVisible();
+  await visitor.getByRole("button", { name: "Ask the home" }).click();
+  await expect(visitor.getByText("This is required.").first()).toBeVisible();
+  await inspect(visitor, "phone-gate-ask");
+  const ask = async (name: string, home: string) => {
+    await visitor.getByLabel("Your name").fill(name);
+    await visitor.getByLabel("Number of the home").fill(home);
+    await visitor.getByRole("button", { name: "Ask the home" }).click();
+    await expect(visitor.getByRole("heading", { name: "Now go to the guard" })).toBeVisible();
+  };
+  // A home that does not exist gets the same answer.
+  await ask("Nobody Known", "Z-999");
+  await inspect(visitor, "phone-gate-ask-done");
+  await visitor.getByRole("button", { name: "Ask another home" }).click();
+  await ask("Farah Friend", "b 201");
+
+  await expect(guard.getByText("Farah Friend", { exact: true }).first()).toBeVisible(news);
+  await expect(guard.getByText("Asked by scanning the code.")).toBeVisible();
+  await expect(guard.getByText("Nobody Known")).toHaveCount(0);
+  await expect(guard.getByRole("button", { name: "Let in Farah Friend" })).toHaveCount(0);
+  await inspect(guard, "tablet-asked");
+
+  const host = await hostPhone(browser);
+  await expect(host.getByText("What they entered is not checked.")).toBeVisible();
+  await inspect(host, "phone-waiting-scan");
+  await host.getByRole("button", { name: "Let in Farah Friend", exact: true }).click();
+  await expect(host.getByText("The gate lets Farah Friend in.")).toBeVisible();
+  await guard.getByRole("button", { name: "Let in Farah Friend" }).click(news);
+  await guard.getByRole("dialog").getByRole("button", { name: "Let in" }).click();
+  await expect(guard.getByText("Farah Friend came in.")).toBeVisible();
+  await endShift(guard);
+
+  await admin.getByRole("button", { name: "Turn the code off at Main gate" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Turn it off" }).click();
+  await expect(admin.getByText("The code no longer works.")).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByText("This code is no longer in use.")).toBeVisible();
 });
 
 test("household help, parcels, incidents and people who are not let in", async ({ browser }) => {

@@ -58,16 +58,22 @@ func yearOf(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, id uuid.
 	return years[at], nil
 }
 
+func yearAsked(r *http.Request) (year uuid.UUID, err error) {
+	if text := r.URL.Query().Get("year_id"); text != "" {
+		if year, err = uuid.Parse(text); err != nil {
+			err = apperr.NotFound("year")
+		}
+	}
+	return year, err
+}
+
 func (s *Service) getBudget(rec endpoint.Record) httpx.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
+		year, err := yearAsked(r)
+		if err != nil {
+			return err
+		}
 		return endpoint.Get(rec, func(ctx context.Context, p *authorization.Principal, id uuid.UUID) (Budget, error) {
-			var year uuid.UUID
-			if text := r.URL.Query().Get("year_id"); text != "" {
-				var err error
-				if year, err = uuid.Parse(text); err != nil {
-					return Budget{}, apperr.NotFound("year")
-				}
-			}
 			return s.Budget(ctx, p, id, year)
 		})(w, r)
 	}
@@ -97,6 +103,15 @@ type BudgetChange struct {
 	Lines  []BudgetAmount `json:"lines"`
 }
 
+// yearChanges tells whether the budget of a year may still change.
+func yearChanges(ctx context.Context, q *dbgen.Queries, b dbgen.FinanceBook, y dbgen.FinanceFiscalYear) error {
+	today, err := Today(ctx, q, b.SocietyID)
+	if err == nil && y.EndsOn.Time.Before(today.Time.Add(-366*24*time.Hour)) {
+		err = apperr.Conflict("YEAR_OVER", "This year is long over, so its budget no longer changes.")
+	}
+	return err
+}
+
 // SetBudget changes the budget of some accounts. It stops nobody from spending; purchases that go over it show
 // a warning to those who approve them.
 func (s *Service) SetBudget(ctx context.Context, p *authorization.Principal, bookID uuid.UUID, in BudgetChange) error {
@@ -105,14 +120,14 @@ func (s *Service) SetBudget(ctx context.Context, p *authorization.Principal, boo
 		if err != nil {
 			return err
 		}
-		today, err := Today(ctx, q, b.SocietyID)
+		if err := yearChanges(ctx, q, b, y); err != nil {
+			return err
+		}
+		before, err := q.ListBudget(ctx, y.ID)
 		if err != nil {
 			return err
 		}
-		if y.EndsOn.Time.Before(today.Time.Add(-366 * 24 * time.Hour)) {
-			return apperr.Conflict("YEAR_OVER", "This year is long over, so its budget no longer changes.")
-		}
-		before, err := q.ListBudget(ctx, y.ID)
+		fixed, err := fixedMonths(ctx, q, y.ID)
 		if err != nil {
 			return err
 		}
@@ -125,6 +140,9 @@ func (s *Service) SetBudget(ctx context.Context, p *authorization.Principal, boo
 				return Field("lines", "Choose expense accounts of this book.")
 			}
 			v.Check(line.AmountMinor == nil || *line.AmountMinor >= 0 && *line.AmountMinor <= MaxAmount, "lines", "Enter amounts of zero or more.")
+			if line.AmountMinor != nil && len(spread(*line.AmountMinor, monthsOf(y), fixed[line.AccountID])) == 0 {
+				return Field("lines", "The months you set by hand for "+before[at].Name+" do not fit this amount. Change them first.")
+			}
 			changes = append(changes, map[string]any{"account": before[at].Code, "before_minor": before[at].BudgetMinor, "after_minor": line.AmountMinor})
 		}
 		if err := v.Err(); err != nil {

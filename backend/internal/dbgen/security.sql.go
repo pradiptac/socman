@@ -291,6 +291,17 @@ func (q *Queries) CountOpenShifts(ctx context.Context, gateID uuid.UUID) (int64,
 	return count, err
 }
 
+const countSelfAsked = `-- name: CountSelfAsked :one
+SELECT count(*) FROM security.visits WHERE unit_id = $1::uuid AND kind = 'scan' AND created_at > now() - interval '15 minutes'
+`
+
+func (q *Queries) CountSelfAsked(ctx context.Context, unitID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countSelfAsked, unitID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countUnknownCodes = `-- name: CountUnknownCodes :one
 SELECT count(*) FROM security.gate_events
 WHERE actor_id = $1 AND kind = 'refused' AND reason = 'unknown' AND occurred_at > $2::timestamptz
@@ -695,6 +706,36 @@ func (q *Queries) FindCredential(ctx context.Context, arg FindCredentialParams) 
 	return i, err
 }
 
+const findGateByAskCode = `-- name: FindGateByAskCode :one
+SELECT g.id, g.tenant_id, g.society_id, g.name, s.name AS society_name FROM security.gates g
+JOIN platform.societies s ON s.id = g.society_id AND s.status IN ('onboarding', 'active')
+JOIN platform.tenants t ON t.id = g.tenant_id AND t.status = 'active'
+JOIN platform.subscription_entitlements e ON e.tenant_id = g.tenant_id AND e.module = 'gate' AND e.access = 'full'
+WHERE g.ask_hash = $1::bytea AND g.status = 'active' AND g.building_id IS NULL
+`
+
+type FindGateByAskCodeRow struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Name        string
+	SocietyName string
+}
+
+// Only for a society that is in use and has the gate.
+func (q *Queries) FindGateByAskCode(ctx context.Context, askHash []byte) (FindGateByAskCodeRow, error) {
+	row := q.db.QueryRow(ctx, findGateByAskCode, askHash)
+	var i FindGateByAskCodeRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.Name,
+		&i.SocietyName,
+	)
+	return i, err
+}
+
 const findGateUnits = `-- name: FindGateUnits :many
 SELECT u.id, u.code, b.name AS building_name,
     COALESCE((SELECT string_agg(h.display_name, ', ' ORDER BY h.display_name) FROM property.unit_hosts h
@@ -941,6 +982,37 @@ func (q *Queries) FindOpenVisit(ctx context.Context, arg FindOpenVisitParams) (F
 	return i, err
 }
 
+const findUnitsTyped = `-- name: FindUnitsTyped :many
+SELECT id FROM property.units WHERE society_id = $1 AND status = 'active'
+    AND regexp_replace(lower(code), '[^[:alnum:]]', '', 'g') = $2::text LIMIT 2
+`
+
+type FindUnitsTypedParams struct {
+	SocietyID uuid.UUID
+	Typed     string
+}
+
+// The homes whose number is this one without spaces and signs. A visitor does not know how the society writes it.
+func (q *Queries) FindUnitsTyped(ctx context.Context, arg FindUnitsTypedParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, findUnitsTyped, arg.SocietyID, arg.Typed)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const findVehicleByPlate = `-- name: FindVehicleByPlate :one
 SELECT v.id FROM resident.current_vehicles v WHERE v.society_id = $1 AND v.registration = $2::text
 `
@@ -1139,7 +1211,7 @@ func (q *Queries) GetEngagement(ctx context.Context, id uuid.UUID) (SecurityCurr
 }
 
 const getGate = `-- name: GetGate :one
-SELECT id, tenant_id, society_id, name, status, version, created_at, building_id FROM security.gates WHERE id = $1
+SELECT id, tenant_id, society_id, name, status, version, created_at, building_id, ask_hash FROM security.gates WHERE id = $1
 `
 
 func (q *Queries) GetGate(ctx context.Context, id uuid.UUID) (SecurityGate, error) {
@@ -1154,6 +1226,7 @@ func (q *Queries) GetGate(ctx context.Context, id uuid.UUID) (SecurityGate, erro
 		&i.Version,
 		&i.CreatedAt,
 		&i.BuildingID,
+		&i.AskHash,
 	)
 	return i, err
 }
@@ -2128,7 +2201,7 @@ func (q *Queries) ListEngagements(ctx context.Context, helperIds []uuid.UUID) ([
 
 const listGateEvents = `-- name: ListGateEvents :many
 SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.received_at, e.visit_id, v.visitor_name, u.code AS unit_code,
-    g.name AS gate_name, COALESCE(a.display_name, rd.name)::text AS actor_name, d.name AS device_name, e.device_time,
+    g.name AS gate_name, COALESCE(a.display_name, rd.name, '')::text AS actor_name, d.name AS device_name, e.device_time,
     r.note AS review_note, r.reviewed_at, ru.display_name AS reviewed_by_name
 FROM security.gate_events e
 LEFT JOIN identity.users a ON a.id = e.actor_id
@@ -2217,7 +2290,7 @@ func (q *Queries) ListGateEvents(ctx context.Context, arg ListGateEventsParams) 
 }
 
 const listGates = `-- name: ListGates :many
-SELECT g.id, g.tenant_id, g.society_id, g.name, g.status, g.version, g.created_at, g.building_id, b.name AS building_name FROM security.gates g LEFT JOIN property.buildings b ON b.id = g.building_id
+SELECT g.id, g.tenant_id, g.society_id, g.name, g.status, g.version, g.created_at, g.building_id, g.ask_hash, b.name AS building_name FROM security.gates g LEFT JOIN property.buildings b ON b.id = g.building_id
 WHERE g.society_id = $1 ORDER BY g.building_id IS NOT NULL, lower(g.name)
 `
 
@@ -2230,6 +2303,7 @@ type ListGatesRow struct {
 	Version      int32
 	CreatedAt    time.Time
 	BuildingID   *uuid.UUID
+	AskHash      []byte
 	BuildingName *string
 }
 
@@ -2251,6 +2325,7 @@ func (q *Queries) ListGates(ctx context.Context, societyID uuid.UUID) ([]ListGat
 			&i.Version,
 			&i.CreatedAt,
 			&i.BuildingID,
+			&i.AskHash,
 			&i.BuildingName,
 		); err != nil {
 			return nil, err
@@ -2980,7 +3055,7 @@ func (q *Queries) ListShifts(ctx context.Context, arg ListShiftsParams) ([]ListS
 }
 
 const listVisitEvents = `-- name: ListVisitEvents :many
-SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.device_id, g.name AS gate_name, COALESCE(a.display_name, rd.name)::text AS actor_name
+SELECT e.id, e.kind, e.reason, e.flag, e.occurred_at, e.device_id, g.name AS gate_name, COALESCE(a.display_name, rd.name, '')::text AS actor_name
 FROM security.gate_events e
 LEFT JOIN identity.users a ON a.id = e.actor_id
 LEFT JOIN integrations.devices rd ON rd.id = e.reader_id
@@ -3148,7 +3223,7 @@ func (q *Queries) LockDevice(ctx context.Context, id uuid.UUID) (SecurityDevice,
 }
 
 const lockGate = `-- name: LockGate :one
-SELECT id, tenant_id, society_id, name, status, version, created_at, building_id FROM security.gates WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, society_id, name, status, version, created_at, building_id, ask_hash FROM security.gates WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockGate(ctx context.Context, id uuid.UUID) (SecurityGate, error) {
@@ -3163,6 +3238,7 @@ func (q *Queries) LockGate(ctx context.Context, id uuid.UUID) (SecurityGate, err
 		&i.Version,
 		&i.CreatedAt,
 		&i.BuildingID,
+		&i.AskHash,
 	)
 	return i, err
 }
@@ -3272,6 +3348,16 @@ func (q *Queries) LockVisit(ctx context.Context, id uuid.UUID) (SecurityVisit, e
 		&i.ParkingPlaceID,
 	)
 	return i, err
+}
+
+const oneAskAtATime = `-- name: OneAskAtATime :exec
+SELECT pg_advisory_xact_lock(hashtextextended('asked:' || $1::uuid::text, 0))
+`
+
+// Visitors can ask the same home at two gates at once.
+func (q *Queries) OneAskAtATime(ctx context.Context, unitID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, oneAskAtATime, unitID)
+	return err
 }
 
 const rateHelper = `-- name: RateHelper :exec
@@ -3421,6 +3507,21 @@ UPDATE security.devices SET last_seen_at = now() WHERE id = $1
 
 func (q *Queries) SeeDevice(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, seeDevice, id)
+	return err
+}
+
+const setGateAskCode = `-- name: SetGateAskCode :exec
+UPDATE security.gates SET ask_hash = $1::bytea WHERE id = $2
+`
+
+type SetGateAskCodeParams struct {
+	AskHash []byte
+	ID      uuid.UUID
+}
+
+// Null turns off that visitors can ask by themselves at this gate.
+func (q *Queries) SetGateAskCode(ctx context.Context, arg SetGateAskCodeParams) error {
+	_, err := q.db.Exec(ctx, setGateAskCode, arg.AskHash, arg.ID)
 	return err
 }
 

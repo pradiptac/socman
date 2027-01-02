@@ -141,6 +141,17 @@ type AmenityPlace struct {
 	Status          string
 	Version         int32
 	CreatedAt       time.Time
+	GroupID         *uuid.UUID
+}
+
+type AmenityPlaceGroup struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	Name        string
+	MaxPerMonth int16
+	Version     int32
+	CreatedAt   time.Time
 }
 
 type AmenityPrice struct {
@@ -161,6 +172,21 @@ type AmenitySetting struct {
 	BlockLateDues  bool
 	BlockAfterDays int16
 	Version        int32
+}
+
+type AmenityWaiting struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	PlaceID        uuid.UUID
+	UnitID         uuid.UUID
+	HouseholdSince pgtype.Date
+	StartsAt       time.Time
+	EndsAt         time.Time
+	Status         string
+	OfferedUntil   *time.Time
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
 }
 
 type AuditAuditEvent struct {
@@ -988,6 +1014,16 @@ type FinanceBudget struct {
 	UpdatedAt    time.Time
 }
 
+type FinanceBudgetMonth struct {
+	FiscalYearID uuid.UUID
+	AccountID    uuid.UUID
+	Month        pgtype.Date
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	BookID       uuid.UUID
+	AmountMinor  int64
+}
+
 type FinanceCharge struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -1012,6 +1048,15 @@ type FinanceChargeBuilding struct {
 	TenantID   uuid.UUID
 	SocietyID  uuid.UUID
 	BookID     uuid.UUID
+}
+
+type FinanceChargeStep struct {
+	ChargeID   uuid.UUID
+	AboveMilli int64
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	BookID     uuid.UUID
+	PriceMinor int64
 }
 
 type FinanceChargeTax struct {
@@ -1055,6 +1100,8 @@ type FinanceCorrection struct {
 	AccountID      *uuid.UUID
 	WithinLimit    bool
 	PromptedBy     *uuid.UUID
+	PayerBillID    *uuid.UUID
+	PayerPaymentID *uuid.UUID
 }
 
 type FinanceCorrectionLine struct {
@@ -1283,6 +1330,106 @@ type FinanceMoneyAccount struct {
 	Ending    *string
 	Version   int32
 	CreatedAt time.Time
+}
+
+type FinancePayer struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookID    uuid.UUID
+	Name      string
+	Kind      string
+	Contact   *string
+	Phone     *string
+	Email     *string
+	Address   *string
+	TaxNumber *string
+	Note      *string
+	Status    string
+	Version   int32
+	CreatedAt time.Time
+}
+
+type FinancePayerBill struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	BookID     uuid.UUID
+	RunID      uuid.UUID
+	PayerID    uuid.UUID
+	Number     *int32
+	Label      *string
+	BillTo     string
+	Address    *string
+	TaxNumber  *string
+	IssueOn    pgtype.Date
+	DueOn      pgtype.Date
+	TotalMinor int64
+	PaidMinor  int64
+	OpenMinor  *int64
+	Status     string
+	CreatedAt  time.Time
+}
+
+type FinancePayerBillLine struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	BillID      uuid.UUID
+	Position    int16
+	DueID       *uuid.UUID
+	TaxID       *uuid.UUID
+	AccountID   uuid.UUID
+	Description string
+	AmountMinor int64
+}
+
+type FinancePayerDue struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	PayerID     uuid.UUID
+	Name        string
+	AccountID   uuid.UUID
+	AmountMinor int64
+	TaxIds      []uuid.UUID
+	FirstMonth  pgtype.Date
+	LastMonth   pgtype.Date
+	RemovedAt   *time.Time
+	CreatedAt   time.Time
+}
+
+type FinancePayerPayment struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	BillID         uuid.UUID
+	Number         int32
+	MoneyAccountID uuid.UUID
+	Method         string
+	Reference      *string
+	ReceivedOn     pgtype.Date
+	AmountMinor    int64
+	Status         string
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+}
+
+type FinancePayerRun struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	Month       pgtype.Date
+	Title       string
+	Status      string
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+	PublishedBy *uuid.UUID
+	PublishedAt *time.Time
 }
 
 type FinancePayment struct {
@@ -1722,6 +1869,14 @@ type IdentitySession struct {
 	CreatedAt       time.Time
 }
 
+type IdentityStartPage struct {
+	UserID    uuid.UUID
+	SocietyID uuid.UUID
+	TenantID  uuid.UUID
+	Parts     []string
+	Hidden    []string
+}
+
 type IdentityUser struct {
 	ID              uuid.UUID
 	DisplayName     string
@@ -1962,6 +2117,13 @@ type MaintenanceSetting struct {
 	UntilMinute int16
 	Version     int32
 	AutoAssign  bool
+}
+
+type MaintenanceSkill struct {
+	UserID     uuid.UUID
+	CategoryID uuid.UUID
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
 }
 
 type MaintenanceSlaEvent struct {
@@ -3574,6 +3736,7 @@ type SecurityGate struct {
 	Version    int32
 	CreatedAt  time.Time
 	BuildingID *uuid.UUID
+	AskHash    []byte
 }
 
 type SecurityGateEvent struct {

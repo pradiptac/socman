@@ -97,6 +97,10 @@ func (h *till) agrees() {
 		"units whose deposits differ from the books": `SELECT count(*) FROM property.units u WHERE
 			(SELECT COALESCE(-sum(l.change_minor), 0) FROM finance.ledger l JOIN finance.accounts a ON a.id = l.account_id AND a.purpose = 'deposits' WHERE l.unit_id = u.id)
 			<> (SELECT COALESCE(sum(amount_minor - returned_minor - kept_minor), 0) FROM finance.deposits d WHERE d.unit_id = u.id AND d.status = 'received')`,
+		"what others owe differs from their bills": `SELECT count(*) FROM (SELECT
+			(SELECT COALESCE(sum(l.change_minor), 0) FROM finance.ledger l JOIN finance.accounts a ON a.id = l.account_id AND a.purpose = 'payers') AS owed,
+			(SELECT COALESCE(sum(open_minor), 0) FROM finance.payer_bills WHERE status = 'published') AS open) x WHERE owed <> open`,
+		"missing numbers of bills for others": `SELECT COALESCE(max(number), 0) - count(number) FROM finance.payer_bills`,
 		"bank lines that differ from their entries": `SELECT count(*) FROM finance.bank_lines l WHERE status = 'matched' AND amount_minor <>
 			(SELECT COALESCE(sum(g.change_minor), 0) FROM finance.bank_line_entries e JOIN finance.ledger g ON g.id = e.journal_line_id WHERE e.bank_line_id = l.id)`,
 		"missing entry numbers":           `SELECT COALESCE(max(number), 0) - count(number) FROM finance.journals`,

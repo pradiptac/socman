@@ -31,6 +31,9 @@ const kinds: Record<Approval["kind"], string> = {
   get billing_run() {
     return t("Check the bills and send them out, or send them back");
   },
+  get payer_run() {
+    return t("Check the bills and send them out, or send them back");
+  },
   get correction() {
     return t("Approve the correction or refund, or turn it down");
   },
@@ -62,6 +65,7 @@ const places: Record<Approval["kind"], (approval: Approval) => string> = {
   resolution: (approval) => `/resolutions/${approval.subject_id}`,
   move_request: (approval) => `/requests/${approval.subject_id}`,
   billing_run: (approval) => `/billing/${approval.subject_id}`,
+  payer_run: (approval) => `/payers/bills/${approval.subject_id}`,
   correction: (approval) => `/corrections/${approval.subject_id}`,
   expense: (approval) => `/expenses/${approval.subject_id}`,
   vendor: (approval) => `/purchasing/vendors/${approval.subject_id}`,

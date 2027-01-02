@@ -67,7 +67,7 @@ func (in *NewTax) check(ctx context.Context, q *dbgen.Queries, bookID uuid.UUID)
 // agree with the bills and payments.
 func postable(ctx context.Context, q *dbgen.Queries, bookID, id uuid.UUID, field string, types ...string) error {
 	a, err := accounting.Usable(ctx, q, bookID, id, field, types...)
-	if err == nil && a.Purpose != nil && slices.Contains([]string{accounting.Dues, accounting.Credit, accounting.Money, accounting.Vendors, accounting.Deposits}, *a.Purpose) {
+	if err == nil && a.Purpose != nil && slices.Contains([]string{accounting.Dues, accounting.Credit, accounting.Money, accounting.Vendors, accounting.Deposits, accounting.Payers}, *a.Purpose) {
 		err = accounting.Field(field, "Choose an account from the list.")
 	}
 	return err
@@ -152,6 +152,8 @@ const (
 	perSqFoot  = "per_sq_ft"
 	byUnit     = "by_unit"
 	byMeter    = "by_meter"
+	// For each parking place that the register gives to the home.
+	perParking = "per_parking"
 )
 
 // NewCharge is what units pay every month from FirstMonth on.
@@ -159,11 +161,13 @@ type NewCharge struct {
 	Name      string    `json:"name"`
 	AccountID uuid.UUID `json:"account_id"`
 	Method    string    `json:"method"`
-	// AmountMinor is for one unit, square metre or square foot. Method by_unit has an amount for each unit.
+	// AmountMinor is for one unit, square metre, square foot or parking place. Method by_unit has an amount for each unit.
 	AmountMinor *int64       `json:"amount_minor"`
 	Units       []UnitAmount `json:"units"`
 	// MeterID is what method by_meter counts, and the amount is then the price of one of its units.
 	MeterID *uuid.UUID `json:"meter_id"`
+	// Steps are for method by_meter: other prices for what one bill counts above an amount. AmountMinor is the price up to the first.
+	Steps []PriceStep `json:"steps"`
 	// UnitTypes are the kinds of units that pay it. Null means all.
 	UnitTypes []string `json:"unit_types"`
 	// BuildingIDs are where they stand, and Occupancy is how they are used on the day of the bill. Null means all.
@@ -173,6 +177,13 @@ type NewCharge struct {
 	// Months are given by their first day. The last one is included.
 	FirstMonth pgtype.Date `json:"first_month"`
 	LastMonth  pgtype.Date `json:"last_month"`
+}
+
+// PriceStep is the price of what lies above an amount, up to the next step.
+type PriceStep struct {
+	// AboveMilli is in thousandths of what the meter counts in, like its readings.
+	AboveMilli int64 `json:"above_milli"`
+	PriceMinor int64 `json:"price_minor"`
 }
 
 type UnitAmount struct {
@@ -217,6 +228,9 @@ func charges(ctx context.Context, q *dbgen.Queries, bookID uuid.UUID) ([]Charge,
 		if err := json.Unmarshal(r.Units, &out[i].Units); err != nil {
 			return nil, err
 		}
+		if err := json.Unmarshal(r.Steps, &out[i].Steps); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }
@@ -230,11 +244,18 @@ func (in *NewCharge) check(ctx context.Context, q *dbgen.Queries, bookID uuid.UU
 	in.Name = strings.TrimSpace(in.Name)
 	var v validate.Validator
 	v.Text("name", in.Name, 80)
-	v.OneOf("method", in.Method, perUnit, perSqMetre, perSqFoot, byUnit, byMeter)
+	v.OneOf("method", in.Method, perUnit, perSqMetre, perSqFoot, byUnit, byMeter, perParking)
 	if in.Method != byMeter {
-		in.MeterID = nil
+		in.MeterID, in.Steps = nil, nil
 	}
 	v.Check(in.Method != byMeter || in.MeterID != nil, "meter_id", "Choose what is counted.")
+	v.Check(len(in.Steps) <= 10, "steps", "Enter at most 10 steps.")
+	for i, step := range in.Steps {
+		name := fmt.Sprintf("steps.%d", i)
+		v.Check(step.AboveMilli > 0 && step.AboveMilli <= maxReading, name+".above_milli", "Enter more than zero.")
+		v.Check(i == 0 || step.AboveMilli > in.Steps[i-1].AboveMilli, name+".above_milli", "Each step starts above the one before.")
+		v.Check(step.PriceMinor > 0 && step.PriceMinor <= accounting.MaxAmount, name+".price_minor", "Enter more than zero.")
+	}
 	firstDay(&v, "first_month", in.FirstMonth)
 	if in.LastMonth.Valid {
 		firstDay(&v, "last_month", in.LastMonth)
@@ -283,7 +304,7 @@ func (in *NewCharge) check(ctx context.Context, q *dbgen.Queries, bookID uuid.UU
 	return postable(ctx, q, bookID, in.AccountID, "account_id", accounting.Income, accounting.Equity, accounting.Liability)
 }
 
-// detail replaces the amounts of units, the buildings and the taxes of a charge.
+// detail replaces the amounts of units, the steps, the buildings and the taxes of a charge.
 func (in *NewCharge) detail(ctx context.Context, q *dbgen.Queries, id uuid.UUID) error {
 	if err := q.ClearChargeUnits(ctx, id); err != nil {
 		return err
@@ -293,6 +314,18 @@ func (in *NewCharge) detail(ctx context.Context, q *dbgen.Queries, id uuid.UUID)
 	}
 	if err := q.ClearChargeBuildings(ctx, id); err != nil {
 		return err
+	}
+	if err := q.ClearChargeSteps(ctx, id); err != nil {
+		return err
+	}
+	if len(in.Steps) > 0 {
+		raw, err := json.Marshal(in.Steps)
+		if err != nil {
+			return err
+		}
+		if err := q.AddChargeSteps(ctx, dbgen.AddChargeStepsParams{Steps: raw, ChargeID: id}); err != nil {
+			return err
+		}
 	}
 	if len(in.BuildingIDs) > 0 {
 		if n, err := q.AddChargeBuildings(ctx, dbgen.AddChargeBuildingsParams{ChargeID: id, BuildingIds: in.BuildingIDs}); err != nil {
@@ -340,7 +373,7 @@ func (in *NewCharge) create(ctx context.Context, q *dbgen.Queries, b dbgen.Finan
 func (in *NewCharge) summary() map[string]any {
 	return map[string]any{
 		"method": in.Method, "amount_minor": in.AmountMinor, "units": len(in.Units), "first_month": in.FirstMonth, "last_month": in.LastMonth,
-		"buildings": len(in.BuildingIDs), "occupancy": in.Occupancy,
+		"buildings": len(in.BuildingIDs), "occupancy": in.Occupancy, "steps": in.Steps,
 	}
 }
 

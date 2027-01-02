@@ -79,6 +79,7 @@ function CorrectionList({ bookId, currency }: { bookId: string; currency: string
                       {row.unit_code && (
                         <span className="text-muted-foreground"> for {row.unit_code}</span>
                       )}
+                      {row.payer && <span className="text-muted-foreground"> for {row.payer}</span>}
                     </td>
                     <td data-label="Reason" className="max-w-72">
                       {row.reason}
@@ -115,6 +116,8 @@ const subjects: Record<Correction["kind"], (id: string) => [path: string, words:
   deposit_return: (id) => [`/deposits/${id}`, "Open the deposit"],
   deposit_keep: (id) => [`/deposits/${id}`, "Open the deposit"],
   journal: (id) => [`/entries/${id}`, "Open the entry"],
+  payer_bill: (id) => [`/payer-bills/${id}`, "Open the bill"],
+  payer_payment: () => ["/payers", "See all shops and others"],
 };
 
 const results: Record<Correction["kind"], string> = {
@@ -130,6 +133,8 @@ const results: Record<Correction["kind"], string> = {
   deposit_return: "The books record that the money was paid back. Send it to the unit after that.",
   deposit_keep:
     "This part of the deposit becomes income of the society, and the owner gets a message.",
+  payer_bill: "The bill is cancelled. What it was for can go on a new bill.",
+  payer_payment: "The payment is undone, and its bill is open again.",
   journal: "An entry with the opposite amounts is posted today.",
 };
 
@@ -188,6 +193,7 @@ export function CorrectionDetails({ id }: { id: string }) {
                       ...(correction.unit_code
                         ? [["Unit", correction.unit_code] as [string, string]]
                         : []),
+                      ...(correction.payer ? [["For", correction.payer] as [string, string]] : []),
                       ...(correction.money_account
                         ? [["Paid from", correction.money_account] as [string, string]]
                         : []),

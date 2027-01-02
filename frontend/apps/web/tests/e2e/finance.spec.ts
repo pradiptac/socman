@@ -574,9 +574,104 @@ test("meters are read and their use is charged", async () => {
     .selectOption({ label: "By use, from the readings of a meter" });
   await dialog.getByLabel("What is counted").selectOption("Gas, in m³");
   await dialog.getByLabel("Price in INR").fill("52.50");
+  await dialog.getByRole("button", { name: "Add a step" }).click();
+  const step = dialog.getByRole("group", { name: "Step 1" });
+  await step.getByLabel(/^Above/).fill("10");
+  await step.getByLabel(/^Price/).fill("60");
   await inspect(treasurer, "charge-by-meter");
-  await dialog.getByRole("button", { name: /^Add/ }).click();
+  await dialog.getByRole("button", { name: "Add charge" }).click();
   await expect(treasurer.getByText("₹52.50 for each m³", { exact: false })).toBeVisible();
+});
+
+test("a place to park costs something each month", async () => {
+  await treasurer.getByRole("button", { name: "Add a charge" }).click();
+  const dialog = treasurer.getByRole("dialog");
+  await dialog.getByLabel("Name").fill("Parking");
+  await dialog.getByLabel("Goes to").selectOption("Other income");
+  await dialog
+    .getByLabel("How much", { exact: true })
+    .selectOption({ label: "For each parking place of a home" });
+  await dialog.getByLabel(/^(Amount|Price) in INR/).fill("300");
+  await inspect(treasurer, "charge-for-parking");
+  await dialog.getByRole("button", { name: "Add charge" }).click();
+  await expect(treasurer.getByText("₹300.00 for each parking place")).toBeVisible();
+});
+
+test("a shop gets its bill and pays it", async () => {
+  await tab(accountant, "Shops and others");
+  await inspect(accountant, "payers-empty");
+  const form = accountant.getByRole("dialog");
+  await accountant.getByRole("button", { name: "Add somebody" }).click();
+  await form.getByLabel("Name").fill("Fresh Bakery");
+  await form.getByLabel("Address on the bills (optional)").fill("Shop 1, main gate");
+  await inspect(accountant, "payer-add");
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  await heading(accountant, "Fresh Bakery");
+  await accountant.getByRole("button", { name: "Add an amount" }).click();
+  await form.getByLabel("What for").fill("Rent of shop 1");
+  await form.getByLabel("Amount in INR each month").fill("12,000");
+  await form.getByLabel("Goes to").selectOption("Other income");
+  await form.getByLabel("First month").fill(today().slice(0, 7));
+  await form.getByRole("button", { name: "Add amount" }).click();
+  await expect(accountant.getByText("Rent of shop 1 is on the bills from")).toBeVisible();
+  await inspect(accountant, "payer");
+
+  await tab(accountant, "Shops and others");
+  await accountant.getByRole("button", { name: "Prepare the bills of a month" }).click();
+  await form.getByLabel("Month", { exact: true }).fill(today().slice(0, 7));
+  await form.getByRole("button", { name: "Prepare bills" }).click();
+  await heading(accountant, /^Bills for shops and others/);
+  await expect(accountant.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  const run = new URL(accountant.url()).pathname;
+  await treasurer.goto("/approvals");
+  await treasurer.getByRole("link", { name: /shops and others/i }).click();
+  await expect(treasurer).toHaveURL(new RegExp(`${run}$`));
+  await inspect(treasurer, "payer-run");
+  await treasurer.getByRole("button", { name: "Approve" }).click();
+  await treasurer.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await expect(treasurer.getByText("The bills have their numbers now.")).toBeVisible();
+
+  await accountant.reload();
+  await accountant.getByRole("row").filter({ hasText: "Fresh Bakery" }).getByRole("link").click();
+  await heading(accountant, /^Bill N/);
+  await accountant.getByRole("button", { name: "Record a payment" }).click();
+  await form.getByLabel("Amount in INR").fill("5,000");
+  await form.getByLabel("Arrived in").selectOption("City Bank");
+  await inspect(accountant, "payer-pay");
+  await form.getByRole("button", { name: "Record payment" }).click();
+  await expect(accountant.getByText("₹5,000.00 was recorded.")).toBeVisible();
+  await expect(accountant.getByRole("row", { name: "Left to pay ₹7,000.00" })).toBeVisible();
+  await inspect(accountant, "payer-bill");
+
+  // A mistake is undone only after somebody else agreed.
+  await accountant.getByRole("button", { name: /^Undo the payment/ }).click();
+  await form.getByLabel(/^(Reason|Why)/).fill("It was for another shop");
+  await form.getByRole("button", { name: "Ask for approval" }).click();
+  await expect(accountant.getByText("Someone asked to undo it")).toBeVisible();
+  await accountant.getByRole("link", { name: "Someone asked to undo it" }).click();
+  await expect(accountant.getByText("Fresh Bakery").first()).toBeVisible();
+  await inspect(accountant, "payer-correction");
+  await treasurer.goto(new URL(accountant.url()).pathname);
+  await treasurer.getByRole("button", { name: "Approve" }).click();
+  await treasurer.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await accountant.goBack();
+  await accountant.reload();
+  await expect(accountant.getByRole("row", { name: "Left to pay ₹12,000.00" })).toBeVisible();
+});
+
+test("the budget of a year is planned by month", async () => {
+  await tab(treasurer, "Budget");
+  await expect(treasurer.getByRole("heading", { name: "Month by month" })).toBeVisible();
+  await inspect(treasurer, "budget-months");
+  const account = treasurer.getByLabel("Account", { exact: true });
+  await account.selectOption({ index: 1 });
+  await treasurer.getByRole("button", { name: "Change the months" }).click();
+  const form = treasurer.getByRole("dialog");
+  await form.getByRole("textbox").first().fill("100");
+  await inspect(treasurer, "budget-months-change");
+  await form.getByRole("button", { name: "Save months" }).click();
+  await expect(treasurer.getByText(/^The months of .* were saved\.$/)).toBeVisible();
+  await expect(treasurer.getByText("Set by hand")).toHaveCount(1);
 });
 
 test("the statement of the bank is matched line by line", async () => {

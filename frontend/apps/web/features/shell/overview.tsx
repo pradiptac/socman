@@ -25,7 +25,7 @@ import { Empty } from "@/components/ui";
 import { useDues } from "@/features/finance/data";
 import { useApprovals } from "@/features/governance/approvals";
 import { useWork } from "@/features/maintenance/work";
-import { api, call, type TicketListItem } from "@/lib/api/client";
+import { api, call, type Me, type TicketListItem } from "@/lib/api/client";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { t } from "@/lib/language";
 import { decides, maintains, onlyResident, seesDues } from "@/lib/navigation";
@@ -48,18 +48,17 @@ export function Overview() {
   );
 }
 
-/** The cards with charts. */
-export function Standing() {
-  const { me, can } = useCurrent();
-  if (onlyResident(me)) return null;
+/** Whether the person may open at least one of the screens behind the figures. */
+export const seesFigures = (me: Me) => {
+  const can = (permission: string) => me.permissions.includes(permission);
   return (
-    <>
-      {can("finance.report.view") && can("finance.invoice.view") && <BudgetCard />}
-      {maintains(can) && <RepairsCard />}
-      {can("maintenance.ticket.assign") && <WorkloadCard />}
-    </>
+    !onlyResident(me) &&
+    ((seesDues(can) && can("finance.invoice.view")) ||
+      maintains(can) ||
+      can("hr.summary.view") ||
+      decides(can))
   );
-}
+};
 
 function Tile({
   Icon,
@@ -226,7 +225,7 @@ function Bar({ share, className = "fill-chart-1" }: { share: number; className?:
   );
 }
 
-function BudgetCard() {
+export function BudgetCard() {
   const bookId = useDues().data?.book_id;
   const { data } = useQuery({
     queryKey: ["budget", bookId, "home"],
@@ -302,7 +301,7 @@ const stages: { status: TicketListItem["status"]; name: string; stroke: string; 
   },
 ];
 
-function RepairsCard() {
+export function RepairsCard() {
   const { data } = useWork();
   if (!data?.length) return null;
   const parts = stages.map((stage) => ({
@@ -361,7 +360,7 @@ export const initials = (name: string) => {
   return [letters[0], letters.length > 1 && letters.at(-1)].filter(Boolean).join("").toUpperCase();
 };
 
-function WorkloadCard() {
+export function WorkloadCard() {
   const { data } = useWork();
   const people = new Map<string, { name: string; count: number }>();
   for (const { assignee_id, assignee_name, status } of data ?? []) {

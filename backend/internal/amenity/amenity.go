@@ -30,6 +30,8 @@ func (s *Service) Routes() []httpx.Route {
 	society := endpoint.Record{Param: "societyId", What: "society"}
 	place := endpoint.Record{Param: "placeId", What: "place"}
 	closure := endpoint.Record{Param: "placeClosureId", What: "closed time"}
+	group := endpoint.Record{Param: "placeGroupId", What: "group"}
+	wait := endpoint.Record{Param: "placeWaitingId", What: "entry"}
 	booking := endpoint.Record{Param: "placeBookingId", What: "booking"}
 	route := func(method, path, permission string, h httpx.HandlerFunc) httpx.Route {
 		return httpx.Route{Method: method, Path: path, Access: httpx.Permitted, Permission: permission, Handler: h}
@@ -42,9 +44,17 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/societies/{societyId}/places", see, endpoint.Get(society, s.Places)),
 		route("POST", "/societies/{societyId}/places", manage, endpoint.Create(society, s.AddPlace)),
 		route("PATCH", "/places/{placeId}", manage, endpoint.Act(place, s.UpdatePlace)),
+		route("POST", "/societies/{societyId}/place-groups", manage, endpoint.Create(society, s.AddGroup)),
+		route("PATCH", "/place-groups/{placeGroupId}", manage, endpoint.Act(group, s.UpdateGroup)),
+		route("DELETE", "/place-groups/{placeGroupId}", manage, endpoint.Do(group, s.RemoveGroup)),
 		route("GET", "/places/{placeId}/availability", see, s.getAvailability(place)),
 		route("POST", "/places/{placeId}/closures", manage, endpoint.Create(place, s.AddClosure)),
+		route("POST", "/places/{placeId}/holidays", manage, endpoint.Act(place, s.AddHolidays)),
 		route("DELETE", "/place-closures/{placeClosureId}", manage, endpoint.Do(closure, s.RemoveClosure)),
+
+		route("GET", "/societies/{societyId}/place-waiting", view, endpoint.Get(society, s.Waiting)),
+		route("POST", "/places/{placeId}/waiting", book, endpoint.Create(place, s.Wait)),
+		route("DELETE", "/place-waiting/{placeWaitingId}", book, endpoint.Do(wait, s.StopWaiting)),
 
 		route("GET", "/societies/{societyId}/place-bookings", view, s.getBookings(society)),
 		route("POST", "/places/{placeId}/bookings", book, endpoint.CreateOnce(place, s.Book)),
@@ -142,6 +152,13 @@ type Settings struct {
 	Version        int32 `json:"version"`
 	// Income lists what the price of a place can count as. It is empty without a book.
 	Income []Income `json:"income"`
+	// Holidays are those of the helpdesk that are still to come, to close a place on the same days.
+	Holidays []Holiday `json:"holidays"`
+}
+
+type Holiday struct {
+	Day  pgtype.Date `json:"day"`
+	Name string      `json:"name"`
 }
 
 type Income struct {
@@ -152,18 +169,31 @@ type Income struct {
 func loadSettings(ctx context.Context, q *dbgen.Queries, societyID uuid.UUID) (Settings, error) {
 	r, err := q.GetPlaceSettings(ctx, societyID)
 	if database.IsNoRows(err) {
-		return Settings{BlockAfterDays: 15, Income: []Income{}}, nil
+		return Settings{BlockAfterDays: 15, Income: []Income{}, Holidays: []Holiday{}}, nil
 	}
-	return Settings{r.BlockLateDues, r.BlockAfterDays, r.Version, []Income{}}, err
+	return Settings{r.BlockLateDues, r.BlockAfterDays, r.Version, []Income{}, []Holiday{}}, err
 }
 
 func (s *Service) Settings(ctx context.Context, p *authorization.Principal, societyID uuid.UUID) (out Settings, err error) {
-	err = s.inSociety(ctx, p, societyID, authorization.PlaceManage, func(q *dbgen.Queries, _ dbgen.PlatformSociety) error {
+	err = s.inSociety(ctx, p, societyID, authorization.PlaceManage, func(q *dbgen.Queries, society dbgen.PlatformSociety) error {
 		if out, err = loadSettings(ctx, q, societyID); err != nil {
 			return err
 		}
 		rows, err := q.ListPlaceIncome(ctx, societyID)
 		out.Income = httpx.Convert(rows, func(r dbgen.ListPlaceIncomeRow) Income { return Income{r.ID, r.Name} })
+		if err != nil {
+			return err
+		}
+		loc, err := time.LoadLocation(society.Timezone)
+		if err != nil {
+			return err
+		}
+		days, err := q.ListHolidays(ctx, societyID)
+		for _, h := range days {
+			if !h.Day.Time.Before(dayAt(time.Now(), loc).Time) {
+				out.Holidays = append(out.Holidays, Holiday(h))
+			}
+		}
 		return err
 	})
 	return out, err

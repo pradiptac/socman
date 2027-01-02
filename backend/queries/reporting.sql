@@ -155,6 +155,10 @@ WITH moved AS (
     FROM finance.invoices i JOIN finance.invoice_lines l ON l.invoice_id = i.id AND l.kind = 'tax'
     WHERE i.book_id = @book_id AND i.status = 'published'
     UNION ALL
+    SELECT b.issue_on, l.tax_id, l.description, l.amount_minor, 0, b.id
+    FROM finance.payer_bills b JOIN finance.payer_bill_lines l ON l.bill_id = b.id AND l.tax_id IS NOT NULL
+    WHERE b.book_id = @book_id AND b.status = 'published'
+    UNION ALL
     SELECT j.posted_on, l.tax_id, l.description, 0, r.amount_minor, NULL
     FROM finance.corrections c JOIN finance.correction_lines r ON r.correction_id = c.id
     JOIN finance.invoice_lines l ON l.id = r.invoice_line_id AND l.kind = 'tax'

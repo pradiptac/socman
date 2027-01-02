@@ -26,10 +26,12 @@ type Gate struct {
 	// BuildingID is set for a desk at the door of a building. Visitors came through a gate before.
 	BuildingID   *uuid.UUID `json:"building_id"`
 	BuildingName *string    `json:"building_name"`
+	// VisitorsAsk is true when a code hangs at the gate with which visitors ask a home by themselves.
+	VisitorsAsk bool `json:"visitors_ask"`
 }
 
 func gate(g dbgen.ListGatesRow) Gate {
-	return Gate{g.ID, g.Name, g.Status, g.Version, g.BuildingID, g.BuildingName}
+	return Gate{g.ID, g.Name, g.Status, g.Version, g.BuildingID, g.BuildingName, g.AskHash != nil}
 }
 
 func (s *Service) Gates(ctx context.Context, p *authorization.Principal, societyID uuid.UUID) (out []Gate, err error) {

@@ -366,6 +366,27 @@ func (q *Queries) GetPasswordHash(ctx context.Context, userID uuid.UUID) (string
 	return password_hash, err
 }
 
+const getStartPage = `-- name: GetStartPage :one
+SELECT parts, hidden FROM identity.start_pages WHERE user_id = $1 AND society_id = $2
+`
+
+type GetStartPageParams struct {
+	UserID    uuid.UUID
+	SocietyID uuid.UUID
+}
+
+type GetStartPageRow struct {
+	Parts  []string
+	Hidden []string
+}
+
+func (q *Queries) GetStartPage(ctx context.Context, arg GetStartPageParams) (GetStartPageRow, error) {
+	row := q.db.QueryRow(ctx, getStartPage, arg.UserID, arg.SocietyID)
+	var i GetStartPageRow
+	err := row.Scan(&i.Parts, &i.Hidden)
+	return i, err
+}
+
 const getUser = `-- name: GetUser :one
 SELECT id, display_name, primary_email, primary_phone, status, email_verified_at, phone_verified_at, created_at, updated_at, language, deleted_at FROM identity.users WHERE id = $1
 `
@@ -783,6 +804,30 @@ func (q *Queries) RevokeSession(ctx context.Context, arg RevokeSessionParams) (i
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const saveStartPage = `-- name: SaveStartPage :exec
+INSERT INTO identity.start_pages (user_id, society_id, tenant_id, parts, hidden) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (user_id, society_id) DO UPDATE SET parts = EXCLUDED.parts, hidden = EXCLUDED.hidden
+`
+
+type SaveStartPageParams struct {
+	UserID    uuid.UUID
+	SocietyID uuid.UUID
+	TenantID  uuid.UUID
+	Parts     []string
+	Hidden    []string
+}
+
+func (q *Queries) SaveStartPage(ctx context.Context, arg SaveStartPageParams) error {
+	_, err := q.db.Exec(ctx, saveStartPage,
+		arg.UserID,
+		arg.SocietyID,
+		arg.TenantID,
+		arg.Parts,
+		arg.Hidden,
+	)
+	return err
 }
 
 const setPassword = `-- name: SetPassword :exec

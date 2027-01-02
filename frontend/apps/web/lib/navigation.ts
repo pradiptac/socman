@@ -286,6 +286,12 @@ export function financeScreens(can: (permission: string) => boolean, ofClub = fa
         label: t("Payments"),
         also: ["/payment-reports", "/deposits"],
       },
+    !ofClub &&
+      seesDues(can) && {
+        href: "/payers",
+        label: t("Shops and others"),
+        also: ["/payer-bills"],
+      },
     { href: "/expenses", label: t("Expenses") },
     { href: "/budget", label: t("Budget") },
     { href: "/bank", label: t("Bank and cash"), also: ["/comparisons", "/bank-lines"] },

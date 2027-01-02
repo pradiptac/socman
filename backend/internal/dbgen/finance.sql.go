@@ -104,6 +104,22 @@ func (q *Queries) AddChargeBuildings(ctx context.Context, arg AddChargeBuildings
 	return result.RowsAffected(), nil
 }
 
+const addChargeSteps = `-- name: AddChargeSteps :exec
+INSERT INTO finance.charge_steps (charge_id, above_milli, tenant_id, society_id, book_id, price_minor)
+SELECT c.id, x.above_milli, c.tenant_id, c.society_id, c.book_id, x.price_minor
+FROM finance.charges c, jsonb_to_recordset($1::jsonb) AS x (above_milli bigint, price_minor bigint) WHERE c.id = $2
+`
+
+type AddChargeStepsParams struct {
+	Steps    json.RawMessage
+	ChargeID uuid.UUID
+}
+
+func (q *Queries) AddChargeSteps(ctx context.Context, arg AddChargeStepsParams) error {
+	_, err := q.db.Exec(ctx, addChargeSteps, arg.Steps, arg.ChargeID)
+	return err
+}
+
 const addChargeTaxes = `-- name: AddChargeTaxes :execrows
 INSERT INTO finance.charge_taxes (charge_id, tax_id, tenant_id, book_id)
 SELECT c.id, t.id, c.tenant_id, c.book_id FROM finance.charges c JOIN finance.taxes t ON t.book_id = c.book_id
@@ -216,6 +232,24 @@ func (q *Queries) AddMeterReading(ctx context.Context, arg AddMeterReadingParams
 	return id, err
 }
 
+const addPayerBillLines = `-- name: AddPayerBillLines :exec
+INSERT INTO finance.payer_bill_lines (tenant_id, society_id, book_id, bill_id, position, due_id, tax_id, account_id, description, amount_minor)
+SELECT b.tenant_id, b.society_id, b.book_id, b.id, x.position, x.due_id, x.tax_id, x.account_id, x.description, x.amount_minor
+FROM finance.payer_bills b, jsonb_to_recordset($1::jsonb)
+    AS x (position smallint, due_id uuid, tax_id uuid, account_id uuid, description text, amount_minor bigint)
+WHERE b.id = $2
+`
+
+type AddPayerBillLinesParams struct {
+	Lines  json.RawMessage
+	BillID uuid.UUID
+}
+
+func (q *Queries) AddPayerBillLines(ctx context.Context, arg AddPayerBillLinesParams) error {
+	_, err := q.db.Exec(ctx, addPayerBillLines, arg.Lines, arg.BillID)
+	return err
+}
+
 const bankLineIsCompared = `-- name: BankLineIsCompared :one
 SELECT EXISTS (SELECT 1 FROM finance.bank_line_entries e JOIN finance.reconciled_lines r ON r.journal_line_id = e.journal_line_id
     JOIN finance.reconciliations c ON c.id = r.reconciliation_id AND c.status = 'finished' WHERE e.bank_line_id = $1)
@@ -235,6 +269,18 @@ UPDATE finance.invoices SET status = 'cancelled' WHERE id = $1 AND status = 'pub
 
 func (q *Queries) CancelInvoice(ctx context.Context, id uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, cancelInvoice, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const cancelPayerBill = `-- name: CancelPayerBill :execrows
+UPDATE finance.payer_bills SET status = 'cancelled' WHERE id = $1 AND status = 'published' AND paid_minor = 0
+`
+
+func (q *Queries) CancelPayerBill(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, cancelPayerBill, id)
 	if err != nil {
 		return 0, err
 	}
@@ -270,6 +316,15 @@ DELETE FROM finance.charge_buildings WHERE charge_id = $1
 
 func (q *Queries) ClearChargeBuildings(ctx context.Context, chargeID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, clearChargeBuildings, chargeID)
+	return err
+}
+
+const clearChargeSteps = `-- name: ClearChargeSteps :exec
+DELETE FROM finance.charge_steps WHERE charge_id = $1
+`
+
+func (q *Queries) ClearChargeSteps(ctx context.Context, chargeID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearChargeSteps, chargeID)
 	return err
 }
 
@@ -447,9 +502,9 @@ func (q *Queries) CreateCharge(ctx context.Context, arg CreateChargeParams) (uui
 
 const createCorrection = `-- name: CreateCorrection :one
 INSERT INTO finance.corrections (tenant_id, society_id, book_id, number, kind, invoice_id, payment_id, expense_id, journal_id,
-    deposit_id, account_id, within_limit, amount_minor, money_account_id, method, reference, reason, requested_by, prompted_by)
+    deposit_id, payer_bill_id, payer_payment_id, account_id, within_limit, amount_minor, money_account_id, method, reference, reason, requested_by, prompted_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-    $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) RETURNING id
+    $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21) RETURNING id
 `
 
 type CreateCorrectionParams struct {
@@ -463,6 +518,8 @@ type CreateCorrectionParams struct {
 	ExpenseID      *uuid.UUID
 	JournalID      *uuid.UUID
 	DepositID      *uuid.UUID
+	PayerBillID    *uuid.UUID
+	PayerPaymentID *uuid.UUID
 	AccountID      *uuid.UUID
 	WithinLimit    bool
 	AmountMinor    int64
@@ -486,6 +543,8 @@ func (q *Queries) CreateCorrection(ctx context.Context, arg CreateCorrectionPara
 		arg.ExpenseID,
 		arg.JournalID,
 		arg.DepositID,
+		arg.PayerBillID,
+		arg.PayerPaymentID,
 		arg.AccountID,
 		arg.WithinLimit,
 		arg.AmountMinor,
@@ -664,6 +723,196 @@ func (q *Queries) CreateMeter(ctx context.Context, arg CreateMeterParams) (uuid.
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const createPayer = `-- name: CreatePayer :one
+INSERT INTO finance.payers (tenant_id, society_id, book_id, name, kind, contact, phone, email, address, tax_number, note)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
+`
+
+type CreatePayerParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookID    uuid.UUID
+	Name      string
+	Kind      string
+	Contact   *string
+	Phone     *string
+	Email     *string
+	Address   *string
+	TaxNumber *string
+	Note      *string
+}
+
+func (q *Queries) CreatePayer(ctx context.Context, arg CreatePayerParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createPayer,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.Name,
+		arg.Kind,
+		arg.Contact,
+		arg.Phone,
+		arg.Email,
+		arg.Address,
+		arg.TaxNumber,
+		arg.Note,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createPayerBill = `-- name: CreatePayerBill :one
+INSERT INTO finance.payer_bills (tenant_id, society_id, book_id, run_id, payer_id, bill_to, address, tax_number, issue_on, due_on, total_minor)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
+`
+
+type CreatePayerBillParams struct {
+	TenantID   uuid.UUID
+	SocietyID  uuid.UUID
+	BookID     uuid.UUID
+	RunID      uuid.UUID
+	PayerID    uuid.UUID
+	BillTo     string
+	Address    *string
+	TaxNumber  *string
+	IssueOn    pgtype.Date
+	DueOn      pgtype.Date
+	TotalMinor int64
+}
+
+func (q *Queries) CreatePayerBill(ctx context.Context, arg CreatePayerBillParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createPayerBill,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.RunID,
+		arg.PayerID,
+		arg.BillTo,
+		arg.Address,
+		arg.TaxNumber,
+		arg.IssueOn,
+		arg.DueOn,
+		arg.TotalMinor,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createPayerDue = `-- name: CreatePayerDue :one
+INSERT INTO finance.payer_dues (tenant_id, society_id, book_id, payer_id, name, account_id, amount_minor, tax_ids, first_month, last_month)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id
+`
+
+type CreatePayerDueParams struct {
+	TenantID    uuid.UUID
+	SocietyID   uuid.UUID
+	BookID      uuid.UUID
+	PayerID     uuid.UUID
+	Name        string
+	AccountID   uuid.UUID
+	AmountMinor int64
+	TaxIds      []uuid.UUID
+	FirstMonth  pgtype.Date
+	LastMonth   pgtype.Date
+}
+
+func (q *Queries) CreatePayerDue(ctx context.Context, arg CreatePayerDueParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createPayerDue,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.PayerID,
+		arg.Name,
+		arg.AccountID,
+		arg.AmountMinor,
+		arg.TaxIds,
+		arg.FirstMonth,
+		arg.LastMonth,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createPayerPayment = `-- name: CreatePayerPayment :one
+INSERT INTO finance.payer_payments (tenant_id, society_id, book_id, bill_id, number, money_account_id, method, reference, received_on, amount_minor, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
+`
+
+type CreatePayerPaymentParams struct {
+	TenantID       uuid.UUID
+	SocietyID      uuid.UUID
+	BookID         uuid.UUID
+	BillID         uuid.UUID
+	Number         int32
+	MoneyAccountID uuid.UUID
+	Method         string
+	Reference      *string
+	ReceivedOn     pgtype.Date
+	AmountMinor    int64
+	CreatedBy      uuid.UUID
+}
+
+func (q *Queries) CreatePayerPayment(ctx context.Context, arg CreatePayerPaymentParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createPayerPayment,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.BillID,
+		arg.Number,
+		arg.MoneyAccountID,
+		arg.Method,
+		arg.Reference,
+		arg.ReceivedOn,
+		arg.AmountMinor,
+		arg.CreatedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createPayerRun = `-- name: CreatePayerRun :one
+INSERT INTO finance.payer_runs (tenant_id, society_id, book_id, month, title, created_by)
+VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, tenant_id, society_id, book_id, month, title, status, created_by, created_at, published_by, published_at
+`
+
+type CreatePayerRunParams struct {
+	TenantID  uuid.UUID
+	SocietyID uuid.UUID
+	BookID    uuid.UUID
+	Month     pgtype.Date
+	Title     string
+	CreatedBy uuid.UUID
+}
+
+func (q *Queries) CreatePayerRun(ctx context.Context, arg CreatePayerRunParams) (FinancePayerRun, error) {
+	row := q.db.QueryRow(ctx, createPayerRun,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.Month,
+		arg.Title,
+		arg.CreatedBy,
+	)
+	var i FinancePayerRun
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.BookID,
+		&i.Month,
+		&i.Title,
+		&i.Status,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.PublishedBy,
+		&i.PublishedAt,
+	)
+	return i, err
 }
 
 const createPayment = `-- name: CreatePayment :one
@@ -870,6 +1119,15 @@ func (q *Queries) DeleteMeterReading(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const deletePayerDue = `-- name: DeletePayerDue :exec
+DELETE FROM finance.payer_dues WHERE id = $1
+`
+
+func (q *Queries) DeletePayerDue(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePayerDue, id)
+	return err
+}
+
 const deleteRunInvoices = `-- name: DeleteRunInvoices :exec
 DELETE FROM finance.invoices WHERE run_id = $1
 `
@@ -905,6 +1163,15 @@ func (q *Queries) DepositsHeld(ctx context.Context, bookID uuid.UUID) (DepositsH
 	return i, err
 }
 
+const discardPayerBills = `-- name: DiscardPayerBills :exec
+UPDATE finance.payer_bills SET status = 'discarded' WHERE run_id = $1 AND status = 'draft'
+`
+
+func (q *Queries) DiscardPayerBills(ctx context.Context, runID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, discardPayerBills, runID)
+	return err
+}
+
 const endCharge = `-- name: EndCharge :execrows
 UPDATE finance.charges SET last_month = $1, version = version + 1 WHERE id = $2 AND version = $3
 `
@@ -921,6 +1188,20 @@ func (q *Queries) EndCharge(ctx context.Context, arg EndChargeParams) (int64, er
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const endPayerDue = `-- name: EndPayerDue :exec
+UPDATE finance.payer_dues SET last_month = $1 WHERE id = $2
+`
+
+type EndPayerDueParams struct {
+	LastMonth pgtype.Date
+	ID        uuid.UUID
+}
+
+func (q *Queries) EndPayerDue(ctx context.Context, arg EndPayerDueParams) error {
+	_, err := q.db.Exec(ctx, endPayerDue, arg.LastMonth, arg.ID)
+	return err
 }
 
 const getBankLine = `-- name: GetBankLine :one
@@ -1064,8 +1345,9 @@ func (q *Queries) GetCharge(ctx context.Context, id uuid.UUID) (FinanceCharge, e
 }
 
 const getCorrection = `-- name: GetCorrection :one
-SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.number, c.kind, c.invoice_id, c.payment_id, c.expense_id, c.journal_id, c.amount_minor, c.money_account_id, c.method, c.reference, c.reason, c.status, c.requested_by, c.requested_at, c.decided_by, c.decided_at, c.deposit_id, c.account_id, c.within_limit, c.prompted_by, book.club_id, u.display_name AS requested_by_name, a.name AS money_account_name, kept.name AS account_name,
-    COALESCE(i.number, p.number, e.number, j.number, d.number)::integer AS subject_number, i.label AS bill_label, ut.code AS unit_code,
+SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.number, c.kind, c.invoice_id, c.payment_id, c.expense_id, c.journal_id, c.amount_minor, c.money_account_id, c.method, c.reference, c.reason, c.status, c.requested_by, c.requested_at, c.decided_by, c.decided_at, c.deposit_id, c.account_id, c.within_limit, c.prompted_by, c.payer_bill_id, c.payer_payment_id, book.club_id, u.display_name AS requested_by_name, a.name AS money_account_name, kept.name AS account_name,
+    COALESCE(i.number, p.number, e.number, j.number, d.number, ob.number, op.number)::integer AS subject_number,
+    COALESCE(i.label, ob.label) AS bill_label, payer.name AS payer_name, ut.code AS unit_code,
     entry.id AS entry_id, entry.number AS entry_number
 FROM finance.corrections c JOIN identity.users u ON u.id = c.requested_by JOIN finance.books book ON book.id = c.book_id
 LEFT JOIN finance.journals entry ON entry.source_type = 'correction' AND entry.source_id = c.id
@@ -1074,6 +1356,9 @@ LEFT JOIN finance.payments p ON p.id = c.payment_id
 LEFT JOIN finance.expenses e ON e.id = c.expense_id
 LEFT JOIN finance.journals j ON j.id = c.journal_id
 LEFT JOIN finance.deposits d ON d.id = c.deposit_id
+LEFT JOIN finance.payer_payments op ON op.id = c.payer_payment_id
+LEFT JOIN finance.payer_bills ob ON ob.id = c.payer_bill_id
+LEFT JOIN finance.payers payer ON payer.id = COALESCE(ob.payer_id, (SELECT x.payer_id FROM finance.payer_bills x WHERE x.id = op.bill_id))
 LEFT JOIN property.units ut ON ut.id = COALESCE(i.unit_id, p.unit_id, d.unit_id)
 LEFT JOIN finance.money_accounts m ON m.id = c.money_account_id LEFT JOIN finance.accounts a ON a.id = m.account_id
 LEFT JOIN finance.accounts kept ON kept.id = c.account_id
@@ -1088,6 +1373,7 @@ type GetCorrectionRow struct {
 	AccountName       *string
 	SubjectNumber     int32
 	BillLabel         *string
+	PayerName         *string
 	UnitCode          *string
 	EntryID           *uuid.UUID
 	EntryNumber       *int32
@@ -1121,12 +1407,15 @@ func (q *Queries) GetCorrection(ctx context.Context, id uuid.UUID) (GetCorrectio
 		&i.FinanceCorrection.AccountID,
 		&i.FinanceCorrection.WithinLimit,
 		&i.FinanceCorrection.PromptedBy,
+		&i.FinanceCorrection.PayerBillID,
+		&i.FinanceCorrection.PayerPaymentID,
 		&i.ClubID,
 		&i.RequestedByName,
 		&i.MoneyAccountName,
 		&i.AccountName,
 		&i.SubjectNumber,
 		&i.BillLabel,
+		&i.PayerName,
 		&i.UnitCode,
 		&i.EntryID,
 		&i.EntryNumber,
@@ -1342,6 +1631,171 @@ func (q *Queries) GetMeterReading(ctx context.Context, id uuid.UUID) (GetMeterRe
 	return i, err
 }
 
+const getPayer = `-- name: GetPayer :one
+SELECT id, tenant_id, society_id, book_id, name, kind, contact, phone, email, address, tax_number, note, status, version, created_at FROM finance.payers WHERE id = $1
+`
+
+func (q *Queries) GetPayer(ctx context.Context, id uuid.UUID) (FinancePayer, error) {
+	row := q.db.QueryRow(ctx, getPayer, id)
+	var i FinancePayer
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.SocietyID,
+		&i.BookID,
+		&i.Name,
+		&i.Kind,
+		&i.Contact,
+		&i.Phone,
+		&i.Email,
+		&i.Address,
+		&i.TaxNumber,
+		&i.Note,
+		&i.Status,
+		&i.Version,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getPayerBill = `-- name: GetPayerBill :one
+SELECT b.id, b.tenant_id, b.society_id, b.book_id, b.run_id, b.payer_id, b.number, b.label, b.bill_to, b.address, b.tax_number, b.issue_on, b.due_on, b.total_minor, b.paid_minor, b.open_minor, b.status, b.created_at, r.title, r.month FROM finance.payer_bills b JOIN finance.payer_runs r ON r.id = b.run_id WHERE b.id = $1
+`
+
+type GetPayerBillRow struct {
+	FinancePayerBill FinancePayerBill
+	Title            string
+	Month            pgtype.Date
+}
+
+func (q *Queries) GetPayerBill(ctx context.Context, id uuid.UUID) (GetPayerBillRow, error) {
+	row := q.db.QueryRow(ctx, getPayerBill, id)
+	var i GetPayerBillRow
+	err := row.Scan(
+		&i.FinancePayerBill.ID,
+		&i.FinancePayerBill.TenantID,
+		&i.FinancePayerBill.SocietyID,
+		&i.FinancePayerBill.BookID,
+		&i.FinancePayerBill.RunID,
+		&i.FinancePayerBill.PayerID,
+		&i.FinancePayerBill.Number,
+		&i.FinancePayerBill.Label,
+		&i.FinancePayerBill.BillTo,
+		&i.FinancePayerBill.Address,
+		&i.FinancePayerBill.TaxNumber,
+		&i.FinancePayerBill.IssueOn,
+		&i.FinancePayerBill.DueOn,
+		&i.FinancePayerBill.TotalMinor,
+		&i.FinancePayerBill.PaidMinor,
+		&i.FinancePayerBill.OpenMinor,
+		&i.FinancePayerBill.Status,
+		&i.FinancePayerBill.CreatedAt,
+		&i.Title,
+		&i.Month,
+	)
+	return i, err
+}
+
+const getPayerDue = `-- name: GetPayerDue :one
+SELECT d.id, d.tenant_id, d.society_id, d.book_id, d.payer_id, d.name, d.account_id, d.amount_minor, d.tax_ids, d.first_month, d.last_month, d.removed_at, d.created_at, p.name AS payer_name,
+    (SELECT max(r.month) FROM finance.payer_bill_lines l JOIN finance.payer_bills b ON b.id = l.bill_id JOIN finance.payer_runs r ON r.id = b.run_id
+        WHERE l.due_id = d.id AND b.status IN ('draft', 'published'))::date AS billed_until,
+    EXISTS (SELECT 1 FROM finance.payer_bill_lines l WHERE l.due_id = d.id) AS used
+FROM finance.payer_dues d JOIN finance.payers p ON p.id = d.payer_id WHERE d.id = $1 AND d.removed_at IS NULL
+`
+
+type GetPayerDueRow struct {
+	FinancePayerDue FinancePayerDue
+	PayerName       string
+	BilledUntil     pgtype.Date
+	Used            bool
+}
+
+func (q *Queries) GetPayerDue(ctx context.Context, id uuid.UUID) (GetPayerDueRow, error) {
+	row := q.db.QueryRow(ctx, getPayerDue, id)
+	var i GetPayerDueRow
+	err := row.Scan(
+		&i.FinancePayerDue.ID,
+		&i.FinancePayerDue.TenantID,
+		&i.FinancePayerDue.SocietyID,
+		&i.FinancePayerDue.BookID,
+		&i.FinancePayerDue.PayerID,
+		&i.FinancePayerDue.Name,
+		&i.FinancePayerDue.AccountID,
+		&i.FinancePayerDue.AmountMinor,
+		&i.FinancePayerDue.TaxIds,
+		&i.FinancePayerDue.FirstMonth,
+		&i.FinancePayerDue.LastMonth,
+		&i.FinancePayerDue.RemovedAt,
+		&i.FinancePayerDue.CreatedAt,
+		&i.PayerName,
+		&i.BilledUntil,
+		&i.Used,
+	)
+	return i, err
+}
+
+const getPayerPayment = `-- name: GetPayerPayment :one
+SELECT p.id, p.tenant_id, p.society_id, p.book_id, p.bill_id, p.number, p.money_account_id, p.method, p.reference, p.received_on, p.amount_minor, p.status, p.created_by, p.created_at, b.bill_to FROM finance.payer_payments p JOIN finance.payer_bills b ON b.id = p.bill_id WHERE p.id = $1
+`
+
+type GetPayerPaymentRow struct {
+	FinancePayerPayment FinancePayerPayment
+	BillTo              string
+}
+
+func (q *Queries) GetPayerPayment(ctx context.Context, id uuid.UUID) (GetPayerPaymentRow, error) {
+	row := q.db.QueryRow(ctx, getPayerPayment, id)
+	var i GetPayerPaymentRow
+	err := row.Scan(
+		&i.FinancePayerPayment.ID,
+		&i.FinancePayerPayment.TenantID,
+		&i.FinancePayerPayment.SocietyID,
+		&i.FinancePayerPayment.BookID,
+		&i.FinancePayerPayment.BillID,
+		&i.FinancePayerPayment.Number,
+		&i.FinancePayerPayment.MoneyAccountID,
+		&i.FinancePayerPayment.Method,
+		&i.FinancePayerPayment.Reference,
+		&i.FinancePayerPayment.ReceivedOn,
+		&i.FinancePayerPayment.AmountMinor,
+		&i.FinancePayerPayment.Status,
+		&i.FinancePayerPayment.CreatedBy,
+		&i.FinancePayerPayment.CreatedAt,
+		&i.BillTo,
+	)
+	return i, err
+}
+
+const getPayerRun = `-- name: GetPayerRun :one
+SELECT r.id, r.tenant_id, r.society_id, r.book_id, r.month, r.title, r.status, r.created_by, r.created_at, r.published_by, r.published_at, c.display_name AS created_by_name FROM finance.payer_runs r JOIN identity.users c ON c.id = r.created_by WHERE r.id = $1
+`
+
+type GetPayerRunRow struct {
+	FinancePayerRun FinancePayerRun
+	CreatedByName   string
+}
+
+func (q *Queries) GetPayerRun(ctx context.Context, id uuid.UUID) (GetPayerRunRow, error) {
+	row := q.db.QueryRow(ctx, getPayerRun, id)
+	var i GetPayerRunRow
+	err := row.Scan(
+		&i.FinancePayerRun.ID,
+		&i.FinancePayerRun.TenantID,
+		&i.FinancePayerRun.SocietyID,
+		&i.FinancePayerRun.BookID,
+		&i.FinancePayerRun.Month,
+		&i.FinancePayerRun.Title,
+		&i.FinancePayerRun.Status,
+		&i.FinancePayerRun.CreatedBy,
+		&i.FinancePayerRun.CreatedAt,
+		&i.FinancePayerRun.PublishedBy,
+		&i.FinancePayerRun.PublishedAt,
+		&i.CreatedByName,
+	)
+	return i, err
+}
+
 const getPayment = `-- name: GetPayment :one
 SELECT p.id, p.tenant_id, p.society_id, p.book_id, p.number, p.unit_id, p.payer, p.money_account_id, p.method, p.reference, p.received_on, p.amount_minor, p.allocated_minor, p.refunded_minor, p.note, p.status, p.created_by, p.created_at, u.code AS unit_code, a.name AS money_account_name, c.display_name AS created_by_name,
     ARRAY(SELECT x.user_id FROM finance.payment_readers x WHERE x.payment_id = p.id)::uuid[] AS readers
@@ -1459,6 +1913,15 @@ func (q *Queries) GetTax(ctx context.Context, id uuid.UUID) (FinanceTax, error) 
 		&i.Kind,
 	)
 	return i, err
+}
+
+const hidePayerDue = `-- name: HidePayerDue :exec
+UPDATE finance.payer_dues SET removed_at = now() WHERE id = $1
+`
+
+func (q *Queries) HidePayerDue(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, hidePayerDue, id)
+	return err
 }
 
 const listAllocations = `-- name: ListAllocations :many
@@ -1806,7 +2269,9 @@ SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.name, c.account_id, c.metho
     ARRAY(SELECT x.tax_id FROM finance.charge_taxes x WHERE x.charge_id = c.id)::uuid[] AS tax_ids,
     ARRAY(SELECT x.building_id FROM finance.charge_buildings x WHERE x.charge_id = c.id ORDER BY x.building_id)::uuid[] AS building_ids,
     COALESCE((SELECT jsonb_agg(jsonb_build_object('unit_id', x.unit_id, 'unit_code', u.code, 'amount_minor', x.amount_minor) ORDER BY u.code)
-        FROM finance.charge_units x JOIN property.units u ON u.id = x.unit_id WHERE x.charge_id = c.id), '[]')::jsonb AS units
+        FROM finance.charge_units x JOIN property.units u ON u.id = x.unit_id WHERE x.charge_id = c.id), '[]')::jsonb AS units,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('above_milli', x.above_milli, 'price_minor', x.price_minor) ORDER BY x.above_milli)
+        FROM finance.charge_steps x WHERE x.charge_id = c.id), '[]')::jsonb AS steps
 FROM finance.charges c JOIN finance.accounts a ON a.id = c.account_id LEFT JOIN finance.meters m ON m.id = c.meter_id
 WHERE c.book_id = $1 ORDER BY c.last_month DESC NULLS FIRST, lower(c.name), c.first_month DESC
 `
@@ -1819,6 +2284,7 @@ type ListChargesRow struct {
 	TaxIds        []uuid.UUID
 	BuildingIds   []uuid.UUID
 	Units         json.RawMessage
+	Steps         json.RawMessage
 }
 
 func (q *Queries) ListCharges(ctx context.Context, bookID uuid.UUID) ([]ListChargesRow, error) {
@@ -1852,6 +2318,7 @@ func (q *Queries) ListCharges(ctx context.Context, bookID uuid.UUID) ([]ListChar
 			&i.TaxIds,
 			&i.BuildingIds,
 			&i.Units,
+			&i.Steps,
 		); err != nil {
 			return nil, err
 		}
@@ -1904,13 +2371,17 @@ func (q *Queries) ListCorrectionLines(ctx context.Context, correctionID uuid.UUI
 
 const listCorrections = `-- name: ListCorrections :many
 SELECT c.id, c.number, c.kind, c.amount_minor, c.reason, c.status, c.requested_at, u.display_name AS requested_by_name,
-    COALESCE(i.number, p.number, e.number, j.number, d.number)::integer AS subject_number, i.label AS bill_label, ut.code AS unit_code
+    COALESCE(i.number, p.number, e.number, j.number, d.number, ob.number, op.number)::integer AS subject_number,
+    COALESCE(i.label, ob.label) AS bill_label, payer.name AS payer_name, ut.code AS unit_code
 FROM finance.corrections c JOIN identity.users u ON u.id = c.requested_by
 LEFT JOIN finance.invoices i ON i.id = c.invoice_id
 LEFT JOIN finance.payments p ON p.id = c.payment_id
 LEFT JOIN finance.expenses e ON e.id = c.expense_id
 LEFT JOIN finance.journals j ON j.id = c.journal_id
 LEFT JOIN finance.deposits d ON d.id = c.deposit_id
+LEFT JOIN finance.payer_payments op ON op.id = c.payer_payment_id
+LEFT JOIN finance.payer_bills ob ON ob.id = c.payer_bill_id
+LEFT JOIN finance.payers payer ON payer.id = COALESCE(ob.payer_id, (SELECT x.payer_id FROM finance.payer_bills x WHERE x.id = op.bill_id))
 LEFT JOIN property.units ut ON ut.id = COALESCE(i.unit_id, p.unit_id, d.unit_id)
 WHERE c.book_id = $1 AND (c.requested_at, c.id) < ($2, $3::uuid)
 ORDER BY c.requested_at DESC, c.id DESC LIMIT $4
@@ -1934,6 +2405,7 @@ type ListCorrectionsRow struct {
 	RequestedByName string
 	SubjectNumber   int32
 	BillLabel       *string
+	PayerName       *string
 	UnitCode        *string
 }
 
@@ -1962,6 +2434,7 @@ func (q *Queries) ListCorrections(ctx context.Context, arg ListCorrectionsParams
 			&i.RequestedByName,
 			&i.SubjectNumber,
 			&i.BillLabel,
+			&i.PayerName,
 			&i.UnitCode,
 		); err != nil {
 			return nil, err
@@ -2977,6 +3450,379 @@ func (q *Queries) ListOverdueByUnit(ctx context.Context, arg ListOverdueByUnitPa
 	return items, nil
 }
 
+const listPayerBillLines = `-- name: ListPayerBillLines :many
+SELECT l.position, l.account_id, a.name AS account_name, l.description, l.amount_minor, l.tax_id FROM finance.payer_bill_lines l
+JOIN finance.accounts a ON a.id = l.account_id WHERE l.bill_id = $1 ORDER BY l.position
+`
+
+type ListPayerBillLinesRow struct {
+	Position    int16
+	AccountID   uuid.UUID
+	AccountName string
+	Description string
+	AmountMinor int64
+	TaxID       *uuid.UUID
+}
+
+func (q *Queries) ListPayerBillLines(ctx context.Context, billID uuid.UUID) ([]ListPayerBillLinesRow, error) {
+	rows, err := q.db.Query(ctx, listPayerBillLines, billID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPayerBillLinesRow{}
+	for rows.Next() {
+		var i ListPayerBillLinesRow
+		if err := rows.Scan(
+			&i.Position,
+			&i.AccountID,
+			&i.AccountName,
+			&i.Description,
+			&i.AmountMinor,
+			&i.TaxID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPayerBills = `-- name: ListPayerBills :many
+SELECT b.id, b.payer_id, b.label, b.bill_to, b.issue_on, b.due_on, b.total_minor, b.paid_minor, b.open_minor, b.status, r.title
+FROM finance.payer_bills b JOIN finance.payer_runs r ON r.id = b.run_id
+WHERE b.run_id = $1::uuid OR b.payer_id = $2::uuid AND b.status <> 'discarded'
+ORDER BY CASE WHEN $1::uuid IS NULL THEN b.created_at END DESC, lower(b.bill_to), b.id LIMIT 500
+`
+
+type ListPayerBillsParams struct {
+	RunID   *uuid.UUID
+	PayerID *uuid.UUID
+}
+
+type ListPayerBillsRow struct {
+	ID         uuid.UUID
+	PayerID    uuid.UUID
+	Label      *string
+	BillTo     string
+	IssueOn    pgtype.Date
+	DueOn      pgtype.Date
+	TotalMinor int64
+	PaidMinor  int64
+	OpenMinor  *int64
+	Status     string
+	Title      string
+}
+
+// The bills of a run, or those of a payer, which then have the newest first.
+func (q *Queries) ListPayerBills(ctx context.Context, arg ListPayerBillsParams) ([]ListPayerBillsRow, error) {
+	rows, err := q.db.Query(ctx, listPayerBills, arg.RunID, arg.PayerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPayerBillsRow{}
+	for rows.Next() {
+		var i ListPayerBillsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PayerID,
+			&i.Label,
+			&i.BillTo,
+			&i.IssueOn,
+			&i.DueOn,
+			&i.TotalMinor,
+			&i.PaidMinor,
+			&i.OpenMinor,
+			&i.Status,
+			&i.Title,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPayerDues = `-- name: ListPayerDues :many
+SELECT d.id, d.tenant_id, d.society_id, d.book_id, d.payer_id, d.name, d.account_id, d.amount_minor, d.tax_ids, d.first_month, d.last_month, d.removed_at, d.created_at, a.name AS account_name,
+    (SELECT max(r.month) FROM finance.payer_bill_lines l JOIN finance.payer_bills b ON b.id = l.bill_id JOIN finance.payer_runs r ON r.id = b.run_id
+        WHERE l.due_id = d.id AND b.status IN ('draft', 'published'))::date AS billed_until
+FROM finance.payer_dues d JOIN finance.accounts a ON a.id = d.account_id
+WHERE d.payer_id = $1 AND d.removed_at IS NULL ORDER BY d.last_month DESC NULLS FIRST, lower(d.name), d.first_month DESC
+`
+
+type ListPayerDuesRow struct {
+	FinancePayerDue FinancePayerDue
+	AccountName     string
+	BilledUntil     pgtype.Date
+}
+
+func (q *Queries) ListPayerDues(ctx context.Context, payerID uuid.UUID) ([]ListPayerDuesRow, error) {
+	rows, err := q.db.Query(ctx, listPayerDues, payerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPayerDuesRow{}
+	for rows.Next() {
+		var i ListPayerDuesRow
+		if err := rows.Scan(
+			&i.FinancePayerDue.ID,
+			&i.FinancePayerDue.TenantID,
+			&i.FinancePayerDue.SocietyID,
+			&i.FinancePayerDue.BookID,
+			&i.FinancePayerDue.PayerID,
+			&i.FinancePayerDue.Name,
+			&i.FinancePayerDue.AccountID,
+			&i.FinancePayerDue.AmountMinor,
+			&i.FinancePayerDue.TaxIds,
+			&i.FinancePayerDue.FirstMonth,
+			&i.FinancePayerDue.LastMonth,
+			&i.FinancePayerDue.RemovedAt,
+			&i.FinancePayerDue.CreatedAt,
+			&i.AccountName,
+			&i.BilledUntil,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPayerDuesToBill = `-- name: ListPayerDuesToBill :many
+SELECT d.id, d.payer_id, d.name, d.account_id, d.amount_minor, d.tax_ids, p.name AS payer_name, p.address, p.tax_number
+FROM finance.payer_dues d JOIN finance.payers p ON p.id = d.payer_id AND p.status = 'active'
+WHERE d.book_id = $1 AND d.removed_at IS NULL AND $2::date BETWEEN d.first_month AND COALESCE(d.last_month, 'infinity')
+    AND NOT EXISTS (SELECT 1 FROM finance.payer_bill_lines l JOIN finance.payer_bills b ON b.id = l.bill_id JOIN finance.payer_runs r ON r.id = b.run_id
+        WHERE l.due_id = d.id AND r.month = $2::date AND b.status IN ('draft', 'published'))
+ORDER BY lower(p.name), p.id, lower(d.name), d.id
+`
+
+type ListPayerDuesToBillParams struct {
+	BookID uuid.UUID
+	Month  pgtype.Date
+}
+
+type ListPayerDuesToBillRow struct {
+	ID          uuid.UUID
+	PayerID     uuid.UUID
+	Name        string
+	AccountID   uuid.UUID
+	AmountMinor int64
+	TaxIds      []uuid.UUID
+	PayerName   string
+	Address     *string
+	TaxNumber   *string
+}
+
+// What is due for a month and on no bill yet. A bill that was cancelled can be written again.
+func (q *Queries) ListPayerDuesToBill(ctx context.Context, arg ListPayerDuesToBillParams) ([]ListPayerDuesToBillRow, error) {
+	rows, err := q.db.Query(ctx, listPayerDuesToBill, arg.BookID, arg.Month)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPayerDuesToBillRow{}
+	for rows.Next() {
+		var i ListPayerDuesToBillRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PayerID,
+			&i.Name,
+			&i.AccountID,
+			&i.AmountMinor,
+			&i.TaxIds,
+			&i.PayerName,
+			&i.Address,
+			&i.TaxNumber,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPayerPayments = `-- name: ListPayerPayments :many
+SELECT p.id, p.number, p.received_on, p.method, p.reference, p.amount_minor, p.status, a.name AS money_account, c.id AS correction_id
+FROM finance.payer_payments p JOIN finance.money_accounts m ON m.id = p.money_account_id JOIN finance.accounts a ON a.id = m.account_id
+LEFT JOIN finance.corrections c ON c.payer_payment_id = p.id AND c.status = 'pending'
+WHERE p.bill_id = $1 ORDER BY p.number
+`
+
+type ListPayerPaymentsRow struct {
+	ID           uuid.UUID
+	Number       int32
+	ReceivedOn   pgtype.Date
+	Method       string
+	Reference    *string
+	AmountMinor  int64
+	Status       string
+	MoneyAccount string
+	CorrectionID *uuid.UUID
+}
+
+func (q *Queries) ListPayerPayments(ctx context.Context, billID uuid.UUID) ([]ListPayerPaymentsRow, error) {
+	rows, err := q.db.Query(ctx, listPayerPayments, billID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPayerPaymentsRow{}
+	for rows.Next() {
+		var i ListPayerPaymentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.ReceivedOn,
+			&i.Method,
+			&i.Reference,
+			&i.AmountMinor,
+			&i.Status,
+			&i.MoneyAccount,
+			&i.CorrectionID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPayerRuns = `-- name: ListPayerRuns :many
+SELECT r.id, r.month, r.title, r.status, r.created_at, t.bills, t.total_minor, t.open_minor
+FROM finance.payer_runs r, LATERAL (SELECT count(*) AS bills, COALESCE(sum(b.total_minor), 0)::bigint AS total_minor,
+        COALESCE(sum(b.open_minor) FILTER (WHERE b.status = 'published'), 0)::bigint AS open_minor
+    FROM finance.payer_bills b WHERE b.run_id = r.id AND b.status <> 'cancelled') t
+WHERE r.book_id = $1 AND r.status <> 'discarded' AND (r.created_at, r.id) < ($2, $3::uuid)
+ORDER BY r.created_at DESC, r.id DESC LIMIT $4
+`
+
+type ListPayerRunsParams struct {
+	BookID   uuid.UUID
+	BeforeAt time.Time
+	BeforeID uuid.UUID
+	RowLimit int32
+}
+
+type ListPayerRunsRow struct {
+	ID         uuid.UUID
+	Month      pgtype.Date
+	Title      string
+	Status     string
+	CreatedAt  time.Time
+	Bills      int64
+	TotalMinor int64
+	OpenMinor  int64
+}
+
+func (q *Queries) ListPayerRuns(ctx context.Context, arg ListPayerRunsParams) ([]ListPayerRunsRow, error) {
+	rows, err := q.db.Query(ctx, listPayerRuns,
+		arg.BookID,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPayerRunsRow{}
+	for rows.Next() {
+		var i ListPayerRunsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Month,
+			&i.Title,
+			&i.Status,
+			&i.CreatedAt,
+			&i.Bills,
+			&i.TotalMinor,
+			&i.OpenMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPayers = `-- name: ListPayers :many
+
+SELECT p.id, p.name, p.kind, p.status,
+    (SELECT COALESCE(sum(d.amount_minor), 0) FROM finance.payer_dues d WHERE d.payer_id = p.id AND d.removed_at IS NULL AND p.status = 'active'
+        AND date_trunc('month', $1::date)::date BETWEEN d.first_month AND COALESCE(d.last_month, 'infinity'))::bigint AS monthly_minor,
+    COALESCE(b.open_minor, 0)::bigint AS open_minor, COALESCE(b.overdue_minor, 0)::bigint AS overdue_minor
+FROM finance.payers p LEFT JOIN LATERAL (
+    SELECT sum(x.open_minor) AS open_minor, sum(x.open_minor) FILTER (WHERE x.due_on < $1::date) AS overdue_minor
+    FROM finance.payer_bills x WHERE x.payer_id = p.id AND x.status = 'published' AND x.open_minor > 0) b ON true
+WHERE p.book_id = $2 ORDER BY p.status, lower(p.name)
+`
+
+type ListPayersParams struct {
+	Today  pgtype.Date
+	BookID uuid.UUID
+}
+
+type ListPayersRow struct {
+	ID           uuid.UUID
+	Name         string
+	Kind         string
+	Status       string
+	MonthlyMinor int64
+	OpenMinor    int64
+	OverdueMinor int64
+}
+
+// Bills for those who own no home, such as a shop. See ADR-0068.
+func (q *Queries) ListPayers(ctx context.Context, arg ListPayersParams) ([]ListPayersRow, error) {
+	rows, err := q.db.Query(ctx, listPayers, arg.Today, arg.BookID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPayersRow{}
+	for rows.Next() {
+		var i ListPayersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Kind,
+			&i.Status,
+			&i.MonthlyMinor,
+			&i.OpenMinor,
+			&i.OverdueMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPaymentClaims = `-- name: ListPaymentClaims :many
 SELECT c.id, c.tenant_id, c.society_id, c.book_id, c.unit_id, c.invoice_id, c.method, c.reference, c.paid_on, c.amount_minor, c.note, c.photo_file_id, c.status, c.payment_id, c.reason, c.reported_by, c.created_at, c.decided_by, c.decided_at, u.code AS unit_code, r.display_name AS reported_by_name
 FROM finance.payment_claims c JOIN property.units u ON u.id = c.unit_id JOIN identity.users r ON r.id = c.reported_by
@@ -3550,6 +4396,7 @@ const listUnitsToBill = `-- name: ListUnitsToBill :many
 SELECT u.id, u.code, u.unit_type, u.area_sq_m, u.building_id,
     COALESCE((SELECT c.occupancy_type FROM property.occupancies c WHERE c.unit_id = u.id AND c.valid_from <= $1::date
         AND (c.valid_until IS NULL OR c.valid_until > $1::date)), 'vacant')::text AS occupancy,
+    ARRAY(SELECT k.label FROM property.parking_places k WHERE k.unit_id = u.id AND k.status = 'active' ORDER BY lower(k.label))::text[] AS parking_places,
     main.id AS resident_id, COALESCE(o.names, '')::text AS names
 FROM property.units u
 LEFT JOIN LATERAL (
@@ -3568,14 +4415,15 @@ type ListUnitsToBillParams struct {
 }
 
 type ListUnitsToBillRow struct {
-	ID         uuid.UUID
-	Code       string
-	UnitType   string
-	AreaSqM    *float64
-	BuildingID uuid.UUID
-	Occupancy  string
-	ResidentID *uuid.UUID
-	Names      string
+	ID            uuid.UUID
+	Code          string
+	UnitType      string
+	AreaSqM       *float64
+	BuildingID    uuid.UUID
+	Occupancy     string
+	ParkingPlaces []string
+	ResidentID    *uuid.UUID
+	Names         string
 }
 
 // The units in use, with who owns them and how they are used on a day.
@@ -3595,6 +4443,7 @@ func (q *Queries) ListUnitsToBill(ctx context.Context, arg ListUnitsToBillParams
 			&i.AreaSqM,
 			&i.BuildingID,
 			&i.Occupancy,
+			&i.ParkingPlaces,
 			&i.ResidentID,
 			&i.Names,
 		); err != nil {
@@ -3610,13 +4459,14 @@ func (q *Queries) ListUnitsToBill(ctx context.Context, arg ListUnitsToBillParams
 
 const listUnmatchedEntries = `-- name: ListUnmatchedEntries :many
 SELECT g.id, g.journal_id, g.number::integer AS number, g.posted_on, g.narration, g.change_minor,
-    COALESCE(p.reference, e.reference, d.reference, v.reference, c.reference) AS reference
+    COALESCE(p.reference, e.reference, d.reference, v.reference, o.reference, c.reference) AS reference
 FROM finance.ledger g JOIN finance.money_accounts m ON m.account_id = g.account_id
 LEFT JOIN finance.payments p ON g.source_type = 'payment' AND p.id = g.source_id
 LEFT JOIN finance.expenses e ON g.source_type = 'expense' AND e.id = g.source_id
 LEFT JOIN finance.deposits d ON g.source_type = 'deposit' AND d.id = g.source_id
 LEFT JOIN finance.corrections c ON g.source_type = 'correction' AND c.id = g.source_id
 LEFT JOIN procurement.vendor_payments v ON g.source_type = 'vendor_payment' AND v.id = g.source_id
+LEFT JOIN finance.payer_payments o ON g.source_type = 'payer_payment' AND o.id = g.source_id
 WHERE m.id = $1 AND g.posted_on BETWEEN $2::date AND $3::date
     AND NOT EXISTS (SELECT 1 FROM finance.bank_line_entries x WHERE x.journal_line_id = g.id)
     AND NOT EXISTS (SELECT 1 FROM finance.reconciled_lines r JOIN finance.reconciliations f ON f.id = r.reconciliation_id
@@ -3794,8 +4644,28 @@ func (q *Queries) MoveHasRun(ctx context.Context, arg MoveHasRunParams) (bool, e
 	return exists, err
 }
 
+const movePayerRun = `-- name: MovePayerRun :execrows
+UPDATE finance.payer_runs SET status = $1, published_by = $2::uuid,
+    published_at = CASE WHEN $2::uuid IS NOT NULL THEN now() END
+WHERE id = $3 AND status = 'in_review'
+`
+
+type MovePayerRunParams struct {
+	ToStatus    string
+	PublishedBy *uuid.UUID
+	ID          uuid.UUID
+}
+
+func (q *Queries) MovePayerRun(ctx context.Context, arg MovePayerRunParams) (int64, error) {
+	result, err := q.db.Exec(ctx, movePayerRun, arg.ToStatus, arg.PublishedBy, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const openCorrectionOf = `-- name: OpenCorrectionOf :one
-SELECT id FROM finance.corrections WHERE COALESCE(invoice_id, payment_id, expense_id, journal_id, deposit_id) = $1 AND status = 'pending'
+SELECT id FROM finance.corrections WHERE COALESCE(invoice_id, payment_id, expense_id, journal_id, deposit_id, payer_bill_id, payer_payment_id) = $1 AND status = 'pending'
 `
 
 func (q *Queries) OpenCorrectionOf(ctx context.Context, subjectID *uuid.UUID) (uuid.UUID, error) {
@@ -3803,6 +4673,24 @@ func (q *Queries) OpenCorrectionOf(ctx context.Context, subjectID *uuid.UUID) (u
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const payPayerBill = `-- name: PayPayerBill :execrows
+UPDATE finance.payer_bills SET paid_minor = paid_minor + $1 WHERE id = $2 AND status = 'published' AND paid_minor + $1 BETWEEN 0 AND total_minor
+`
+
+type PayPayerBillParams struct {
+	AmountMinor int64
+	ID          uuid.UUID
+}
+
+// A negative amount takes a payment back.
+func (q *Queries) PayPayerBill(ctx context.Context, arg PayPayerBillParams) (int64, error) {
+	result, err := q.db.Exec(ctx, payPayerBill, arg.AmountMinor, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const publishInvoice = `-- name: PublishInvoice :exec
@@ -3817,6 +4705,20 @@ type PublishInvoiceParams struct {
 
 func (q *Queries) PublishInvoice(ctx context.Context, arg PublishInvoiceParams) error {
 	_, err := q.db.Exec(ctx, publishInvoice, arg.Number, arg.Prefix, arg.ID)
+	return err
+}
+
+const publishPayerBill = `-- name: PublishPayerBill :exec
+UPDATE finance.payer_bills SET number = $1, status = 'published' WHERE id = $2 AND status = 'draft'
+`
+
+type PublishPayerBillParams struct {
+	Number *int32
+	ID     uuid.UUID
+}
+
+func (q *Queries) PublishPayerBill(ctx context.Context, arg PublishPayerBillParams) error {
+	_, err := q.db.Exec(ctx, publishPayerBill, arg.Number, arg.ID)
 	return err
 }
 
@@ -3868,6 +4770,18 @@ UPDATE finance.expenses SET status = 'reversed' WHERE id = $1 AND status = 'paid
 
 func (q *Queries) ReverseExpense(ctx context.Context, id uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, reverseExpense, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const reversePayerPayment = `-- name: ReversePayerPayment :execrows
+UPDATE finance.payer_payments SET status = 'reversed' WHERE id = $1 AND status = 'received'
+`
+
+func (q *Queries) ReversePayerPayment(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, reversePayerPayment, id)
 	if err != nil {
 		return 0, err
 	}
@@ -4107,6 +5021,46 @@ func (q *Queries) UpdateCharge(ctx context.Context, arg UpdateChargeParams) (int
 		arg.Occupancy,
 		arg.LastMonth,
 		arg.MeterID,
+		arg.ID,
+		arg.Version,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updatePayer = `-- name: UpdatePayer :execrows
+UPDATE finance.payers SET name = $1, kind = $2, contact = $3, phone = $4, email = $5, address = $6, tax_number = $7,
+    note = $8, status = $9, version = version + 1
+WHERE id = $10 AND version = $11
+`
+
+type UpdatePayerParams struct {
+	Name      string
+	Kind      string
+	Contact   *string
+	Phone     *string
+	Email     *string
+	Address   *string
+	TaxNumber *string
+	Note      *string
+	Status    string
+	ID        uuid.UUID
+	Version   int32
+}
+
+func (q *Queries) UpdatePayer(ctx context.Context, arg UpdatePayerParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updatePayer,
+		arg.Name,
+		arg.Kind,
+		arg.Contact,
+		arg.Phone,
+		arg.Email,
+		arg.Address,
+		arg.TaxNumber,
+		arg.Note,
+		arg.Status,
 		arg.ID,
 		arg.Version,
 	)

@@ -64,11 +64,13 @@ type Rules struct {
 	// PriceMinor is for one slot.
 	PriceMinor int64 `json:"price_minor"`
 	// AccountID is the income that the price counts as. Only those who manage places see it.
-	AccountID       *uuid.UUID `json:"account_id"`
-	DepositMinor    int64      `json:"deposit_minor"`
-	NeedsApproval   bool       `json:"needs_approval"`
-	BookAheadDays   int16      `json:"book_ahead_days"`
-	MaxPerMonth     *int16     `json:"max_per_month"`
+	AccountID     *uuid.UUID `json:"account_id"`
+	DepositMinor  int64      `json:"deposit_minor"`
+	NeedsApproval bool       `json:"needs_approval"`
+	BookAheadDays int16      `json:"book_ahead_days"`
+	MaxPerMonth   *int16     `json:"max_per_month"`
+	// GroupID is for places that are alike. Their group has a limit for all of them together.
+	GroupID         *uuid.UUID `json:"group_id"`
 	CanRepeat       bool       `json:"can_repeat"`
 	FreeCancelHours int16      `json:"free_cancel_hours"`
 	KeepPercent     int16      `json:"keep_percent"`
@@ -95,6 +97,7 @@ type Place struct {
 type Places struct {
 	Currency string  `json:"currency"`
 	Items    []Place `json:"items"`
+	Groups   []Group `json:"groups"`
 	// Can lists what the reader may do with the places: manage, book for others, approve.
 	Can []string `json:"can"`
 }
@@ -117,6 +120,11 @@ func (s *Service) Places(ctx context.Context, p *authorization.Principal, societ
 		if err != nil {
 			return err
 		}
+		groups, err := q.ListPlaceGroups(ctx, societyID)
+		if err != nil {
+			return err
+		}
+		out.Groups = httpx.Convert(groups, func(r dbgen.ListPlaceGroupsRow) Group { return Group{r.ID, NewGroup{r.Name, r.MaxPerMonth}, r.Version} })
 		ids := httpx.Convert(rows, func(x dbgen.AmenityPlace) uuid.UUID { return x.ID })
 		hours, err := q.ListPlaceHours(ctx, ids)
 		if err != nil {
@@ -135,7 +143,7 @@ func (s *Service) Places(ctx context.Context, p *authorization.Principal, societ
 			r := Place{ID: x.ID, Status: x.Status, Version: x.Version, Closures: []Closure{}, Rules: Rules{
 				Name: x.Name, Description: x.Description, Rules: x.Rules, SlotMinutes: x.SlotMinutes, MaxSlots: x.MaxSlots, GapMinutes: x.GapMinutes,
 				BookingsAtOnce: x.BookingsAtOnce, MaxPeople: x.MaxPeople, PriceMinor: x.PriceMinor, DepositMinor: x.DepositMinor, NeedsApproval: x.NeedsApproval,
-				BookAheadDays: x.BookAheadDays, MaxPerMonth: x.MaxPerMonth, CanRepeat: x.CanRepeat, FreeCancelHours: x.FreeCancelHours, KeepPercent: x.KeepPercent,
+				BookAheadDays: x.BookAheadDays, MaxPerMonth: x.MaxPerMonth, GroupID: x.GroupID, CanRepeat: x.CanRepeat, FreeCancelHours: x.FreeCancelHours, KeepPercent: x.KeepPercent,
 				Hours: []Hours{}, Prices: []Price{}, Extras: []Extra{},
 			}}
 			if manages {
@@ -281,11 +289,14 @@ func (s *Service) AddPlace(ctx context.Context, p *authorization.Principal, soci
 		if err != nil {
 			return err
 		}
+		if err := in.group(ctx, q, societyID); err != nil {
+			return err
+		}
 		if id, err = q.CreatePlace(ctx, dbgen.CreatePlaceParams{
 			TenantID: society.TenantID, SocietyID: societyID, Name: in.Name, Description: in.Description, Rules: in.Rules, SlotMinutes: in.SlotMinutes,
 			MaxSlots: in.MaxSlots, GapMinutes: in.GapMinutes, BookingsAtOnce: in.BookingsAtOnce, MaxPeople: in.MaxPeople, PriceMinor: in.PriceMinor,
 			BookID: book, AccountID: in.AccountID, DepositMinor: in.DepositMinor, NeedsApproval: in.NeedsApproval, BookAheadDays: in.BookAheadDays,
-			MaxPerMonth: in.MaxPerMonth, CanRepeat: in.CanRepeat, FreeCancelHours: in.FreeCancelHours, KeepPercent: in.KeepPercent,
+			MaxPerMonth: in.MaxPerMonth, GroupID: in.GroupID, CanRepeat: in.CanRepeat, FreeCancelHours: in.FreeCancelHours, KeepPercent: in.KeepPercent,
 		}); err != nil {
 			return explain(err)
 		}
@@ -316,6 +327,9 @@ func (s *Service) UpdatePlace(ctx context.Context, p *authorization.Principal, i
 		if err != nil {
 			return err
 		}
+		if err := in.group(ctx, q, society.ID); err != nil {
+			return err
+		}
 		// Nobody books while this changes.
 		if _, err := q.LockPlace(ctx, id); err != nil {
 			return err
@@ -330,12 +344,15 @@ func (s *Service) UpdatePlace(ctx context.Context, p *authorization.Principal, i
 		if err := accounting.One(q.UpdatePlace(ctx, dbgen.UpdatePlaceParams{
 			Name: in.Name, Description: in.Description, Rules: in.Rules.Rules, SlotMinutes: in.SlotMinutes, MaxSlots: in.MaxSlots, GapMinutes: in.GapMinutes,
 			BookingsAtOnce: in.BookingsAtOnce, MaxPeople: in.MaxPeople, PriceMinor: in.PriceMinor, BookID: book, AccountID: in.AccountID, DepositMinor: in.DepositMinor,
-			NeedsApproval: in.NeedsApproval, BookAheadDays: in.BookAheadDays, MaxPerMonth: in.MaxPerMonth, CanRepeat: in.CanRepeat,
+			NeedsApproval: in.NeedsApproval, BookAheadDays: in.BookAheadDays, MaxPerMonth: in.MaxPerMonth, GroupID: in.GroupID, CanRepeat: in.CanRepeat,
 			FreeCancelHours: in.FreeCancelHours, KeepPercent: in.KeepPercent, Status: in.Status, ID: id, Version: in.Version,
 		})); err != nil {
 			return explain(err)
 		}
 		if err := in.setLists(ctx, q, id); err != nil {
+			return err
+		}
+		if err := offerFree(ctx, q, id); err != nil {
 			return err
 		}
 		return record(ctx, q, &p.UserID, society.TenantID, society.ID, "place.update", "place", id, in.Name, map[string]any{"price_minor": in.PriceMinor, "status": in.Status})
@@ -379,6 +396,8 @@ type details struct {
 	hours    []dbgen.AmenityHour
 	prices   []dbgen.AmenityPrice
 	closures []dbgen.AmenityClosure
+	// held are times that were offered to somebody in the waiting list.
+	held []dbgen.ListHeldTimesRow
 }
 
 func detailsOf(ctx context.Context, q *dbgen.Queries, x dbgen.AmenityPlace, timezone string, after time.Time) (d details, err error) {
@@ -393,7 +412,10 @@ func detailsOf(ctx context.Context, q *dbgen.Queries, x dbgen.AmenityPlace, time
 	if d.prices, err = q.ListPlacePrices(ctx, one); err != nil {
 		return d, err
 	}
-	d.closures, err = q.ListPlaceClosures(ctx, dbgen.ListPlaceClosuresParams{PlaceIds: one, After: after})
+	if d.closures, err = q.ListPlaceClosures(ctx, dbgen.ListPlaceClosuresParams{PlaceIds: one, After: after}); err != nil {
+		return d, err
+	}
+	d.held, err = q.ListHeldTimes(ctx, x.ID)
 	return d, err
 }
 
@@ -439,6 +461,10 @@ func (s *Service) Availability(ctx context.Context, p *authorization.Principal, 
 		if !from.Valid {
 			from = today
 		}
+		own, err := q.ListUnitsOfHost(ctx, dbgen.ListUnitsOfHostParams{SocietyID: society.ID, UserID: p.UserID})
+		if err != nil {
+			return err
+		}
 		out = Availability{From: from, LastDay: accounting.Day(today.Time.AddDate(0, 0, int(x.BookAheadDays))), Slots: []Slot{}}
 		taken, err := q.ListTakenTimes(ctx, dbgen.ListTakenTimesParams{
 			UserID: p.UserID, PlaceID: id, FromTime: midnight(from, 0, d.loc), UntilTime: midnight(from, days+1, d.loc),
@@ -449,7 +475,7 @@ func (s *Service) Availability(ctx context.Context, p *authorization.Principal, 
 		for i := range days {
 			day := accounting.Day(from.Time.AddDate(0, 0, i))
 			for _, t := range slotsOf(day, d.loc, d.hours, x.SlotMinutes) {
-				slot := d.look(t, taken, now)
+				slot := d.look(t, taken, now, own)
 				slot.Day = day
 				out.Slots = append(out.Slots, slot)
 			}
@@ -460,7 +486,7 @@ func (s *Service) Availability(ctx context.Context, p *authorization.Principal, 
 }
 
 // look says whether a slot can be booked now.
-func (d details) look(t slot, taken []dbgen.ListTakenTimesRow, now time.Time) Slot {
+func (d details) look(t slot, taken []dbgen.ListTakenTimesRow, now time.Time, own []uuid.UUID) Slot {
 	out := Slot{StartsAt: t.start, EndsAt: t.end, State: slotFree, PriceMinor: priceOf(t, d.loc, d.PriceMinor, d.prices)}
 	spots := map[int16]bool{}
 	for _, b := range taken {
@@ -469,7 +495,7 @@ func (d details) look(t slot, taken []dbgen.ListTakenTimesRow, now time.Time) Sl
 			out.Yours = out.Yours || b.Yours && t.end.After(b.StartsAt)
 		}
 	}
-	out.Free = max(int(d.BookingsAtOnce)-len(spots), 0)
+	out.Free = max(int(d.BookingsAtOnce)-len(spots)-d.heldFor(t.start, t.end, own), 0)
 	by := closed(t.start, t.end, d.closures)
 	switch {
 	case !t.start.After(now):
@@ -495,6 +521,16 @@ type NewClosure struct {
 	CancelBookings bool `json:"cancel_bookings"`
 }
 
+// closeFor cancels what is booked in some time, and closes the place for it.
+func closeFor(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, society dbgen.PlatformSociety, placeID uuid.UUID, in NewClosure, bookings []uuid.UUID) (uuid.UUID, error) {
+	for _, id := range bookings {
+		if err := cancelOne(ctx, q, p, society, id, nil, &in.Reason); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	return q.AddPlaceClosure(ctx, dbgen.AddPlaceClosureParams{StartsAt: in.StartsAt, EndsAt: in.EndsAt, Reason: in.Reason, CreatedBy: p.UserID, PlaceID: placeID})
+}
+
 // AddClosure closes a place for some time. Whoever booked then pays nothing. A booking that has already begun stays,
 // because it was used, and may be on a bill. The office settles it with the home.
 func (s *Service) AddClosure(ctx context.Context, p *authorization.Principal, placeID uuid.UUID, in NewClosure) (id uuid.UUID, err error) {
@@ -517,12 +553,10 @@ func (s *Service) AddClosure(ctx context.Context, p *authorization.Principal, pl
 		if len(ids) > 0 && !in.CancelBookings {
 			return apperr.Conflict("BOOKED_TIMES", fmt.Sprintf("Bookings in this time: %d. Confirm that they are cancelled.", len(ids)))
 		}
-		for _, booking := range ids {
-			if err := cancelOne(ctx, q, p, society, booking, nil, &in.Reason); err != nil {
-				return err
-			}
+		if id, err = closeFor(ctx, q, p, society, placeID, in, ids); err != nil {
+			return err
 		}
-		if id, err = q.AddPlaceClosure(ctx, dbgen.AddPlaceClosureParams{StartsAt: in.StartsAt, EndsAt: in.EndsAt, Reason: in.Reason, CreatedBy: p.UserID, PlaceID: placeID}); err != nil {
+		if err := offerFree(ctx, q, placeID); err != nil {
 			return err
 		}
 		return record(ctx, q, &p.UserID, society.TenantID, society.ID, "place.close", "place", placeID, x.Name, map[string]any{
@@ -542,7 +576,13 @@ func (s *Service) RemoveClosure(ctx context.Context, p *authorization.Principal,
 		if err != nil {
 			return err
 		}
+		if _, err := q.LockPlace(ctx, x.ID); err != nil {
+			return err
+		}
 		if err := q.RemovePlaceClosure(ctx, id); err != nil {
+			return err
+		}
+		if err := offerFree(ctx, q, x.ID); err != nil {
 			return err
 		}
 		return record(ctx, q, &p.UserID, society.TenantID, society.ID, "place.reopen", "place", x.ID, x.Name, nil)

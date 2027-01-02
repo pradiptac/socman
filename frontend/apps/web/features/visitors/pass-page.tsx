@@ -1,25 +1,17 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
-import { useSyncExternalStore } from "react";
 
 import { Notice } from "@/components/ui";
 import { t } from "@/lib/language";
 
-const follow = (changed: () => void) => {
-  window.addEventListener("hashchange", changed);
-  return () => window.removeEventListener("hashchange", changed);
-};
+import { isToken, useFragment } from "./fragment";
 
 /** What a visitor opens. The code comes after the # of the address, which browsers send to nobody. */
 export function PassPage() {
-  const token = useSyncExternalStore<string | null>(
-    follow,
-    () => window.location.hash.slice(1),
-    () => null,
-  );
+  const token = useFragment();
   if (token === null) return null;
-  if (!/^[\w-]{20,100}$/.test(token)) {
+  if (!isToken(token)) {
     return <Notice tone="error">{t("This link is not complete. Ask for it again.")}</Notice>;
   }
   return (

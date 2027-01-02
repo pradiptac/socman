@@ -380,3 +380,12 @@ purchasing manager, staff manager.
 - What is still open when a household leaves needs `property.unit.manage`. It shows totals of the dues, without `finance.invoice.view`.
 - Entering a price of a spare part needs `maintenance.part.manage`. The screen shows price and value to those who have it.
 - Payments from a file need `finance.payment.record`, and the prefix of bill numbers `finance.book.manage`.
+
+## Phase 23
+
+No new permissions.
+
+- Shops and others need those of the accounts: `finance.invoice.create` to add them and prepare bills, `finance.invoice.approve` for a second person, `finance.payment.record` for payments, `finance.correction.request` to cancel. Residents see none of it.
+- Months of a budget need `finance.budget.manage`. Limits and holidays of places need `amenity.place.manage`. Who knows which work needs `maintenance.settings.manage`.
+- Waiting for a time needs `amenity.booking.create`, for the own home or as the office for any.
+- The code for visitors needs `security.gate.manage`. Whoever scans it has no account and no permission: they can ask, and read the name of the society and the gate.

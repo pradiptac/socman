@@ -39,6 +39,10 @@ func (s *Service) Routes() []httpx.Route {
 	invoice := endpoint.Record{Param: "invoiceId", What: "bill"}
 	payment := endpoint.Record{Param: "paymentId", What: "payment"}
 	deposit := endpoint.Record{Param: "depositId", What: "deposit"}
+	payer := endpoint.Record{Param: "payerId", What: "payer"}
+	payerDue := endpoint.Record{Param: "payerDueId", What: "monthly amount"}
+	payerRun := endpoint.Record{Param: "payerRunId", What: "set of bills"}
+	payerBill := endpoint.Record{Param: "payerBillId", What: "bill"}
 	claim := endpoint.Record{Param: "paymentClaimId", What: "reported payment"}
 	meter := endpoint.Record{Param: "meterId", What: "meter"}
 	reading := endpoint.Record{Param: "meterReadingId", What: "reading"}
@@ -94,6 +98,23 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/books/{bookId}/deposits", view, s.getDeposits(book)),
 		route("POST", "/books/{bookId}/deposits", authorization.PaymentRecord, endpoint.CreateOnce(book, s.TakeDeposit)),
 		route("GET", "/deposits/{depositId}", view, endpoint.Get(deposit, s.Deposit)),
+
+		// Whoever owns a home may read its bills, but not these, which the service checks.
+		route("GET", "/books/{bookId}/payers", view, endpoint.Get(book, s.Payers)),
+		route("POST", "/books/{bookId}/payers", create, endpoint.CreateOnce(book, s.AddPayer)),
+		route("GET", "/payers/{payerId}", view, endpoint.Get(payer, s.Payer)),
+		route("PATCH", "/payers/{payerId}", create, endpoint.Act(payer, s.UpdatePayer)),
+		route("POST", "/payers/{payerId}/dues", create, endpoint.Create(payer, s.AddPayerDue)),
+		route("POST", "/payer-dues/{payerDueId}/end", create, endpoint.Act(payerDue, s.EndPayerDue)),
+		route("DELETE", "/payer-dues/{payerDueId}", create, endpoint.Do(payerDue, s.RemovePayerDue)),
+		route("GET", "/books/{bookId}/payer-runs", view, endpoint.Page(book, s.PayerRuns)),
+		route("POST", "/books/{bookId}/payer-runs", create, endpoint.CreateOnce(book, s.PreparePayerRun)),
+		route("GET", "/payer-runs/{payerRunId}", view, endpoint.Get(payerRun, s.PayerRun)),
+		route("POST", "/payer-runs/{payerRunId}/approve", approve, endpoint.Do(payerRun, s.ApprovePayerRun)),
+		route("POST", "/payer-runs/{payerRunId}/reject", approve, endpoint.Act(payerRun, s.RejectPayerRun)),
+		route("POST", "/payer-runs/{payerRunId}/withdraw", create, endpoint.Do(payerRun, s.WithdrawPayerRun)),
+		route("GET", "/payer-bills/{payerBillId}", view, endpoint.Get(payerBill, s.PayerBill)),
+		route("POST", "/payer-bills/{payerBillId}/payments", authorization.PaymentRecord, endpoint.CreateOnce(payerBill, s.RecordPayerPayment)),
 
 		route("GET", "/books/{bookId}/payment-claims", view, s.getClaims(book)),
 		route("POST", "/books/{bookId}/payment-claims", authorization.PaymentReport, endpoint.CreateOnce(book, s.ReportPayment)),

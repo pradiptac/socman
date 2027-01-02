@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/pradiptac/socman/backend/internal/authorization"
+	"github.com/pradiptac/socman/backend/internal/endpoint"
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/language"
 )
@@ -32,6 +33,8 @@ func (s *Service) Routes() []httpx.Route {
 		{Method: "DELETE", Path: "/auth/sessions/{sessionId}", Access: httpx.SignedIn, Handler: s.deleteSession},
 		{Method: "GET", Path: "/me", Access: httpx.HalfSignedIn, Handler: s.getMe},
 		{Method: "PUT", Path: "/me/language", Access: httpx.HalfSignedIn, Handler: s.putLanguage},
+		{Method: "GET", Path: "/me/home", Access: httpx.SignedIn, Handler: endpoint.Mine(s.StartPage)},
+		{Method: "PUT", Path: "/me/home", Access: httpx.SignedIn, Handler: endpoint.MineAct(s.SetStartPage)},
 		{Method: "GET", Path: "/me/deletion", Access: httpx.SignedIn, Handler: s.getDeletion},
 		{Method: "POST", Path: "/me/deletion", Access: httpx.SignedIn, Handler: s.postDeletion},
 		{Method: "GET", Path: "/me/contexts", Access: httpx.SignedIn, Handler: s.getContexts},

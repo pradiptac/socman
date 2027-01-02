@@ -24,6 +24,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/platform/httpx"
 	"github.com/pradiptac/socman/backend/internal/platform/secure"
 	"github.com/pradiptac/socman/backend/internal/platform/validate"
+	"github.com/pradiptac/socman/backend/internal/security/gatecode"
 	"github.com/pradiptac/socman/backend/internal/tenancy"
 )
 
@@ -33,10 +34,12 @@ type Service struct {
 	signer *secure.Signer
 	// sms says whether a company for SMS is connected.
 	sms bool
+	// codes finds the gate of a visitor who asks by themselves.
+	codes gatecode.Service
 }
 
 func NewService(db *database.DB, box *secure.Box, signer *secure.Signer, sms bool) *Service {
-	return &Service{db: db, box: box, signer: signer, sms: sms}
+	return &Service{db: db, box: box, signer: signer, sms: sms, codes: gatecode.New(db)}
 }
 
 func (s *Service) Routes() []httpx.Route {
@@ -67,6 +70,11 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/societies/{societyId}/gates", authorization.GateView, endpoint.Get(society, s.Gates)),
 		route("POST", "/societies/{societyId}/gates", authorization.GateManage, endpoint.Create(society, s.AddGate)),
 		route("PATCH", "/gates/{gateId}", authorization.GateManage, endpoint.Act(gate, s.UpdateGate)),
+
+		route("POST", "/gates/{gateId}/ask-code", authorization.GateManage, endpoint.Get(gate, s.RenewAskCode)),
+		route("DELETE", "/gates/{gateId}/ask-code", authorization.GateManage, endpoint.Do(gate, s.RemoveAskCode)),
+		{Method: "POST", Path: "/gate-asks/look", Access: httpx.Public, Handler: s.postAskLook},
+		{Method: "POST", Path: "/gate-asks", Access: httpx.Public, Handler: s.postAsk},
 
 		route("GET", "/me/shift", authorization.EntryRecord, endpoint.Mine(s.MyShift)),
 		route("POST", "/gates/{gateId}/shifts", authorization.EntryRecord, endpoint.Do(gate, s.StartShift)),

@@ -184,7 +184,7 @@ func (t *ticket) giveOut(ctx context.Context, q *dbgen.Queries, auto bool) (bool
 	if !auto || t.AssigneeID != nil || t.Status != open {
 		return false, nil
 	}
-	who, err := q.PickWorker(ctx, dbgen.PickWorkerParams{SocietyID: t.SocietyID, DepartmentID: t.DepartmentID})
+	who, err := q.PickWorker(ctx, dbgen.PickWorkerParams{SocietyID: t.SocietyID, DepartmentID: t.DepartmentID, CategoryID: t.CategoryID})
 	if database.IsNoRows(err) {
 		return false, nil
 	}

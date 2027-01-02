@@ -171,6 +171,11 @@ func book(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, soc
 	if x.Status != active {
 		return uuid.Nil, apperr.Conflict("PLACE_CLOSED", "This can no longer be booked.")
 	}
+	if x.GroupID != nil {
+		if _, err := q.LockPlaceGroup(ctx, *x.GroupID); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	now := time.Now()
 	d, err := detailsOf(ctx, q, x, society.Timezone, now)
 	if err != nil {
@@ -230,6 +235,10 @@ func book(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, soc
 			return uuid.Nil, err
 		}
 	}
+	// Somebody may have been offered a longer time than they booked.
+	if err := offerFree(ctx, q, x.ID); err != nil {
+		return uuid.Nil, err
+	}
 	if err := tellBooked(ctx, q, p, who, x, d.loc, made); err != nil {
 		return uuid.Nil, err
 	}
@@ -280,26 +289,24 @@ func (d details) take(ctx context.Context, q *dbgen.Queries, row dbgen.AddPlaceB
 	if closed(row.StartsAt, row.EndsAt, d.closures) != nil {
 		return b, apperr.Conflict("TIME_TAKEN", "It is closed at this time. Choose another.")
 	}
-	if own && d.MaxPerMonth != nil {
-		day := start.In(d.loc)
-		month := time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, d.loc)
-		n, err := q.CountPlaceBookings(ctx, dbgen.CountPlaceBookingsParams{PlaceID: d.ID, UnitID: row.UnitID, FromTime: month, UntilTime: month.AddDate(0, 1, 0)})
-		if err != nil {
+	if own {
+		if err := d.withinLimit(ctx, q, row.UnitID, start); err != nil {
 			return b, err
-		}
-		if n >= int64(*d.MaxPerMonth) {
-			return b, apperr.Conflict("LIMIT_REACHED", fmt.Sprintf("Your home can book this at most %d times in a month.", *d.MaxPerMonth))
 		}
 	}
 	taken, err := q.ListTakenSpots(ctx, dbgen.ListTakenSpotsParams{PlaceID: d.ID, FromTime: row.StartsAt, UntilTime: row.FreeFrom})
 	if err != nil {
 		return b, err
 	}
+	held := d.heldFor(row.StartsAt, row.EndsAt, []uuid.UUID{row.UnitID})
 	// Spots above the limit are still taken after the office has lowered it.
-	for spot := int16(1); len(taken) < int(d.BookingsAtOnce) && spot <= d.BookingsAtOnce && row.Spot == 0; spot++ {
+	for spot := int16(1); len(taken)+held < int(d.BookingsAtOnce) && spot <= d.BookingsAtOnce && row.Spot == 0; spot++ {
 		if !slices.Contains(taken, spot) {
 			row.Spot = spot
 		}
+	}
+	if row.Spot == 0 && held > 0 {
+		return b, apperr.Conflict("TIME_TAKEN", "This time is kept for somebody from the waiting list. Choose another, or wait as well.")
 	}
 	if row.Spot == 0 {
 		return b, apperr.Conflict("TIME_TAKEN", "Someone else has just taken this time. Choose another.")
@@ -329,7 +336,38 @@ func (d details) take(ctx context.Context, q *dbgen.Queries, row dbgen.AddPlaceB
 			return b, err
 		}
 	}
+	if err := q.MarkWaitingBooked(ctx, dbgen.MarkWaitingBookedParams{PlaceID: b.PlaceID, UnitID: b.UnitID, FromTime: b.StartsAt, UntilTime: b.EndsAt}); err != nil {
+		return b, err
+	}
 	return b, happened(ctx, q, b, row.Status, nil, nil, &row.CreatedBy)
+}
+
+// withinLimit refuses a home that has booked as often as it may in the month of a time: this place, or all of its group.
+func (d details) withinLimit(ctx context.Context, q *dbgen.Queries, unitID uuid.UUID, start time.Time) error {
+	day := start.In(d.loc)
+	month := time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, d.loc)
+	next := month.AddDate(0, 1, 0)
+	if d.MaxPerMonth != nil {
+		n, err := q.CountPlaceBookings(ctx, dbgen.CountPlaceBookingsParams{PlaceID: d.ID, UnitID: unitID, FromTime: month, UntilTime: next})
+		if err != nil {
+			return err
+		}
+		if n >= int64(*d.MaxPerMonth) {
+			return apperr.Conflict("LIMIT_REACHED", fmt.Sprintf("Your home can book this at most %d times in a month.", *d.MaxPerMonth))
+		}
+	}
+	if d.GroupID == nil {
+		return nil
+	}
+	group, err := q.GetPlaceGroup(ctx, *d.GroupID)
+	if err != nil {
+		return err
+	}
+	n, err := q.CountGroupBookings(ctx, dbgen.CountGroupBookingsParams{GroupID: group.ID, UnitID: unitID, FromTime: month, UntilTime: next})
+	if err == nil && n >= int64(group.MaxPerMonth) {
+		err = apperr.Conflict("LIMIT_REACHED", fmt.Sprintf("Your home can book at most %d times in a month, counting all of these together: %s", group.MaxPerMonth, group.Name))
+	}
+	return err
 }
 
 // priced puts slots of the same price together.
@@ -672,6 +710,9 @@ func (s *Service) decide(ctx context.Context, p *authorization.Principal, id uui
 		if r.AmenityBooking.CreatedBy == p.UserID || slices.Contains(r.Owners, p.UserID) {
 			return errOwn
 		}
+		if _, err := q.LockPlace(ctx, r.AmenityBooking.PlaceID); err != nil {
+			return err
+		}
 		if r.AmenityBooking, err = q.LockPlaceBooking(ctx, id); err != nil {
 			return err
 		}
@@ -764,6 +805,9 @@ func decline(ctx context.Context, q *dbgen.Queries, r dbgen.GetPlaceBookingRow, 
 	if err := remindDeposit(ctx, q, r); err != nil {
 		return err
 	}
+	if err := offerFree(ctx, q, b.PlaceID); err != nil {
+		return err
+	}
 	return record(ctx, q, by, b.TenantID, b.SocietyID, "booking.decline", "place_booking", b.ID, title(r.AmenityPlace.Name, r.UnitCode, b.StartsAt, loc), nil)
 }
 
@@ -808,6 +852,10 @@ func (s *Service) Cancel(ctx context.Context, p *authorization.Principal, id uui
 		if err := v.Err(); err != nil {
 			return err
 		}
+		// The place first and then its bookings, as everywhere.
+		if _, err := q.LockPlace(ctx, b.PlaceID); err != nil {
+			return err
+		}
 		ids := []uuid.UUID{id}
 		if in.Later && b.SeriesID != nil {
 			rows, err := q.ListSeriesBookings(ctx, *b.SeriesID)
@@ -826,7 +874,7 @@ func (s *Service) Cancel(ctx context.Context, p *authorization.Principal, id uui
 					return err
 				}
 			}
-			return nil
+			return offerFree(ctx, q, b.PlaceID)
 		}
 		total := int64(0)
 		for _, one := range ids {
@@ -839,7 +887,7 @@ func (s *Service) Cancel(ctx context.Context, p *authorization.Principal, id uui
 		if total > in.KeepMinor {
 			return apperr.Conflict("COST_CHANGED", "Cancelling costs more now than before. Look at it again.")
 		}
-		return nil
+		return offerFree(ctx, q, b.PlaceID)
 	})
 }
 

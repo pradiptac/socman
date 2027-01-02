@@ -288,6 +288,8 @@ function Desk({ shift }: { shift: Shift }) {
 function answerOf(visit: DeskVisit, now: string): string {
   if (visit.status === "approved") return t("The household said yes.");
   if (visit.status === "denied") return t("The household said no.");
+  if (overdue(visit, now) && visit.kind === "scan")
+    return t("Nobody has answered. Call them, or enter the visitor yourself.");
   if (overdue(visit, now)) return t("Nobody has answered. You decide.");
   return t("Asked at {value}. The household can answer until {value2}.", {
     value: atTime(visit.asked_at),
@@ -335,7 +337,8 @@ function Waiting({
             </span>
           </Button>
         )}
-        {late && (
+        {/* Nobody but the visitor has said who this is, so the guard enters them anew. */}
+        {late && visit.kind !== "scan" && (
           <Button className={big} onClick={() => onShow("decide")}>
             {t("Let in with a reason")}
             {name}

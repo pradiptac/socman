@@ -66,7 +66,7 @@ func tallyGroup(a dbgen.ExportEntriesRow) string {
 		return "Cash-in-Hand"
 	case a.MoneyKind != nil:
 		return "Bank Accounts"
-	case purpose == Dues:
+	case purpose == Dues || purpose == Payers:
 		return "Sundry Debtors"
 	case purpose == Vendors:
 		return "Sundry Creditors"

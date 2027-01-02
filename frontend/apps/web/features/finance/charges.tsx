@@ -3,9 +3,10 @@
 import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useFieldArray } from "react-hook-form";
 import { z } from "zod";
 
-import { Checks, FormDialog, Input, Select, TextArea } from "@/components/forms";
+import { Checks, FormDialog, Input, Select, TextArea, type Form } from "@/components/forms";
 import { Badge, Button, Empty, Loaded, Notice, Panel, Section } from "@/components/ui";
 import { useBuildings } from "@/features/property/use-buildings";
 import { choices, codesOf, unitTypes, uses } from "@/features/property/words";
@@ -18,6 +19,7 @@ import { useDialogs } from "@/lib/use-dialogs";
 
 import { useAccounts } from "./data";
 import { useMeters } from "./meters";
+import { readMilli, showMilli } from "./readings";
 import { Taxes, useTaxes } from "./taxes";
 import { unitAmounts, unitAmountsHint } from "./unit-amounts-field";
 import { billable, chargeAmount, chargeMethods, typedMonth } from "./words";
@@ -140,6 +142,7 @@ const chargeForm = (currency: string) =>
       account_id: chosen("Choose an account."),
       method: z.enum(codesOf(chargeMethods)),
       amount_minor: optionalMoney(currency),
+      steps: z.array(z.object({ above: z.string(), price: optionalMoney(currency) })),
       units: z.string(),
       meter_id: z.string(),
       unit_types: z.array(z.enum(codesOf(unitTypes))),
@@ -156,6 +159,23 @@ const chargeForm = (currency: string) =>
     .refine((values) => values.method !== "by_meter" || values.meter_id, {
       path: ["meter_id"],
       message: "Choose what is counted.",
+    })
+    .superRefine(({ method, steps }, ctx) => {
+      if (method !== "by_meter") return;
+      steps.forEach((step, i) => {
+        const above = readMilli(step.above);
+        const before = i ? (readMilli(steps[i - 1]!.above) ?? 0) : 0;
+        if (!above || above <= before) {
+          const message = i
+            ? "Enter a number above the one before."
+            : "Enter a number, such as 10 or 12.5.";
+          ctx.addIssue({ code: "custom", path: ["steps", i, "above"], message });
+        }
+        if (!step.price) {
+          const message = "Enter more than zero.";
+          ctx.addIssue({ code: "custom", path: ["steps", i, "price"], message });
+        }
+      });
     })
     .refine((values) => values.method !== "by_unit" || values.units.trim(), {
       path: ["units"],
@@ -197,6 +217,10 @@ function ChargeForm({
         account_id: charge?.account_id ?? "",
         method: charge?.method ?? "per_unit",
         amount_minor: charge?.amount_minor ? typedMoney(charge.amount_minor, currency) : "",
+        steps: (charge?.steps ?? []).map((step) => ({
+          above: showMilli(step.above_milli),
+          price: typedMoney(step.price_minor, currency),
+        })),
         units: writeUnitAmounts(charge?.units ?? [], currency),
         meter_id: charge?.meter_id ?? "",
         unit_types: charge?.unit_types ?? [],
@@ -210,7 +234,17 @@ function ChargeForm({
       save={charge ? "Save changes" : "Add charge"}
       onClose={onClose}
       onSave={async (
-        { units, amount_minor, unit_types, building_ids, occupancy, tax_ids, meter_id, ...values },
+        {
+          units,
+          steps,
+          amount_minor,
+          unit_types,
+          building_ids,
+          occupancy,
+          tax_ids,
+          meter_id,
+          ...values
+        },
         key,
       ) => {
         const byUnit = values.method === "by_unit";
@@ -222,6 +256,13 @@ function ChargeForm({
           building_ids: !byUnit && building_ids.length ? building_ids : null,
           occupancy: !byUnit && occupancy.length ? occupancy : null,
           tax_ids,
+          steps:
+            values.method === "by_meter"
+              ? steps.map((step) => ({
+                  above_milli: readMilli(step.above)!,
+                  price_minor: step.price!,
+                }))
+              : null,
           meter_id: values.method === "by_meter" ? meter_id : null,
         };
         if (charge) {
@@ -296,9 +337,20 @@ function ChargeForm({
                       ? undefined
                       : method === "by_meter"
                         ? "For one of what the meter counts, such as 1,000 litres. A bill charges what was used between the last two readings."
-                        : "For one square foot or square metre. The area comes from the details of the unit."
+                        : method === "per_parking"
+                          ? "For one parking place. A home pays for each one that is given to it under “Parking”."
+                          : "For one square foot or square metre. The area comes from the details of the unit."
                   }
                 />
+                {method === "by_meter" && (
+                  <PriceSteps
+                    form={form}
+                    currency={currency}
+                    measure={
+                      meters.data?.find((meter) => meter.id === form.watch("meter_id"))?.measure
+                    }
+                  />
+                )}
                 <Checks
                   form={form}
                   name="unit_types"
@@ -352,6 +404,62 @@ function ChargeForm({
         );
       }}
     </FormDialog>
+  );
+}
+
+type ChargeFields = z.input<ReturnType<typeof chargeForm>>;
+
+/** Other prices for what is used above an amount, such as to make people save water. */
+function PriceSteps({
+  form,
+  currency,
+  measure = "",
+}: {
+  form: Form<ChargeFields>;
+  currency: string;
+  measure?: string;
+}) {
+  const { fields, append, remove } = useFieldArray({ control: form.control, name: "steps" });
+  return (
+    <fieldset className="space-y-3">
+      <legend className="font-medium">Another price for high use (optional)</legend>
+      <p className="text-sm text-muted-foreground">
+        The price above counts up to the first step. What one bill charges beyond it costs the price
+        of the step.
+      </p>
+      {fields.map((field, i) => (
+        <div
+          key={field.id}
+          role="group"
+          aria-label={`Step ${i + 1}`}
+          className="space-y-2 rounded-md bg-muted p-3"
+        >
+          <div className="grid grid-cols-2 items-start gap-3">
+            <Input
+              form={form}
+              name={`steps.${i}.above`}
+              inputMode="decimal"
+              label={measure ? `Above, in ${measure}` : "Above"}
+            />
+            <Input
+              form={form}
+              name={`steps.${i}.price`}
+              inputMode="decimal"
+              label={`Price in ${currency}`}
+            />
+          </div>
+          <Button variant="quiet" onClick={() => remove(i)}>
+            Remove this step<span className="sr-only">, step {i + 1}</span>
+          </Button>
+        </div>
+      ))}
+      {fields.length < 10 && (
+        <Button onClick={() => append({ above: "", price: "" })}>
+          <Plus aria-hidden />
+          Add a step
+        </Button>
+      )}
+    </fieldset>
   );
 }
 

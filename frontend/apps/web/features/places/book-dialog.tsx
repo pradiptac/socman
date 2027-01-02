@@ -5,7 +5,6 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { FormDialog, Input, Select, Tick } from "@/components/forms";
-import { SearchField } from "@/components/search-field";
 import { Field, Notice } from "@/components/ui";
 import { formatSpan } from "@/features/clubs/booking-list";
 import { unitChoices, useMyRecord } from "@/features/residents/use-my-record";
@@ -22,6 +21,7 @@ import { formatMoney, today } from "@/lib/format";
 import { count, say, t } from "@/lib/language";
 import { useCurrent } from "@/lib/session";
 
+import { AnyHome } from "./any-home";
 import { cancelRules, inARow, length } from "./words";
 
 const other = "other";
@@ -45,7 +45,7 @@ export function BookDialog({
   onClose: () => void;
   onDone: (id: string) => void;
 }) {
-  const { can, societyId } = useCurrent();
+  const { can } = useCurrent();
   const client = useQueryClient();
   const mine = useMyRecord();
   // Extras and a chosen unit are no fields of the form, so the key covers the whole request.
@@ -185,23 +185,8 @@ export function BookDialog({
               />
             )}
             {forOthers && fields.watch("unit_id") === other && (
-              <SearchField
-                label={t("Home")}
-                placeholder={t("Unit number or owner")}
-                list={t("Units found")}
-                another={t("Choose another unit")}
+              <AnyHome
                 error={homes.length === 0 ? fields.formState.errors.unit_id?.message : undefined}
-                queryKey={["unit-search", societyId]}
-                search={async (search) =>
-                  (
-                    await call(
-                      api.GET("/societies/{societyId}/units", {
-                        params: { path: { societyId }, query: { search } },
-                      }),
-                    )
-                  ).data
-                }
-                describe={(found) => [found.code, found.building_name]}
                 value={unit}
                 onChange={setUnit}
               />

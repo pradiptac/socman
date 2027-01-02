@@ -164,6 +164,11 @@ export function Who({ visit }: { visit: DeskVisit }) {
           })}
         </p>
       )}
+      {visit.kind === "scan" && !visit.entered_at && (
+        <p className="text-sm text-muted-foreground">
+          {t("Asked by scanning the code. Nobody has looked at them yet.")}
+        </p>
+      )}
       {visit.too_long && <Badge attention>{t("Inside for a long time")}</Badge>}
     </div>
   );

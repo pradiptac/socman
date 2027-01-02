@@ -99,7 +99,13 @@ export function VisitDetails({ id }: { id: string }) {
                           <span className="font-semibold">{eventKinds[event.kind]}</span>
                           <span className="text-muted-foreground">
                             {" "}
-                            {[atTime(event.occurred_at), event.gate_name, event.actor_name]
+                            {[
+                              atTime(event.occurred_at),
+                              event.gate_name,
+                              event.kind === "asked" && visit.kind === "scan"
+                                ? t("by the visitor, with the code at the gate")
+                                : event.actor_name,
+                            ]
                               .filter(Boolean)
                               .join(", ")}
                           </span>

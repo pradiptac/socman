@@ -12,12 +12,26 @@
 1. **Meters** (under Monthly bills), if you charge by use: enter the readings.
 2. **Monthly bills**: prepare, or let the app prepare them on a day that you choose in Settings. Look at the sum and at a few units. Submit.
    A charge can be for some buildings, or only for homes that are let. The bill still goes to the owner.
+   **Parking**: add a charge "For each parking place of a home". **Water or gas in steps**: add steps to a charge by meter, such as another price above 10. The steps count for each bill.
 3. The **treasurer** approves. The bills go out. Nobody approves their own.
 4. **Bank and cash**, the account, "Bring in a statement": choose the file of your bank, Excel or CSV. For each line the app says what it could be. You confirm it, record it as a payment, or set it aside. Without a file, enter payments under **Payments**, or many at once with **Bring in lists**, Payments: one file for each bank account. Choose a file only once; the app refuses payments that it has already. A payment goes to the oldest bill first.
 5. **Payments that owners reported**: look for the number at the bank. "It arrived" records it. A photo alone proves nothing.
 6. **Expenses**: add the receipt. Above the limit in Settings, it counts once a second person has approved it.
 7. **Bank and cash**: compare with the statement. What is left over is a mistake or on its way.
 8. **Statements**: trial balance, income and expenses, who owes. Then close the month.
+
+## Shops, towers and others without a home
+
+1. **Shops and others**, "Add somebody". Add what they pay each month, such as the rent of the shop.
+2. "Prepare the bills of a month". The treasurer approves, and the bills get their numbers (N1, N2).
+3. **Print them and hand them over.** The app sends these bills to nobody.
+4. Open the bill, "Record a payment". For a mistake: undo the payment, or cancel the whole bill. A second person approves.
+
+What they owe is not among the dues of homes. It is on the account "Owed by others".
+
+## Budget
+
+Enter it for the year. Below it you see each month beside what was spent. Choose an account to plan more for one month, such as painting in May; the others share what is left.
 
 ## Less to pay
 

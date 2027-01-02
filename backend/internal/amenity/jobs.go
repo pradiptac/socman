@@ -15,11 +15,14 @@ const (
 	eventBegins = "amenity.begins"
 	// eventEnded is also sent by finance, for a deposit that is entered after the booking.
 	eventEnded = "amenity.ended"
+	// eventOfferEnds is when a time that was offered to somebody in the waiting list goes to the next.
+	eventOfferEnds = "amenity.offer_ends"
+	eventLookAgain = "amenity.look_again"
 )
 
 // Handlers returns the background jobs of this package.
 func Handlers() map[string]outbox.Handler {
-	return map[string]outbox.Handler{eventBegins: {Run: declineUndecided}, eventEnded: {Run: afterwards}}
+	return map[string]outbox.Handler{eventBegins: {Run: declineUndecided}, eventEnded: {Run: afterwards}, eventOfferEnds: {Run: endOffer}, eventLookAgain: {Run: lookAgain}}
 }
 
 // watch queues what happens when a booking begins and ends.
@@ -38,17 +41,21 @@ func watch(ctx context.Context, q *dbgen.Queries, b dbgen.AmenityBooking) error 
 }
 
 func declineUndecided(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOutboxEvent) error {
-	b, err := q.LockPlaceBooking(ctx, e.AggregateID)
-	if err != nil || b.Status != requested {
-		if database.IsNoRows(err) {
-			return nil
-		}
-		return err
+	r, err := q.GetPlaceBooking(ctx, e.AggregateID)
+	if database.IsNoRows(err) {
+		return nil
 	}
-	r, err := q.GetPlaceBooking(ctx, b.ID)
 	if err != nil {
 		return err
 	}
+	if _, err := q.LockPlace(ctx, r.AmenityBooking.PlaceID); err != nil {
+		return err
+	}
+	b, err := q.LockPlaceBooking(ctx, e.AggregateID)
+	if err != nil || b.Status != requested {
+		return err
+	}
+	r.AmenityBooking = b
 	society, err := q.GetSociety(ctx, b.SocietyID)
 	if err != nil {
 		return err

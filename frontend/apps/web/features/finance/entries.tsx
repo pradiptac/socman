@@ -226,12 +226,13 @@ function EntryForm({
             form={form}
             currency={currency}
             accounts={accounts.data
-              // Only bills and payments change what units owe or have paid ahead.
+              // Only bills and payments change what others owe or have paid ahead.
               .filter(
                 (account) =>
                   account.status === "active" &&
                   account.purpose !== "dues" &&
-                  account.purpose !== "credit",
+                  account.purpose !== "credit" &&
+                  account.purpose !== "payers",
               )
               .map((account) => [account.id, `${account.code} ${account.name}`])}
           />
@@ -307,6 +308,7 @@ const places: Partial<Record<Entry["source"], [path: string, words: string]>> = 
   settlement: ["/payments", "Open the payment"],
   expense: ["/expenses", "Open the expense"],
   correction: ["/corrections", "Open the correction"],
+  payer_bill: ["/payer-bills", "Open the bill"],
 };
 
 export function EntryDetails({ id }: { id: string }) {

@@ -22,11 +22,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 
 import { Done } from "@/components/forms";
 import { Round, type Tone } from "@/components/round";
-import { Empty, Loaded, PageHeader, Panel, Section } from "@/components/ui";
+import { Button, Empty, Loaded, PageHeader, Panel, Section } from "@/components/ui";
 import { useClubs } from "@/features/clubs/data";
 import { clubDesk } from "@/features/clubs/frame";
 import { useApprovals } from "@/features/governance/approvals";
@@ -59,10 +59,21 @@ import {
   onlyWorker,
 } from "@/lib/navigation";
 import { gateGoesOn, useCurrent } from "@/lib/session";
+import { useDialogs } from "@/lib/use-dialogs";
 import { usePages } from "@/lib/use-pages";
 import { useQuery } from "@tanstack/react-query";
 
-import { Card, Lately, Overview, Standing } from "./overview";
+import { arrange } from "./arrange";
+import { ArrangeDialog } from "./arrange-dialog";
+import {
+  BudgetCard,
+  Card,
+  Lately,
+  Overview,
+  RepairsCard,
+  seesFigures,
+  WorkloadCard,
+} from "./overview";
 
 /** In a society: what is new and what waits. Elsewhere: the first screen of the person's role. */
 export function Home() {
@@ -100,43 +111,190 @@ export function Home() {
       <div className="space-y-8">
         {can("security.child_alert.manage") && gateGoesOn(me) && <InDanger />}
         {can("visitor.pass.create") && <AtTheGate />}
-        <Overview />
-        {/* The parts say by themselves whether there is something. Without any, the heading goes too. */}
-        <section aria-labelledby="for-you" className="not-has-[li]:hidden">
-          <h2 id="for-you" className="mb-3">
-            {t("For you")}
-          </h2>
-          <Panel>
-            <ul className="divide-y divide-border">
-              {can("security.material.approve") && <ThingsToDecide />}
-              {decides(can) && <Waiting />}
-              {can("community.advert.moderate") && <AdvertsToCheck />}
-              {can("community.advert.moderate") && <PostsToCheck />}
-              {can("security.override.review") && <InsideTooLong />}
-              {can("security.override.review") && <ToReview />}
-              {can("maintenance.ticket.create") && onlyResident(me) && <ToConfirm />}
-              {maintains(can) && <MaintenanceWork />}
-              {me.roles.includes("resident") && can("finance.invoice.view") && <ToPay />}
-              {can("club.club.view") && <ClubDues />}
-              {can("visitor.pass.create") && <MyParcels />}
-              {can("society.poll.answer") && <PollsToAnswer />}
-              <NewMessages />
-            </ul>
-          </Panel>
-        </section>
-        <QuickActions />
-        {/* Two columns that fill up by themselves, since nobody has all of these cards. */}
-        <div className="gap-6 lg:columns-2 [&>*]:mb-6 [&>*]:break-inside-avoid">
-          <Standing />
-          {can("property.unit.view") && onlyResident(me) && <MyUnits />}
-          {can("society.notice.view") && <LatestNotices />}
-          {can("society.committee.view") && <NextMeetings />}
-          <Lately />
-          {can("club.club.view") && <WhereYouWork />}
-          {can("property.move_request.create") && <OpenRequests />}
-        </div>
+        <Arranged />
       </div>
     </>
+  );
+}
+
+type Part = {
+  name: string;
+  /** What the person reads when they arrange the page. */
+  title: string;
+  may: boolean;
+  /** Cards stand beside each other on a wide screen. */
+  card?: boolean;
+  /** Something waits for the person there, so it can move but not go. */
+  stays?: boolean;
+  show: () => ReactNode;
+};
+
+/** What the page can show, in the order that it has until somebody changes it. */
+function useParts(): Part[] {
+  const { me, can } = useCurrent();
+  const office = !onlyResident(me);
+  return [
+    {
+      name: "figures",
+      title: t("How the society stands"),
+      may: seesFigures(me),
+      show: () => <Overview />,
+    },
+    { name: "for_you", title: t("For you"), may: true, stays: true, show: () => <ForYou /> },
+    {
+      name: "actions",
+      title: t("What you need most"),
+      may: !office,
+      show: () => <QuickActions />,
+    },
+    {
+      name: "budget",
+      title: t("Spent of the budget"),
+      may: office && can("finance.report.view") && can("finance.invoice.view"),
+      card: true,
+      show: () => <BudgetCard />,
+    },
+    {
+      name: "repairs",
+      title: t("Where repairs stand"),
+      may: office && maintains(can),
+      card: true,
+      show: () => <RepairsCard />,
+    },
+    {
+      name: "workload",
+      title: t("Who has repairs to do"),
+      may: office && can("maintenance.ticket.assign"),
+      card: true,
+      show: () => <WorkloadCard />,
+    },
+    {
+      name: "units",
+      title: t("Your units"),
+      may: !office && can("property.unit.view"),
+      card: true,
+      show: () => <MyUnits />,
+    },
+    {
+      name: "notices",
+      title: t("Notices"),
+      may: can("society.notice.view"),
+      card: true,
+      show: () => <LatestNotices />,
+    },
+    {
+      name: "meetings",
+      title: t("Next meetings"),
+      may: can("society.committee.view"),
+      card: true,
+      show: () => <NextMeetings />,
+    },
+    {
+      name: "latest",
+      title: t("What happened last"),
+      may: office,
+      card: true,
+      show: () => <Lately />,
+    },
+    {
+      name: "clubs",
+      title: t("Where you work"),
+      may: can("club.club.view"),
+      card: true,
+      show: () => <WhereYouWork />,
+    },
+    {
+      name: "requests",
+      title: t("Waiting for the office"),
+      may: can("property.move_request.create"),
+      card: true,
+      show: () => <OpenRequests />,
+    },
+  ].filter((part) => part.may);
+}
+
+/** The parts of the page in the order of the person, and the way to change it. */
+function Arranged() {
+  const { societyId } = useCurrent();
+  const parts = useParts();
+  const { open, done, show, close, finish } = useDialogs<{ name: "arrange" }>();
+  const { data, isError } = useQuery({
+    queryKey: ["start-page", societyId],
+    queryFn: async () => (await call(api.GET("/me/home"))).data,
+  });
+  // The usual order shows when the own one cannot be read. Before that, things would jump.
+  if (!data && !isError) return null;
+  const rows = arrange(parts, data);
+  const groups: Part[][] = [];
+  for (const { part, shown } of rows) {
+    if (!shown) continue;
+    const last = groups.at(-1);
+    if (part.card && last?.[0]!.card) last.push(part);
+    else groups.push([part]);
+  }
+  return (
+    <>
+      {groups.map((group) =>
+        group[0]!.card ? (
+          // Two columns that fill up by themselves, since nobody has all of these cards.
+          <div
+            key={group[0]!.name}
+            className="gap-6 empty:hidden lg:columns-2 [&>*]:mb-6 [&>*]:break-inside-avoid"
+          >
+            {group.map((part) => (
+              <Fragment key={part.name}>{part.show()}</Fragment>
+            ))}
+          </div>
+        ) : (
+          <Fragment key={group[0]!.name}>{group[0]!.show()}</Fragment>
+        ),
+      )}
+      <div>
+        <Done message={done} />
+        {data && (
+          <Button variant="quiet" onClick={() => show({ name: "arrange" })}>
+            {t("Arrange this page")}
+          </Button>
+        )}
+      </div>
+      {open && (
+        <ArrangeDialog
+          rows={rows.map(({ part, shown }) => ({ ...part, shown, usual: parts.indexOf(part) }))}
+          onClose={close}
+          onDone={finish}
+        />
+      )}
+    </>
+  );
+}
+
+/** What waits for the person. The parts say by themselves whether there is something. */
+function ForYou() {
+  const { me, can } = useCurrent();
+  return (
+    // Without any, the heading goes too.
+    <section aria-labelledby="for-you" className="not-has-[li]:hidden">
+      <h2 id="for-you" className="mb-3">
+        {t("For you")}
+      </h2>
+      <Panel>
+        <ul className="divide-y divide-border">
+          {can("security.material.approve") && <ThingsToDecide />}
+          {decides(can) && <Waiting />}
+          {can("community.advert.moderate") && <AdvertsToCheck />}
+          {can("community.advert.moderate") && <PostsToCheck />}
+          {can("security.override.review") && <InsideTooLong />}
+          {can("security.override.review") && <ToReview />}
+          {can("maintenance.ticket.create") && onlyResident(me) && <ToConfirm />}
+          {maintains(can) && <MaintenanceWork />}
+          {me.roles.includes("resident") && can("finance.invoice.view") && <ToPay />}
+          {can("club.club.view") && <ClubDues />}
+          {can("visitor.pass.create") && <MyParcels />}
+          {can("society.poll.answer") && <PollsToAnswer />}
+          <NewMessages />
+        </ul>
+      </Panel>
+    </section>
   );
 }
 
@@ -287,6 +445,11 @@ function AtTheGate() {
                     t("since {value}", { value: atTime(visit.created_at) }),
                   ].join(", ")}
                 </span>
+                {visit.kind === "scan" && (
+                  <span className="block text-sm text-muted-foreground">
+                    {t("They asked with the code at the gate. What they entered is not checked.")}
+                  </span>
+                )}
               </p>
               {/* Whoever has another role as well may see visitors of others. They answer on the next screen. */}
               {gateGoesOn(me) && onlyResident(me) && (

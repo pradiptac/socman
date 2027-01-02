@@ -35,7 +35,10 @@ const (
 	FromVendorBillCancelled = "vendor_bill_cancelled"
 	FromVendorPayment       = "vendor_payment"
 	FromDeposit             = "deposit"
-	manual                  = "manual"
+	// Bills for those who own no home, and what they paid.
+	FromPayerBill    = "payer_bill"
+	FromPayerPayment = "payer_payment"
+	manual           = "manual"
 )
 
 // Line is one side of an entry: a debit or a credit of one account.
@@ -319,7 +322,7 @@ func (in *NewJournal) check(ctx context.Context, q *dbgen.Queries, b dbgen.Finan
 		if err != nil {
 			return err
 		}
-		if purpose := deref(a.Purpose); slices.Contains([]string{Dues, Credit, Vendors, Deposits}, purpose) {
+		if purpose := deref(a.Purpose); slices.Contains([]string{Dues, Credit, Vendors, Deposits, Payers}, purpose) {
 			return Field(name, "Only bills, payments and deposits change this account.")
 		}
 	}

@@ -214,6 +214,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/me/home": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Show how you arranged your start page */
+    get: operations["getStartPage"];
+    /**
+     * Arrange your start page
+     * @description It counts for the society that you work in now.
+     */
+    put: operations["setStartPage"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/me/deletion": {
     parameters: {
       query?: never;
@@ -2756,6 +2777,66 @@ export interface paths {
     patch: operations["updateGate"];
     trace?: never;
   };
+  "/gates/{gateId}/ask-code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make a code with which visitors ask a home by themselves
+     * @description It is shown once, to be printed at the gate. A code that was made before stops working.
+     */
+    post: operations["makeGateAskCode"];
+    /** Turn off the code for visitors */
+    delete: operations["removeGateAskCode"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gate-asks/look": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Show a visitor where they are */
+    post: operations["lookAtGateCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/gate-asks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask a home whether you may come in
+     * @description The answer is always the same, also when there is no such home. The home has to agree, and the guard decides at the gate.
+     */
+    post: operations["askByGateCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/me/shift": {
     parameters: {
       query?: never;
@@ -4199,6 +4280,133 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/societies/{societyId}/place-groups": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Put places that are alike under one limit */
+    post: operations["addPlaceGroup"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/place-groups/{placeGroupId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeGroupId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a group of places
+     * @description The places stay, with only their own limit.
+     */
+    delete: operations["removePlaceGroup"];
+    options?: never;
+    head?: never;
+    /** Change a group of places */
+    patch: operations["changePlaceGroup"];
+    trace?: never;
+  };
+  "/places/{placeId}/holidays": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Close a place on whole days
+     * @description `BOOKED_TIMES` when something is booked and `cancel_bookings` is not true.
+     */
+    post: operations["closePlaceOnHolidays"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/place-waiting": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * List who waits for a time
+     * @description Residents get what their own home waits for.
+     */
+    get: operations["listPlaceWaiting"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/places/{placeId}/waiting": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Wait for a time that is taken
+     * @description When it becomes free, the first in line has 12 hours to book it.
+     */
+    post: operations["waitForPlace"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/place-waiting/{placeWaitingId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeWaitingId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Stop waiting for a time, or turn it down */
+    delete: operations["stopWaitingForPlace"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/place-closures/{placeClosureId}": {
     parameters: {
       query?: never;
@@ -5269,6 +5477,29 @@ export interface paths {
      * @description Requests that are already open keep their deadlines.
      */
     put: operations["setMaintenanceSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/maintenance-skills": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List who knows which kinds of work */
+    get: operations["listMaintenanceSkills"];
+    /**
+     * Set which kinds of work somebody knows
+     * @description New requests go first to somebody who knows the work and is on duty. A kind of work that nobody is listed for is known by all.
+     */
+    put: operations["setMaintenanceSkills"];
     post?: never;
     delete?: never;
     options?: never;
@@ -6906,6 +7137,249 @@ export interface paths {
      */
     put: operations["addExpenseReceipt"];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/payers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** List shops and others who pay without owning a home */
+    get: operations["listPayers"];
+    put?: never;
+    /** Add somebody who pays without owning a home */
+    post: operations["addPayer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payers/{payerId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a payer with their monthly amounts and bills */
+    get: operations["getPayer"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a payer
+     * @description Bills that are written already stay as they are.
+     */
+    patch: operations["changePayer"];
+    trace?: never;
+  };
+  "/payers/{payerId}/dues": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add an amount that a payer owes every month */
+    post: operations["addPayerDue"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payer-dues/{payerDueId}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerDueId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End a monthly amount */
+    post: operations["endPayerDue"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payer-dues/{payerDueId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerDueId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a monthly amount that is on no bill, or only on bills that were discarded or cancelled */
+    delete: operations["removePayerDue"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/books/{bookId}/payer-runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /** List the sets of bills for shops and others */
+    get: operations["listPayerRuns"];
+    put?: never;
+    /**
+     * Prepare bills for shops and others
+     * @description The monthly amounts of everybody, or one bill with lines of its own. Somebody else has to approve them.
+     */
+    post: operations["preparePayerBills"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payer-runs/{payerRunId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerRunId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a set of bills for shops and others */
+    get: operations["getPayerRun"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payer-runs/{payerRunId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve bills for shops and others
+     * @description Numbers and posts each bill. Not by whoever prepared them.
+     */
+    post: operations["approvePayerBills"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payer-runs/{payerRunId}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Refuse bills for shops and others */
+    post: operations["rejectPayerBills"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payer-runs/{payerRunId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerRunId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take back bills that nobody approved */
+    post: operations["withdrawPayerBills"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payer-bills/{payerBillId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerBillId: string;
+      };
+      cookie?: never;
+    };
+    /** Show a bill of a payer */
+    get: operations["getPayerBill"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payer-bills/{payerBillId}/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerBillId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enter money for a bill of a payer
+     * @description Never more than is open on the bill.
+     */
+    post: operations["recordPayerPayment"];
     delete?: never;
     options?: never;
     head?: never;
@@ -10097,6 +10571,32 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/books/{bookId}/budget-months": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Compare the budget with what was spent, month by month
+     * @description A yearly budget is split evenly over the months that nobody set by hand.
+     */
+    get: operations["getMonthlyBudget"];
+    /**
+     * Set some months of a budget by hand
+     * @description What is left of the year is split over the other months.
+     */
+    put: operations["setMonthlyBudget"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/societies/{societyId}/workplaces": {
     parameters: {
       query?: never;
@@ -13262,6 +13762,7 @@ export interface components {
         | "resolution"
         | "move_request"
         | "billing_run"
+        | "payer_run"
         | "correction"
         | "expense"
         | "vendor"
@@ -14873,6 +15374,8 @@ export interface components {
       /** Format: uuid */
       id: string;
       name: string;
+      /** @description A code hangs there with which visitors ask by themselves */
+      visitors_ask: boolean;
       /** @enum {string} */
       status: "active" | "closed";
       version: number;
@@ -14882,6 +15385,34 @@ export interface components {
        */
       building_id: string | null;
       building_name: string | null;
+    };
+    GateAskCode: {
+      /** Format: uuid */
+      id: string;
+      token: string;
+    };
+    GateAskToken: {
+      token: string;
+    };
+    GateAskPlace: {
+      society_name: string;
+      gate_name: string;
+    };
+    GateAsk: {
+      token: string;
+      /** @description The number of the home as the visitor knows it */
+      home: string;
+      visitor_name: string;
+      /** @enum {string} */
+      purpose: "guest" | "delivery" | "service" | "other";
+      party_size: number;
+      phone?: string | null;
+      registration?: string | null;
+    };
+    StartPage: {
+      /** @description In the order that the person wants. What is missing comes after them */
+      parts: string[];
+      hidden: string[];
     };
     NewGate: {
       name: string;
@@ -14946,7 +15477,7 @@ export interface components {
       /** Format: uuid */
       id: string;
       /** @enum {string} */
-      kind: "pass" | "walk_in" | "helper" | "override" | "society";
+      kind: "pass" | "walk_in" | "helper" | "override" | "society" | "scan";
       visitor_name: string;
       /** @enum {string} */
       purpose:
@@ -15183,7 +15714,7 @@ export interface components {
       /** Format: uuid */
       id: string;
       /** @enum {string} */
-      kind: "pass" | "walk_in" | "helper" | "override" | "society";
+      kind: "pass" | "walk_in" | "helper" | "override" | "society" | "scan";
       visitor_name: string;
       /** @enum {string} */
       purpose:
@@ -15255,7 +15786,7 @@ export interface components {
       /** Format: uuid */
       id: string;
       /** @enum {string} */
-      kind: "pass" | "walk_in" | "helper" | "override" | "society";
+      kind: "pass" | "walk_in" | "helper" | "override" | "society" | "scan";
       visitor_name: string;
       /** @enum {string} */
       purpose:
@@ -16063,11 +16594,24 @@ export interface components {
       /** @enum {string} */
       unit: "hours" | "days";
     };
+    WorkerSkills: {
+      /** Format: uuid */
+      user_id: string;
+      name: string;
+      category_ids: string[];
+    };
+    WorkerSkillsChange: {
+      /** Format: uuid */
+      user_id: string;
+      category_ids: string[];
+    };
     PlaceSettings: {
       block_late_dues: boolean;
       block_after_days: number;
       version: number;
       income: components["schemas"]["PlaceIncome"][];
+      /** @description Those of the helpdesk that are still to come */
+      holidays: components["schemas"]["PlaceHoliday"][];
     };
     PlaceSettingsChange: {
       block_late_dues: boolean;
@@ -16127,6 +16671,11 @@ export interface components {
       book_ahead_days: number;
       /** @description How often one home can book it in a month */
       max_per_month?: number | null;
+      /**
+       * Format: uuid
+       * @description The group of similar places whose limit counts as well
+       */
+      group_id?: string | null;
       can_repeat: boolean;
       free_cancel_hours: number;
       keep_percent: number;
@@ -16161,6 +16710,11 @@ export interface components {
       book_ahead_days: number;
       /** @description How often one home can book it in a month */
       max_per_month?: number | null;
+      /**
+       * Format: uuid
+       * @description The group of similar places whose limit counts as well
+       */
+      group_id?: string | null;
       can_repeat: boolean;
       free_cancel_hours: number;
       keep_percent: number;
@@ -16209,6 +16763,11 @@ export interface components {
       book_ahead_days: number;
       /** @description How often one home can book it in a month */
       max_per_month: number | null;
+      /**
+       * Format: uuid
+       * @description The group of similar places whose limit counts as well
+       */
+      group_id: string | null;
       can_repeat: boolean;
       free_cancel_hours: number;
       keep_percent: number;
@@ -16223,7 +16782,64 @@ export interface components {
     Places: {
       currency: string;
       items: components["schemas"]["Place"][];
+      groups: components["schemas"]["PlaceGroup"][];
       can: ("manage" | "book_for_others" | "approve" | "see_all")[];
+    };
+    NewPlaceGroup: {
+      name: string;
+      max_per_month: number;
+    };
+    PlaceGroupChange: {
+      name: string;
+      max_per_month: number;
+      version: number;
+    };
+    PlaceGroup: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description How often a home can book these places in a month, all counted together */
+      max_per_month: number;
+      version: number;
+    };
+    PlaceHoliday: {
+      /** Format: date */
+      day: string;
+      name: string;
+    };
+    PlaceHolidays: {
+      days: components["schemas"]["PlaceHoliday"][];
+      cancel_bookings?: boolean;
+    };
+    PlaceWaiting: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      place_id: string;
+      place_name: string;
+      /** Format: uuid */
+      unit_id: string;
+      unit_code: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      /**
+       * @description `offered` while the time is kept for this home
+       * @enum {string}
+       */
+      status: "waiting" | "offered";
+      /** Format: date-time */
+      offered_until: string | null;
+      /** @description How many asked earlier for some of this time */
+      ahead: number;
+    };
+    NewPlaceWaiting: {
+      /** Format: uuid */
+      unit_id: string;
+      /** Format: date-time */
+      starts_at: string;
+      slots: number;
     };
     PlaceSlot: {
       /**
@@ -17258,7 +17874,8 @@ export interface components {
         | "event"
         | "restaurant"
         | null
-        | "deposits";
+        | "deposits"
+        | "payers";
       /** @enum {string} */
       status: "active" | "closed";
       /**
@@ -17351,7 +17968,9 @@ export interface components {
         | "vendor_bill"
         | "vendor_bill_cancelled"
         | "vendor_payment"
-        | "deposit";
+        | "deposit"
+        | "payer_bill"
+        | "payer_payment";
       /** Format: int64 */
       total_minor: number;
       /** Format: date-time */
@@ -17408,7 +18027,9 @@ export interface components {
         | "vendor_bill"
         | "vendor_bill_cancelled"
         | "vendor_payment"
-        | "deposit";
+        | "deposit"
+        | "payer_bill"
+        | "payer_payment";
       /** Format: int64 */
       total_minor: number;
       /** Format: date-time */
@@ -17674,12 +18295,14 @@ export interface components {
       /** Format: uuid */
       account_id: string;
       /** @enum {string} */
-      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit" | "by_meter";
+      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit" | "by_meter" | "per_parking";
       /**
        * Format: int64
-       * @description For one unit, square metre, square foot or whole one of what a meter counts
+       * @description For one unit, square metre, square foot, parking place or whole one of what a meter counts
        */
       amount_minor: number | null;
+      /** @description For method by_meter, other prices for what one bill counts above an amount */
+      steps: components["schemas"]["PriceStep"][] | null;
       /** @description For method by_unit */
       units: components["schemas"]["UnitAmount"][] | null;
       /** @description Null for all kinds of units */
@@ -17709,17 +18332,28 @@ export interface components {
       /** @description How homes are used on the date of the bill. Null for all */
       occupancy: ("owner_occupied" | "rented" | "commercial" | "vacant")[] | null;
     };
+    PriceStep: {
+      /**
+       * Format: int64
+       * @description In thousandths of what the meter counts
+       */
+      above_milli: number;
+      /** Format: int64 */
+      price_minor: number;
+    };
     NewCharge: {
       name: string;
       /** Format: uuid */
       account_id: string;
       /** @enum {string} */
-      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit" | "by_meter";
+      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit" | "by_meter" | "per_parking";
       /**
        * Format: int64
-       * @description For one unit, square metre, square foot or whole one of what a meter counts
+       * @description For one unit, square metre, square foot, parking place or whole one of what a meter counts
        */
       amount_minor?: number | null;
+      /** @description For method by_meter, other prices for what one bill counts above an amount */
+      steps?: components["schemas"]["PriceStep"][] | null;
       /** @description For method by_unit */
       units?: components["schemas"]["UnitAmount"][] | null;
       /** @description Null for all kinds of units */
@@ -17750,12 +18384,14 @@ export interface components {
       /** Format: uuid */
       account_id: string;
       /** @enum {string} */
-      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit" | "by_meter";
+      method: "per_unit" | "per_sq_m" | "per_sq_ft" | "by_unit" | "by_meter" | "per_parking";
       /**
        * Format: int64
-       * @description For one unit, square metre, square foot or whole one of what a meter counts
+       * @description For one unit, square metre, square foot, parking place or whole one of what a meter counts
        */
       amount_minor?: number | null;
+      /** @description For method by_meter, other prices for what one bill counts above an amount */
+      steps?: components["schemas"]["PriceStep"][] | null;
       /** @description For method by_unit */
       units?: components["schemas"]["UnitAmount"][] | null;
       /** @description Null for all kinds of units */
@@ -18630,9 +19266,13 @@ export interface components {
         | "discount"
         | "deposit"
         | "deposit_return"
-        | "deposit_keep";
+        | "deposit_keep"
+        | "payer_bill"
+        | "payer_payment";
       subject_number: number;
       unit_code: string | null;
+      /** @description Who it is about when that is not a home */
+      payer: string | null;
       /** Format: int64 */
       amount_minor: number;
       reason: string;
@@ -18662,9 +19302,13 @@ export interface components {
         | "discount"
         | "deposit"
         | "deposit_return"
-        | "deposit_keep";
+        | "deposit_keep"
+        | "payer_bill"
+        | "payer_payment";
       subject_number: number;
       unit_code: string | null;
+      /** @description Who it is about when that is not a home */
+      payer: string | null;
       /** Format: int64 */
       amount_minor: number;
       reason: string;
@@ -18694,6 +19338,296 @@ export interface components {
       /** @description The number as people see it */
       subject_label: string;
     };
+    PayerListItem: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      kind: "shop" | "tower" | "advert" | "other";
+      /** @enum {string} */
+      status: "active" | "closed";
+      /**
+       * Format: int64
+       * @description For this month, before tax
+       */
+      monthly_minor: number;
+      /** Format: int64 */
+      open_minor: number;
+      /** Format: int64 */
+      overdue_minor: number;
+    };
+    NewPayer: {
+      name: string;
+      /** @enum {string} */
+      kind: "shop" | "tower" | "advert" | "other";
+      contact?: string | null;
+      phone?: string | null;
+      email?: string | null;
+      /** @description Stands on the bills */
+      address?: string | null;
+      /** @description Stands on the bills */
+      tax_number?: string | null;
+      note?: string | null;
+    };
+    PayerChange: {
+      name: string;
+      /** @enum {string} */
+      kind: "shop" | "tower" | "advert" | "other";
+      contact?: string | null;
+      phone?: string | null;
+      email?: string | null;
+      /** @description Stands on the bills */
+      address?: string | null;
+      /** @description Stands on the bills */
+      tax_number?: string | null;
+      note?: string | null;
+      /**
+       * @description Somebody who is closed gets no more bills
+       * @enum {string}
+       */
+      status: "active" | "closed";
+      version: number;
+    };
+    Payer: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      kind: "shop" | "tower" | "advert" | "other";
+      contact: string | null;
+      phone: string | null;
+      email: string | null;
+      /** @description Stands on the bills */
+      address: string | null;
+      /** @description Stands on the bills */
+      tax_number: string | null;
+      note: string | null;
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      /** @enum {string} */
+      status: "active" | "closed";
+      version: number;
+      dues: components["schemas"]["PayerDue"][];
+      bills: components["schemas"]["PayerBillItem"][];
+    };
+    NewPayerDue: {
+      name: string;
+      /** Format: uuid */
+      account_id: string;
+      /** Format: int64 */
+      amount_minor: number;
+      tax_ids?: string[] | null;
+      /**
+       * Format: date
+       * @description The first day of the month
+       */
+      first_month: string;
+      /**
+       * Format: date
+       * @description The first day of the last month
+       */
+      last_month?: string | null;
+    };
+    PayerDue: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: uuid */
+      account_id: string;
+      /** Format: int64 */
+      amount_minor: number;
+      tax_ids: string[] | null;
+      /**
+       * Format: date
+       * @description The first day of the month
+       */
+      first_month: string;
+      /**
+       * Format: date
+       * @description The first day of the last month
+       */
+      last_month: string | null;
+      account_name: string;
+      /**
+       * Format: date
+       * @description The last month that has a bill for it
+       */
+      billed_until: string | null;
+    };
+    PayerDueEnd: {
+      /** Format: date */
+      last_month: string;
+    };
+    PayerBillItem: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      payer_id: string;
+      /** @description The number as people see it. Null until somebody approved the bill */
+      label: string | null;
+      bill_to: string;
+      /** Format: date */
+      issue_on: string;
+      /** Format: date */
+      due_on: string;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      /** Format: int64 */
+      open_minor: number;
+      /** @enum {string} */
+      status: "draft" | "published" | "cancelled" | "discarded";
+      title: string;
+    };
+    PayerRunItem: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * Format: date
+       * @description Null for a single bill
+       */
+      month: string | null;
+      title: string;
+      /** @enum {string} */
+      status: "in_review" | "published" | "discarded";
+      bills: number;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      open_minor: number;
+      /** Format: date-time */
+      created_at: string;
+    };
+    NewPayerRun: {
+      /**
+       * Format: date
+       * @description The monthly amounts of this month. Without one it is a single bill
+       */
+      month?: string | null;
+      /**
+       * Format: uuid
+       * @description For a single bill with lines of its own
+       */
+      payer_id?: string | null;
+      title?: string;
+      /** Format: date */
+      issue_on: string;
+      /**
+       * Format: date
+       * @description Follows from the rules of the book when it is left out
+       */
+      due_on?: string | null;
+      lines?: components["schemas"]["PayerLine"][] | null;
+    };
+    PayerLine: {
+      description: string;
+      /** Format: uuid */
+      account_id: string;
+      /** Format: int64 */
+      amount_minor: number;
+      tax_ids?: string[] | null;
+    };
+    PayerRun: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      book_id: string;
+      currency: string;
+      /**
+       * Format: date
+       * @description Null for a single bill
+       */
+      month: string | null;
+      title: string;
+      /** @enum {string} */
+      status: "in_review" | "published" | "discarded";
+      created_by: string;
+      /** Format: date-time */
+      created_at: string;
+      bills: components["schemas"]["PayerBillItem"][];
+      decisions: components["schemas"]["Decision"][];
+    };
+    PayerBill: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      payer_id: string;
+      /** @description The number as people see it. Null until somebody approved the bill */
+      label: string | null;
+      bill_to: string;
+      /** Format: date */
+      issue_on: string;
+      /** Format: date */
+      due_on: string;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      /** Format: int64 */
+      open_minor: number;
+      /** @enum {string} */
+      status: "draft" | "published" | "cancelled" | "discarded";
+      title: string;
+      /** Format: uuid */
+      book_id: string;
+      /** Format: uuid */
+      run_id: string;
+      /**
+       * Format: date
+       * @description Null for a single bill
+       */
+      month: string | null;
+      currency: string;
+      issuer: components["schemas"]["LegalEntity"];
+      address: string | null;
+      tax_number: string | null;
+      lines: components["schemas"]["PayerBillLine"][];
+      payments: components["schemas"]["PayerPayment"][];
+      /** Format: uuid */
+      entry_id: string | null;
+      /**
+       * Format: uuid
+       * @description A request to cancel it that nobody has decided yet
+       */
+      correction_id: string | null;
+    };
+    PayerBillLine: {
+      description: string;
+      account_name: string;
+      /** Format: int64 */
+      amount_minor: number;
+      is_tax: boolean;
+    };
+    PayerPayment: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** Format: date */
+      received_on: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      reference: string | null;
+      /** Format: int64 */
+      amount_minor: number;
+      /** @enum {string} */
+      status: "received" | "reversed";
+      money_account: string;
+      /** Format: uuid */
+      correction_id: string | null;
+    };
+    NewPayerPayment: {
+      /** Format: uuid */
+      money_account_id: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      reference?: string | null;
+      /** Format: date */
+      received_on: string;
+      /** Format: int64 */
+      amount_minor: number;
+    };
     NewCorrection: {
       /**
        * @description What is undone, or that it is a refund
@@ -18709,7 +19643,9 @@ export interface components {
         | "discount"
         | "deposit"
         | "deposit_return"
-        | "deposit_keep";
+        | "deposit_keep"
+        | "payer_bill"
+        | "payer_payment";
       /** Format: uuid */
       subject_id: string;
       reason: string;
@@ -19780,6 +20716,52 @@ export interface components {
       year_id: string;
       year: string;
       lines: components["schemas"]["BudgetLine"][];
+    };
+    MonthlyBudget: {
+      /** Format: uuid */
+      year_id: string;
+      year: string;
+      months: string[];
+      lines: components["schemas"]["MonthlyBudgetLine"][];
+    };
+    MonthlyBudgetLine: {
+      /** Format: uuid */
+      account_id: string;
+      code: string;
+      name: string;
+      /** Format: int64 */
+      budget_minor: number | null;
+      /** @description One for each month of the year, in order */
+      months: components["schemas"]["BudgetMonth"][];
+    };
+    BudgetMonth: {
+      /**
+       * Format: int64
+       * @description Null for an account without a budget
+       */
+      planned_minor: number | null;
+      /** Format: int64 */
+      spent_minor: number;
+      by_hand: boolean;
+    };
+    MonthlyBudgetChange: {
+      /** Format: uuid */
+      year_id: string;
+      /** Format: uuid */
+      account_id: string;
+      months: components["schemas"]["BudgetMonthAmount"][];
+    };
+    BudgetMonthAmount: {
+      /**
+       * Format: date
+       * @description The first day of the month
+       */
+      month: string;
+      /**
+       * Format: int64
+       * @description Null to let the month follow the others
+       */
+      amount_minor?: number | null;
     };
     BudgetAmount: {
       /** Format: uuid */
@@ -22242,6 +23224,58 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getStartPage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["StartPage"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  setStartPage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartPage"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
     };
   };
@@ -27133,6 +28167,115 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  makeGateAskCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GateAskCode"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  removeGateAskCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        gateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  lookAtGateCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GateAskToken"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GateAskPlace"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  askByGateCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GateAsk"];
+      };
+    };
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
   getMyShift: {
     parameters: {
       query?: never;
@@ -29597,6 +30740,210 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  addPlaceGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPlaceGroup"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removePlaceGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeGroupId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  changePlaceGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeGroupId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaceGroupChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  closePlaceOnHolidays: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaceHolidays"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listPlaceWaiting: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlaceWaiting"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  waitForPlace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPlaceWaiting"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  stopWaitingForPlace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        placeWaitingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
   reopenPlace: {
     parameters: {
       query?: never;
@@ -31463,6 +32810,63 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listMaintenanceSkills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["WorkerSkills"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setMaintenanceSkills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WorkerSkillsChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
     };
   };
@@ -34597,6 +36001,462 @@ export interface operations {
       413: components["responses"]["TooLarge"];
       422: components["responses"]["Invalid"];
       429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  listPayers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PayerListItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addPayer: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPayer"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPayer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Payer"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  changePayer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayerChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addPayerDue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPayerDue"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  endPayerDue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerDueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayerDueEnd"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  removePayerDue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerDueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listPayerRuns: {
+    parameters: {
+      query?: {
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PayerRunItem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  preparePayerBills: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPayerRun"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getPayerRun: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PayerRun"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  approvePayerBills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  rejectPayerBills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reason"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  withdrawPayerBills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerRunId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  getPayerBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerBillId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PayerBill"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  recordPayerPayment: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Repeating a request with the same key within 24 hours returns the first answer and does nothing else. */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        payerBillId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPayerPayment"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
     };
   };
   listCorrections: {
@@ -40438,6 +42298,67 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["BudgetChange"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getMonthlyBudget: {
+    parameters: {
+      query?: {
+        year_id?: string;
+      };
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MonthlyBudget"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setMonthlyBudget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bookId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MonthlyBudgetChange"];
       };
     };
     responses: {

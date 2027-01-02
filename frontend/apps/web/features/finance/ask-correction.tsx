@@ -39,7 +39,7 @@ export function AskToUndo({
   onDone,
 }: {
   bookId: string;
-  kind: "invoice" | "payment" | "expense" | "journal" | "deposit";
+  kind: "invoice" | "payment" | "expense" | "journal" | "deposit" | "payer_bill" | "payer_payment";
   subjectId: string;
   title: string;
   children?: ReactNode;

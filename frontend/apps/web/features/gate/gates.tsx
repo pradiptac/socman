@@ -2,6 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { z } from "zod";
 
 import { ActionDialog, Done, FormDialog, Input, Select, type Form } from "@/components/forms";
@@ -25,11 +26,12 @@ import { usePages } from "@/lib/use-pages";
 
 import { newDeviceKey, readServerKey } from "./offline/seal";
 import { forgetDevice, readDevice, saveDevice } from "./offline/store";
+import { Poster } from "./poster";
 import { atTime } from "./words";
 
 type Open =
   | { name: "add" }
-  | { name: "edit" | "close" | "open" | "register"; gate: Gate }
+  | { name: "edit" | "close" | "open" | "register" | "code" | "uncode"; gate: Gate }
   | { name: "withdraw"; device: GateDevice }
   | { name: "end"; shift: Shift };
 
@@ -51,8 +53,11 @@ export function Gates() {
   const { can, may, societyId } = useCurrent();
   const { open, done, show, close, finish } = useDialogs<Open>();
   const gates = useGates();
+  // The code is told once, so it waits here until somebody has printed it.
+  const [poster, setPoster] = useState<{ gate: Gate; token: string }>();
   const manages = may("security.gate.manage");
   const prepares = may("security.device.manage");
+  if (poster) return <Poster {...poster} onBack={() => setPoster(undefined)} />;
   return (
     <>
       <PageHeader
@@ -88,6 +93,11 @@ export function Gates() {
                             Desk of {gate.building_name}
                           </span>
                         )}
+                        {gate.visitors_ask && (
+                          <span className="block text-sm font-normal text-muted-foreground">
+                            Visitors can scan a code here and ask the home by themselves
+                          </span>
+                        )}
                       </p>
                       <div className="flex flex-wrap gap-x-4">
                         {prepares && gate.status === "active" && !gate.building_id && (
@@ -97,6 +107,20 @@ export function Gates() {
                         )}
                         {manages && (
                           <>
+                            {gate.status === "active" && !gate.building_id && (
+                              <Button variant="quiet" onClick={() => show({ name: "code", gate })}>
+                                {gate.visitors_ask ? "New code for visitors" : "Code for visitors"}
+                                <span className="sr-only"> at {gate.name}</span>
+                              </Button>
+                            )}
+                            {gate.visitors_ask && (
+                              <Button
+                                variant="quiet"
+                                onClick={() => show({ name: "uncode", gate })}
+                              >
+                                Turn the code off<span className="sr-only"> at {gate.name}</span>
+                              </Button>
+                            )}
                             <Button variant="quiet" onClick={() => show({ name: "edit", gate })}>
                               Change<span className="sr-only"> {gate.name}</span>
                             </Button>
@@ -166,6 +190,49 @@ export function Gates() {
             </>
           )}
         </FormDialog>
+      )}
+      {open?.name === "code" && (
+        <ActionDialog
+          title={`Make a code for visitors at ${open.gate.name}?`}
+          confirm="Make the code"
+          tone="primary"
+          onClose={close}
+          onSave={async () => {
+            const { data } = await call(
+              api.POST("/gates/{gateId}/ask-code", {
+                params: { path: { gateId: open.gate.id } },
+              }),
+            );
+            setPoster({ gate: open.gate, token: data.token });
+            await finish("");
+          }}
+        >
+          <p>
+            You print it and put it up at the gate. Visitors scan it with their phone, enter their
+            name and the number of the home, and the home is asked. The home has to agree, and the
+            guard still decides who comes in.
+          </p>
+          {open.gate.visitors_ask && (
+            <p className="mt-3 font-medium">The code that hangs there now stops working.</p>
+          )}
+        </ActionDialog>
+      )}
+      {open?.name === "uncode" && (
+        <ActionDialog
+          title={`Turn off the code at ${open.gate.name}?`}
+          confirm="Turn it off"
+          onClose={close}
+          onSave={async () => {
+            await call(
+              api.DELETE("/gates/{gateId}/ask-code", {
+                params: { path: { gateId: open.gate.id } },
+              }),
+            );
+            await finish("The code no longer works. Take the printed one down.");
+          }}
+        >
+          <p>Visitors then ask the guard again, who asks the home.</p>
+        </ActionDialog>
       )}
       {open?.name === "close" && (
         <ActionDialog

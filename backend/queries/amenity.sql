@@ -25,16 +25,16 @@ SELECT * FROM amenity.places WHERE id = @id FOR UPDATE;
 
 -- name: CreatePlace :one
 INSERT INTO amenity.places (tenant_id, society_id, name, description, rules, slot_minutes, max_slots, gap_minutes, bookings_at_once, max_people,
-    price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, can_repeat, free_cancel_hours, keep_percent)
+    price_minor, book_id, account_id, deposit_minor, needs_approval, book_ahead_days, max_per_month, group_id, can_repeat, free_cancel_hours, keep_percent)
 VALUES (@tenant_id, @society_id, @name, @description, @rules, @slot_minutes, @max_slots, @gap_minutes, @bookings_at_once, @max_people,
-    @price_minor, @book_id, @account_id, @deposit_minor, @needs_approval, @book_ahead_days, @max_per_month, @can_repeat, @free_cancel_hours, @keep_percent)
+    @price_minor, @book_id, @account_id, @deposit_minor, @needs_approval, @book_ahead_days, @max_per_month, @group_id, @can_repeat, @free_cancel_hours, @keep_percent)
 RETURNING id;
 
 -- name: UpdatePlace :execrows
 UPDATE amenity.places SET name = @name, description = @description, rules = @rules, slot_minutes = @slot_minutes, max_slots = @max_slots,
     gap_minutes = @gap_minutes, bookings_at_once = @bookings_at_once, max_people = @max_people, price_minor = @price_minor, book_id = @book_id,
     account_id = @account_id, deposit_minor = @deposit_minor, needs_approval = @needs_approval, book_ahead_days = @book_ahead_days,
-    max_per_month = @max_per_month, can_repeat = @can_repeat, free_cancel_hours = @free_cancel_hours, keep_percent = @keep_percent,
+    max_per_month = @max_per_month, group_id = @group_id, can_repeat = @can_repeat, free_cancel_hours = @free_cancel_hours, keep_percent = @keep_percent,
     status = @status, version = version + 1
 WHERE id = @id AND version = @version;
 
@@ -180,3 +180,93 @@ FROM amenity.places p JOIN platform.societies s ON s.id = p.society_id
 LEFT JOIN amenity.bookings b ON b.place_id = p.id AND (b.starts_at AT TIME ZONE s.timezone)::date BETWEEN @from_day::date AND @until_day::date
 WHERE p.society_id = @society_id
 GROUP BY p.id ORDER BY lower(p.name);
+
+-- name: ListPlaceGroups :many
+SELECT id, name, max_per_month, version FROM amenity.place_groups WHERE society_id = @society_id ORDER BY lower(name);
+
+-- name: GetPlaceGroup :one
+SELECT * FROM amenity.place_groups WHERE id = @id;
+
+-- name: LockPlaceGroup :one
+-- Whoever books a place of a group holds the group too, so that a home cannot pass the limit at two places at once.
+SELECT * FROM amenity.place_groups WHERE id = @id FOR UPDATE;
+
+-- name: CreatePlaceGroup :one
+INSERT INTO amenity.place_groups (tenant_id, society_id, name, max_per_month) VALUES (@tenant_id, @society_id, @name, @max_per_month) RETURNING id;
+
+-- name: UpdatePlaceGroup :execrows
+UPDATE amenity.place_groups SET name = @name, max_per_month = @max_per_month, version = version + 1 WHERE id = @id AND version = @version;
+
+-- name: LeavePlaceGroup :exec
+UPDATE amenity.places SET group_id = NULL, version = version + 1 WHERE group_id = @group_id::uuid;
+
+-- name: DeletePlaceGroup :exec
+DELETE FROM amenity.place_groups WHERE id = @id;
+
+-- name: CountGroupBookings :one
+SELECT count(*) FROM amenity.bookings b JOIN amenity.places p ON p.id = b.place_id
+WHERE p.group_id = @group_id::uuid AND b.unit_id = @unit_id AND b.status IN ('requested', 'booked') AND b.starts_at >= @from_time::timestamptz AND b.starts_at < @until_time::timestamptz;
+
+-- name: ListHeldTimes :many
+-- Times that were offered to somebody in the waiting list, and who that is.
+SELECT unit_id, starts_at, ends_at, offered_until FROM amenity.waiting WHERE place_id = @place_id AND status = 'offered' AND offered_until > now();
+
+-- name: ListUnitsOfHost :many
+SELECT DISTINCT unit_id FROM property.unit_hosts WHERE society_id = @society_id AND user_id = @user_id::uuid;
+
+-- name: ListWaitingAt :many
+-- The line for a place, for somebody who holds its row.
+SELECT * FROM amenity.waiting WHERE place_id = @place_id AND status IN ('waiting', 'offered') AND starts_at > now() ORDER BY created_at, id;
+
+-- name: CountWaitingOf :one
+SELECT count(*) FROM amenity.waiting w WHERE w.unit_id = @unit_id AND w.status IN ('waiting', 'offered') AND w.starts_at > now()
+    AND EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = w.unit_id AND h.since = w.household_since);
+
+-- name: LeaveWaitingOfOthers :execrows
+-- The entries of a household that has left the home, at a place whose row the caller holds.
+UPDATE amenity.waiting w SET status = 'left' WHERE w.place_id = @place_id AND w.unit_id = @unit_id AND w.status IN ('waiting', 'offered')
+    AND NOT EXISTS (SELECT 1 FROM property.unit_hosts h WHERE h.unit_id = w.unit_id AND h.since = w.household_since);
+
+-- name: QueueWaitingPlaces :exec
+-- Runs across all customers. A place whose last look is still to come gets no second one.
+INSERT INTO integrations.outbox_events (tenant_id, aggregate_type, aggregate_id, event_type)
+SELECT DISTINCT w.tenant_id, 'place', w.place_id, @event_type::text FROM amenity.waiting w
+WHERE w.status IN ('waiting', 'offered') AND w.starts_at > now()
+    AND NOT EXISTS (SELECT 1 FROM integrations.outbox_events e WHERE e.aggregate_id = w.place_id AND e.event_type = @event_type::text
+        AND e.processed_at IS NULL AND e.dead_lettered_at IS NULL);
+
+-- name: LockPlacesOfGroup :many
+SELECT id FROM amenity.places WHERE group_id = @group_id::uuid ORDER BY id FOR UPDATE;
+
+-- name: HasPlaceBooking :one
+SELECT EXISTS (SELECT 1 FROM amenity.bookings WHERE place_id = @place_id AND unit_id = @unit_id AND status IN ('requested', 'booked')
+    AND starts_at < @until_time::timestamptz AND ends_at > @from_time::timestamptz);
+
+-- name: AddWaiting :one
+INSERT INTO amenity.waiting (tenant_id, society_id, place_id, unit_id, household_since, starts_at, ends_at, created_by)
+VALUES (@tenant_id, @society_id, @place_id, @unit_id, @household_since, @starts_at, @ends_at, @created_by) RETURNING *;
+
+-- name: GetWaiting :one
+SELECT w.*, p.name AS place_name, u.code AS unit_code,
+    ARRAY(SELECT h.user_id FROM property.unit_hosts h WHERE h.unit_id = w.unit_id AND (h.since = w.household_since OR h.user_id = w.created_by) AND h.user_id IS NOT NULL)::uuid[] AS owners
+FROM amenity.waiting w JOIN amenity.places p ON p.id = w.place_id JOIN property.units u ON u.id = w.unit_id WHERE w.id = @id;
+
+-- name: MoveWaiting :execrows
+UPDATE amenity.waiting SET status = @to_status, offered_until = @offered_until WHERE id = @id AND status IN ('waiting', 'offered');
+
+-- name: MarkWaitingBooked :exec
+-- The home has booked at the time that it waited for.
+UPDATE amenity.waiting SET status = 'booked' WHERE place_id = @place_id AND unit_id = @unit_id AND status IN ('waiting', 'offered')
+    AND starts_at < @until_time::timestamptz AND ends_at > @from_time::timestamptz;
+
+-- name: ListPlaceWaiting :many
+-- Without only_for it is everything, for those who look after the places. Ahead is how many asked earlier for some of this time.
+SELECT w.id, w.place_id, p.name AS place_name, w.unit_id, u.code AS unit_code, w.starts_at, w.ends_at,
+    (CASE WHEN w.status = 'offered' AND w.offered_until <= now() THEN 'waiting' ELSE w.status END)::text AS status, w.offered_until,
+    (SELECT count(*) FROM amenity.waiting e WHERE e.place_id = w.place_id AND e.status IN ('waiting', 'offered') AND e.created_at < w.created_at
+        AND e.starts_at < w.ends_at AND e.ends_at > w.starts_at) AS ahead
+FROM amenity.waiting w JOIN amenity.places p ON p.id = w.place_id JOIN property.units u ON u.id = w.unit_id
+WHERE w.society_id = @society_id AND w.status IN ('waiting', 'offered') AND w.starts_at > now()
+    AND (sqlc.narg('only_for')::uuid IS NULL OR EXISTS (SELECT 1 FROM property.unit_hosts h
+        WHERE h.unit_id = w.unit_id AND h.user_id = sqlc.narg('only_for')::uuid AND (h.since = w.household_since OR h.user_id = w.created_by)))
+ORDER BY w.starts_at, w.created_at LIMIT 500;

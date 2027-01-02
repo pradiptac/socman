@@ -7,7 +7,7 @@ names what is missing. How other programs talk to the same functions is in [API.
 - **For** names who usually uses it. What each role may do exactly: [roles and permissions](docs/architecture/rbac-matrix.md). A society can make roles of its own.
 - What has a limit or waits for somebody is said beside it, and [at the end](#what-waits-for-somebody).
 
-State of 27 December 2026. **Not open for real customers yet:** [what is missing](docs/operations/release-readiness.md).
+State of 2 January 2027. **Not open for real customers yet:** [what is missing](docs/operations/release-readiness.md).
 
 ## Signing in and your account
 
@@ -18,7 +18,7 @@ State of 27 December 2026. **Not open for real customers yet:** [what is missing
 | Your devices | See where you are signed in, and sign a device out | Everybody | `/security` |
 | Several societies in one login | Change between societies, clubs and companies. The name plate and its colour show where you are | Everybody | `/workspaces` |
 | Languages | English, Hindi, Kannada and Marathi for residents, guards and technicians. Office screens are in English. No native speaker has read the translations yet | Everybody | `/language` |
-| Home | What waits for you. For the office also dues, repairs, staff at work, decisions and the budget | Everybody | `/` |
+| Home | What waits for you. For the office also dues, repairs, staff at work, decisions and the budget. Everybody chooses what stands first and what is left out; an emergency, visitors at the gate and what waits for you always stay | Everybody | `/` |
 | Your details | Phone number, whom to call in an emergency, and what neighbours may see | Residents | `/my-details` |
 | Delete your account | In the app and on a public page, which says what the society keeps | Everybody | `/delete-my-account`, `/delete-account` |
 | Privacy and house rules | What is kept and why; how to write to each other. The privacy page is a draft | Everybody | `/privacy`, `/house-rules` |
@@ -33,7 +33,7 @@ State of 27 December 2026. **Not open for real customers yet:** [what is missing
 | Rental agreements | From when to when, with the signed copy. A reminder 60 and 15 days before the end. Only the office, the owner and the main contact of the household see it | Office, owners, tenants | `/rental-agreements`, and on the page of the unit |
 | Bring in lists | Units, owners, residents, vehicles, unpaid dues and payments from Excel. All mistakes are shown, and nothing is saved until you say so | Office | `/bring-in` |
 | Vehicles | Register them, and find whose vehicle it is | Residents, office | `/vehicles` |
-| Parking | Places of units and of visitors. No fees | Office | `/parking` |
+| Parking | Places of units and of visitors. A monthly fee can go on the bill by itself, as a charge under “Monthly bills” | Office | `/parking` |
 | Neighbours | Only those who agreed to be listed | Residents | `/neighbours` |
 | Pets | With vaccinations and a reminder | Residents | `/pets` |
 
@@ -43,9 +43,10 @@ State of 27 December 2026. **Not open for real customers yet:** [what is missing
 |---|---|---|---|
 | Visitors | Invite with a code or QR code, once or repeatedly, also overnight. Answer the gate from the phone | Residents | `/visitors`, `/visits/…` |
 | Pass of a visitor | The page that a visitor opens from the link, without signing in | Visitors | `/pass` |
+| Asking at the gate | A visitor scans a printed code and asks the home without an account. The home must agree, and the guard still decides. Nobody learns whether a home exists. No SMS is sent for it. Off until the office makes the code under “Gates” | Visitors | `/ask` |
 | The gate | Shifts, scanning, asking the home, several visitors at once, deliveries, visits to the society itself, and a second check at the desk of a building | Guards | `/gate` |
 | Gate without internet | Checks codes and keeps entries, and sends them when the connection is back | Guards | `/gate/offline` |
-| Gates and shifts | Add gates, see who works, prepare or withdraw a device | Supervisor, office | `/gates` |
+| Gates and shifts | Add gates, see who works, prepare or withdraw a device, print the code for visitors | Supervisor, office | `/gates` |
 | Gate log | Who came in without an answer of the home, and why | Supervisor | `/gate-log` |
 | Not let in | People who must not come in, with a reason and an end | Supervisor | `/blocklist` |
 | Household help | Register helpers, see when they come and go, rate them, and find one who agreed to be found | Residents, guards | `/helpers`, `/find-help` |
@@ -61,10 +62,10 @@ State of 27 December 2026. **Not open for real customers yet:** [what is missing
 
 | Feature | What it does | For | Screens |
 |---|---|---|---|
-| Requests | By kind and, if the society wants, in more detail, such as a blocked drain. With photos, a deadline, reopening and a rating. Given by itself to whoever has the least work | Residents, office | `/maintenance` |
+| Requests | By kind and, if the society wants, in more detail, such as a blocked drain. With photos, a deadline, reopening and a rating. Given by itself to somebody who knows the work and is on duty, or else to whoever has the least work | Residents, office | `/maintenance` |
 | Work | A board with a column for each stage. Works without internet | Technicians, supervisors | `/work` |
 | Teams | Who works in which team | Maintenance manager | `/teams` |
-| Late requests | Reported to four levels, one after the other. Working time, holidays, kinds of requests and their details | Maintenance manager | `/maintenance-settings` |
+| Late requests | Reported to four levels, one after the other. Working time, holidays, kinds of requests and their details, and who knows which work | Maintenance manager | `/maintenance-settings` |
 | Equipment | Papers, history, costs and meter readings | Maintenance manager | `/equipment` |
 | Regular work | Requests that come by themselves each month or year, with a checklist | Maintenance manager | `/plans` |
 | Contracts | With a reminder before they end | Maintenance manager | `/contracts` |
@@ -75,14 +76,15 @@ State of 27 December 2026. **Not open for real customers yet:** [what is missing
 | Feature | What it does | For | Screens |
 |---|---|---|---|
 | Your bills | Bills, receipts, what is owed, a UPI code to scan, and "I have paid this" | Owners | `/my-bills` |
-| Monthly bills | By unit, area or meter, for all homes, some buildings or only homes that are let, with tax for each charge. Prepared by themselves on a day; a second person approves | Accountant, treasurer | `/billing`, `/bills` |
-| Dues | Who owes what, and since when | Accountant, treasurer | `/dues` |
-| Meters | Readings of water or gas, charged by use | Accountant | `/meters` |
+| Monthly bills | By unit, area, parking place or meter, for all homes, some buildings or only homes that are let, with tax for each charge. Prepared by themselves on a day; a second person approves | Accountant, treasurer | `/billing`, `/bills` |
+| Shops and others | Bills for those who own no home, such as a shop or a mobile tower: amounts of each month, or a single bill. A second person approves. Printed and handed over by the office: they have no login, and the app sends them nothing. A bill can be cancelled as a whole, not lowered | Accountant, treasurer | `/payers`, `/payers/bills/…`, `/payer-bills/…` |
+| Dues | Who owes what, and since when. Shops and others are counted apart | Accountant, treasurer | `/dues` |
+| Meters | Readings of water or gas, charged by use, at one price or in steps that the society enters | Accountant | `/meters` |
 | Payments | In parts, with credit that is used by itself, and receipts. Many at once from Excel. If one arrived in time but was entered late, the app proposes to take the late fee off. **No online payment** | Accountant | `/payments` |
 | Payments that owners reported | Compared with the bank before they count | Accountant | `/payment-reports` |
 | Deposits | Taken, paid back, or a part kept | Accountant, treasurer | `/deposits` |
 | Expenses | With receipt. Above a limit a second person approves | Accountant, treasurer | `/expenses` |
-| Budget | For a year, beside what was spent | Treasurer | `/budget` |
+| Budget | For a year, beside what was spent, and month by month. The year is split evenly until you change a month | Treasurer | `/budget` |
 | Bank and cash | Read a statement from Excel or CSV, with a suggestion for each line. Comparison with the books | Accountant | `/bank`, `/bank/…/statement`, `/comparisons/…` |
 | Entries | Double-entry books. What is posted is never changed | Accountant, auditor | `/entries` |
 | Corrections | Discounts, credit notes and reversals, with approval | Accountant, treasurer | `/corrections` |
@@ -114,8 +116,8 @@ State of 27 December 2026. **Not open for real customers yet:** [what is missing
 
 | Feature | What it does | For | Screens |
 |---|---|---|---|
-| Shared places | Hall, guest room, court: slots, repeated bookings, prices by time, extras, deposit, terms. On the next bill | Residents | `/places` |
-| Bookings | Confirm, cancel or lower the costs; close a place for some time | Office | `/place-bookings`, `/place-settings` |
+| Shared places | Hall, guest room, court: slots, repeated bookings, prices by time, extras, deposit, terms. On the next bill. Who wants a time that is taken can wait: the first in line gets a message and has 12 hours to book | Residents | `/places` |
+| Bookings | Confirm, cancel or lower the costs; close a place for some time or on holidays; one limit for places that are alike | Office | `/place-bookings`, `/place-settings` |
 | Clubs | Any number, each with its own members, staff and **books of its own** | Residents, club | `/clubs`, `/clubs/…/settings` |
 | Memberships | Plans, terms, and a card with a QR code | Club | `/clubs/…/members`, `/club-memberships/…`, `/club-cards` |
 | Booking in a club | With guests, a waiting list and rules for cancelling | Members | `/clubs/…/book`, `/clubs/…/facilities/…`, `/bookings/…` |

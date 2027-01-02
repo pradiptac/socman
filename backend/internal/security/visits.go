@@ -38,6 +38,8 @@ const (
 	byOverride = "override"
 	// forSociety is for those who visit nobody's home: a water tanker, or somebody for the office.
 	forSociety = "society"
+	// byScan is for a visitor who scanned the code at a gate and asked the home by themselves.
+	byScan = "scan"
 )
 
 // Places that a visit can be in.
@@ -576,6 +578,8 @@ func (s *Service) enterAsked(ctx context.Context, q *dbgen.Queries, p *authoriza
 		return errLapsed
 	case v.Status == denied:
 		return apperr.Conflict("VISIT_DENIED", "The household said no.")
+	case v.Status == waiting && v.Kind == byScan: // Nobody but the visitor has said who this is.
+		return apperr.Conflict("NOT_AGREED", "The home has not agreed yet. Call them, or register the visitor yourself.")
 	case v.Status == waiting && time.Now().Before(*v.AnswerBy):
 		return apperr.Conflict("STILL_WAITING", "The household still has time to answer. You can decide five minutes after you asked.")
 	case v.Status == waiting && in.Reason == nil:

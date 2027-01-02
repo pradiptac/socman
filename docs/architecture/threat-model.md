@@ -43,6 +43,7 @@ Scope: Phases 1 to 19. Extend it in each phase. "Tested" names where the control
 | New residents see the visitors of the people before them | Everything belongs to one household, not to the unit | `tests/gate_test.go` |
 | A gate device is stolen | Data of one shift, encrypted with a key the browser never gives out, for four hours; a supervisor withdraws it | `gate.spec.ts`, `tests/gate_test.go` |
 | Forged or repeated entries of a device | Signed by a registered device, and tied to a shift; each entry counts once | `tests/gate_test.go` |
+| A stranger uses the code at the gate to learn who lives there, or to disturb a home | The answer is always the same and takes the same time; three questions for a home in 15 minutes and limits for each gate and address; no SMS; the guard decides (ADR-0071) | `tests/daily_test.go` |
 | A device's clock is set back to keep an old pass alive | The server refuses new data for a wrong clock, corrects the times and flags them | `tests/gate_test.go`, `rules.test.ts` |
 | Somebody at home learns that a person called for help | Only the person who raised the alarm sees it; nobody else of the household is told | `tests/safety_test.go` |
 | Somebody is made to take an alarm back | "A mistake" ends nothing. A guard looks and ends it | `tests/safety_test.go`, `safety.spec.ts` |

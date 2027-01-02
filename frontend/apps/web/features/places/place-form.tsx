@@ -6,7 +6,7 @@ import { z } from "zod";
 import { FormDialog, Input, Select, TextArea, Tick } from "@/components/forms";
 import { Button, Field, Notice } from "@/components/ui";
 import { clock, dayHours, readHours, weekdays } from "@/features/clubs/words";
-import { api, ApiError, call, type Place } from "@/lib/api/client";
+import { api, ApiError, call, type Place, type PlaceGroup } from "@/lib/api/client";
 import { minorUnits, optionalMoney, optionalText, text, wholeNumber } from "@/lib/forms";
 import { typedMoney } from "@/lib/format";
 import { useCurrent } from "@/lib/session";
@@ -36,6 +36,7 @@ const placeForm = (currency: string) =>
     needs_approval: z.enum(["yes", "no"]),
     book_ahead_days: between(1, 365),
     max_per_month: z.union([z.literal("").transform(() => null), between(1, 100)]),
+    group_id: z.string().transform((value) => value || null),
     can_repeat: z.boolean(),
     free_cancel_hours: wholeNumber(2160),
     keep_percent: wholeNumber(100),
@@ -47,6 +48,7 @@ export function PlaceForm({
   place,
   currency,
   income,
+  groups,
   onClose,
   onDone,
 }: {
@@ -54,6 +56,7 @@ export function PlaceForm({
   currency: string;
   /** What the price can count as in the accounts. */
   income: { id: string; name: string }[];
+  groups: PlaceGroup[];
   onClose: () => void;
   onDone: () => unknown;
 }) {
@@ -104,6 +107,7 @@ export function PlaceForm({
         needs_approval: place?.needs_approval ? "yes" : "no",
         book_ahead_days: String(place?.book_ahead_days ?? 30),
         max_per_month: String(place?.max_per_month ?? ""),
+        group_id: place?.group_id ?? "",
         can_repeat: place?.can_repeat ?? false,
         free_cancel_hours: String(place?.free_cancel_hours ?? 24),
         keep_percent: String(place?.keep_percent ?? 50),
@@ -361,6 +365,15 @@ export function PlaceForm({
               label="Bookings of one home in a month"
               hint="Empty if there is no limit."
             />
+            {groups.length > 0 && (
+              <Select
+                form={form}
+                name="group_id"
+                label="Shares a limit with similar places"
+                empty="No, only its own"
+                options={groups.map((group) => [group.id, group.name])}
+              />
+            )}
             <Input
               form={form}
               name="free_cancel_hours"

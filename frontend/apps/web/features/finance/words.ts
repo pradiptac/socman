@@ -10,11 +10,14 @@ import type {
   Deposit,
   Entry,
   MoneyAccount,
+  Payer,
   Payment,
   PaymentClaim,
 } from "@/lib/api/client";
 import { formatMoney } from "@/lib/format";
 import { t } from "@/lib/language";
+
+import { showMilli } from "./readings";
 
 export const methods: Record<Payment["method"], string> = {
   get transfer() {
@@ -87,6 +90,8 @@ export const sources: Record<Entry["source"], string> = {
   get deposit() {
     return t("Deposit");
   },
+  payer_bill: "Bill for a shop or other",
+  payer_payment: "Payment of a shop or other",
   vendor_bill: "Bill of a vendor",
   vendor_bill_cancelled: "Bill of a vendor, cancelled",
   vendor_payment: "Payment to a vendor",
@@ -127,6 +132,7 @@ export const chargeMethods: Record<Charge["method"], string> = {
     return t("An amount for each unit that you choose");
   },
   by_meter: "By use, from the readings of a meter",
+  per_parking: "For each parking place of a home",
 };
 
 export function chargeAmount(charge: Charge, currency: string): string {
@@ -139,7 +145,17 @@ export function chargeAmount(charge: Charge, currency: string): string {
     case "per_sq_m":
       return t("{amount} for each square metre", { amount });
     case "by_meter":
-      return `${amount} for each ${charge.measure}, by the readings of “${charge.meter}”`;
+      return (
+        `${amount} for each ${charge.measure}, by the readings of “${charge.meter}”` +
+        (charge.steps ?? [])
+          .map(
+            (step) =>
+              `. Above ${showMilli(step.above_milli)} ${charge.measure} on one bill: ${formatMoney(step.price_minor, currency)}`,
+          )
+          .join("")
+      );
+    case "per_parking":
+      return `${amount} for each parking place`;
     case "by_unit": {
       const count = charge.units?.length ?? 0;
       return t("Set for {value}", {
@@ -194,6 +210,8 @@ const asked: Record<Correction["kind"], string> = {
   deposit: "Undo deposit",
   deposit_return: "Pay back deposit",
   deposit_keep: "Keep from deposit",
+  payer_bill: "Cancel bill",
+  payer_payment: "Undo payment",
 };
 export const correctionTitle = (c: Pick<CorrectionListItem, "kind" | "subject_label">) =>
   `${asked[c.kind]} ${c.subject_label}`;
@@ -230,6 +248,13 @@ export const billName = (bill: { label: string | null; title: string }) =>
   bill.label === null
     ? bill.title
     : t("Bill {number}, {title}", { number: bill.label, title: bill.title });
+
+export const payerKinds: Record<Payer["kind"], string> = {
+  shop: "Shop",
+  tower: "Mobile tower",
+  advert: "Advertising board",
+  other: "Somebody else",
+};
 
 /** Accounts grow on one side. Turned to that side, a usual balance is above zero. */
 export const usualSide = (type: BookAccount["type"], minor: number) =>

@@ -29,13 +29,15 @@ const (
 	MoveRequest = "move_request"
 	BillingRun  = "billing_run"
 	Correction  = "correction"
-	Expense     = "expense"
-	Vendor      = "vendor"
-	VendorBank  = "vendor_bank"
-	Contract    = "contract"
-	Order       = "purchase_order"
-	VendorBill  = "vendor_bill"
-	Payroll     = "payroll"
+	// PayerRun are bills for those who own no home.
+	PayerRun   = "payer_run"
+	Expense    = "expense"
+	Vendor     = "vendor"
+	VendorBank = "vendor_bank"
+	Contract   = "contract"
+	Order      = "purchase_order"
+	VendorBill = "vendor_bill"
+	Payroll    = "payroll"
 )
 
 // What becomes of a request.

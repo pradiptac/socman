@@ -44,6 +44,8 @@ func (q *Queries) AccountFor(ctx context.Context, arg AccountForParams) (uuid.UU
 const accountInUse = `-- name: AccountInUse :one
 SELECT (EXISTS (SELECT 1 FROM finance.charges c WHERE c.account_id = $1 AND (c.last_month IS NULL OR c.last_month >= $2::date))
     OR EXISTS (SELECT 1 FROM finance.taxes t WHERE t.account_id = $1 AND t.status = 'active')
+    OR EXISTS (SELECT 1 FROM finance.payer_dues d JOIN finance.payers p ON p.id = d.payer_id AND p.status = 'active'
+        WHERE d.account_id = $1 AND (d.last_month IS NULL OR d.last_month >= $2::date))
     OR EXISTS (SELECT 1 FROM amenity.accounts_in_use x WHERE x.account_id = $1))::boolean
 `
 
@@ -287,6 +289,20 @@ type ClearBudgetParams struct {
 
 func (q *Queries) ClearBudget(ctx context.Context, arg ClearBudgetParams) error {
 	_, err := q.db.Exec(ctx, clearBudget, arg.FiscalYearID, arg.AccountID)
+	return err
+}
+
+const clearBudgetMonths = `-- name: ClearBudgetMonths :exec
+DELETE FROM finance.budget_months WHERE fiscal_year_id = $1 AND account_id = $2
+`
+
+type ClearBudgetMonthsParams struct {
+	FiscalYearID uuid.UUID
+	AccountID    uuid.UUID
+}
+
+func (q *Queries) ClearBudgetMonths(ctx context.Context, arg ClearBudgetMonthsParams) error {
+	_, err := q.db.Exec(ctx, clearBudgetMonths, arg.FiscalYearID, arg.AccountID)
 	return err
 }
 
@@ -1193,6 +1209,37 @@ func (q *Queries) ListBudget(ctx context.Context, fiscalYearID uuid.UUID) ([]Lis
 	return items, nil
 }
 
+const listBudgetMonths = `-- name: ListBudgetMonths :many
+SELECT account_id, month, amount_minor FROM finance.budget_months WHERE fiscal_year_id = $1
+`
+
+type ListBudgetMonthsRow struct {
+	AccountID   uuid.UUID
+	Month       pgtype.Date
+	AmountMinor int64
+}
+
+// The months that somebody set by hand.
+func (q *Queries) ListBudgetMonths(ctx context.Context, fiscalYearID uuid.UUID) ([]ListBudgetMonthsRow, error) {
+	rows, err := q.db.Query(ctx, listBudgetMonths, fiscalYearID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBudgetMonthsRow{}
+	for rows.Next() {
+		var i ListBudgetMonthsRow
+		if err := rows.Scan(&i.AccountID, &i.Month, &i.AmountMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFiscalYears = `-- name: ListFiscalYears :many
 SELECT id, tenant_id, society_id, book_id, name, starts_on, ends_on, created_at FROM finance.fiscal_years WHERE book_id = $1 ORDER BY starts_on DESC
 `
@@ -1573,6 +1620,40 @@ func (q *Queries) ListReconciliations(ctx context.Context, moneyAccountID uuid.U
 	return items, nil
 }
 
+const listSpentByMonth = `-- name: ListSpentByMonth :many
+SELECT l.account_id, date_trunc('month', l.posted_on)::date AS month, sum(l.debit_minor - l.credit_minor)::bigint AS spent_minor
+FROM finance.ledger l JOIN finance.accounts a ON a.id = l.account_id AND a.type = 'expense'
+JOIN finance.fiscal_years y ON y.id = $1 AND y.book_id = l.book_id AND l.posted_on BETWEEN y.starts_on AND y.ends_on
+GROUP BY 1, 2
+`
+
+type ListSpentByMonthRow struct {
+	AccountID  uuid.UUID
+	Month      pgtype.Date
+	SpentMinor int64
+}
+
+// What was spent on each expense account in each month of a year.
+func (q *Queries) ListSpentByMonth(ctx context.Context, fiscalYearID uuid.UUID) ([]ListSpentByMonthRow, error) {
+	rows, err := q.db.Query(ctx, listSpentByMonth, fiscalYearID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSpentByMonthRow{}
+	for rows.Next() {
+		var i ListSpentByMonthRow
+		if err := rows.Scan(&i.AccountID, &i.Month, &i.SpentMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockBook = `-- name: LockBook :one
 SELECT id, tenant_id, society_id, legal_entity_id, club_id, name, currency, first_month, payment_details, due_days, own_entry_limit_minor, late_fee_kind, late_fee_value, late_fee_grace_days, late_fee_basis, version, created_by, created_at, upi_id, upi_name, auto_bill_day, auto_bill_by, auto_billed_month, move_in_minor, move_out_minor, move_account_id, logo_file_id, bill_colour, bill_footer, bill_prefix FROM finance.books WHERE id = $1 FOR NO KEY UPDATE
 `
@@ -1786,6 +1867,34 @@ func (q *Queries) SetBudget(ctx context.Context, arg SetBudgetParams) error {
 		arg.AccountID,
 		arg.AmountMinor,
 		arg.UpdatedBy,
+	)
+	return err
+}
+
+const setBudgetMonth = `-- name: SetBudgetMonth :exec
+INSERT INTO finance.budget_months (fiscal_year_id, account_id, month, tenant_id, society_id, book_id, amount_minor)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type SetBudgetMonthParams struct {
+	FiscalYearID uuid.UUID
+	AccountID    uuid.UUID
+	Month        pgtype.Date
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	BookID       uuid.UUID
+	AmountMinor  int64
+}
+
+func (q *Queries) SetBudgetMonth(ctx context.Context, arg SetBudgetMonthParams) error {
+	_, err := q.db.Exec(ctx, setBudgetMonth,
+		arg.FiscalYearID,
+		arg.AccountID,
+		arg.Month,
+		arg.TenantID,
+		arg.SocietyID,
+		arg.BookID,
+		arg.AmountMinor,
 	)
 	return err
 }

@@ -52,6 +52,9 @@ func prepareMonth(ctx context.Context, q *dbgen.Queries, e dbgen.IntegrationsOut
 	if err != nil || b.AutoBillBy == nil {
 		return err
 	}
+	if err := prepareOthers(ctx, q, b, due.Month, *b.AutoBillBy); err != nil {
+		return err
+	}
 	there, err := q.MonthHasRun(ctx, dbgen.MonthHasRunParams{BookID: b.ID, Month: due.Month})
 	if err != nil || there {
 		return err

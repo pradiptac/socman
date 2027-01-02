@@ -481,6 +481,7 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	team := add("organization.departments", "name", "'Plumbing'")
 	category := add("maintenance.categories", "name, department_id", "'Water', $3", team)
 	subcategory := add("maintenance.subcategories", "category_id, name", "$3, 'Blocked drain'", category)
+	e.exec(`INSERT INTO maintenance.skills (user_id, category_id, tenant_id, society_id) VALUES ($1, $2, $3, $4)`, by.ID, category, tenant, society)
 	e.exec(`INSERT INTO maintenance.settings (tenant_id, society_id, weekdays, from_minute, until_minute) VALUES ($1, $2, '{1}', 0, 60)`, tenant, society)
 	e.exec(`INSERT INTO maintenance.holidays (tenant_id, society_id, day, name) VALUES ($1, $2, '2030-01-01', 'New Year')`, tenant, society)
 	e.exec(`INSERT INTO maintenance.sla_policies (tenant_id, society_id, priority, around_the_clock, reply_amount, reply_unit, resolve_amount, resolve_unit)
@@ -578,9 +579,13 @@ func (e *env) placeRecords(tenant, society, unit uuid.UUID, by person) map[strin
 	booking := scalar[uuid.UUID](e, `INSERT INTO amenity.bookings (tenant_id, society_id, place_id, unit_id, household_since, spot, starts_at, ends_at, free_from, people, status,
 			price_minor, deposit_minor, free_cancel_hours, keep_percent, charge_minor, created_by)
 		VALUES ($1, $2, $3, $4, '2020-01-01', 1, '2040-02-01 10:00Z', '2040-02-01 11:00Z', '2040-02-01 11:00Z', 1, 'requested', 0, 0, 0, 0, 0, $5) RETURNING id`, tenant, society, place, unit, by.ID)
+	group := scalar[uuid.UUID](e, `INSERT INTO amenity.place_groups (tenant_id, society_id, name, max_per_month) VALUES ($1, $2, 'Courts', 4) RETURNING id`, tenant, society)
+	waiting := scalar[uuid.UUID](e, `INSERT INTO amenity.waiting (tenant_id, society_id, place_id, unit_id, household_since, starts_at, ends_at, created_by)
+		VALUES ($1, $2, $3, $4, '2020-01-01', '2040-02-01 10:00Z', '2040-02-01 11:00Z', $5) RETURNING id`, tenant, society, place, unit, by.ID)
+	e.exec(`INSERT INTO identity.start_pages (user_id, society_id, tenant_id, parts, hidden) VALUES ($3, $2, $1, '{bills}', '{}')`, tenant, society, by.ID)
 	e.exec(`INSERT INTO amenity.booking_items (tenant_id, society_id, booking_id, position, description, quantity, amount_minor, extra) VALUES ($1, $2, $3, 1, 'Hall', 1, 0, false)`, tenant, society, booking)
 	e.exec(`INSERT INTO amenity.booking_events (tenant_id, society_id, booking_id, kind, by_user) VALUES ($1, $2, $3, 'requested', $4)`, tenant, society, booking, by.ID)
-	return map[string]uuid.UUID{"{placeId}": place, "{placeClosureId}": closure, "{placeBookingId}": booking}
+	return map[string]uuid.UUID{"{placeId}": place, "{placeClosureId}": closure, "{placeBookingId}": booking, "{placeGroupId}": group, "{placeWaitingId}": waiting}
 }
 
 // customerRecords is what we keep about an account as our customer.
@@ -685,6 +690,15 @@ func (e *env) books(tenant, society, unit, file uuid.UUID, by person) map[string
 		tenant, society, book, charge, unit)
 	e.exec(`INSERT INTO finance.charge_units (charge_id, unit_id, tenant_id, society_id, book_id, amount_minor) VALUES ($4, $5, $1, $2, $3, 100)`, tenant, society, book, charge, unit)
 	e.exec(`INSERT INTO finance.charge_taxes (charge_id, tax_id, tenant_id, book_id) VALUES ($3, $4, $1, $2)`, tenant, book, charge, tax)
+	e.exec(`INSERT INTO finance.charge_steps (charge_id, above_milli, tenant_id, society_id, book_id, price_minor) VALUES ($4, 1000, $1, $2, $3, 200)`, tenant, society, book, charge)
+	e.exec(`INSERT INTO finance.budgets (tenant_id, society_id, book_id, fiscal_year_id, account_id, amount_minor, updated_by) VALUES ($1, $2, $3, $4, $5, 100, $6)`, tenant, society, book, year, dues, by.ID)
+	e.exec(`INSERT INTO finance.budget_months (fiscal_year_id, account_id, month, tenant_id, society_id, book_id, amount_minor) VALUES ($4, $5, '2026-01-01', $1, $2, $3, 10)`, tenant, society, book, year, dues)
+	payer := add("payers", "name, kind", "'Corner shop', 'shop'")
+	payerDue := add("payer_dues", "payer_id, name, account_id, amount_minor, first_month", "$4, 'Rent', $5, 100, '2026-01-01'", payer, income)
+	payerRun := add("payer_runs", "title, created_by", "'January', $4", by.ID)
+	payerBill := add("payer_bills", "run_id, payer_id, number, bill_to, issue_on, due_on, total_minor, status", "$4, $5, 1, 'Corner shop', '2026-01-01', '2026-01-10', 100, 'published'", payerRun, payer)
+	add("payer_bill_lines", "bill_id, position, due_id, account_id, description, amount_minor", "$4, 1, $5, $6, 'Rent', 100", payerBill, payerDue, income)
+	add("payer_payments", "bill_id, number, money_account_id, method, received_on, amount_minor, created_by", "$4, 1, $5, 'cash', '2026-01-05', 10, $6", payerBill, money, by.ID)
 	run := add("billing_runs", "title, issue_on, due_on, created_by", "'January 2026', '2026-01-01', '2026-01-10', $4", by.ID)
 	invoice := add("invoices", "run_id, unit_id, issue_on, due_on, total_minor", "$4, $5, '2026-01-01', '2026-01-10', 100", run, unit)
 	billed := add("invoice_lines", "invoice_id, position, kind, account_id, description, amount_minor", "$4, 1, 'extra', $5, 'Water', 100", invoice, income)
@@ -711,6 +725,7 @@ func (e *env) books(tenant, society, unit, file uuid.UUID, by person) map[string
 		"{bookId}": book, "{periodId}": month, "{accountId}": income, "{moneyAccountId}": money, "{journalId}": entry, "{reconciliationId}": comparison,
 		"{taxId}": tax, "{chargeId}": charge, "{billingRunId}": run, "{invoiceId}": invoice, "{paymentId}": payment, "{expenseId}": expense, "{correctionId}": correction,
 		"{depositId}": deposit, "{paymentClaimId}": claim, "{meterId}": meter, "{meterReadingId}": reading, "{bankStatementId}": statement, "{bankLineId}": bankLine,
+		"{payerId}": payer, "{payerDueId}": payerDue, "{payerRunId}": payerRun, "{payerBillId}": payerBill,
 	}
 }
 

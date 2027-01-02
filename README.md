@@ -50,6 +50,7 @@ Every seeded person has the password `communityos-dev`:
 | `manager@example.com` | A management company with two societies |
 | `lakeview.admin@example.com`, `lakeview.office@example.com`, `palm.admin@example.com` | One society of that company each |
 | `joint.admin@example.com` | Who connects devices and gives out gate cards, see [devices](docs/runbooks/devices.md) |
+| `gates.admin@example.com` | Who prints the code with which visitors ask a home |
 | `president@example.com`, `secretary@example.com` | Committee members of the first society, who need no two-step verification |
 | `owner@example.com` | An owner who rents their flat out, with bills to pay |
 | `resident@example.com` | A tenant in one society who owns a flat in another |

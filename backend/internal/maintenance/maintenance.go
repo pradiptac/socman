@@ -50,6 +50,8 @@ func (s *Service) Routes() []httpx.Route {
 	return []httpx.Route{
 		route("GET", "/societies/{societyId}/maintenance-settings", setUp, endpoint.Get(society, s.Settings)),
 		route("PUT", "/societies/{societyId}/maintenance-settings", setUp, endpoint.Act(society, s.SetSettings)),
+		route("GET", "/societies/{societyId}/maintenance-skills", setUp, endpoint.Get(society, s.Skills)),
+		route("PUT", "/societies/{societyId}/maintenance-skills", setUp, endpoint.Act(society, s.SetSkills)),
 		route("GET", "/societies/{societyId}/ticket-categories", authorization.CategoryView, endpoint.Get(society, s.Categories)),
 		route("POST", "/societies/{societyId}/ticket-categories", setUp, endpoint.Create(society, s.AddCategory)),
 		route("PATCH", "/ticket-categories/{categoryId}", setUp, endpoint.Act(category, s.UpdateCategory)),

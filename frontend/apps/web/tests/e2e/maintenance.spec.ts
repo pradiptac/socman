@@ -251,6 +251,11 @@ test("the maintenance manager looks after equipment, plans, contracts, parts and
   await dialog.getByLabel("Name").fill("Republic Day");
   await dialog.getByRole("button", { name: "Add holiday" }).click();
   await expect(page.getByRole("button", { name: "Remove Republic Day" })).toBeVisible();
+  await page.getByRole("button", { name: "Change what Tarun Technician knows" }).click();
+  await dialog.getByRole("checkbox").first().check();
+  await inspect(page, "maintenance-skills");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("The change counts for new requests.")).toBeVisible();
   await inspect(page, "maintenance-settings");
   await page.getByRole("button", { name: "Give out by hand" }).click();
   await expect(dialog.getByText("until a supervisor chooses who does them")).toBeVisible();

@@ -136,6 +136,8 @@ ORDER BY u.display_name;
 -- name: PickWorker :one
 -- Who gets a new request by itself: whoever of the team is here and has the least open work, and among equals the
 -- one who got something longest ago. Those who give out work themselves are left out. See ADR-0054.
+-- Before all of them comes whoever knows the kind of work and is on duty. Where nobody who works here is listed for a kind, everybody
+-- knows it, and somebody without planned shifts around now counts as on duty. See ADR-0070.
 WITH may AS (
     SELECT a.user_id, bool_or(p.code = 'maintenance.ticket.work') AS works, bool_or(p.code = 'maintenance.ticket.assign') AS leads,
         bool_or(a.scope_type = 'department') AS in_team
@@ -155,7 +157,13 @@ WITH may AS (
 SELECT w.user_id FROM may w
 WHERE w.works AND NOT w.leads
     AND NOT EXISTS (SELECT 1 FROM hr.on_leave l WHERE l.user_id = w.user_id AND l.society_id = @society_id)
-ORDER BY w.in_team DESC,
+ORDER BY ((NOT EXISTS (SELECT 1 FROM maintenance.skills s JOIN may k ON k.user_id = s.user_id AND k.works WHERE s.category_id = @category_id)
+            OR EXISTS (SELECT 1 FROM maintenance.skills s WHERE s.category_id = @category_id AND s.user_id = w.user_id))
+        AND NOT EXISTS (SELECT 1 FROM hr.shifts h JOIN hr.employees e ON e.id = h.employee_id
+            WHERE e.user_id = w.user_id AND h.society_id = @society_id AND h.cancelled_at IS NULL
+                AND h.starts_at < now() + interval '7 days' AND h.ends_at > now() - interval '7 days'
+            HAVING NOT bool_or(h.starts_at <= now() AND h.ends_at > now()))) DESC,
+    w.in_team DESC,
     (SELECT count(*) FROM maintenance.tickets t WHERE t.assignee_id = w.user_id AND t.ended_at IS NULL AND t.status IN ('assigned', 'started')),
     (SELECT max(t.counts_from) FROM maintenance.tickets t WHERE t.assignee_id = w.user_id) NULLS FIRST, w.user_id
 LIMIT 1;
@@ -377,3 +385,22 @@ LIMIT @row_limit;
 
 -- name: UsedOnTicket :one
 SELECT COALESCE(-sum(quantity), 0)::float8 AS used FROM maintenance.stock_movements WHERE ticket_id = @ticket_id AND part_id = @part_id;
+
+-- name: ListSkilledWorkers :many
+-- Everybody who can get work by itself, whichever their team, and the kinds of work that they know.
+SELECT u.id, u.display_name, ARRAY(SELECT s.category_id FROM maintenance.skills s WHERE s.user_id = u.id AND s.society_id = @society_id)::uuid[] AS categories
+FROM identity.users u
+WHERE EXISTS (SELECT 1 FROM iam.role_assignments a
+        JOIN iam.role_permissions rp ON rp.role_id = a.role_id
+        JOIN iam.permissions p ON p.id = rp.permission_id AND p.code = 'maintenance.ticket.work'
+        WHERE a.user_id = u.id AND a.society_id = @society_id AND a.status = 'active' AND a.scope_type IN ('society', 'department')
+            AND a.valid_from <= now() AND (a.valid_until IS NULL OR a.valid_until > now())
+            AND EXISTS (SELECT 1 FROM iam.current_memberships m WHERE m.user_id = a.user_id AND m.tenant_id = a.tenant_id
+                AND (m.society_id IS NULL OR m.society_id = a.society_id)))
+ORDER BY u.display_name, u.id;
+
+-- name: ClearSkills :exec
+DELETE FROM maintenance.skills WHERE society_id = @society_id AND user_id = @user_id;
+
+-- name: AddSkill :exec
+INSERT INTO maintenance.skills (user_id, category_id, tenant_id, society_id) VALUES (@user_id, @category_id, @tenant_id, @society_id);

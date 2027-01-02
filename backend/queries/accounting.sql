@@ -100,6 +100,8 @@ SELECT COALESCE(sum(change_minor), 0)::bigint FROM finance.ledger WHERE account_
 -- Whether something would go on posting to the account.
 SELECT (EXISTS (SELECT 1 FROM finance.charges c WHERE c.account_id = @account_id AND (c.last_month IS NULL OR c.last_month >= @today::date))
     OR EXISTS (SELECT 1 FROM finance.taxes t WHERE t.account_id = @account_id AND t.status = 'active')
+    OR EXISTS (SELECT 1 FROM finance.payer_dues d JOIN finance.payers p ON p.id = d.payer_id AND p.status = 'active'
+        WHERE d.account_id = @account_id AND (d.last_month IS NULL OR d.last_month >= @today::date))
     OR EXISTS (SELECT 1 FROM amenity.accounts_in_use x WHERE x.account_id = @account_id))::boolean;
 
 -- name: NextAccountCode :one
@@ -303,6 +305,24 @@ ON CONFLICT (fiscal_year_id, account_id) DO UPDATE SET amount_minor = EXCLUDED.a
 
 -- name: ClearBudget :exec
 DELETE FROM finance.budgets WHERE fiscal_year_id = @fiscal_year_id AND account_id = @account_id;
+
+-- name: ListBudgetMonths :many
+-- The months that somebody set by hand.
+SELECT account_id, month, amount_minor FROM finance.budget_months WHERE fiscal_year_id = @fiscal_year_id;
+
+-- name: SetBudgetMonth :exec
+INSERT INTO finance.budget_months (fiscal_year_id, account_id, month, tenant_id, society_id, book_id, amount_minor)
+VALUES (@fiscal_year_id, @account_id, @month, @tenant_id, @society_id, @book_id, @amount_minor);
+
+-- name: ClearBudgetMonths :exec
+DELETE FROM finance.budget_months WHERE fiscal_year_id = @fiscal_year_id AND account_id = @account_id;
+
+-- name: ListSpentByMonth :many
+-- What was spent on each expense account in each month of a year.
+SELECT l.account_id, date_trunc('month', l.posted_on)::date AS month, sum(l.debit_minor - l.credit_minor)::bigint AS spent_minor
+FROM finance.ledger l JOIN finance.accounts a ON a.id = l.account_id AND a.type = 'expense'
+JOIN finance.fiscal_years y ON y.id = @fiscal_year_id AND y.book_id = l.book_id AND l.posted_on BETWEEN y.starts_on AND y.ends_on
+GROUP BY 1, 2;
 
 -- name: ExportEntries :many
 -- Every posted entry of some days with its lines, for another program.

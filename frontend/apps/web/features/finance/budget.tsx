@@ -12,6 +12,7 @@ import { formatMoney, typedMoney } from "@/lib/format";
 import { useDialogs } from "@/lib/use-dialogs";
 
 import { useBooks, yearOf } from "./data";
+import { BudgetByMonth } from "./budget-months";
 import { InBook, Sums } from "./frame";
 
 export function BudgetScreen() {
@@ -133,6 +134,7 @@ function YearBudget({ book }: { book: Book }) {
           );
         }}
       </Loaded>
+      {yearId && !!query.data?.lines.length && <BudgetByMonth book={book} yearId={yearId} />}
       {open && <EditBudget book={book} budget={open.budget} onClose={close} onDone={finish} />}
     </>
   );

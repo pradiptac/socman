@@ -14,6 +14,7 @@ import { useCurrent } from "@/lib/session";
 
 import { usePlaces } from "./data";
 import { PlaceTabs } from "./tabs";
+import { WaitingList } from "./waiting";
 import { bookingStates } from "./words";
 
 const monthsFrom = (day: string, n: number) => {
@@ -154,6 +155,9 @@ export function Bookings() {
           </Panel>
         )}
       </Loaded>
+      <div className="mt-10">
+        <WaitingList />
+      </div>
     </>
   );
 }

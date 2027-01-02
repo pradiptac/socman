@@ -247,3 +247,10 @@ WITH roles AS (
 ), talks AS (UPDATE community.advert_talks t SET stopped_by = @user_id FROM community.adverts a WHERE a.id = t.advert_id AND t.stopped_by IS NULL AND (t.user_id = @user_id OR a.author_id = @user_id AND NOT a.by_office)
 ), blocks AS (DELETE FROM community.blocks b WHERE b.user_id = @user_id OR b.blocked_id = @user_id)
 UPDATE community.adverts a SET status = 'ended', phone_sealed = NULL, version = a.version + 1 WHERE a.author_id = @user_id AND NOT a.by_office AND a.status IN ('open', 'hidden');
+
+-- name: GetStartPage :one
+SELECT parts, hidden FROM identity.start_pages WHERE user_id = @user_id AND society_id = @society_id;
+
+-- name: SaveStartPage :exec
+INSERT INTO identity.start_pages (user_id, society_id, tenant_id, parts, hidden) VALUES (@user_id, @society_id, @tenant_id, @parts, @hidden)
+ON CONFLICT (user_id, society_id) DO UPDATE SET parts = EXCLUDED.parts, hidden = EXCLUDED.hidden;

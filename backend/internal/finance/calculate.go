@@ -59,10 +59,37 @@ type Problem struct {
 // share returns amount × times ÷ by, rounded to the nearest unit of money, half of one upwards. It reports
 // false for a result beyond what an amount may be.
 func share(amount, times, by int64) (int64, bool) {
-	n := new(big.Int).Mul(big.NewInt(amount), big.NewInt(times))
+	return rounded(new(big.Int).Mul(big.NewInt(amount), big.NewInt(times)), by)
+}
+
+func rounded(n *big.Int, by int64) (int64, bool) {
 	n.Add(n.Lsh(n, 1), big.NewInt(by)) // 2n + by
 	n.Div(n, new(big.Int).Lsh(big.NewInt(by), 1))
 	return n.Int64(), n.IsInt64() && n.Int64() <= accounting.MaxAmount
+}
+
+// inSteps works out what so much use costs when the price changes on the way. Only the sum is rounded. The text says
+// how much of it falls to each price, and is empty while the first price holds for all of it.
+func inSteps(used, price int64, steps []PriceStep) (amount int64, ok bool, parts string) {
+	sum, from := new(big.Int), int64(0)
+	var said []string
+	add := func(until, price int64) {
+		if part := min(used, until) - from; part > 0 {
+			sum.Add(sum, new(big.Int).Mul(big.NewInt(part), big.NewInt(price)))
+			said = append(said, thousandths(part))
+		}
+		from = min(used, until)
+	}
+	for _, s := range steps {
+		add(s.AboveMilli, price)
+		price = s.PriceMinor
+	}
+	add(used, price)
+	amount, ok = rounded(sum, 1000)
+	if len(said) > 1 {
+		parts = strings.Join(said, " + ")
+	}
+	return amount, ok, parts
 }
 
 // squareFeet turns an area into whole square feet. The register keeps square metres to two places, so an area
@@ -102,8 +129,7 @@ func bill(u dbgen.ListUnitsToBillRow, due []Charge, rates taxes, counted meters)
 	problem := func(kind, charge string) {
 		problems = append(problems, Problem{u.ID, u.Code, kind, charge})
 	}
-	taxed := map[uuid.UUID]int64{}
-	var order []uuid.UUID
+	taxed := taxing{rates: rates}
 	for _, c := range due {
 		if !c.concerns(u) {
 			continue
@@ -125,11 +151,21 @@ func bill(u dbgen.ListUnitsToBillRow, due []Charge, rates taxes, counted meters)
 				problem(noReading, c.Name)
 				continue
 			}
-			amount, ok = share(*c.AmountMinor, use.used, 1000)
-			reading, text = &use.last, fmt.Sprintf("%s (%s %s)", c.Name, thousandths(use.used), *c.Measure)
-			if use.oneMeter {
-				text = fmt.Sprintf("%s (%s to %s, %s %s)", c.Name, thousandths(use.from), thousandths(use.until), thousandths(use.used), *c.Measure)
+			var parts string
+			amount, ok, parts = inSteps(use.used, *c.AmountMinor, c.Steps)
+			if parts != "" {
+				parts = ": " + parts
 			}
+			reading, text = &use.last, fmt.Sprintf("%s (%s %s%s)", c.Name, thousandths(use.used), *c.Measure, parts)
+			if use.oneMeter {
+				text = fmt.Sprintf("%s (%s to %s, %s %s%s)", c.Name, thousandths(use.from), thousandths(use.until), thousandths(use.used), *c.Measure, parts)
+			}
+		case perParking:
+			if len(u.ParkingPlaces) == 0 {
+				continue
+			}
+			amount, ok = share(*c.AmountMinor, int64(len(u.ParkingPlaces)), 1)
+			text = fmt.Sprintf("%s (%s)", c.Name, strings.Join(u.ParkingPlaces, ", "))
 		default:
 			if u.AreaSqM == nil {
 				problem(noArea, c.Name)
@@ -153,28 +189,51 @@ func bill(u dbgen.ListUnitsToBillRow, due []Charge, rates taxes, counted meters)
 			continue
 		}
 		lines = append(lines, invoiceLine{Kind: lineCharge, ChargeID: &c.ID, AccountID: c.AccountID, Description: text, AmountMinor: amount, ReadingID: reading})
-		for _, t := range c.TaxIDs {
-			if _, known := taxed[t]; !known {
-				order = append(order, t)
-			}
-			taxed[t] += amount
-		}
+		taxed.add(amount, c.TaxIDs)
 	}
-	for _, id := range order {
-		t := rates[id]
-		if t.Status != "active" {
+	added, beyond := taxed.lines()
+	for _, name := range beyond {
+		problem(tooMuch, name)
+	}
+	return append(lines, added...), problems
+}
+
+// taxing gathers what each tax is worked out on, so that a bill has one line for each.
+type taxing struct {
+	rates taxes
+	on    map[uuid.UUID]int64
+	order []uuid.UUID
+}
+
+func (t *taxing) add(amount int64, taxIDs []uuid.UUID) {
+	if t.on == nil {
+		t.on = map[uuid.UUID]int64{}
+	}
+	for _, id := range taxIDs {
+		if _, known := t.on[id]; !known {
+			t.order = append(t.order, id)
+		}
+		t.on[id] += amount
+	}
+}
+
+// lines also names the taxes that come to more than an amount may be.
+func (t *taxing) lines() (lines []invoiceLine, beyond []string) {
+	for _, id := range t.order {
+		r := t.rates[id]
+		if r.Status != "active" {
 			continue
 		}
-		amount, ok := share(taxed[id], int64(t.RateBasisPoints), 10_000)
+		amount, ok := share(t.on[id], int64(r.RateBasisPoints), 10_000)
 		if !ok {
-			problem(tooMuch, t.Name)
+			beyond = append(beyond, r.Name)
 			continue
 		}
 		if amount > 0 {
-			lines = append(lines, invoiceLine{Kind: lineTax, AccountID: t.AccountID, Description: t.Name + " " + percent(int64(t.RateBasisPoints)), AmountMinor: amount, TaxID: &t.ID})
+			lines = append(lines, invoiceLine{Kind: lineTax, AccountID: r.AccountID, Description: r.Name + " " + percent(int64(r.RateBasisPoints)), AmountMinor: amount, TaxID: &r.ID})
 		}
 	}
-	return lines, problems
+	return lines, beyond
 }
 
 // lateFee is what the rules of the book add for a month in which something is overdue. The overdue amount

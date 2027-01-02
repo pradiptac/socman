@@ -407,6 +407,13 @@ func bookingLine(x dbgen.AmenityCharge, loc *time.Location) string {
 
 func ptr[T any](v T) *T { return &v }
 
+func deref[T any](v *T) (out T) {
+	if v != nil {
+		out = *v
+	}
+	return out
+}
+
 // changeRun runs fn for a run whose status is one of those given.
 func (s *Service) changeRun(ctx context.Context, p *authorization.Principal, id uuid.UUID, permission string, from []string, fn func(*dbgen.Queries, dbgen.FinanceBook, dbgen.GetBillingRunRow) error) error {
 	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
