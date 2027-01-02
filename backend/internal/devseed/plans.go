@@ -24,6 +24,7 @@ func customers(ctx context.Context, q *dbgen.Queries, members *authorization.Ser
 		{"billing@example.com", "Bimal Billing", "platform_billing"},
 		{"support@example.com", "Sana Support", "platform_support"},
 		{"helpdesk@example.com", "Hari Helpdesk", "platform_support"},
+		{"reports@example.com", "Rhea Reports", "platform_support"},
 		{"operations@example.com", "Oona Operations", "platform_ops_admin"},
 		{"auditor@example.com", "Asif Auditor", "platform_auditor"},
 	} {

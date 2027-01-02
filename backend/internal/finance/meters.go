@@ -108,6 +108,19 @@ func (s *Service) Readings(ctx context.Context, p *authorization.Principal, mete
 	return out, err
 }
 
+// MeterOf finds the society of a meter, for somebody who may enter readings.
+func (s *Service) MeterOf(ctx context.Context, p *authorization.Principal, meterID uuid.UUID) (b dbgen.FinanceBook, err error) {
+	err = s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
+		m, err := q.GetMeter(ctx, meterID)
+		if err := accounting.Found(err, "meter"); err != nil {
+			return err
+		}
+		b, err = accounting.Load(ctx, q, p, m.BookID, authorization.MeterRecord, "meter")
+		return err
+	})
+	return b, err
+}
+
 func lastReadings(ctx context.Context, q *dbgen.Queries, meterID uuid.UUID) (map[uuid.UUID]dbgen.ListLastReadingsRow, error) {
 	rows, err := q.ListLastReadings(ctx, meterID)
 	last := map[uuid.UUID]dbgen.ListLastReadingsRow{}
@@ -135,6 +148,11 @@ const maxReading = 1_000_000_000_000
 
 // AddReadings enters what the meters show on a day.
 func (s *Service) AddReadings(ctx context.Context, p *authorization.Principal, meterID uuid.UUID, in NewReadings) error {
+	return s.TakeReadings(ctx, p, meterID, in, true)
+}
+
+// TakeReadings checks the readings as a whole, and keeps them if save says so. The mistakes name the reading, such as readings.4.
+func (s *Service) TakeReadings(ctx context.Context, p *authorization.Principal, meterID uuid.UUID, in NewReadings, save bool) error {
 	return s.db.TenantTx(ctx, p.TenantID, func(q *dbgen.Queries) error {
 		m, err := q.GetMeter(ctx, meterID)
 		if err := accounting.Found(err, "meter"); err != nil {
@@ -184,7 +202,7 @@ func (s *Service) AddReadings(ctx context.Context, p *authorization.Principal, m
 			v.Check(r.Starts || r.Milli >= before.ReadingMilli, field,
 				codes[r.UnitID]+" shows less than last time. Check the number, or say that the meter was changed.")
 		}
-		if err := v.Err(); err != nil {
+		if err := v.Err(); err != nil || !save {
 			return err
 		}
 		for _, r := range in.Readings {

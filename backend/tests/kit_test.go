@@ -511,7 +511,10 @@ func (e *env) records(tenant, society uuid.UUID, by person) map[string]uuid.UUID
 	add("maintenance.stock_movements", "part_id, kind, quantity, created_by", "$3, 'received', 1, $4", part, by.ID)
 	books := e.books(tenant, society, unit, file, by)
 	organization := scalar[uuid.UUID](e, `INSERT INTO platform.organizations (tenant_id, name, organization_type) VALUES ($1, 'Branch', 'management_company') RETURNING id`, tenant)
+	problem := add("platform.problem_reports", "reported_by, page, words, passed_on_by, passed_on_at", "$3, '/units', 'It is slow', $3, now()", by.ID)
+	e.exec(`INSERT INTO platform.setup_skips (society_id, step, tenant_id, skipped_by) VALUES ($2, 'gates', $1, $3)`, tenant, society, by.ID)
 	ids := map[string]uuid.UUID{
+		"{problemId}":  problem,
 		"{residentId}": resident, "{unitId}": unit, "{ownershipId}": ownership, "{occupancyId}": occupancy, "{householdMemberId}": member,
 		"{buildingId}": building, "{floorId}": floor, "{committeeId}": committee, "{committeeMemberId}": term, "{meetingId}": meeting,
 		"{resolutionId}": resolution, "{noticeId}": notice, "{roleId}": ownRole, "{managementLinkId}": link, "{organizationId}": organization,
@@ -712,7 +715,7 @@ func (e *env) books(tenant, society, unit, file uuid.UUID, by person) map[string
 	payerDue := add("payer_dues", "payer_id, name, account_id, amount_minor, first_month", "$4, 'Rent', $5, 100, '2026-01-01'", payer, income)
 	payerRun := add("payer_runs", "title, created_by", "'January', $4", by.ID)
 	payerBill := add("payer_bills", "run_id, payer_id, number, bill_to, issue_on, due_on, total_minor, status", "$4, $5, 1, 'Corner shop', '2026-01-01', '2026-01-10', 100, 'published'", payerRun, payer)
-	add("payer_bill_lines", "bill_id, position, due_id, account_id, description, amount_minor", "$4, 1, $5, $6, 'Rent', 100", payerBill, payerDue, income)
+	payerLine := add("payer_bill_lines", "bill_id, position, due_id, account_id, description, amount_minor", "$4, 1, $5, $6, 'Rent', 100", payerBill, payerDue, income)
 	add("payer_payments", "bill_id, number, money_account_id, method, received_on, amount_minor, created_by", "$4, 1, $5, 'cash', '2026-01-05', 10, $6", payerBill, money, by.ID)
 	run := add("billing_runs", "title, issue_on, due_on, created_by", "'January 2026', '2026-01-01', '2026-01-10', $4", by.ID)
 	invoice := add("invoices", "run_id, unit_id, issue_on, due_on, total_minor", "$4, $5, '2026-01-01', '2026-01-10', 100", run, unit)
@@ -733,6 +736,9 @@ func (e *env) books(tenant, society, unit, file uuid.UUID, by person) map[string
 	e.exec(`INSERT INTO finance.bank_line_entries (journal_line_id, bank_line_id, tenant_id, society_id, book_id) VALUES ($4, $5, $1, $2, $3)`, tenant, society, book, line, bankLine)
 	reduction := add("corrections", "number, kind, invoice_id, amount_minor, reason, requested_by", "2, 'discount', $4, 10, 'Kind', $5", invoice, by.ID)
 	e.exec(`INSERT INTO finance.correction_lines (tenant_id, society_id, book_id, correction_id, invoice_line_id, amount_minor) VALUES ($1, $2, $3, $4, $5, 10)`, tenant, society, book, reduction, billed)
+	lowered := add("corrections", "number, kind, payer_bill_id, amount_minor, reason, requested_by", "3, 'payer_credit', $4, 10, 'Closed', $5", payerBill, by.ID)
+	e.exec(`INSERT INTO finance.payer_correction_lines (tenant_id, society_id, book_id, correction_id, payer_bill_line_id, amount_minor) VALUES ($1, $2, $3, $4, $5, 10)`, tenant, society, book, lowered, payerLine)
+	add("payer_links", "payer_id, token_hash, created_by, expires_at", "$4, sha256(gen_random_uuid()::text::bytea), $5, now() + interval '90 days'", payer, by.ID)
 	correction := add("corrections", "number, kind, expense_id, amount_minor, reason, requested_by", "1, 'expense', $4, 100, 'Twice', $5", expense, by.ID)
 	comparison := add("reconciliations", "money_account_id, ends_on, closing_minor, created_by", "$4, '2026-01-31', 100, $5", money, by.ID)
 	e.exec(`INSERT INTO finance.reconciled_lines (journal_line_id, reconciliation_id, tenant_id, society_id, book_id) VALUES ($4, $5, $1, $2, $3)`, tenant, society, book, line, comparison)

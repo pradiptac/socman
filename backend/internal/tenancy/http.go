@@ -20,7 +20,7 @@ var (
 
 func (s *Service) Routes() []httpx.Route {
 	view, manage, suspend := authorization.PlatformTenantView, authorization.PlatformTenantManage, authorization.PlatformTenantSuspend
-	return []httpx.Route{
+	return append(s.setupRoutes(), []httpx.Route{
 		{Method: "GET", Path: "/platform/tenants", Access: httpx.Permitted, Permission: view, Handler: s.getTenants},
 		{Method: "POST", Path: "/platform/tenants", Access: httpx.Permitted, Permission: manage, Handler: s.postTenant},
 		{Method: "GET", Path: "/platform/tenants/{tenantId}", Access: httpx.Permitted, Permission: view, Handler: endpoint.Get(account, s.Tenant)},
@@ -44,7 +44,7 @@ func (s *Service) Routes() []httpx.Route {
 		{Method: "POST", Path: "/management-links/{managementLinkId}/decline", Access: httpx.Permitted, Permission: authorization.ManagementManage, Handler: endpoint.Act(link, s.LeaveLink)},
 		{Method: "POST", Path: "/management-links/{managementLinkId}/staff", Access: httpx.Permitted, Permission: authorization.ManagementManage, Handler: endpoint.Create(link, s.SendStaff)},
 		{Method: "DELETE", Path: "/management-links/{managementLinkId}/staff/{userId}", Access: httpx.Permitted, Permission: authorization.ManagementManage, Handler: s.deleteStaff},
-	}
+	}...)
 }
 
 func (s *Service) getTenants(w http.ResponseWriter, r *http.Request) error {

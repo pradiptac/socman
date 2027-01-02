@@ -108,6 +108,9 @@ Later: SMS and WhatsApp company, online payment, tax on bills, pay with deductio
 - Nobody checks adverts before they appear; reports find what is wrong. The app takes no money for them. The sentence that guards read to helpers was not seen by a lawyer.
 - Small shops: the app checks no licence. **The lawyer has to say what a society and we must do when residents sell food.** Pay of household help is a note of the home and no proof.
 - Fixed deposits: tax that the bank keeps back is entered by hand. Whether interest has to be booked before it is paid is a question for the accountant. Bills from a file are not in the tax report.
+- Shops see their bills through a link without a login: whoever has the link sees them, until it is stopped or 90 days are over. Lowering such a bill does not work out the tax.
+- The file with one's own data leaves out files and the audit trail, and some words in it are English. A backup can hold a file that was deleted after its hour. The lawyer has to say whether the file is enough.
+- The audit trail records everything, but about 90 of its newer kinds of entries still show a technical name, such as "club.booking.create", instead of words.
 - The word list is short and mostly English; native speakers have to add to it. The privacy page is a draft that no lawyer has confirmed. Deleting an account leaves the records of the society.
 - GST and TDS are off until a tax adviser confirms the rules. The file for Tally was not tried in Tally. Files of real banks were not tried either, only ones that we wrote.
 - What MyGate has and we do not: [comparison](../product/mygate-gap-analysis.md).

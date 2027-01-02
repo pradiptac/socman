@@ -244,13 +244,15 @@ function beside({ currentTarget, clientX, clientY }: MouseEvent<HTMLDialogElemen
 export function DialogActions({
   children,
   onCancel,
+  cancel = t("Cancel"),
 }: {
-  children: ReactNode;
+  children?: ReactNode;
   onCancel: () => void;
+  cancel?: string;
 }) {
   return (
     <div className="mt-6 flex flex-wrap justify-end gap-3 max-sm:[&>button]:flex-1">
-      <Button onClick={onCancel}>{t("Cancel")}</Button>
+      <Button onClick={onCancel}>{cancel}</Button>
       {children}
     </div>
   );

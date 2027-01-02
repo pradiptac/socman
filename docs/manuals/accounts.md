@@ -9,7 +9,7 @@
 
 ## Every month
 
-1. **Meters** (under Monthly bills), if you charge by use: enter the readings.
+1. **Meters** (under Monthly bills), if you charge by use: enter the readings, or "Bring in from Excel". One file for each meter and day.
 2. **Monthly bills**: prepare, or let the app prepare them on a day that you choose in Settings. Look at the sum and at a few units. Submit.
    A charge can be for some buildings, or only for homes that are let. The bill still goes to the owner.
    **Parking**: add a charge "For each parking place of a home". **Water or gas in steps**: add steps to a charge by meter, such as another price above 10. The steps count for each bill.
@@ -38,8 +38,8 @@ It pays the next bills by itself. Is it meant for **one thing only**, such as a 
 
 1. **Shops and others**, "Add somebody". Add what they pay each month, such as the rent of the shop.
 2. "Prepare the bills of a month". The treasurer approves, and the bills get their numbers (N1, N2).
-3. **Print them and hand them over.** The app sends these bills to nobody.
-4. Open the bill, "Record a payment". For a mistake: undo the payment, or cancel the whole bill. A second person approves.
+3. **Print them and hand them over**, or open the payer, "Make a link", and send it to them yourself. With it they see and print their own bills for 90 days, without a login. Whoever has the link sees them. Sent to the wrong person? "Stop the link".
+4. Open the bill, "Record a payment". For a mistake: undo the payment, "Take something off", or cancel the whole bill. A second person approves. If there is tax on it, ask your tax adviser whether it goes down as well.
 
 What they owe is not among the dues of homes. It is on the account "Owed by others".
 

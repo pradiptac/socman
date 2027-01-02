@@ -29,22 +29,22 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 
 ## Areas
 
-827 calls.
+845 calls.
 
 | Area | What it holds | Calls |
 |---|---|---|
 | [Sign-in](#sign-in) | Sessions, passwords and two-step verification | 9 |
-| [Me](#me) | The signed-in user | 11 |
+| [Me](#me) | The signed-in user | 15 |
 | [Platform](#platform) | Customer accounts, managed by platform staff | 6 |
 | [Billing](#billing) | Plans, prices, and the invoices and payments of customers | 17 |
 | [Plan](#plan) | What an account can use, what it uses and what it pays | 8 |
-| [Support](#support) | Our own staff looking into a society, after the customer agreed | 10 |
+| [Support](#support) | Our own staff looking into a society, after the customer agreed | 17 |
 | [Account recovery](#account-recovery) | Letting people back in who lost their second step, or whose account has no administrator | 5 |
 | [Installations](#installations) | Customers with an installation of their own | 5 |
-| [Societies](#societies) | Societies of a customer account | 17 |
+| [Societies](#societies) | Societies of a customer account | 19 |
 | [Property](#property) | Buildings, units, and who owns and lives in them | 38 |
 | [Residents](#residents) | The register of people and organisations | 16 |
-| [Uploads](#uploads) | Bringing in what a society has in a table | 6 |
+| [Uploads](#uploads) | Bringing in what a society has in a table | 7 |
 | [Governance](#governance) | Committees, meetings, resolutions, notices and approvals | 33 |
 | [Notifications](#notifications) | What the signed-in person is told | 14 |
 | [Messages](#messages) | How a society sends messages: wording, channels and delivery | 8 |
@@ -57,7 +57,7 @@ Within `/api/v1` fields are added and never change their meaning. Something that
 | [Devices](#devices) | Readers, barriers, attendance machines and cards | 16 |
 | [Maintenance](#maintenance) | Requests, equipment, regular work and spare parts | 50 |
 | [Accounts](#accounts) | Books, entries, bank accounts and reports | 53 |
-| [Bills](#bills) | Charges, bills, payments, expenses and corrections | 73 |
+| [Bills](#bills) | Charges, bills, payments, expenses and corrections | 77 |
 | [Shared places](#shared-places) | The hall, the guest room and other places that residents can book | 25 |
 | [Polls](#polls) | Polls and surveys. They show opinions and are no legal vote | 9 |
 | [Neighbours](#neighbours) | Adverts between neighbours, conversations about them, and pets | 50 |
@@ -97,6 +97,10 @@ The signed-in user.
 | `PUT /me/home` | Arrange your start page. It counts for the society that you work in now | parts, hidden |  | Everybody who is signed in |
 | `GET /me/deletion` | Show whether you can delete your account |  | AccountDeletion | Everybody who is signed in |
 | `POST /me/deletion` | Delete your account. It ends every session at once and cannot be undone. What societies keep about a person stays with them | password |  | Everybody who is signed in |
+| `GET /me/problems` | List the problems that you reported. In the active workspace, with the answer if there is one. At most the 50 newest |  | MyProblem list | Everybody who is signed in |
+| `POST /me/problems` | Report a problem with the application. It goes to the office of the society. From the workspace of an account it goes to those who run the application. At most 20 in 24 hours | page, words | Created | Everybody who is signed in |
+| `POST /me/problems/{problemId}/picture` | Add a picture to your report. One picture, before anybody answers | file |  | Everybody who is signed in |
+| `POST /me/data` | Get a file with what is stored about you. One page (HTML) that covers all societies. The link works for one minute, and the file is deleted after an hour. At most 5 in 24 hours | password | Download | Everybody who is signed in |
 | `GET /me/contexts` | List the workspaces you can enter |  | Context list | Everybody who is signed in |
 | `POST /me/contexts/switch` | Enter a workspace | kind, (tenant_id), (society_id) | Me | Everybody who is signed in |
 | `GET /me/resident` | Show the caller's own entry on the register |  | MyRecord | `resident.self.view` |
@@ -161,11 +165,18 @@ Our own staff looking into a society, after the customer agreed.
 
 | Call | What it does | Send | Answer | Who |
 |---|---|---|---|---|
+| `GET /platform/problems` | List the reports that societies passed on. They do not say who wrote them | ?(open), (cursor), (limit) | PassedProblem list | `platform.support.view` |
+| `GET /platform/problems/{problemId}/picture` | Get a link to the picture of a report. Only when the office passed it on |  | Download | `platform.support.view` |
+| `POST /platform/problems/{problemId}/answer` | Answer a report. The office reads it. Whoever wrote the report hears from the office | answer |  | `platform.support.request` |
 | `GET /platform/support-access` | List the requests to look into societies | ?(cursor), (limit) | SupportAccess list | `platform.support.view` |
 | `GET /platform/support-access/{accessId}/looks` | See what was opened |  | SupportLook list | `platform.support.view` |
 | `GET /platform/tenants/{tenantId}/societies` | List the names of the societies of a customer |  | Named list | `platform.support.request` |
 | `POST /platform/tenants/{tenantId}/support-access` | Ask a customer to let you look into a society. An administrator of the customer has to agree. Then you can read, but not change anything, and each look is recorded | society_id, reason, hours | Created | `platform.support.request` |
 | `POST /platform/support-access/{accessId}/end` | End your look, or withdraw your request |  |  | `platform.support.request` |
+| `GET /societies/{societyId}/problems` | List the problems with the application that people reported | ?(open), (cursor), (limit) | Problem list | `society.problem.manage` |
+| `GET /problems/{problemId}/picture` | Get a link to the picture of a report |  | Download | `society.problem.manage` |
+| `POST /problems/{problemId}/close` | Answer a report and close it. Whoever wrote it is told | answer |  | `society.problem.manage` |
+| `POST /problems/{problemId}/pass-on` | Pass a report on to those who run the application. Without the name of whoever wrote it | (note), (with_picture) |  | `society.problem.manage` |
 | `GET /tenants/{tenantId}/support-access` | List when support asked to look into the account | ?(cursor), (limit) | SupportAccess list | `tenant.support.view` |
 | `GET /support-access/{accessId}/looks` | See what support opened |  | SupportLook list | `tenant.support.view` |
 | `POST /support-access/{accessId}/approve` | Let support look into a society |  |  | `tenant.support.decide` |
@@ -219,6 +230,8 @@ Societies of a customer account.
 | `POST /management-links/{managementLinkId}/decline` | Decline a society or give it back | reason |  | `tenant.management.manage` |
 | `POST /management-links/{managementLinkId}/staff` | Give one of the company's people a role in the society | user_id, role | Created | `tenant.management.manage` |
 | `DELETE /management-links/{managementLinkId}/staff/{userId}` | End the access of one of the company's people |  |  | `tenant.management.manage` |
+| `GET /societies/{societyId}/setup` | Show the steps for a new society. Each step follows from what was entered. Steps of parts that the society does not have are left out |  | SetupStep list | `society.settings.view` |
+| `POST /societies/{societyId}/setup/skip` | Skip a step, or take it up again | code, skipped |  | `society.settings.manage` |
 
 ## Property
 
@@ -300,6 +313,7 @@ Bringing in what a society has in a table.
 | `POST /books/{bookId}/uploads/bills` | Bring in the bills of a month. For bills that were made in another program. Columns: Unit, For, Amount, with one row for each line of a bill. “For” is the name of a charge or an account. Prepares the bills of that month, which a second person approves like any other | file ?(save), month, (due_on), (issue_on) | UploadReport | `finance.invoice.create` |
 | `POST /books/{bookId}/uploads/dues` | Bring in what units owed before. Columns: Unit, To pay. Prepares one set of bills, which a second person approves like any other | file ?(save), (issue_on) | UploadReport | `finance.invoice.create` |
 | `POST /books/{bookId}/uploads/payments` | Bring in many payments at once. Columns: Unit, Amount, Date, and if you like Method, Reference and Payer. Each payment counts at once and goes through the same checks as a typed one. At most 1,000 rows | file ?(save), money_account_id | UploadReport | `finance.payment.record` |
+| `POST /meters/{meterId}/uploads/readings` | Bring in what many meters show. Columns: Unit, Reading, and if you like New meter (yes when the meter was changed). The same rules as for typed readings. At most 1,000 rows | file ?(save), read_on | UploadReport | `finance.meter.record` |
 
 ## Governance
 
@@ -729,6 +743,10 @@ Charges, bills, payments, expenses and corrections.
 | `GET /payers/{payerId}` | Show a payer with their monthly amounts and bills |  | Payer | `finance.invoice.view` |
 | `PATCH /payers/{payerId}` | Change a payer. Bills that are written already stay as they are | name, kind, (contact), (phone), (email), (address), (tax_number), (note), status, version |  | `finance.invoice.create` |
 | `POST /payers/{payerId}/dues` | Add an amount that a payer owes every month | name, account_id, amount_minor, (tax_ids), first_month, (last_month) | Created | `finance.invoice.create` |
+| `POST /payers/{payerId}/link` | Make a link to the bills of a shop or another payer. It works for 90 days without a login and shows only the bills of this payer. An earlier link stops. The link is shown only now |  | NewPayerLink | `finance.invoice.create` |
+| `POST /payers/{payerId}/link/stop` | Stop the link to the bills of a payer |  |  | `finance.invoice.create` |
+| `POST /bill-links/look` | Show a payer their bills. For whoever has the link. At most the 200 newest | token | OwnBills | Everybody |
+| `POST /bill-links/bill` | Show a payer one of their bills. For whoever has the link | token, bill_id | OwnBill | Everybody |
 | `POST /payer-dues/{payerDueId}/end` | End a monthly amount | last_month |  | `finance.invoice.create` |
 | `DELETE /payer-dues/{payerDueId}` | Remove a monthly amount that is on no bill, or only on bills that were discarded or cancelled |  |  | `finance.invoice.create` |
 | `GET /books/{bookId}/payer-runs` | List the sets of bills for shops and others | ?(cursor), (limit) | PayerRunItem list | `finance.invoice.view` |

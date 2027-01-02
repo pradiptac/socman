@@ -12,6 +12,9 @@
 | Let or sell my home | The same place, Homes. Only for a unit that you own |
 | Block a neighbour | Beside an advert, a conversation or a group notice. You no longer see each other's adverts. They are not told. Undo it under "House rules" |
 | Report a conversation or a group notice | "Report it to the office". The office then reads what the two of you wrote until then |
+| Say that something in this application does not work | "Report a problem", at the end of the screen where it happened. The office answers under "Your reports" |
+| Understand a screen | "How does this work?" at the top, a question mark on phones |
+| Have a copy of my data | Your sign-in, "Download a copy of your data". It needs your password, and names no other people |
 | Delete your account | Your sign-in, "Delete your account". The page says what stays |
 | Report a bad advert | Open it, "Report it to the office". The author does not learn who it was |
 | Enter a pet | Pets. The office sees it, and neighbours only if you choose so. We remind you of the vaccination |
@@ -22,7 +25,7 @@
 | Take furniture or a machine out | Things that leave, make a pass. If you forgot, the guard asks you on your phone |
 | Hear when my child leaves alone | Safety, add a child. Only for a parent or guardian. The guard tells you and does not hold the child back |
 | Have a guest for the night | Tick "Stays the night" in the invitation, or later in the visit |
-| Report a problem | Maintenance, Requests. Add photos. You see who works on it and by when. When it is done, say how it was |
+| Report a repair | Maintenance, Requests. Add photos. You see who works on it and by when. When it is done, say how it was |
 | See what I owe | Your bills. Scan the UPI code on the bill, or pay as the society says there |
 | Say that I have paid | Open the bill, "I have paid this", and enter the number of the transfer. It counts once the office has found the money. You then get a receipt |
 | See my deposit | Your bills, Deposits |

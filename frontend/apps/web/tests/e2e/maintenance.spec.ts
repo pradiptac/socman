@@ -280,7 +280,7 @@ test("the maintenance manager looks after equipment, plans, contracts, parts and
   });
   await dialog.getByRole("button", { name: "Add document" }).click();
   await expect(page.getByRole("button", { name: "Download pump manual.pdf" })).toBeVisible();
-  await page.getByRole("button", { name: "Report a problem" }).click();
+  await page.getByRole("button", { name: "Report a fault" }).click();
   await expect(dialog.getByText("Water pump", { exact: true })).toBeVisible();
   await dialog.getByLabel("In a few words").fill("Pump is loud");
   await dialog.getByLabel("What is wrong").fill("Since the last service.");
@@ -302,7 +302,7 @@ test("the maintenance manager looks after equipment, plans, contracts, parts and
   await dialog.getByLabel("Reason").fill("Replaced by PMP-1.");
   await dialog.getByRole("button", { name: "Take out of use" }).click();
   await expect(page.getByText(/Out of use since .*Replaced by PMP-1\./)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Report a problem" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Report a fault" })).toHaveCount(0);
 
   await tab("Regular work");
   await page.getByRole("button", { name: "Plan regular work" }).click();

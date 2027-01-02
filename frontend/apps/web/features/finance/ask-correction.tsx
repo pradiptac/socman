@@ -222,7 +222,12 @@ const reductions = {
   },
 };
 
-const reduceForm = (currency: string, lines: Bill["lines"]) =>
+type Lines = Pick<
+  Bill["lines"][number],
+  "id" | "description" | "amount_minor" | "credited_minor"
+>[];
+
+const reduceForm = (currency: string, lines: Lines, open?: number) =>
   z
     .object({
       kind: z.enum(codesOf(reductions)),
@@ -239,6 +244,16 @@ const reduceForm = (currency: string, lines: Bill["lines"]) =>
           });
         }
       });
+      const sum = amounts.reduce<number>((all, minor) => all + (minor ?? 0), 0);
+      if (open !== undefined && sum > open) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["amounts", 0],
+          message: t("Together this is more than what is not paid yet, {open}.", {
+            open: formatMoney(open, currency),
+          }),
+        });
+      }
       if (!amounts.some(Boolean)) {
         ctx.addIssue({
           code: "custom",
@@ -248,33 +263,38 @@ const reduceForm = (currency: string, lines: Bill["lines"]) =>
       }
     });
 
-/** Takes something off a bill that was sent, line by line. The bill itself stays as it is. */
+/**
+ * Takes something off a bill that was sent, line by line. The bill itself stays as it is. A bill of somebody who owns no
+ * home goes down by what is still open at most, and someone else always decides.
+ */
 export function ReduceBill({
   bill,
+  ofPayer = false,
   onClose,
   onDone,
 }: {
-  bill: Bill;
+  bill: Pick<Bill, "id" | "book_id" | "currency" | "label" | "open_minor"> & { lines: Lines };
+  ofPayer?: boolean;
   onClose: () => void;
   onDone: (message: string) => Promise<unknown>;
 }) {
   const book = useBook();
   if (!book.data) return null;
-  const limit = book.data.own_entry_limit_minor;
+  const limit = ofPayer ? 0 : book.data.own_entry_limit_minor;
   const { currency } = bill;
   const lines = bill.lines.filter((line) => line.amount_minor > line.credited_minor);
   return (
     <FormDialog
       title={t("Take something off bill {label}", { label: bill.label })}
-      schema={reduceForm(currency, lines)}
+      schema={reduceForm(currency, lines, ofPayer ? bill.open_minor : undefined)}
       defaults={{ kind: "credit_note", amounts: lines.map(() => ""), reason: "" }}
-      save={t("Take it off")}
+      save={ofPayer ? t("Ask for approval") : t("Take it off")}
       onClose={onClose}
       onSave={async ({ kind, amounts, reason }, key) => {
         const { data } = await send(
           bill.book_id,
           {
-            kind,
+            kind: ofPayer ? "payer_credit" : kind,
             subject_id: bill.id,
             reason,
             lines: lines.flatMap((line, i) =>
@@ -295,7 +315,9 @@ export function ReduceBill({
     >
       {(form) => (
         <>
-          <Select form={form} name="kind" label={t("Why")} options={choices(reductions)} />
+          {!ofPayer && (
+            <Select form={form} name="kind" label={t("Why")} options={choices(reductions)} />
+          )}
           <fieldset className="space-y-3">
             <legend className="font-medium">{t("Take off, in {currency}", { currency })}</legend>
             {lines.map((line, i) => (
@@ -315,7 +337,11 @@ export function ReduceBill({
             form={form}
             name="reason"
             label={t("Reason")}
-            hint={t("It stands on the bill, so the owner reads it.")}
+            hint={
+              ofPayer
+                ? t("It stands on the bill, so whoever pays it reads it.")
+                : t("It stands on the bill, so the owner reads it.")
+            }
             rows={3}
           />
           <p className="text-sm text-muted-foreground">

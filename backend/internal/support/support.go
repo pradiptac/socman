@@ -16,6 +16,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/audit"
 	"github.com/pradiptac/socman/backend/internal/authorization"
 	"github.com/pradiptac/socman/backend/internal/dbgen"
+	"github.com/pradiptac/socman/backend/internal/document"
 	"github.com/pradiptac/socman/backend/internal/endpoint"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
@@ -36,9 +37,15 @@ const (
 	eventLetter = "support.letter"
 )
 
-type Service struct{ db *database.DB }
+type Service struct {
+	db    *database.DB
+	store document.Store
+	shelf document.Shelf
+}
 
-func NewService(db *database.DB) *Service { return &Service{db} }
+func NewService(db *database.DB, files document.Store) *Service {
+	return &Service{db, files, document.NewShelf(db, files)}
+}
 
 var (
 	account = endpoint.Record{Param: "tenantId", What: "customer account"}
@@ -51,7 +58,7 @@ func (s *Service) Routes() []httpx.Route {
 	}
 	view, ask := authorization.SupportView, authorization.SupportRequest
 	ours, decide := authorization.SupportAccessView, authorization.SupportAccessDecide
-	return []httpx.Route{
+	return append(s.problemRoutes(), []httpx.Route{
 		route("GET", "/platform/support-access", view, s.getAll),
 		route("GET", "/platform/support-access/{accessId}/looks", view, endpoint.Get(access, s.Looks)),
 		route("GET", "/platform/tenants/{tenantId}/societies", ask, endpoint.Get(account, s.Societies)),
@@ -63,7 +70,7 @@ func (s *Service) Routes() []httpx.Route {
 		route("POST", "/support-access/{accessId}/approve", decide, endpoint.Do(access, s.Approve)),
 		route("POST", "/support-access/{accessId}/decline", decide, endpoint.Do(access, s.Decline)),
 		route("POST", "/support-access/{accessId}/end", decide, endpoint.Do(access, s.End)),
-	}
+	}...)
 }
 
 func (s *Service) getAll(w http.ResponseWriter, r *http.Request) error {

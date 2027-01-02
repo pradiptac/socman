@@ -1493,24 +1493,25 @@ type FinancePayer struct {
 }
 
 type FinancePayerBill struct {
-	ID         uuid.UUID
-	TenantID   uuid.UUID
-	SocietyID  uuid.UUID
-	BookID     uuid.UUID
-	RunID      uuid.UUID
-	PayerID    uuid.UUID
-	Number     *int32
-	Label      *string
-	BillTo     string
-	Address    *string
-	TaxNumber  *string
-	IssueOn    pgtype.Date
-	DueOn      pgtype.Date
-	TotalMinor int64
-	PaidMinor  int64
-	OpenMinor  *int64
-	Status     string
-	CreatedAt  time.Time
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     uuid.UUID
+	BookID        uuid.UUID
+	RunID         uuid.UUID
+	PayerID       uuid.UUID
+	Number        *int32
+	Label         *string
+	BillTo        string
+	Address       *string
+	TaxNumber     *string
+	IssueOn       pgtype.Date
+	DueOn         pgtype.Date
+	TotalMinor    int64
+	PaidMinor     int64
+	Status        string
+	CreatedAt     time.Time
+	CreditedMinor int64
+	OpenMinor     int64
 }
 
 type FinancePayerBillLine struct {
@@ -1527,6 +1528,15 @@ type FinancePayerBillLine struct {
 	AmountMinor int64
 }
 
+type FinancePayerCorrectionLine struct {
+	CorrectionID    uuid.UUID
+	PayerBillLineID uuid.UUID
+	TenantID        uuid.UUID
+	SocietyID       uuid.UUID
+	BookID          uuid.UUID
+	AmountMinor     int64
+}
+
 type FinancePayerDue struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -1541,6 +1551,20 @@ type FinancePayerDue struct {
 	LastMonth   pgtype.Date
 	RemovedAt   *time.Time
 	CreatedAt   time.Time
+}
+
+type FinancePayerLink struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SocietyID    uuid.UUID
+	BookID       uuid.UUID
+	PayerID      uuid.UUID
+	TokenHash    []byte
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	ExpiresAt    time.Time
+	LastOpenedAt *time.Time
+	StoppedAt    *time.Time
 }
 
 type FinancePayerPayment struct {
@@ -1954,6 +1978,15 @@ type IdentityCredential struct {
 	ProviderSubject *string
 	CreatedAt       time.Time
 	LastChangedAt   time.Time
+}
+
+type IdentityDataCopy struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	StorageKey string
+	CreatedAt  time.Time
+	ExpiresAt  time.Time
+	RemovedAt  *time.Time
 }
 
 type IdentityMfaFactor struct {
@@ -2785,6 +2818,36 @@ type PlatformPlanPrice struct {
 	MinimumMinor int64
 	CreatedBy    *uuid.UUID
 	CreatedAt    time.Time
+}
+
+type PlatformProblemReport struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	SocietyID     *uuid.UUID
+	ReportedBy    uuid.UUID
+	Page          string
+	Words         string
+	PictureID     *uuid.UUID
+	CreatedAt     time.Time
+	Status        string
+	Answer        *string
+	ClosedBy      *uuid.UUID
+	ClosedAt      *time.Time
+	PassedOnBy    *uuid.UUID
+	PassedOnAt    *time.Time
+	PassedNote    *string
+	PicturePassed bool
+	OurAnswer     *string
+	AnsweredBy    *uuid.UUID
+	AnsweredAt    *time.Time
+}
+
+type PlatformSetupSkip struct {
+	SocietyID uuid.UUID
+	Step      string
+	TenantID  uuid.UUID
+	SkippedBy uuid.UUID
+	SkippedAt time.Time
 }
 
 type PlatformSociety struct {

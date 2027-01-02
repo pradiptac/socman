@@ -366,7 +366,7 @@ test("reports lead to what is behind them, and months close in order", async ({ 
   await expect(treasurer.getByText("1.5% each month, 0 days after the due date")).toBeVisible();
 
   // Reports for the committee, and the file to go with them.
-  await treasurer.getByRole("link", { name: "Reports" }).click();
+  await treasurer.getByRole("link", { name: "Reports", exact: true }).click();
   await heading(treasurer, "Reports");
   await inspect(treasurer, "reports");
   await treasurer.getByRole("link", { name: "Dues" }).last().click();
@@ -571,6 +571,26 @@ test("meters are read and their use is charged", async () => {
   await accountant.getByRole("button", { name: "Save readings" }).click();
   await expect(accountant.getByText("2 readings were saved.")).toBeVisible();
 
+  // The same from Excel. Mistakes come first.
+  await accountant.getByRole("link", { name: "Bring in from Excel" }).click();
+  await expect(accountant.getByRole("radio", { name: "Meter readings" })).toBeChecked();
+  await expect(accountant.getByLabel("Meter", { exact: true })).toHaveValue(/./);
+  const file = accountant.getByLabel("Your file", { exact: true });
+  const readings = (...rows: string[]) => ({
+    name: "gas.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(["Unit,Reading,New meter", ...rows].join("\r\n")),
+  });
+  await file.setInputFiles(readings("A-201,abc", "Z-999,5"));
+  await expect(accountant.getByText("gas.csv has 2 mistakes, so nothing was saved.")).toBeVisible();
+  await inspect(accountant, "bring-in-readings");
+  await file.setInputFiles(readings("A-201,331.125"));
+  await expect(accountant.getByText("It brings 1 reading.")).toBeVisible();
+  await accountant.getByRole("button", { name: "Save all of it" }).click();
+  await expect(accountant.getByText("Saved: 1 reading.")).toBeVisible();
+  await accountant.getByRole("link", { name: "Look at the readings" }).click();
+  await expect(accountant.getByRole("row", { name: /^A-201 .*331\.125/ })).toBeVisible();
+
   await tab(treasurer, "Monthly bills");
   await treasurer.getByRole("button", { name: "Add a charge" }).click();
   const dialog = treasurer.getByRole("dialog");
@@ -664,6 +684,65 @@ test("a shop gets its bill and pays it", async () => {
   await accountant.goBack();
   await accountant.reload();
   await expect(accountant.getByRole("row", { name: "Left to pay ₹12,000.00" })).toBeVisible();
+
+  // Less to pay, once somebody else agreed.
+  const bill = new URL(accountant.url()).pathname;
+  await accountant.getByRole("button", { name: "Take something off" }).click();
+  await form.getByLabel("Rent of shop 1").fill("12,000.01");
+  await form.getByLabel("Reason").fill("The shop was closed for a week");
+  await form.getByRole("button", { name: "Ask for approval" }).click();
+  await expect(form.getByText("This is more than what is left of it.")).toBeVisible();
+  await inspect(accountant, "payer-lower");
+  await form.getByLabel("Rent of shop 1").fill("2,000");
+  await form.getByRole("button", { name: "Ask for approval" }).click();
+  await accountant.getByRole("link", { name: "See the request" }).click();
+  await expect(accountant.getByText("The shop was closed for a week")).toBeVisible();
+  await treasurer.goto(new URL(accountant.url()).pathname);
+  await treasurer.getByRole("button", { name: "Approve" }).click();
+  await treasurer.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await expect(treasurer.getByText("The bill is lower now.")).toBeVisible();
+  await accountant.goto(bill);
+  await expect(accountant.getByRole("row", { name: "Left to pay ₹10,000.00" })).toBeVisible();
+  await expect(accountant.getByRole("button", { name: "Cancel this bill" })).toHaveCount(0);
+  await inspect(accountant, "payer-bill-lowered");
+});
+
+test("a shop sees its own bills through a link", async ({ browser }) => {
+  const form = accountant.getByRole("dialog");
+  await tab(accountant, "Shops and others");
+  await accountant.getByRole("link", { name: "Fresh Bakery" }).click();
+  await accountant.getByRole("button", { name: "Make a link" }).click();
+  await form.getByRole("button", { name: "Make the link" }).click();
+  const address = await form.getByLabel("Link", { exact: true }).inputValue();
+  await inspect(accountant, "payer-link");
+  await form.getByRole("button", { name: "Close", exact: true }).last().click();
+  await expect(accountant.getByText("Nobody has opened it yet.", { exact: false })).toBeVisible();
+
+  const shop = await (await browser.newContext()).newPage();
+  await shop.goto("/shop-bills");
+  await expect(shop.getByText("This link is not complete. Ask for it again.")).toBeVisible();
+  await shop.goto(address);
+  await heading(shop, "Bills for Fresh Bakery");
+  await expect(shop.getByText("₹10,000.00 is not paid yet.")).toBeVisible();
+  await inspect(shop, "shop-bills");
+  await shop.setViewportSize({ width: 360, height: 740 });
+  await inspect(shop, "phone-shop-bills");
+  await shop.getByRole("button", { name: /^Open/ }).click();
+  await heading(shop, /^Bill N/);
+  await expect(
+    shop.getByRole("row", { name: /^Taken off on .* The shop was closed for a week −₹2,000\.00$/ }),
+  ).toBeVisible();
+  await inspect(shop, "shop-bill");
+  await shop.getByRole("button", { name: "All bills" }).click();
+
+  await accountant.reload();
+  await expect(accountant.getByText("It was last opened on", { exact: false })).toBeVisible();
+  await inspect(accountant, "payer-with-link");
+  await accountant.getByRole("button", { name: "Stop the link" }).click();
+  await form.getByRole("button", { name: "Stop the link" }).click();
+  await expect(accountant.getByText("The link no longer works.")).toBeVisible();
+  await shop.reload();
+  await expect(shop.getByText(/^This link no longer works/)).toBeVisible();
 });
 
 test("the budget of a year is planned by month", async () => {

@@ -24,6 +24,11 @@ export function navigation(me: Me): NavItem[] {
     kind === "platform" &&
       can("platform.support.view") && { href: "/support", label: t("Support access") },
     kind === "platform" &&
+      can("platform.support.view") && {
+        href: "/passed-problems",
+        label: t("Reports from societies"),
+      },
+    kind === "platform" &&
       can("platform.recovery.view") && { href: "/recovery", label: t("Account recovery") },
     kind === "platform" &&
       can("platform.installation.view") && { href: "/installations", label: t("Installations") },
@@ -52,6 +57,10 @@ export function navigation(me: Me): NavItem[] {
         href: "/bring-in",
         label: t("Bring in lists"),
       },
+    kind === "society" &&
+      can("society.settings.view") && { href: "/setup", label: t("First steps") },
+    kind === "society" &&
+      can("society.problem.manage") && { href: "/problems", label: t("Reported problems") },
     can("iam.membership.view") && { href: "/people", label: t("People") },
     can("iam.role.view") && { href: "/roles", label: t("Roles") },
     can(kind === "platform" ? "platform.audit.view" : "audit.event.view") && {
@@ -346,6 +355,7 @@ export function staffScreens(can: (permission: string) => boolean, leads: boolea
 /** For those who may bring in units, people or unpaid dues from a table. */
 export const bringsIn = (can: (permission: string) => boolean) =>
   can("property.unit.manage") ||
+  can("finance.meter.record") ||
   ((can("finance.invoice.create") || can("finance.payment.record")) && seesDues(can));
 
 /** For those who decide on what others ask for. */

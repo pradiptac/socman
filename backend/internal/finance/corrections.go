@@ -40,9 +40,13 @@ const (
 	// The bills and payments of those who own no home.
 	undoPayerBill    = "payer_bill"
 	undoPayerPayment = "payer_payment"
+	// This takes something off such a bill. A second person always decides.
+	lowerPayerBill = "payer_credit"
 )
 
-func reduces(kind string) bool { return kind == creditNote || kind == discount }
+func reduces(kind string) bool {
+	return kind == creditNote || kind == discount || kind == lowerPayerBill
+}
 
 type CorrectionListItem struct {
 	ID     uuid.UUID `json:"id"`
@@ -139,6 +143,15 @@ func (s *Service) Correction(ctx context.Context, p *authorization.Principal, id
 		out.Lines = httpx.Convert(lines, func(l dbgen.ListCorrectionLinesRow) CorrectionLine {
 			return CorrectionLine{l.Description, l.AmountMinor}
 		})
+		if c.Kind == lowerPayerBill {
+			lines, err := q.ListPayerCorrectionLines(ctx, id)
+			if err != nil {
+				return err
+			}
+			out.Lines = httpx.Convert(lines, func(l dbgen.ListPayerCorrectionLinesRow) CorrectionLine {
+				return CorrectionLine{l.Description, l.AmountMinor}
+			})
+		}
 		out.Decisions, err = approval.History(ctx, q, p, approval.Correction, id)
 		return err
 	})
@@ -172,7 +185,7 @@ type LineReduction struct {
 func (in *NewCorrection) check() error {
 	in.Reason = strings.TrimSpace(in.Reason)
 	var v validate.Validator
-	v.OneOf("kind", in.Kind, undoInvoice, undoPayment, refund, undoExpense, undoJournal, creditNote, discount, undoDeposit, returnDeposit, keepDeposit, undoPayerBill, undoPayerPayment)
+	v.OneOf("kind", in.Kind, undoInvoice, undoPayment, refund, undoExpense, undoJournal, creditNote, discount, undoDeposit, returnDeposit, keepDeposit, undoPayerBill, undoPayerPayment, lowerPayerBill)
 	v.Text("reason", in.Reason, 500)
 	if !reduces(in.Kind) {
 		in.Lines = nil
@@ -188,7 +201,7 @@ func (in *NewCorrection) check() error {
 			method = *in.Method
 		}
 		in.Reference = accounting.MoneyMoved(&v, method, in.Reference, in.AmountMinor)
-	case creditNote, discount:
+	case creditNote, discount, lowerPayerBill:
 		in.AmountMinor, in.MoneyAccountID, in.Method, in.Reference = 0, nil, nil, nil
 		v.Check(len(in.Lines) > 0 && len(in.Lines) <= 200, "lines", "Say what to take off.")
 		seen := map[uuid.UUID]bool{}
@@ -275,8 +288,22 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 		if r.FinancePayerBill.PaidMinor > 0 {
 			return uuid.Nil, errBillPaid
 		}
+		if r.FinancePayerBill.CreditedMinor > 0 {
+			return uuid.Nil, errBillReduced
+		}
 		row.PayerBillID, row.AmountMinor = &in.SubjectID, r.FinancePayerBill.TotalMinor
 		possible = r.FinancePayerBill.Status == published
+	case lowerPayerBill:
+		r, err := q.GetPayerBill(ctx, in.SubjectID)
+		if err := belongs(err, r.FinancePayerBill.BookID, "bill"); err != nil {
+			return uuid.Nil, err
+		}
+		row.PayerBillID = &in.SubjectID
+		if possible = r.FinancePayerBill.Status == published; possible {
+			if err := reduciblePayer(ctx, q, r.FinancePayerBill, in); err != nil {
+				return uuid.Nil, err
+			}
+		}
 	case undoPayerPayment:
 		r, err := q.GetPayerPayment(ctx, in.SubjectID)
 		if err := belongs(err, r.FinancePayerPayment.BookID, "payment"); err != nil {
@@ -363,9 +390,16 @@ func request(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 		if err != nil {
 			return uuid.Nil, err
 		}
-		if n, err := q.AddCorrectionLines(ctx, dbgen.AddCorrectionLinesParams{Lines: raw, CorrectionID: id}); err != nil {
+		n := int64(0)
+		if in.Kind == lowerPayerBill {
+			n, err = q.AddPayerCorrectionLines(ctx, dbgen.AddPayerCorrectionLinesParams{Lines: raw, CorrectionID: id})
+		} else {
+			n, err = q.AddCorrectionLines(ctx, dbgen.AddCorrectionLinesParams{Lines: raw, CorrectionID: id})
+		}
+		if err != nil {
 			return uuid.Nil, err
-		} else if int(n) != len(in.Lines) {
+		}
+		if int(n) != len(in.Lines) {
 			return uuid.Nil, accounting.Field("lines", "Choose lines of this bill.")
 		}
 	}
@@ -388,7 +422,7 @@ func nameOf(c dbgen.GetCorrectionRow) string {
 		undoInvoice: "Cancel bill %s", undoPayment: "Undo payment %s", refund: "Refund from payment %s", undoExpense: "Undo expense %s", undoJournal: "Undo entry %s",
 		creditNote: "Credit note for bill %s", discount: "Discount on bill %s",
 		undoDeposit: "Undo deposit %s", returnDeposit: "Pay back deposit %s", keepDeposit: "Keep deposit %s",
-		undoPayerBill: "Cancel bill %s", undoPayerPayment: "Undo payment %s of others",
+		undoPayerBill: "Cancel bill %s", undoPayerPayment: "Undo payment %s of others", lowerPayerBill: "Lower bill %s",
 	}[c.FinanceCorrection.Kind]
 	return fmt.Sprintf(what, labelOf(c.BillLabel, c.SubjectNumber))
 }
@@ -490,6 +524,8 @@ func (s *Service) ApproveCorrection(ctx context.Context, p *authorization.Princi
 				return d.endDeposit(ctx, q, f, today)
 			case undoPayerBill:
 				return d.cancelPayerBill(ctx, q, f, today)
+			case lowerPayerBill:
+				return d.reducePayerBill(ctx, q, f, today)
 			case undoPayerPayment:
 				return d.undoPayerPayment(ctx, q, f, today)
 			case undoPayment:

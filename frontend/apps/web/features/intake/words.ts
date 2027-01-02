@@ -1,7 +1,7 @@
 import type { UploadReport } from "@/lib/api/client";
 import { t } from "@/lib/language";
 
-export type Kind = "units" | "people" | "vehicles" | "dues" | "bills" | "payments";
+export type Kind = "units" | "people" | "vehicles" | "dues" | "bills" | "payments" | "readings";
 
 type Table = {
   title: string;
@@ -174,6 +174,25 @@ export const tables: Record<Kind, Table> = {
       ["A-102", "4500.00", "06/04/2026", "cheque", "000123", "Ravi Shah"],
     ],
   },
+  readings: {
+    get title() {
+      return t("Meter readings");
+    },
+    get intro() {
+      return t("One row for each unit, with what its meter shows. All were read on the same day.");
+    },
+    get columns(): Table["columns"] {
+      return [
+        ["Unit", t("As in the list of units."), true],
+        ["Reading", t("What the meter shows, with at most three decimals."), true],
+        ["New meter", t("yes if the meter was changed, so that it starts again.")],
+      ];
+    },
+    examples: [
+      ["A-101", "1204.5", ""],
+      ["A-102", "3.25", "yes"],
+    ],
+  },
 };
 
 /** A table that spreadsheet programs open with its letters intact. */
@@ -213,6 +232,7 @@ export function brings(
       t("payment of {total_minor}", { total_minor: money(b.total_minor) }),
       t("payments of {total_minor} together", { total_minor: money(b.total_minor) }),
     ],
+    [b.readings, t("reading"), t("readings")],
   ];
   return parts
     .filter(([count]) => count > 0)

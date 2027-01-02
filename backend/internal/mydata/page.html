@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="{{.Language}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+h1 { font-size: 1.6rem; } h2 { font-size: 1.3rem; margin-top: 2.5rem; border-bottom: 2px solid #ccc; } h3 { font-size: 1.05rem; margin: 1.5rem 0 .4rem; }
+.wide { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; vertical-align: top; padding: .35rem .6rem; border-bottom: 1px solid #ddd; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 5rem; }
+@media print { .wide { overflow: visible; } h2, h3 { break-after: avoid; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<h1>{{.Title}}</h1>
+<p>{{.Intro}}</p>
+<p>{{.Made}}</p>
+<h2>{{.Mine}}</h2>
+<div class="wide"><table>{{range .Account}}<tr><th scope="row">{{index . 0}}</th><td>{{index . 1}}</td></tr>{{end}}</table></div>
+{{if .Logins}}<p>{{.Login}}</p>{{end}}
+{{range .Logins}}{{template "table" .}}{{end}}
+{{range .Parts}}<h2>{{.Name}}</h2>
+{{range .Tables}}{{template "table" .}}{{end}}{{else}}<p>{{.Empty}}</p>{{end}}
+<h2>{{.Missing}}</h2>
+<ul>{{range .LeftOut}}<li>{{.}}</li>{{end}}</ul>
+</body>
+</html>
+{{define "table"}}<h3>{{.Title}}</h3>
+<div class="wide"><table><thead><tr>{{range .Heads}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+<tbody>{{range .Rows}}<tr>{{range .}}<td>{{.}}</td>{{end}}</tr>{{end}}</tbody></table></div>
+{{end}}

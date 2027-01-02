@@ -128,6 +128,7 @@ const subjects: Record<Correction["kind"], (id: string) => [path: string, words:
   deposit_keep: (id) => [`/deposits/${id}`, t("Open the deposit")],
   journal: (id) => [`/entries/${id}`, t("Open the entry")],
   payer_bill: (id) => [`/payer-bills/${id}`, t("Open the bill")],
+  payer_credit: (id) => [`/payer-bills/${id}`, t("Open the bill")],
   payer_payment: () => ["/payers", t("See all shops and others")],
 };
 
@@ -169,6 +170,9 @@ const results: Record<Correction["kind"], string> = {
   },
   get payer_bill() {
     return t("The bill is cancelled. What it was for can go on a new bill.");
+  },
+  get payer_credit() {
+    return t("The bill is lower now.");
   },
   get payer_payment() {
     return t("The payment is undone, and its bill is open again.");

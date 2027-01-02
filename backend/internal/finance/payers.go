@@ -119,6 +119,8 @@ type Payer struct {
 	Version  int32           `json:"version"`
 	Dues     []PayerDue      `json:"dues"`
 	Bills    []PayerBillItem `json:"bills"`
+	// Link lets the payer see their bills. Null when none works.
+	Link *PayerLink `json:"link"`
 }
 
 // PayerDue is what somebody pays every month.
@@ -148,15 +150,17 @@ type PayerBillItem struct {
 	IssueOn    pgtype.Date `json:"issue_on"`
 	DueOn      pgtype.Date `json:"due_on"`
 	TotalMinor int64       `json:"total_minor"`
-	PaidMinor  int64       `json:"paid_minor"`
-	OpenMinor  int64       `json:"open_minor"`
+	// CreditedMinor is what was taken off after the bill was sent.
+	CreditedMinor int64 `json:"credited_minor"`
+	PaidMinor     int64 `json:"paid_minor"`
+	OpenMinor     int64 `json:"open_minor"`
 	// Status is one of: draft, published, cancelled.
 	Status string `json:"status"`
 	Title  string `json:"title"`
 }
 
 func payerBillItem(r dbgen.ListPayerBillsRow) PayerBillItem {
-	return PayerBillItem{r.ID, r.PayerID, r.Label, r.BillTo, r.IssueOn, r.DueOn, r.TotalMinor, r.PaidMinor, deref(r.OpenMinor), r.Status, r.Title}
+	return PayerBillItem{r.ID, r.PayerID, r.Label, r.BillTo, r.IssueOn, r.DueOn, r.TotalMinor, r.CreditedMinor, r.PaidMinor, r.OpenMinor, r.Status, r.Title}
 }
 
 func loadPayer(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, id uuid.UUID, permission string) (dbgen.FinancePayer, dbgen.FinanceBook, error) {
@@ -187,7 +191,11 @@ func (s *Service) Payer(ctx context.Context, p *authorization.Principal, id uuid
 			return PayerDue{d.ID, NewPayerDue{d.Name, d.AccountID, d.AmountMinor, d.TaxIds, d.FirstMonth, d.LastMonth}, r.AccountName, r.BilledUntil}
 		})
 		bills, err := q.ListPayerBills(ctx, dbgen.ListPayerBillsParams{PayerID: &id})
+		if err != nil {
+			return err
+		}
 		out.Bills = httpx.Convert(bills, payerBillItem)
+		out.Link, err = linkOf(ctx, q, id)
 		return err
 	})
 	return out, err
@@ -723,16 +731,28 @@ type PayerBill struct {
 	TaxNumber *string           `json:"tax_number"`
 	Lines     []PayerBillLine   `json:"lines"`
 	Payments  []PayerPayment    `json:"payments"`
-	EntryID   *uuid.UUID        `json:"entry_id"`
-	// CorrectionID is a request to cancel it that nobody has decided yet.
+	// Reductions are what took something off it since it was sent.
+	Reductions []PayerReduction `json:"reductions"`
+	EntryID    *uuid.UUID       `json:"entry_id"`
+	// CorrectionID is a request to cancel or lower it that nobody has decided yet.
 	CorrectionID *uuid.UUID `json:"correction_id"`
 }
 
 type PayerBillLine struct {
-	Description string `json:"description"`
-	AccountName string `json:"account_name"`
-	AmountMinor int64  `json:"amount_minor"`
-	IsTax       bool   `json:"is_tax"`
+	ID            uuid.UUID `json:"id"`
+	Description   string    `json:"description"`
+	AccountName   string    `json:"account_name"`
+	AmountMinor   int64     `json:"amount_minor"`
+	CreditedMinor int64     `json:"credited_minor"`
+	IsTax         bool      `json:"is_tax"`
+}
+
+type PayerReduction struct {
+	ID          uuid.UUID `json:"id"`
+	Number      int32     `json:"number"`
+	AmountMinor int64     `json:"amount_minor"`
+	Reason      string    `json:"reason"`
+	DecidedAt   time.Time `json:"decided_at"`
 }
 
 type PayerPayment struct {
@@ -760,7 +780,7 @@ func (s *Service) PayerBill(ctx context.Context, p *authorization.Principal, id 
 			return err
 		}
 		out = PayerBill{
-			PayerBillItem: PayerBillItem{x.ID, x.PayerID, x.Label, x.BillTo, x.IssueOn, x.DueOn, x.TotalMinor, x.PaidMinor, deref(x.OpenMinor), x.Status, r.Title},
+			PayerBillItem: PayerBillItem{x.ID, x.PayerID, x.Label, x.BillTo, x.IssueOn, x.DueOn, x.TotalMinor, x.CreditedMinor, x.PaidMinor, x.OpenMinor, x.Status, r.Title},
 			BookID:        b.ID, RunID: x.RunID, Month: r.Month, Currency: b.Currency, Address: x.Address, TaxNumber: x.TaxNumber,
 		}
 		if out.Issuer, err = accounting.IssuerOf(ctx, q, b); err != nil {
@@ -771,8 +791,13 @@ func (s *Service) PayerBill(ctx context.Context, p *authorization.Principal, id 
 			return err
 		}
 		out.Lines = httpx.Convert(lines, func(l dbgen.ListPayerBillLinesRow) PayerBillLine {
-			return PayerBillLine{l.Description, l.AccountName, l.AmountMinor, l.TaxID != nil}
+			return PayerBillLine{l.ID, l.Description, l.AccountName, l.AmountMinor, l.CreditedMinor, l.TaxID != nil}
 		})
+		lowered, err := q.ListPayerReductions(ctx, &id)
+		if err != nil {
+			return err
+		}
+		out.Reductions = httpx.Convert(lowered, func(r dbgen.ListPayerReductionsRow) PayerReduction { return PayerReduction(r) })
 		paid, err := q.ListPayerPayments(ctx, id)
 		if err != nil {
 			return err
@@ -828,7 +853,7 @@ func payBill(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 	if x.Status != published {
 		return uuid.Nil, apperr.Conflict("INVALID_TRANSITION", "Only a bill that was approved and not cancelled can be paid.")
 	}
-	if in.AmountMinor > deref(x.OpenMinor) {
+	if in.AmountMinor > x.OpenMinor {
 		return uuid.Nil, accounting.Field("amount_minor", "This is more than what is open on the bill.")
 	}
 	money, err := accounting.UsableMoney(ctx, q, b.ID, in.MoneyAccountID)
@@ -867,6 +892,58 @@ func payBill(ctx context.Context, q *dbgen.Queries, p *authorization.Principal, 
 
 var errBillPaid = apperr.Conflict("BILL_PAID", "Something was paid on this bill. Undo the payment first, then cancel the bill.")
 
+var errBillReduced = apperr.Conflict("REDUCED", "Something was already taken off this bill, so it cannot be cancelled. Take off the rest as well.")
+
+// reduciblePayer checks that no line loses more than is left of it, and that the bill does not fall below what was paid.
+func reduciblePayer(ctx context.Context, q *dbgen.Queries, x dbgen.FinancePayerBill, in NewCorrection) error {
+	lines, err := q.ListPayerBillLines(ctx, x.ID)
+	if err != nil {
+		return err
+	}
+	left := map[uuid.UUID]int64{}
+	for _, l := range lines {
+		left[l.ID] = l.AmountMinor - l.CreditedMinor
+	}
+	for _, l := range in.Lines {
+		if rest, ok := left[l.LineID]; !ok {
+			return accounting.Field("lines", "Choose lines of this bill.")
+		} else if l.AmountMinor > rest {
+			return accounting.Field("lines", "This is more than what is left of a line.")
+		}
+	}
+	if in.AmountMinor > x.OpenMinor {
+		return accounting.Field("lines", "This is more than what is still open on the bill. If too much was paid, undo the payment first.")
+	}
+	return nil
+}
+
+// reducePayerBill takes something off a bill. Each part comes off the account in which it was counted.
+func (d desk) reducePayerBill(ctx context.Context, q *dbgen.Queries, c dbgen.FinanceCorrection, today pgtype.Date) error {
+	r, err := q.GetPayerBill(ctx, *c.PayerBillID)
+	if err != nil {
+		return err
+	}
+	x := r.FinancePayerBill
+	n, err := q.ReducePayerBill(ctx, dbgen.ReducePayerBillParams{AmountMinor: c.AmountMinor, ID: x.ID})
+	if err := moved(n, err, "Something was paid on this bill meanwhile, and less than this is still open. Turn it down."); err != nil {
+		return err
+	}
+	lines, err := q.ListPayerCorrectionLines(ctx, c.ID)
+	if err != nil {
+		return err
+	}
+	owed, err := owedByOthers(ctx, q, d.book)
+	if err != nil {
+		return err
+	}
+	entry := make([]accounting.Line, 0, len(lines)+1)
+	for _, l := range lines {
+		entry = append(entry, accounting.Debit(l.AccountID, l.AmountMinor))
+	}
+	entry = append(entry, accounting.CreditTo(owed, c.AmountMinor))
+	return d.post(ctx, q, c, latest(today, x.IssueOn), fmt.Sprintf("Bill %s for %s lowered: %s", deref(x.Label), x.BillTo, c.Reason), nil, entry)
+}
+
 func (d desk) cancelPayerBill(ctx context.Context, q *dbgen.Queries, c dbgen.FinanceCorrection, today pgtype.Date) error {
 	r, err := q.GetPayerBill(ctx, *c.PayerBillID)
 	if err != nil {
@@ -875,6 +952,9 @@ func (d desk) cancelPayerBill(ctx context.Context, q *dbgen.Queries, c dbgen.Fin
 	x := r.FinancePayerBill
 	if x.PaidMinor > 0 { // Since somebody asked to cancel it.
 		return errBillPaid
+	}
+	if x.CreditedMinor > 0 {
+		return errBillReduced
 	}
 	if err := d.reverse(ctx, q, c, accounting.FromPayerBill, x.ID, latest(today, x.IssueOn), fmt.Sprintf("Bill %s for %s cancelled: %s", deref(x.Label), x.BillTo, c.Reason)); err != nil {
 		return err

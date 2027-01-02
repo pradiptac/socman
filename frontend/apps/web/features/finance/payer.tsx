@@ -42,24 +42,14 @@ import { useOpenNew } from "@/lib/use-open-new";
 
 import { useAccounts, useBooks } from "./data";
 import { AccountsTabs } from "./frame";
+import { PayerLink } from "./payer-link";
+import { payerBillStatus } from "./payer-status";
 import { PayerForm } from "./payers";
 import { useTaxes } from "./taxes";
 import { billable, payerKinds, typedMonth } from "./words";
 
 type Due = Payer["dues"][number];
 type Finish = (message: string) => Promise<unknown>;
-
-/** One word for a bill of somebody who owns no home, and whether someone should look at it. */
-export const payerBillStatus = (
-  bill: Pick<PayerBillItem, "status" | "open_minor" | "paid_minor" | "due_on">,
-): [words: string, attention: boolean] => {
-  if (bill.status === "draft") return [t("Waiting for approval"), true];
-  if (bill.status === "cancelled") return [t("Cancelled"), false];
-  if (bill.status === "discarded") return [t("Discarded"), false];
-  if (bill.open_minor <= 0) return [t("Paid"), false];
-  if (bill.due_on < today()) return [t("Late"), true];
-  return [bill.paid_minor > 0 ? t("Partly paid") : t("Not paid yet"), false];
-};
 
 export function PayerBills({
   rows,
@@ -303,6 +293,7 @@ export function PayerDetails({ id }: { id: string }) {
                     )}
                   </Panel>
                 </Section>
+                <PayerLink payer={payer} changes={creates} />
               </div>
               {open?.name === "change" && (
                 <PayerForm

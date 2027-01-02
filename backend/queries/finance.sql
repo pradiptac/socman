@@ -839,12 +839,13 @@ FROM finance.payer_bills b, jsonb_to_recordset(@lines::jsonb)
 WHERE b.id = @bill_id;
 
 -- name: ListPayerBillLines :many
-SELECT l.position, l.account_id, a.name AS account_name, l.description, l.amount_minor, l.tax_id FROM finance.payer_bill_lines l
+SELECT l.id, COALESCE((SELECT sum(r.amount_minor) FROM finance.payer_correction_lines r JOIN finance.corrections c ON c.id = r.correction_id
+        WHERE r.payer_bill_line_id = l.id AND c.status = 'approved'), 0)::bigint AS credited_minor, l.position, l.account_id, a.name AS account_name, l.description, l.amount_minor, l.tax_id FROM finance.payer_bill_lines l
 JOIN finance.accounts a ON a.id = l.account_id WHERE l.bill_id = @bill_id ORDER BY l.position;
 
 -- name: ListPayerBills :many
 -- The bills of a run, or those of a payer, which then have the newest first.
-SELECT b.id, b.payer_id, b.label, b.bill_to, b.issue_on, b.due_on, b.total_minor, b.paid_minor, b.open_minor, b.status, r.title
+SELECT b.id, b.payer_id, b.label, b.bill_to, b.issue_on, b.due_on, b.total_minor, b.credited_minor, b.paid_minor, b.open_minor, b.status, r.title
 FROM finance.payer_bills b JOIN finance.payer_runs r ON r.id = b.run_id
 WHERE b.run_id = sqlc.narg('run_id')::uuid OR b.payer_id = sqlc.narg('payer_id')::uuid AND b.status <> 'discarded'
 ORDER BY CASE WHEN sqlc.narg('run_id')::uuid IS NULL THEN b.created_at END DESC, lower(b.bill_to), b.id LIMIT 500;
@@ -856,11 +857,57 @@ SELECT sqlc.embed(b), r.title, r.month FROM finance.payer_bills b JOIN finance.p
 UPDATE finance.payer_bills SET number = @number, status = 'published' WHERE id = @id AND status = 'draft';
 
 -- name: CancelPayerBill :execrows
-UPDATE finance.payer_bills SET status = 'cancelled' WHERE id = @id AND status = 'published' AND paid_minor = 0;
+UPDATE finance.payer_bills SET status = 'cancelled' WHERE id = @id AND status = 'published' AND paid_minor = 0 AND credited_minor = 0;
 
 -- name: PayPayerBill :execrows
 -- A negative amount takes a payment back.
-UPDATE finance.payer_bills SET paid_minor = paid_minor + @amount_minor WHERE id = @id AND status = 'published' AND paid_minor + @amount_minor BETWEEN 0 AND total_minor;
+UPDATE finance.payer_bills SET paid_minor = paid_minor + @amount_minor WHERE id = @id AND status = 'published' AND paid_minor + @amount_minor BETWEEN 0 AND total_minor - credited_minor;
+
+-- name: ReducePayerBill :execrows
+-- Never below what was paid on it.
+UPDATE finance.payer_bills SET credited_minor = credited_minor + @amount_minor WHERE id = @id AND status = 'published' AND open_minor >= @amount_minor;
+
+-- name: AddPayerCorrectionLines :execrows
+-- Only lines of the bill that the correction is about.
+INSERT INTO finance.payer_correction_lines (correction_id, payer_bill_line_id, tenant_id, society_id, book_id, amount_minor)
+SELECT c.id, l.id, c.tenant_id, c.society_id, c.book_id, x.amount_minor
+FROM finance.corrections c, jsonb_to_recordset(@lines::jsonb) AS x (line_id uuid, amount_minor bigint), finance.payer_bill_lines l
+WHERE c.id = @correction_id AND l.id = x.line_id AND l.bill_id = c.payer_bill_id;
+
+-- name: ListPayerCorrectionLines :many
+SELECT l.id, l.description, l.account_id, r.amount_minor FROM finance.payer_correction_lines r
+JOIN finance.payer_bill_lines l ON l.id = r.payer_bill_line_id WHERE r.correction_id = @correction_id ORDER BY l.position;
+
+-- name: ListPayerReductions :many
+-- What took something off a bill, for whoever reads it.
+SELECT c.id, c.number, c.amount_minor, c.reason, c.decided_at::timestamptz AS decided_at
+FROM finance.corrections c WHERE c.payer_bill_id = @bill_id AND c.kind = 'payer_credit' AND c.status = 'approved' ORDER BY c.number;
+
+-- name: CreatePayerLink :one
+INSERT INTO finance.payer_links (tenant_id, society_id, book_id, payer_id, token_hash, created_by, expires_at)
+VALUES (@tenant_id, @society_id, @book_id, @payer_id, @token_hash, @created_by, @expires_at) RETURNING id;
+
+-- name: GetPayerLink :one
+SELECT l.created_at, l.expires_at, l.last_opened_at, u.display_name AS created_by_name FROM finance.payer_links l JOIN identity.users u ON u.id = l.created_by
+WHERE l.payer_id = @payer_id AND l.stopped_at IS NULL AND l.expires_at > now();
+
+-- name: StopPayerLink :execrows
+UPDATE finance.payer_links SET stopped_at = now() WHERE payer_id = @payer_id AND stopped_at IS NULL;
+
+-- name: ListBillsForPayer :many
+-- What a payer sees of their own bills, newest first.
+SELECT b.id, b.label, b.issue_on, b.due_on, b.total_minor, b.credited_minor, b.paid_minor, b.open_minor, b.status, r.title
+FROM finance.payer_bills b JOIN finance.payer_runs r ON r.id = b.run_id
+WHERE b.payer_id = @payer_id AND b.status IN ('published', 'cancelled') ORDER BY b.issue_on DESC, b.number DESC LIMIT 200;
+
+-- name: FindPayerLink :one
+-- Only for a society that is in use and still has the accounts.
+UPDATE finance.payer_links l SET last_opened_at = now()
+FROM platform.societies s, platform.tenants t, platform.subscription_entitlements e
+WHERE l.token_hash = @token_hash::bytea AND l.stopped_at IS NULL AND l.expires_at > now()
+    AND s.id = l.society_id AND s.status IN ('onboarding', 'active') AND t.id = l.tenant_id AND t.status = 'active'
+    AND e.tenant_id = l.tenant_id AND e.module = 'accounts'
+RETURNING l.tenant_id, l.book_id, l.payer_id, l.expires_at, s.name AS society_name;
 
 -- name: CreatePayerPayment :one
 INSERT INTO finance.payer_payments (tenant_id, society_id, book_id, bill_id, number, money_account_id, method, reference, received_on, amount_minor, created_by)

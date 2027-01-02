@@ -17,6 +17,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/identity"
 	"github.com/pradiptac/socman/backend/internal/integration"
 	"github.com/pradiptac/socman/backend/internal/maintenance"
+	"github.com/pradiptac/socman/backend/internal/mydata"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/config"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
@@ -103,6 +104,11 @@ func NewJobs(cfg config.Config, db *database.DB, hasher *secure.Hasher, sender m
 func (Jobs) Watch(ctx context.Context, q *dbgen.Queries) error {
 	_, err := q.QueueLostEvents(ctx)
 	return errors.Join(err, integration.Watch(ctx, q), security.Watch(ctx, q))
+}
+
+// RemoveCopies deletes the files with a person's own data whose hour is over.
+func (j Jobs) RemoveCopies(ctx context.Context, q *dbgen.Queries) error {
+	return mydata.RemoveExpired(ctx, q, j.files)
 }
 
 // Sweep deletes what has expired, and queues the daily work of each account where a new day has begun and the

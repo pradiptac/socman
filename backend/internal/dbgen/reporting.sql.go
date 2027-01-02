@@ -577,6 +577,12 @@ WITH moved AS (
     JOIN finance.invoice_lines l ON l.id = r.invoice_line_id AND l.kind = 'tax'
     JOIN finance.journals j ON j.source_type = 'correction' AND j.source_id = c.id
     WHERE c.book_id = $1 AND c.status = 'approved'
+    UNION ALL
+    SELECT j.posted_on, l.tax_id, l.description, 0, r.amount_minor, NULL
+    FROM finance.corrections c JOIN finance.payer_correction_lines r ON r.correction_id = c.id
+    JOIN finance.payer_bill_lines l ON l.id = r.payer_bill_line_id AND l.tax_id IS NOT NULL
+    JOIN finance.journals j ON j.source_type = 'correction' AND j.source_id = c.id
+    WHERE c.book_id = $1 AND c.status = 'approved'
 )
 SELECT date_trunc('month', m.day)::date AS month, COALESCE(t.name, m.description)::text AS tax, count(DISTINCT m.invoice_id) AS bills,
     sum(m.added)::bigint AS added_minor, sum(m.taken)::bigint AS taken_off_minor

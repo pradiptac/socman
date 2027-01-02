@@ -409,3 +409,14 @@ No new permissions.
 - Pay in the accounts: whoever approves the pay (`hr.payroll.approve`) causes the first entry. Entering it later or that it was paid out needs `finance.journal.create`, and posting `finance.journal.post` by somebody else. Names and single amounts need `hr.payroll.manage`.
 - The store in the accounts needs `finance.book.manage` to switch it, and `finance.journal.create` to enter the value at once. Somebody else posts it.
 - Cancelling the bookings of a home together needs `amenity.booking.approve`, as for each single one.
+
+## Added in Phase 26
+
+| Permission | Allows | Given to |
+|---|---|---|
+| `society.problem.manage` | Read and answer reports about the application, and pass one on to us | Tenant admin, society admin, secretary |
+
+- Reporting a problem and downloading one's own data need no permission: everybody can. Reports that were passed on are seen with `platform.support.view` and answered with `platform.support.request`. They do not say who wrote them.
+- First steps need `society.settings.view`, and skipping one `society.settings.manage`.
+- Lowering a bill of a shop needs `finance.correction.request`, and `finance.correction.approve` of somebody else. The link for a shop needs `finance.invoice.create`. Whoever has the link needs no account and sees the bills of that shop only.
+- Readings from a file need `finance.meter.record`.

@@ -357,6 +357,115 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
         '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /me/problems:
+    get:
+      operationId: listMyProblems
+      tags: [Me]
+      summary: List the problems that you reported
+      description: 'In the active workspace, with the answer if there is one. At most the 50 newest.'
+      x-access: signed_in
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/MyProblem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: reportProblem
+      tags: [Me]
+      summary: Report a problem with the application
+      description: 'It goes to the office of the society. From the workspace of an account it goes to those who run the application. At most 20 in 24 hours.'
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewProblem'}
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Created'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /me/problems/{problemId}/picture:
+    parameters:
+      - {name: problemId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: addProblemPicture
+      tags: [Me]
+      summary: Add a picture to your report
+      description: 'One picture, before anybody answers.'
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'JPEG or PNG, at most 10 MB'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /me/data:
+    post:
+      operationId: copyMyData
+      tags: [Me]
+      summary: Get a file with what is stored about you
+      description: 'One page (HTML) that covers all societies. The link works for one minute, and the file is deleted after an hour. At most 5 in 24 hours.'
+      x-access: signed_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PasswordAgain'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /me/contexts:
     get:
       operationId: listContexts
@@ -993,6 +1102,84 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/InvoiceCancel'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /platform/problems:
+    get:
+      operationId: listPassedProblems
+      tags: [Support]
+      summary: List the reports that societies passed on
+      description: 'They do not say who wrote them.'
+      x-access: permitted
+      x-permission: platform.support.view
+      parameters:
+        - {name: open, in: query, schema: {type: boolean, default: false}, description: 'Only those without an answer'}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PassedProblem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /platform/problems/{problemId}/picture:
+    parameters:
+      - {name: problemId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: openPassedPicture
+      tags: [Support]
+      summary: Get a link to the picture of a report
+      description: 'Only when the office passed it on.'
+      x-access: permitted
+      x-permission: platform.support.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /platform/problems/{problemId}/answer:
+    parameters:
+      - {name: problemId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: answerProblem
+      tags: [Support]
+      summary: Answer a report
+      description: 'The office reads it. Whoever wrote the report hears from the office.'
+      x-access: permitted
+      x-permission: platform.support.request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProblemAnswer'}
       responses:
         '204': {description: Done}
         '400': {$ref: '#/components/responses/BadRequest'}
@@ -5309,6 +5496,156 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/problems:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listProblems
+      tags: [Support]
+      summary: List the problems with the application that people reported
+      x-access: permitted
+      x-permission: society.problem.manage
+      parameters:
+        - {name: open, in: query, schema: {type: boolean, default: false}, description: 'Only those without an answer'}
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Problem'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /problems/{problemId}/picture:
+    parameters:
+      - {name: problemId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: openProblemPicture
+      tags: [Support]
+      summary: Get a link to the picture of a report
+      x-access: permitted
+      x-permission: society.problem.manage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Download'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /problems/{problemId}/close:
+    parameters:
+      - {name: problemId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: closeProblem
+      tags: [Support]
+      summary: Answer a report and close it
+      description: 'Whoever wrote it is told.'
+      x-access: permitted
+      x-permission: society.problem.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProblemAnswer'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /problems/{problemId}/pass-on:
+    parameters:
+      - {name: problemId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: passProblemOn
+      tags: [Support]
+      summary: Pass a report on to those who run the application
+      description: 'Without the name of whoever wrote it.'
+      x-access: permitted
+      x-permission: society.problem.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PassOn'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /societies/{societyId}/setup:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getSetup
+      tags: [Societies]
+      summary: Show the steps for a new society
+      description: 'Each step follows from what was entered. Steps of parts that the society does not have are left out.'
+      x-access: permitted
+      x-permission: society.settings.view
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SetupStep'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /societies/{societyId}/setup/skip:
+    parameters:
+      - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: skipSetupStep
+      tags: [Societies]
+      summary: Skip a step, or take it up again
+      x-access: permitted
+      x-permission: society.settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SkipSetupStep'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
   /day-codes/look:
     post:
@@ -11572,6 +11909,102 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /payers/{payerId}/link:
+    parameters:
+      - {name: payerId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: makePayerLink
+      tags: [Bills]
+      summary: Make a link to the bills of a shop or another payer
+      description: 'It works for 90 days without a login and shows only the bills of this payer. An earlier link stops. The link is shown only now.'
+      x-access: permitted
+      x-permission: finance.invoice.create
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/NewPayerLink'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /payers/{payerId}/link/stop:
+    parameters:
+      - {name: payerId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: stopPayerLink
+      tags: [Bills]
+      summary: Stop the link to the bills of a payer
+      x-access: permitted
+      x-permission: finance.invoice.create
+      responses:
+        '204': {description: Done}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /bill-links/look:
+    post:
+      operationId: listOwnBills
+      tags: [Bills]
+      summary: Show a payer their bills
+      description: 'For whoever has the link. At most the 200 newest.'
+      x-access: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BillLink'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/OwnBills'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /bill-links/bill:
+    post:
+      operationId: getOwnBill
+      tags: [Bills]
+      summary: Show a payer one of their bills
+      description: 'For whoever has the link.'
+      x-access: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BillLinkBill'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/OwnBill'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /payer-dues/{payerDueId}/end:
     parameters:
       - {name: payerDueId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -18349,6 +18782,48 @@ paths:
         '413': {$ref: '#/components/responses/TooLarge'}
         '422': {$ref: '#/components/responses/Invalid'}
         '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /meters/{meterId}/uploads/readings:
+    parameters:
+      - {name: meterId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: uploadReadings
+      tags: [Uploads]
+      summary: Bring in what many meters show
+      description: 'Columns: Unit, Reading, and if you like New meter (yes when the meter was changed). The same rules as for typed readings. At most 1,000 rows.'
+      x-access: permitted
+      x-permission: finance.meter.record
+      parameters:
+        - {name: save, in: query, schema: {type: boolean, default: false}, description: 'False only checks the file. True saves all of it, or nothing when there is a mistake.'}
+        - {name: read_on, in: query, required: true, schema: {type: string, format: date}, description: 'The day on which the meters were read'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: 'An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 1,000 rows. It is not kept.'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/UploadReport'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /societies/{societyId}/residents/invitations:
     parameters:
       - {name: societyId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -20575,7 +21050,7 @@ components:
         brings:
           type: object
           description: What is new, or would be
-          required: [buildings, units, people, known, owners, households, vehicles, bills, payments, total_minor]
+          required: [buildings, units, people, known, owners, households, vehicles, bills, payments, readings, total_minor]
           properties:
             buildings: {type: integer}
             units: {type: integer}
@@ -20586,6 +21061,7 @@ components:
             vehicles: {type: integer}
             bills: {type: integer}
             payments: {type: integer}
+            readings: {type: integer}
             total_minor: {type: integer, format: int64}
         run_id: {type: [string, 'null'], format: uuid, description: The set of bills that was prepared}
     Meta:
@@ -21006,6 +21482,90 @@ components:
       properties:
         ended: {type: integer}
         added: {type: integer}
+    NewProblem:
+      type: object
+      additionalProperties: false
+      required: [page, words]
+      properties:
+        page: {type: string, maxLength: 200, description: The address of the screen. What stands behind a question mark is dropped}
+        words: {type: string, maxLength: 2000}
+    MyProblem:
+      type: object
+      additionalProperties: false
+      required: [id, page, words, created_at, status, answer, has_picture]
+      properties:
+        id: {type: string, format: uuid}
+        page: {type: string}
+        words: {type: string}
+        created_at: {type: string, format: date-time}
+        status: {type: string, enum: [open, closed]}
+        answer: {type: [string, 'null']}
+        has_picture: {type: boolean}
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [id, page, words, reported_by, created_at, has_picture, status, answer, closed_by, closed_at, passed_on_at, passed_note, our_answer, answered_at]
+      properties:
+        id: {type: string, format: uuid}
+        page: {type: string}
+        words: {type: string}
+        reported_by: {type: string}
+        created_at: {type: string, format: date-time}
+        has_picture: {type: boolean}
+        status: {type: string, enum: [open, closed]}
+        answer: {type: [string, 'null']}
+        closed_by: {type: [string, 'null']}
+        closed_at: {type: [string, 'null'], format: date-time}
+        passed_on_at: {type: [string, 'null'], format: date-time}
+        passed_note: {type: [string, 'null']}
+        our_answer: {type: [string, 'null'], description: What those who run the application replied}
+        answered_at: {type: [string, 'null'], format: date-time}
+    ProblemAnswer:
+      type: object
+      additionalProperties: false
+      required: [answer]
+      properties:
+        answer: {type: string, maxLength: 1000}
+    PassOn:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        note: {type: [string, 'null'], maxLength: 1000}
+        with_picture: {type: boolean, default: false}
+    PassedProblem:
+      type: object
+      additionalProperties: false
+      required: [id, page, words, created_at, passed_on_at, note, has_picture, tenant_name, society_name, answer, answered_by, answered_at]
+      properties:
+        id: {type: string, format: uuid}
+        page: {type: string}
+        words: {type: string}
+        created_at: {type: string, format: date-time}
+        passed_on_at: {type: string, format: date-time}
+        note: {type: [string, 'null']}
+        has_picture: {type: boolean}
+        tenant_name: {type: string}
+        society_name: {type: [string, 'null']}
+        answer: {type: [string, 'null']}
+        answered_by: {type: [string, 'null']}
+        answered_at: {type: [string, 'null'], format: date-time}
+    SetupStep:
+      type: object
+      additionalProperties: false
+      required: [code, status, count, missing]
+      properties:
+        code: {type: string, enum: [homes, people, team, gates, guards, emergency_numbers, money_accounts, charges, opening_balances, first_bills, invitations]}
+        status: {type: string, enum: [done, open, skipped]}
+        count: {type: integer}
+        missing: {type: integer}
+    SkipSetupStep:
+      type: object
+      additionalProperties: false
+      required: [code, skipped]
+      properties:
+        code: {type: string}
+        skipped: {type: boolean, description: False takes the step up again}
     Download:
       type: object
       additionalProperties: false
@@ -26448,7 +27008,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
-        kind: {type: string, enum: [invoice, payment, refund, expense, journal, credit_note, discount, deposit, deposit_return, deposit_keep, payer_bill, payer_payment], description: 'What is undone, or that it is a refund'}
+        kind: {type: string, enum: [invoice, payment, refund, expense, journal, credit_note, discount, deposit, deposit_return, deposit_keep, payer_bill, payer_payment, payer_credit], description: 'What is undone, or that it is a refund'}
         subject_number: {type: integer}
         unit_code: {type: [string, 'null']}
         payer: {type: [string, 'null'], description: 'Who it is about when that is not a home'}
@@ -26465,7 +27025,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         number: {type: integer}
-        kind: {type: string, enum: [invoice, payment, refund, expense, journal, credit_note, discount, deposit, deposit_return, deposit_keep, payer_bill, payer_payment], description: 'What is undone, or that it is a refund'}
+        kind: {type: string, enum: [invoice, payment, refund, expense, journal, credit_note, discount, deposit, deposit_return, deposit_keep, payer_bill, payer_payment, payer_credit], description: 'What is undone, or that it is a refund'}
         subject_number: {type: integer}
         unit_code: {type: [string, 'null']}
         payer: {type: [string, 'null'], description: 'Who it is about when that is not a home'}
@@ -26530,7 +27090,7 @@ components:
     Payer:
       type: object
       additionalProperties: false
-      required: [id, name, kind, contact, phone, email, address, tax_number, note, book_id, currency, status, version, dues, bills]
+      required: [id, name, kind, contact, phone, email, address, tax_number, note, book_id, currency, status, version, dues, bills, link]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -26547,6 +27107,11 @@ components:
         version: {type: integer}
         dues: {type: array, items: {$ref: '#/components/schemas/PayerDue'}}
         bills: {type: array, items: {$ref: '#/components/schemas/PayerBillItem'}}
+        link:
+          description: The link to these bills that works now. Null when there is none
+          oneOf:
+            - {$ref: '#/components/schemas/PayerLink'}
+            - {type: 'null'}
     NewPayerDue:
       type: object
       additionalProperties: false
@@ -26578,10 +27143,126 @@ components:
       required: [last_month]
       properties:
         last_month: {type: string, format: date}
+    PayerLink:
+      type: object
+      additionalProperties: false
+      required: [created_at, expires_at, last_opened_at, created_by]
+      properties:
+        created_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        last_opened_at: {type: [string, 'null'], format: date-time}
+        created_by: {type: string}
+    NewPayerLink:
+      type: object
+      additionalProperties: false
+      required: [token, expires_at]
+      properties:
+        token: {type: string, description: Shown only this once}
+        expires_at: {type: string, format: date-time}
+    PayerReduction:
+      type: object
+      additionalProperties: false
+      required: [id, number, amount_minor, reason, decided_at]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        amount_minor: {type: integer, format: int64}
+        reason: {type: string}
+        decided_at: {type: string, format: date-time}
+    BillLink:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: {type: string}
+    BillLinkBill:
+      type: object
+      additionalProperties: false
+      required: [token, bill_id]
+      properties:
+        token: {type: string}
+        bill_id: {type: string, format: uuid}
+    OwnBillItem:
+      type: object
+      additionalProperties: false
+      required: [id, label, issue_on, due_on, total_minor, credited_minor, paid_minor, open_minor, status, title]
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: [string, 'null']}
+        issue_on: {type: string, format: date}
+        due_on: {type: string, format: date}
+        total_minor: {type: integer, format: int64}
+        credited_minor: {type: integer, format: int64}
+        paid_minor: {type: integer, format: int64}
+        open_minor: {type: integer, format: int64}
+        status: {type: string, enum: [published, cancelled]}
+        title: {type: string}
+    OwnBills:
+      type: object
+      additionalProperties: false
+      required: [society_name, payer, currency, expires_at, open_minor, bills, payment_details]
+      properties:
+        society_name: {type: string}
+        payer: {type: string}
+        currency: {type: string}
+        expires_at: {type: string, format: date-time, description: When the link stops working}
+        open_minor: {type: integer, format: int64}
+        bills: {type: array, items: {$ref: '#/components/schemas/OwnBillItem'}}
+        payment_details: {type: [string, 'null']}
+    OwnBill:
+      type: object
+      additionalProperties: false
+      required: [id, label, issue_on, due_on, total_minor, credited_minor, paid_minor, open_minor, status, title, bill_to, address, tax_number, currency, issuer, payment_details, lines, reductions, payments]
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: [string, 'null']}
+        issue_on: {type: string, format: date}
+        due_on: {type: string, format: date}
+        total_minor: {type: integer, format: int64}
+        credited_minor: {type: integer, format: int64}
+        paid_minor: {type: integer, format: int64}
+        open_minor: {type: integer, format: int64}
+        status: {type: string, enum: [published, cancelled]}
+        title: {type: string}
+        bill_to: {type: string}
+        address: {type: [string, 'null']}
+        tax_number: {type: [string, 'null']}
+        currency: {type: string}
+        issuer: {$ref: '#/components/schemas/LegalEntity'}
+        payment_details: {type: [string, 'null']}
+        lines: {type: array, items: {$ref: '#/components/schemas/OwnBillLine'}}
+        reductions: {type: array, items: {$ref: '#/components/schemas/OwnReduction'}}
+        payments: {type: array, items: {$ref: '#/components/schemas/OwnPayment'}}
+    OwnReduction:
+      type: object
+      additionalProperties: false
+      required: [amount_minor, reason, decided_at]
+      properties:
+        amount_minor: {type: integer, format: int64}
+        reason: {type: string}
+        decided_at: {type: string, format: date-time}
+    OwnBillLine:
+      type: object
+      additionalProperties: false
+      required: [description, amount_minor, credited_minor, is_tax]
+      properties:
+        description: {type: string}
+        amount_minor: {type: integer, format: int64}
+        credited_minor: {type: integer, format: int64}
+        is_tax: {type: boolean}
+    OwnPayment:
+      type: object
+      additionalProperties: false
+      required: [number, received_on, method, amount_minor]
+      properties:
+        number: {type: integer}
+        received_on: {type: string, format: date}
+        method: {type: string, enum: [transfer, upi, cheque, cash, other]}
+        amount_minor: {type: integer, format: int64}
     PayerBillItem:
       type: object
       additionalProperties: false
-      required: [id, payer_id, label, bill_to, issue_on, due_on, total_minor, paid_minor, open_minor, status, title]
+      required: [id, payer_id, label, bill_to, issue_on, due_on, total_minor, credited_minor, paid_minor, open_minor, status, title]
       properties:
         id: {type: string, format: uuid}
         payer_id: {type: string, format: uuid}
@@ -26590,6 +27271,7 @@ components:
         issue_on: {type: string, format: date}
         due_on: {type: string, format: date}
         total_minor: {type: integer, format: int64}
+        credited_minor: {type: integer, format: int64, description: What was taken off after it was sent}
         paid_minor: {type: integer, format: int64}
         open_minor: {type: integer, format: int64}
         status: {type: string, enum: [draft, published, cancelled, discarded]}
@@ -26645,7 +27327,7 @@ components:
     PayerBill:
       type: object
       additionalProperties: false
-      required: [id, payer_id, label, bill_to, issue_on, due_on, total_minor, paid_minor, open_minor, status, title, book_id, run_id, month, currency, issuer, address, tax_number, lines, payments, entry_id, correction_id]
+      required: [id, payer_id, label, bill_to, issue_on, due_on, total_minor, credited_minor, paid_minor, open_minor, status, title, book_id, run_id, month, currency, issuer, address, tax_number, lines, payments, reductions, entry_id, correction_id]
       properties:
         id: {type: string, format: uuid}
         payer_id: {type: string, format: uuid}
@@ -26654,6 +27336,7 @@ components:
         issue_on: {type: string, format: date}
         due_on: {type: string, format: date}
         total_minor: {type: integer, format: int64}
+        credited_minor: {type: integer, format: int64, description: What was taken off after it was sent}
         paid_minor: {type: integer, format: int64}
         open_minor: {type: integer, format: int64}
         status: {type: string, enum: [draft, published, cancelled, discarded]}
@@ -26667,16 +27350,19 @@ components:
         tax_number: {type: [string, 'null']}
         lines: {type: array, items: {$ref: '#/components/schemas/PayerBillLine'}}
         payments: {type: array, items: {$ref: '#/components/schemas/PayerPayment'}}
+        reductions: {type: array, items: {$ref: '#/components/schemas/PayerReduction'}}
         entry_id: {type: [string, 'null'], format: uuid}
-        correction_id: {type: [string, 'null'], format: uuid, description: A request to cancel it that nobody has decided yet}
+        correction_id: {type: [string, 'null'], format: uuid, description: A request to cancel or lower it that nobody has decided yet}
     PayerBillLine:
       type: object
       additionalProperties: false
-      required: [description, account_name, amount_minor, is_tax]
+      required: [id, description, account_name, amount_minor, credited_minor, is_tax]
       properties:
+        id: {type: string, format: uuid}
         description: {type: string}
         account_name: {type: string}
         amount_minor: {type: integer, format: int64}
+        credited_minor: {type: integer, format: int64}
         is_tax: {type: boolean}
     PayerPayment:
       type: object
@@ -26707,7 +27393,7 @@ components:
       additionalProperties: false
       required: [kind, subject_id, reason]
       properties:
-        kind: {type: string, enum: [invoice, payment, refund, expense, journal, credit_note, discount, deposit, deposit_return, deposit_keep, payer_bill, payer_payment], description: 'What is undone, or that it is a refund'}
+        kind: {type: string, enum: [invoice, payment, refund, expense, journal, credit_note, discount, deposit, deposit_return, deposit_keep, payer_bill, payer_payment, payer_credit], description: 'What is undone, or that it is a refund'}
         subject_id: {type: string, format: uuid}
         reason: {type: string}
         amount_minor: {type: integer, format: int64, description: For a refund or a deposit}

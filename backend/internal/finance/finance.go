@@ -14,6 +14,7 @@ import (
 	"github.com/pradiptac/socman/backend/internal/dbgen"
 	"github.com/pradiptac/socman/backend/internal/document"
 	"github.com/pradiptac/socman/backend/internal/endpoint"
+	"github.com/pradiptac/socman/backend/internal/finance/billlink"
 	"github.com/pradiptac/socman/backend/internal/notification"
 	"github.com/pradiptac/socman/backend/internal/platform/apperr"
 	"github.com/pradiptac/socman/backend/internal/platform/database"
@@ -24,10 +25,11 @@ type Service struct {
 	db    *database.DB
 	files document.Store
 	shelf document.Shelf
+	links billlink.Service
 }
 
 func NewService(db *database.DB, files document.Store) *Service {
-	return &Service{db: db, files: files, shelf: document.NewShelf(db, files)}
+	return &Service{db: db, files: files, shelf: document.NewShelf(db, files), links: billlink.New(db)}
 }
 
 func (s *Service) Routes() []httpx.Route {
@@ -118,6 +120,10 @@ func (s *Service) Routes() []httpx.Route {
 		route("GET", "/payers/{payerId}", view, endpoint.Get(payer, s.Payer)),
 		route("PATCH", "/payers/{payerId}", create, endpoint.Act(payer, s.UpdatePayer)),
 		route("POST", "/payers/{payerId}/dues", create, endpoint.Create(payer, s.AddPayerDue)),
+		route("POST", "/payers/{payerId}/link", create, endpoint.Get(payer, s.MakePayerLink)),
+		route("POST", "/payers/{payerId}/link/stop", create, endpoint.Do(payer, s.StopPayerLink)),
+		{Method: "POST", Path: "/bill-links/look", Access: httpx.Public, Handler: s.postOwnBills},
+		{Method: "POST", Path: "/bill-links/bill", Access: httpx.Public, Handler: s.postOwnBill},
 		route("POST", "/payer-dues/{payerDueId}/end", create, endpoint.Act(payerDue, s.EndPayerDue)),
 		route("DELETE", "/payer-dues/{payerDueId}", create, endpoint.Do(payerDue, s.RemovePayerDue)),
 		route("GET", "/books/{bookId}/payer-runs", view, endpoint.Page(book, s.PayerRuns)),

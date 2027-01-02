@@ -4,6 +4,66 @@ import { formatMoney } from "@/lib/format";
 import { t } from "@/lib/language";
 
 const actions: Record<string, string> = {
+  get "finance.meter.create"() {
+    return t("Added a meter");
+  },
+  get "finance.meter.read"() {
+    return t("Entered readings of a meter");
+  },
+  get "finance.meter.remove_reading"() {
+    return t("Removed a reading of a meter");
+  },
+  get "finance.payer.create"() {
+    return t("Added a shop or another payer");
+  },
+  get "finance.payer.update"() {
+    return t("Edited a shop or another payer");
+  },
+  get "finance.payer_due.create"() {
+    return t("Added an amount that a shop or another payer owes each month");
+  },
+  get "finance.payer_due.delete"() {
+    return t("Removed a monthly amount of a shop or another payer");
+  },
+  get "finance.payer_due.end"() {
+    return t("Ended a monthly amount of a shop or another payer");
+  },
+  get "finance.payer_link.create"() {
+    return t("Made a link to the bills of a shop or another payer");
+  },
+  get "finance.payer_link.stop"() {
+    return t("Stopped the link to the bills of a shop or another payer");
+  },
+  get "finance.payer_payment.record"() {
+    return t("Recorded a payment of a shop or another payer");
+  },
+  get "finance.payer_run.prepare"() {
+    return t("Prepared bills for shops and others");
+  },
+  get "problem.report"() {
+    return t("Reported a problem with the application");
+  },
+  get "problem.add_picture"() {
+    return t("Added a picture to a reported problem");
+  },
+  get "problem.view_picture"() {
+    return t("Opened the picture of a reported problem");
+  },
+  get "problem.pass_on"() {
+    return t("Passed on a reported problem");
+  },
+  get "problem.answer"() {
+    return t("Answered a problem that an office passed on");
+  },
+  get "problem.close"() {
+    return t("Answered a reported problem");
+  },
+  get "society.setup.skip"() {
+    return t("Skipped one of the first steps");
+  },
+  get "society.setup.take_up"() {
+    return t("Took up one of the first steps again");
+  },
   get "platform.tenant.create"() {
     return t("Created a customer account");
   },

@@ -9,6 +9,7 @@ import { api, call, errorMessage } from "@/lib/api/client";
 import { deviceName, formatDateTime } from "@/lib/format";
 import { t, tx } from "@/lib/language";
 
+import { MyData } from "./my-data";
 import { TwoStep } from "./two-step";
 
 export function SignInSecurity() {
@@ -46,6 +47,7 @@ export function SignInSecurity() {
               </Link>
             </li>
           </ul>
+          <MyData />
         </section>
       </div>
     </>

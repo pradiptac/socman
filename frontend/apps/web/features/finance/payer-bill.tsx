@@ -9,14 +9,14 @@ import { Badge, Button, Loaded, Notice, Panel, Section } from "@/components/ui";
 import { choices, codesOf } from "@/features/property/words";
 import { api, call, type PayerBill } from "@/lib/api/client";
 import { chosen, day, money, optionalText } from "@/lib/forms";
-import { formatDay, formatMoney, today, typedMoney } from "@/lib/format";
+import { formatDate, formatDay, formatMoney, today, typedMoney } from "@/lib/format";
 import { t, tx } from "@/lib/language";
 import { useDialogs } from "@/lib/use-dialogs";
 
-import { AskToUndo } from "./ask-correction";
+import { AskToUndo, ReduceBill } from "./ask-correction";
 import { useBooks, useMoneyAccounts } from "./data";
 import { AccountsTabs } from "./frame";
-import { payerBillStatus } from "./payer";
+import { payerBillStatus } from "./payer-status";
 import { Amounts, PrintButton, Sheet } from "./sheet";
 import { methods, paidBy } from "./words";
 
@@ -24,7 +24,7 @@ import { methods, paidBy } from "./words";
 export function PayerBillDetails({ id }: { id: string }) {
   const { may, can } = useBooks();
   const { open, done, show, close, finish } = useDialogs<{
-    name: "pay" | "cancel" | "undo";
+    name: "pay" | "cancel" | "undo" | "lower";
     payment?: PayerBill["payments"][number];
   }>();
   const query = useQuery({
@@ -49,11 +49,20 @@ export function PayerBillDetails({ id }: { id: string }) {
                   {bill.bill_to}
                 </Link>
                 <div className="flex flex-wrap gap-3">
-                  {asks && sent && !bill.correction_id && received.length === 0 && (
-                    <Button onClick={() => show({ name: "cancel" })}>
-                      {t("Cancel this bill")}
+                  {asks && sent && !bill.correction_id && bill.open_minor > 0 && (
+                    <Button onClick={() => show({ name: "lower" })}>
+                      {t("Take something off")}
                     </Button>
                   )}
+                  {asks &&
+                    sent &&
+                    !bill.correction_id &&
+                    received.length === 0 &&
+                    bill.credited_minor === 0 && (
+                      <Button onClick={() => show({ name: "cancel" })}>
+                        {t("Cancel this bill")}
+                      </Button>
+                    )}
                   {bill.label && <PrintButton />}
                   {sent && bill.open_minor > 0 && may("finance.payment.record") && (
                     <Button variant="primary" onClick={() => show({ name: "pay" })}>
@@ -68,7 +77,7 @@ export function PayerBillDetails({ id }: { id: string }) {
                   <div className="mb-6">
                     <Notice tone="warning">
                       {tx(
-                        "Someone asked to cancel this bill. <1>See the request</1>",
+                        "Someone asked to cancel or lower this bill. <1>See the request</1>",
                         {},
                         {
                           1: (inner) => (
@@ -117,6 +126,17 @@ export function PayerBillDetails({ id }: { id: string }) {
                       amount: amount(line.amount_minor),
                     })),
                     { label: t("Total"), amount: amount(bill.total_minor), strong: true as const },
+                    ...bill.reductions.map((reduction) => ({
+                      label: (
+                        <>
+                          {t("Taken off on {day}", { day: formatDate(reduction.decided_at) })}
+                          <span className="block text-sm text-muted-foreground">
+                            {reduction.reason}
+                          </span>
+                        </>
+                      ),
+                      amount: amount(-reduction.amount_minor),
+                    })),
                     ...received.map((payment) => ({
                       label: t("Paid by {value} on {received_on}", {
                         value: paidBy(payment.method),
@@ -206,6 +226,9 @@ export function PayerBillDetails({ id }: { id: string }) {
                 </ul>
               </div>
               {open?.name === "pay" && <Pay bill={bill} onClose={close} onDone={finish} />}
+              {open?.name === "lower" && (
+                <ReduceBill bill={bill} ofPayer onClose={close} onDone={finish} />
+              )}
               {open?.name === "cancel" && (
                 <AskToUndo
                   bookId={bill.book_id}

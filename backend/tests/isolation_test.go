@@ -55,7 +55,7 @@ func TestNoCrossTenantAccess(t *testing.T) {
 		}
 		try := func(c *client) response {
 			if r.Method == "PUT" && (strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/receipt") || strings.HasPrefix(path, "/rental-agreements/")) ||
-				r.Method == "POST" && (strings.HasSuffix(path, "/photos") || strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/file") || strings.HasSuffix(path, "/versions") || strings.HasPrefix(path, "/assets/") && strings.HasSuffix(path, "/documents") || strings.Contains(path, "/uploads/")) {
+				r.Method == "POST" && (strings.HasSuffix(path, "/photos") || strings.HasSuffix(path, "/picture") || strings.HasSuffix(path, "/proof") || strings.HasSuffix(path, "/file") || strings.HasSuffix(path, "/versions") || strings.HasPrefix(path, "/assets/") && strings.HasSuffix(path, "/documents") || strings.Contains(path, "/uploads/")) {
 				return c.upload(r.Method, path, "deed.pdf", []byte("%PDF-1.7"))
 			}
 			// Empty on purpose: what is wrong with a request must not show before the record is out of reach.

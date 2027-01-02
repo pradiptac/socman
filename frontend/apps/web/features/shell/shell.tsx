@@ -10,8 +10,10 @@ import { Button, Dialog, FormError, Loaded, Notice, PageHeader } from "@/compone
 import { useOwnLanguage } from "@/features/account/language";
 import { WorkspaceList } from "@/features/auth/workspace-list";
 import { useLeave } from "@/features/auth/use-leave";
+import { HelpButton } from "@/features/help/help";
 import { AppMessages } from "@/features/messages/app";
 import { useUnread } from "@/features/messages/messages";
+import { ReportProblem } from "@/features/problems/report";
 import { useSubscription } from "@/features/subscription/plan";
 import { standing } from "@/features/subscription/words";
 import { Alarms } from "@/features/safety/alarms";
@@ -80,6 +82,9 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
     ...(kind === "society" ? [{ href: "/emails", label: t("How messages reach you") }] : []),
     ...(me.permissions.includes("community.advert.create")
       ? [{ href: "/house-rules", label: t("House rules") }]
+      : []),
+    ...((kind === "society" || kind === "tenant") && !me.context.support_until
+      ? [{ href: "/my-reports", label: t("Your reports") }]
       : []),
     { href: "/security", label: t("Your sign-in") },
     { href: "/language", label: t("Language") },
@@ -155,7 +160,8 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
               <ChevronsUpDown aria-hidden className="size-4 shrink-0" />
             </span>
           </button>
-          <div className="lg:hidden">
+          <div className="flex lg:hidden">
+            <HelpButton compact />
             <FindScreen me={me} compact />
           </div>
         </div>
@@ -180,6 +186,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
           <div className="w-full max-w-md">
             <FindScreen me={me} />
           </div>
+          <HelpButton />
           {kind === "society" && (
             <Link
               href="/messages"
@@ -226,6 +233,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
               </Notice>
             )}
             <div>{elsewhere ? <Elsewhere societyId={elsewhere} /> : children}</div>
+            <ReportProblem me={me} />
           </div>
         </main>
       </div>

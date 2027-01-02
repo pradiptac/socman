@@ -27,6 +27,7 @@ society, on servers in India. It is ready, and no real person uses it yet. We ha
 
    What must be kept longer when there is a dispute?
 4. **People who ask for their data, a correction or deletion.** In how many days, and what may be refused? When somebody deletes their account, bills, gate records and minutes stay. Is that allowed?
+   Everybody can download a file with their own data. It leaves out the names of others, files such as photos, and the record of who changed what. Is that enough?
 5. **Incidents.** Whom do we have to tell when data was lost or stolen, in which time, and who does it: we or the society?
 6. **Our contract with a society.** Who owns the data, what happens to it at the end, for what are we liable?
 

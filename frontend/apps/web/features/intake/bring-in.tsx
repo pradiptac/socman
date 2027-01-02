@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 
 import { Button, Field, FormError, Notice, PageHeader, Panel, Section } from "@/components/ui";
 import { useMoneyAccounts } from "@/features/finance/data";
+import { useMeters } from "@/features/finance/meters";
 import { api, call, errorMessage, type UploadReport } from "@/lib/api/client";
 import { app } from "@/lib/app";
 import { useIdempotencyKey } from "@/lib/forms";
@@ -33,6 +34,7 @@ export function BringIn() {
       : []),
     ...(can("finance.invoice.create") && seesDues(can) ? (["dues", "bills"] as const) : []),
     ...(can("finance.payment.record") && seesDues(can) ? (["payments"] as const) : []),
+    ...(can("finance.meter.record") ? (["readings"] as const) : []),
   ];
   const asked = useSearchParams().get("list");
   const [kind, setKind] = useState(kinds.find((k) => k === asked) ?? kinds[0]);
@@ -85,7 +87,7 @@ function save(kind: Kind) {
 function Upload({ kind }: { kind: Kind }) {
   const { societyId, may } = useCurrent();
   const client = useQueryClient();
-  const ofMoney = kind === "dues" || kind === "bills" || kind === "payments";
+  const ofMoney = kind === "dues" || kind === "bills" || kind === "payments" || kind === "readings";
   const books = useQuery({
     queryKey: ["books", societyId, "own"],
     queryFn: async () =>
@@ -96,6 +98,9 @@ function Upload({ kind }: { kind: Kind }) {
   const book = books.data?.[0];
   const accounts = useMoneyAccounts(book?.id ?? "", kind === "payments" && !!book);
   const [account, setAccount] = useState("");
+  const meters = useMeters(book?.id ?? "", kind === "readings" && !!book);
+  const [meter, setMeter] = useState(useSearchParams().get("meter") ?? "");
+  const [readOn, setReadOn] = useState(today());
   const key = useIdempotencyKey();
   const input = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<string>();
@@ -115,6 +120,8 @@ function Upload({ kind }: { kind: Kind }) {
         month,
         dueOn,
         account,
+        meter,
+        readOn,
         file.name,
         file.size,
         file.lastModified,
@@ -138,37 +145,42 @@ function Upload({ kind }: { kind: Kind }) {
                   params: { path, query: { save }, header },
                   ...rest,
                 })
-              : kind === "payments"
-                ? api.POST("/books/{bookId}/uploads/payments", {
-                    params: {
-                      path: { bookId: book?.id ?? "" },
-                      query: { save, money_account_id: account },
-                      header,
-                    },
+              : kind === "readings"
+                ? api.POST("/meters/{meterId}/uploads/readings", {
+                    params: { path: { meterId: meter }, query: { save, read_on: readOn } },
                     ...rest,
                   })
-                : kind === "bills"
-                  ? api.POST("/books/{bookId}/uploads/bills", {
+                : kind === "payments"
+                  ? api.POST("/books/{bookId}/uploads/payments", {
                       params: {
                         path: { bookId: book?.id ?? "" },
-                        query: {
-                          save,
-                          month: `${month}-01`,
-                          issue_on: issueOn,
-                          due_on: dueOn || undefined,
-                        },
+                        query: { save, money_account_id: account },
                         header,
                       },
                       ...rest,
                     })
-                  : api.POST("/books/{bookId}/uploads/dues", {
-                      params: {
-                        path: { bookId: book?.id ?? "" },
-                        query: { save, issue_on: issueOn },
-                        header,
-                      },
-                      ...rest,
-                    });
+                  : kind === "bills"
+                    ? api.POST("/books/{bookId}/uploads/bills", {
+                        params: {
+                          path: { bookId: book?.id ?? "" },
+                          query: {
+                            save,
+                            month: `${month}-01`,
+                            issue_on: issueOn,
+                            due_on: dueOn || undefined,
+                          },
+                          header,
+                        },
+                        ...rest,
+                      })
+                    : api.POST("/books/{bookId}/uploads/dues", {
+                        params: {
+                          path: { bookId: book?.id ?? "" },
+                          query: { save, issue_on: issueOn },
+                          header,
+                        },
+                        ...rest,
+                      });
       return { file, report: (await call(sent)).data };
     },
     onSuccess: ({ report }) => {
@@ -192,7 +204,9 @@ function Upload({ kind }: { kind: Kind }) {
                 ? t(", and then bring in what is unpaid.")
                 : kind === "bills"
                   ? t(", and then bring in the bills.")
-                  : t(", and then bring in the payments."),
+                  : kind === "readings"
+                    ? t(", and then bring in the readings.")
+                    : t(", and then bring in the payments."),
           },
           {
             1: (inner) => (
@@ -330,6 +344,44 @@ function Upload({ kind }: { kind: Kind }) {
               )}
             </Field>
           )}
+          {kind === "readings" && (
+            <div className="grid items-end gap-4 sm:grid-cols-2">
+              <Field label={t("Meter")}>
+                {(props) => (
+                  <select
+                    {...props}
+                    className="control"
+                    value={meters.data ? meter : ""}
+                    onChange={(event) => {
+                      setMeter(event.target.value);
+                      send.reset();
+                    }}
+                  >
+                    <option value="">{t("Choose one")}</option>
+                    {(meters.data ?? []).map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {t("{name}, in {measure}", { name: row.name, measure: row.measure })}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field label={t("Read on")}>
+                {(props) => (
+                  <input
+                    type="date"
+                    {...props}
+                    className="control"
+                    value={readOn}
+                    onChange={(event) => {
+                      setReadOn(event.target.value);
+                      send.reset();
+                    }}
+                  />
+                )}
+              </Field>
+            </div>
+          )}
           <Field
             label={t("Your file")}
             hint={t(
@@ -347,13 +399,16 @@ function Upload({ kind }: { kind: Kind }) {
                 disabled={
                   send.isPending ||
                   (kind === "payments" && !account) ||
+                  (kind === "readings" && !(meter && readOn)) ||
                   (kind === "bills" && !(month && issueOn)) ||
                   !may(
                     kind === "dues" || kind === "bills"
                       ? "finance.invoice.create"
                       : kind === "payments"
                         ? "finance.payment.record"
-                        : "property.unit.manage",
+                        : kind === "readings"
+                          ? "finance.meter.record"
+                          : "property.unit.manage",
                   )
                 }
                 onChange={(event) => {
@@ -393,6 +448,11 @@ function Upload({ kind }: { kind: Kind }) {
                     },
                   )}
                 </>
+              )}
+              {kind === "readings" && (
+                <Link href={`/meters/${meter}`} className="link">
+                  {t("Look at the readings")}
+                </Link>
               )}
               {kind === "payments" && (
                 <Link href="/payments" className="link">

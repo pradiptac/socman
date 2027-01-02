@@ -32,6 +32,7 @@ contract has to say so. For our own customers' contacts and invoices we are resp
 | Small shops and their orders | Selling to neighbours | The shop: people of the society. An order: the two people | No period yet |
 | Requests, photos | Repairs | The household, the team | 3 years |
 | Bills, payments | Accounts | The owner, the accounts office | 8 years |
+| Reports about the application: words, screen, a picture if added | Mending what does not work | The office. We see one without the name if the office passes it on | No period yet |
 | Staff: contract, attendance, leave, pay | Employment | The person, the staff manager; the treasurer and whoever reads the accounts see sums only | No period yet |
 | Bank accounts of vendors | Paying them | Encrypted. The last 4 digits; the proof for whoever approves | No period yet |
 | Sign-ins, audit trail | Safety, proof | Administrators, the auditor | 1 year outside the database |
@@ -57,7 +58,7 @@ changes this page here changes that one too.
 
 | They want | Do |
 |---|---|
-| To see their data | They see nearly all of it in the app. The office can add the rest from Residents and Reports |
+| To see their data | "Download a copy of your data" under "Your sign-in", after the password: one file, kept with us for an hour. It names no other people and says what is not in it ([ADR-0083](../decisions/ADR-0083-copy-of-my-data.md)). No login? The office looks in Residents and Reports |
 | A correction | "Household requests" in the app, or the office |
 | To be deleted | They delete the account themselves under "Your sign-in", or the office ends the stay and the login. What goes and what stays: [ADR-0061](../decisions/ADR-0061-deleting-an-account.md). **Deleting the rest waits for the periods from the lawyer** ([ADR-0025](../decisions/ADR-0025-documents.md)) |
 

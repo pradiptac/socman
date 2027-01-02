@@ -9,6 +9,8 @@ import {
   ClipboardCheck,
   Clock,
   FileText,
+  ListChecks,
+  MessageSquareWarning,
   Package,
   ReceiptText,
   Siren,
@@ -45,6 +47,7 @@ import { usePolls } from "@/features/polls/data";
 import { floorName, uses } from "@/features/property/words";
 import { useAdverts, useReportedPosts } from "@/features/market/data";
 import { useMaterial } from "@/features/safety/material";
+import { useSetup } from "@/features/setup/setup";
 import { Answer } from "@/features/visitors/answer";
 import { useVisits } from "@/features/visitors/visitors";
 import { api, call } from "@/lib/api/client";
@@ -291,6 +294,8 @@ function ForYou() {
           {can("club.club.view") && <ClubDues />}
           {can("visitor.pass.create") && <MyParcels />}
           {can("society.poll.answer") && <PollsToAnswer />}
+          {can("society.settings.manage") && <StepsLeft />}
+          {can("society.problem.manage") && <ProblemsToAnswer />}
           <NewMessages />
         </ul>
       </Panel>
@@ -402,6 +407,45 @@ function InsideTooLong() {
               ? t("1 visitor is")
               : t("{count} visitors are", { count: atLeast(count, visits) }),
         })}
+      </Link>
+    </Item>
+  );
+}
+
+/** For a society that has just begun. */
+function StepsLeft() {
+  const open = useSetup().data?.filter((step) => step.status === "open").length ?? 0;
+  if (open === 0) return null;
+  return (
+    <Item Icon={ListChecks}>
+      <Link href="/setup" className="link">
+        {open === 1
+          ? t("1 of the first steps is open")
+          : t("{count} of the first steps are open", { count: open })}
+      </Link>
+    </Item>
+  );
+}
+
+function ProblemsToAnswer() {
+  const { societyId } = useCurrent();
+  const open = usePages(["problems", societyId, true], (cursor) =>
+    call(
+      api.GET("/societies/{societyId}/problems", {
+        params: { path: { societyId }, query: { cursor, open: true } },
+      }),
+    ),
+  );
+  const count = open.data?.length ?? 0;
+  if (count === 0) return null;
+  return (
+    <Item Icon={MessageSquareWarning} attention>
+      <Link href="/problems" className="link">
+        {count === 1
+          ? t("1 report about the application waits for an answer")
+          : t("{count} reports about the application wait for an answer", {
+              count: atLeast(count, open),
+            })}
       </Link>
     </Item>
   );

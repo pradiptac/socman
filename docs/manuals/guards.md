@@ -53,6 +53,10 @@ Open **Patrol** on your phone, start the round, and scan the code at each point,
 
 The device keeps working with what it knew. It says so at the top. Codes are checked, entries are kept, and go out by themselves when the connection is back. **Do not sign out until then.**
 
+## Something in the application does not work
+
+At the end of the screen, **Report a problem**. Write what you did. A question mark at the top explains the screen.
+
 ## In your language
 
 Menu, **Language**. Prepare for work without internet after you changed it, so that this page has the new words too.

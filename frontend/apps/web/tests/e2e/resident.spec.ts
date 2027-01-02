@@ -65,6 +65,7 @@ test("a resident keeps their details and asks the office for a change", async ({
   await mine.click();
   await expect(mine).toBeChecked();
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0)); // Nothing may lie half under the header.
   await inspect(page, "phone-details");
 
   await open("Neighbours");

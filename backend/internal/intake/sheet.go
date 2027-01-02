@@ -156,6 +156,12 @@ func (s *table) yes(r row, name string) bool {
 
 // number reads an amount with at most two decimals. A comma may group thousands, as in 1,25,000.50.
 func (s *table) number(r row, name string) (hundredths int64, ok bool) {
+	return s.decimal(r, name, 2)
+}
+
+// decimal reads a number with so many decimals at most, as a whole number of its smallest parts.
+func (s *table) decimal(r row, name string, places int) (parts int64, ok bool) {
+	scale := math.Pow10(places)
 	value := strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(r.cells[name], "₹"), "Rs."))
 	if value == "" {
 		return 0, false
@@ -165,14 +171,14 @@ func (s *table) number(r row, name string) (hundredths int64, ok bool) {
 		return 0, false
 	}
 	n, err := strconv.ParseFloat(strings.ReplaceAll(value, ",", ""), 64)
-	rounded := math.Round(n * 100)
+	rounded := math.Round(n * scale)
 	switch {
 	case err != nil || math.IsNaN(n) || math.IsInf(n, 0):
 		s.wrong(r.number, name, "“"+sheet.Short(value)+"” is not a number.")
 	case math.Abs(rounded) > 1e14:
 		s.wrong(r.number, name, "This number is too large.")
-	case math.Abs(n*100-rounded) > 0.001:
-		s.wrong(r.number, name, "Use at most two decimals.")
+	case math.Abs(n*scale-rounded) > 0.001:
+		s.wrong(r.number, name, map[int]string{2: "Use at most two decimals.", 3: "Use at most three decimals."}[places])
 	default:
 		return int64(rounded), true
 	}

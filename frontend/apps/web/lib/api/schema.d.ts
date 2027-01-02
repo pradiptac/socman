@@ -256,6 +256,72 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/me/problems": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the problems that you reported
+     * @description In the active workspace, with the answer if there is one. At most the 50 newest.
+     */
+    get: operations["listMyProblems"];
+    put?: never;
+    /**
+     * Report a problem with the application
+     * @description It goes to the office of the society. From the workspace of an account it goes to those who run the application. At most 20 in 24 hours.
+     */
+    post: operations["reportProblem"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/problems/{problemId}/picture": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a picture to your report
+     * @description One picture, before anybody answers.
+     */
+    post: operations["addProblemPicture"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/data": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get a file with what is stored about you
+     * @description One page (HTML) that covers all societies. The link works for one minute, and the file is deleted after an hour. At most 5 in 24 hours.
+     */
+    post: operations["copyMyData"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/me/contexts": {
     parameters: {
       query?: never;
@@ -659,6 +725,70 @@ export interface paths {
      * @description With `replace`, a new one for the same time asks for the units of today. Otherwise the customer does not have to pay.
      */
     post: operations["cancelPlatformInvoice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/problems": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the reports that societies passed on
+     * @description They do not say who wrote them.
+     */
+    get: operations["listPassedProblems"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/problems/{problemId}/picture": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Get a link to the picture of a report
+     * @description Only when the office passed it on.
+     */
+    get: operations["openPassedPicture"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/platform/problems/{problemId}/answer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Answer a report
+     * @description The office reads it. Whoever wrote the report hears from the office.
+     */
+    post: operations["answerProblem"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3578,6 +3708,129 @@ export interface paths {
      * @description Needs a shift at the gate.
      */
     post: operations["markPlaceAttendanceAtGate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/problems": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /** List the problems with the application that people reported */
+    get: operations["listProblems"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/problems/{problemId}/picture": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    /** Get a link to the picture of a report */
+    get: operations["openProblemPicture"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/problems/{problemId}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Answer a report and close it
+     * @description Whoever wrote it is told.
+     */
+    post: operations["closeProblem"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/problems/{problemId}/pass-on": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pass a report on to those who run the application
+     * @description Without the name of whoever wrote it.
+     */
+    post: operations["passProblemOn"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/setup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Show the steps for a new society
+     * @description Each step follows from what was entered. Steps of parts that the society does not have are left out.
+     */
+    get: operations["getSetup"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/societies/{societyId}/setup/skip": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Skip a step, or take it up again */
+    post: operations["skipSetupStep"];
     delete?: never;
     options?: never;
     head?: never;
@@ -7774,6 +8027,87 @@ export interface paths {
     put?: never;
     /** Add an amount that a payer owes every month */
     post: operations["addPayerDue"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payers/{payerId}/link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make a link to the bills of a shop or another payer
+     * @description It works for 90 days without a login and shows only the bills of this payer. An earlier link stops. The link is shown only now.
+     */
+    post: operations["makePayerLink"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/payers/{payerId}/link/stop": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop the link to the bills of a payer */
+    post: operations["stopPayerLink"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bill-links/look": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Show a payer their bills
+     * @description For whoever has the link. At most the 200 newest.
+     */
+    post: operations["listOwnBills"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bill-links/bill": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Show a payer one of their bills
+     * @description For whoever has the link.
+     */
+    post: operations["getOwnBill"];
     delete?: never;
     options?: never;
     head?: never;
@@ -12343,6 +12677,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/meters/{meterId}/uploads/readings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meterId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Bring in what many meters show
+     * @description Columns: Unit, Reading, and if you like New meter (yes when the meter was changed). The same rules as for typed readings. At most 1,000 rows.
+     */
+    post: operations["uploadReadings"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/societies/{societyId}/residents/invitations": {
     parameters: {
       query?: never;
@@ -13803,6 +14159,7 @@ export interface components {
         vehicles: number;
         bills: number;
         payments: number;
+        readings: number;
         /** Format: int64 */
         total_minor: number;
       };
@@ -14182,6 +14539,96 @@ export interface components {
     TransferResult: {
       ended: number;
       added: number;
+    };
+    NewProblem: {
+      /** @description The address of the screen. What stands behind a question mark is dropped */
+      page: string;
+      words: string;
+    };
+    MyProblem: {
+      /** Format: uuid */
+      id: string;
+      page: string;
+      words: string;
+      /** Format: date-time */
+      created_at: string;
+      /** @enum {string} */
+      status: "open" | "closed";
+      answer: string | null;
+      has_picture: boolean;
+    };
+    Problem: {
+      /** Format: uuid */
+      id: string;
+      page: string;
+      words: string;
+      reported_by: string;
+      /** Format: date-time */
+      created_at: string;
+      has_picture: boolean;
+      /** @enum {string} */
+      status: "open" | "closed";
+      answer: string | null;
+      closed_by: string | null;
+      /** Format: date-time */
+      closed_at: string | null;
+      /** Format: date-time */
+      passed_on_at: string | null;
+      passed_note: string | null;
+      /** @description What those who run the application replied */
+      our_answer: string | null;
+      /** Format: date-time */
+      answered_at: string | null;
+    };
+    ProblemAnswer: {
+      answer: string;
+    };
+    PassOn: {
+      note?: string | null;
+      /** @default false */
+      with_picture: boolean;
+    };
+    PassedProblem: {
+      /** Format: uuid */
+      id: string;
+      page: string;
+      words: string;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      passed_on_at: string;
+      note: string | null;
+      has_picture: boolean;
+      tenant_name: string;
+      society_name: string | null;
+      answer: string | null;
+      answered_by: string | null;
+      /** Format: date-time */
+      answered_at: string | null;
+    };
+    SetupStep: {
+      /** @enum {string} */
+      code:
+        | "homes"
+        | "people"
+        | "team"
+        | "gates"
+        | "guards"
+        | "emergency_numbers"
+        | "money_accounts"
+        | "charges"
+        | "opening_balances"
+        | "first_bills"
+        | "invitations";
+      /** @enum {string} */
+      status: "done" | "open" | "skipped";
+      count: number;
+      missing: number;
+    };
+    SkipSetupStep: {
+      code: string;
+      /** @description False takes the step up again */
+      skipped: boolean;
     };
     Download: {
       url: string;
@@ -20668,7 +21115,8 @@ export interface components {
         | "deposit_return"
         | "deposit_keep"
         | "payer_bill"
-        | "payer_payment";
+        | "payer_payment"
+        | "payer_credit";
       subject_number: number;
       unit_code: string | null;
       /** @description Who it is about when that is not a home */
@@ -20704,7 +21152,8 @@ export interface components {
         | "deposit_return"
         | "deposit_keep"
         | "payer_bill"
-        | "payer_payment";
+        | "payer_payment"
+        | "payer_credit";
       subject_number: number;
       unit_code: string | null;
       /** @description Who it is about when that is not a home */
@@ -20810,6 +21259,8 @@ export interface components {
       version: number;
       dues: components["schemas"]["PayerDue"][];
       bills: components["schemas"]["PayerBillItem"][];
+      /** @description The link to these bills that works now. Null when there is none */
+      link: components["schemas"]["PayerLink"] | null;
     };
     NewPayerDue: {
       name: string;
@@ -20859,6 +21310,126 @@ export interface components {
       /** Format: date */
       last_month: string;
     };
+    PayerLink: {
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      expires_at: string;
+      /** Format: date-time */
+      last_opened_at: string | null;
+      created_by: string;
+    };
+    NewPayerLink: {
+      /** @description Shown only this once */
+      token: string;
+      /** Format: date-time */
+      expires_at: string;
+    };
+    PayerReduction: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** Format: int64 */
+      amount_minor: number;
+      reason: string;
+      /** Format: date-time */
+      decided_at: string;
+    };
+    BillLink: {
+      token: string;
+    };
+    BillLinkBill: {
+      token: string;
+      /** Format: uuid */
+      bill_id: string;
+    };
+    OwnBillItem: {
+      /** Format: uuid */
+      id: string;
+      label: string | null;
+      /** Format: date */
+      issue_on: string;
+      /** Format: date */
+      due_on: string;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      credited_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      /** Format: int64 */
+      open_minor: number;
+      /** @enum {string} */
+      status: "published" | "cancelled";
+      title: string;
+    };
+    OwnBills: {
+      society_name: string;
+      payer: string;
+      currency: string;
+      /**
+       * Format: date-time
+       * @description When the link stops working
+       */
+      expires_at: string;
+      /** Format: int64 */
+      open_minor: number;
+      bills: components["schemas"]["OwnBillItem"][];
+      payment_details: string | null;
+    };
+    OwnBill: {
+      /** Format: uuid */
+      id: string;
+      label: string | null;
+      /** Format: date */
+      issue_on: string;
+      /** Format: date */
+      due_on: string;
+      /** Format: int64 */
+      total_minor: number;
+      /** Format: int64 */
+      credited_minor: number;
+      /** Format: int64 */
+      paid_minor: number;
+      /** Format: int64 */
+      open_minor: number;
+      /** @enum {string} */
+      status: "published" | "cancelled";
+      title: string;
+      bill_to: string;
+      address: string | null;
+      tax_number: string | null;
+      currency: string;
+      issuer: components["schemas"]["LegalEntity"];
+      payment_details: string | null;
+      lines: components["schemas"]["OwnBillLine"][];
+      reductions: components["schemas"]["OwnReduction"][];
+      payments: components["schemas"]["OwnPayment"][];
+    };
+    OwnReduction: {
+      /** Format: int64 */
+      amount_minor: number;
+      reason: string;
+      /** Format: date-time */
+      decided_at: string;
+    };
+    OwnBillLine: {
+      description: string;
+      /** Format: int64 */
+      amount_minor: number;
+      /** Format: int64 */
+      credited_minor: number;
+      is_tax: boolean;
+    };
+    OwnPayment: {
+      number: number;
+      /** Format: date */
+      received_on: string;
+      /** @enum {string} */
+      method: "transfer" | "upi" | "cheque" | "cash" | "other";
+      /** Format: int64 */
+      amount_minor: number;
+    };
     PayerBillItem: {
       /** Format: uuid */
       id: string;
@@ -20873,6 +21444,11 @@ export interface components {
       due_on: string;
       /** Format: int64 */
       total_minor: number;
+      /**
+       * Format: int64
+       * @description What was taken off after it was sent
+       */
+      credited_minor: number;
       /** Format: int64 */
       paid_minor: number;
       /** Format: int64 */
@@ -20963,6 +21539,11 @@ export interface components {
       due_on: string;
       /** Format: int64 */
       total_minor: number;
+      /**
+       * Format: int64
+       * @description What was taken off after it was sent
+       */
+      credited_minor: number;
       /** Format: int64 */
       paid_minor: number;
       /** Format: int64 */
@@ -20985,19 +21566,24 @@ export interface components {
       tax_number: string | null;
       lines: components["schemas"]["PayerBillLine"][];
       payments: components["schemas"]["PayerPayment"][];
+      reductions: components["schemas"]["PayerReduction"][];
       /** Format: uuid */
       entry_id: string | null;
       /**
        * Format: uuid
-       * @description A request to cancel it that nobody has decided yet
+       * @description A request to cancel or lower it that nobody has decided yet
        */
       correction_id: string | null;
     };
     PayerBillLine: {
+      /** Format: uuid */
+      id: string;
       description: string;
       account_name: string;
       /** Format: int64 */
       amount_minor: number;
+      /** Format: int64 */
+      credited_minor: number;
       is_tax: boolean;
     };
     PayerPayment: {
@@ -21045,7 +21631,8 @@ export interface components {
         | "deposit_return"
         | "deposit_keep"
         | "payer_bill"
-        | "payer_payment";
+        | "payer_payment"
+        | "payer_credit";
       /** Format: uuid */
       subject_id: string;
       reason: string;
@@ -24795,6 +25382,134 @@ export interface operations {
       429: components["responses"]["TooManyAttempts"];
     };
   };
+  listMyProblems: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MyProblem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  reportProblem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewProblem"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Created"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  addProblemPicture: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description JPEG or PNG, at most 10 MB
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  copyMyData: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordAgain"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
   listContexts: {
     parameters: {
       query?: never;
@@ -25553,6 +26268,97 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["InvoiceCancel"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listPassedProblems: {
+    parameters: {
+      query?: {
+        /** @description Only those without an answer */
+        open?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PassedProblem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  openPassedPicture: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  answerProblem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProblemAnswer"];
       };
     };
     responses: {
@@ -30871,6 +31677,187 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listProblems: {
+    parameters: {
+      query?: {
+        /** @description Only those without an answer */
+        open?: boolean;
+        /** @description `meta.next_cursor` of the previous page */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Problem"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  openProblemPicture: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Download"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  closeProblem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProblemAnswer"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  passProblemOn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        problemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PassOn"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getSetup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SetupStep"][];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  skipSetupStep: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        societyId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SkipSetupStep"];
+      };
+    };
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
     };
   };
@@ -38554,6 +39541,118 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  makePayerLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NewPayerLink"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  stopPayerLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listOwnBills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BillLink"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OwnBills"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  getOwnBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BillLinkBill"];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OwnBill"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyAttempts"];
     };
   };
   endPayerDue: {
@@ -46887,6 +47986,54 @@ export interface operations {
     };
     responses: {
       /** @description What is wrong with the file, or what it brings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UploadReport"];
+            meta: components["schemas"]["Meta"];
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyAttempts"];
+    };
+  };
+  uploadReadings: {
+    parameters: {
+      query: {
+        /** @description False only checks the file. True saves all of it, or nothing when there is a mistake. */
+        save?: boolean;
+        /** @description The day on which the meters were read */
+        read_on: string;
+      };
+      header?: never;
+      path: {
+        meterId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description An Excel workbook (.xlsx) or a CSV file in UTF-8, at most 5 MB and 1,000 rows. It is not kept.
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Success */
       200: {
         headers: {
           [name: string]: unknown;

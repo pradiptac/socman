@@ -17,6 +17,9 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Two-step verification | A code from an app on the phone, with recovery codes. Required for roles with power | Everybody | `/verify` |
 | Your devices | See where you are signed in, and sign a device out | Everybody | `/security` |
 | Several societies in one login | Change between societies, clubs and companies. The name plate and its colour show where you are | Everybody | `/workspaces` |
+| Help on the screen | “How does this work?” explains 30 of the most important screens in a few sentences. In all four languages for residents, guards and technicians, in English and Hindi for the office | Everybody | At the top of those screens |
+| Report a problem | At the end of every screen: a few words and a picture about something in the application that does not work. It goes to the office, and the answer comes back. Name, screen and time go along, what is on the screen does not | Everybody | `/my-reports` |
+| A copy of your data | One file with what is stored about the person, after the password. It names nobody else. Without files and the audit trail | Everybody | `/security` |
 | Languages | English, Hindi, Kannada and Marathi for residents, guards and technicians. The screens of the office and the accounts are in English and Hindi. No native speaker has read the translations yet | Everybody | `/language` |
 | Home | What waits for you. For the office also dues, repairs, staff at work, decisions and the budget. Everybody chooses what stands first and what is left out; an emergency, visitors at the gate and what waits for you always stay | Everybody | `/` |
 | Your details | Phone number, whom to call in an emergency, and what neighbours may see | Residents | `/my-details` |
@@ -31,7 +34,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Residents | People and organisations, their identity check, and an invitation to the app | Office | `/residents` |
 | Household requests | A resident asks to add someone, move out or correct something. The office decides, and sees what the home still owes, its deposit and its bookings before it confirms a move out. It can cancel the later bookings of the home together. It warns and stops nobody | Residents, office | `/requests` |
 | Rental agreements | From when to when, with the signed copy. A reminder 60 and 15 days before the end. Only the office, the owner and the main contact of the household see it | Office, owners, tenants | `/rental-agreements`, and on the page of the unit |
-| Bring in lists | Units, owners, residents, vehicles, unpaid dues, the bills of a month and payments from Excel. All mistakes are shown, and nothing is saved until you say so | Office | `/bring-in` |
+| Bring in lists | Units, owners, residents, vehicles, unpaid dues, the bills of a month, payments and meter readings from Excel. All mistakes are shown, and nothing is saved until you say so | Office | `/bring-in` |
 | Vehicles | Register them, and find whose vehicle it is | Residents, office | `/vehicles` |
 | Parking | Places of units and of visitors. A monthly fee can go on the bill by itself, as a charge under “Monthly bills” | Office | `/parking` |
 | Neighbours | Only those who agreed to be listed | Residents | `/neighbours` |
@@ -78,9 +81,10 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 |---|---|---|---|
 | Your bills | Bills, receipts, what is owed, a UPI code to scan, and "I have paid this" | Owners | `/my-bills` |
 | Monthly bills | By unit, area, parking place or meter, for all homes, some buildings or only homes that are let, with tax for each charge. Prepared by themselves on a day, or brought in from another program; a second person approves | Accountant, treasurer | `/billing`, `/bills` |
-| Shops and others | Bills for those who own no home, such as a shop or a mobile tower: amounts of each month, or a single bill. A second person approves. Printed and handed over by the office: they have no login, and the app sends them nothing. A bill can be cancelled as a whole, not lowered | Accountant, treasurer | `/payers`, `/payers/bills/…`, `/payer-bills/…` |
+| Shops and others | Bills for those who own no home, such as a shop or a mobile tower: amounts of each month, or a single bill. A second person approves. Printed and handed over by the office, or opened with a link. A second person approves when a bill is lowered, by what is still open at most, or cancelled | Accountant, treasurer | `/payers`, `/payers/bills/…`, `/payer-bills/…` |
+| Bills of a shop, online | The shop sees and prints its own bills with a link that the office sends. No login, 90 days, can be stopped. Whoever has the link sees them | Shops and others | `/shop-bills` |
 | Dues | Who owes what, and since when. Shops and others are counted apart | Accountant, treasurer | `/dues` |
-| Meters | Readings of water or gas, charged by use, at one price or in steps that the society enters | Accountant | `/meters` |
+| Meters | Readings of water or gas, typed in or from Excel, charged by use, at one price or in steps that the society enters | Accountant | `/meters` |
 | Payments | In parts, with credit that is used by itself, and receipts. Many at once from Excel. Money paid ahead can be kept for one purpose, such as maintenance, and then pays only bills for that. If one arrived in time but was entered late, the app proposes to take the late fee off. **No online payment** | Accountant | `/payments` |
 | Payments that owners reported | Compared with the bank before they count | Accountant | `/payment-reports` |
 | Deposits | Taken, paid back, or a part kept | Accountant, treasurer | `/deposits` |
@@ -164,6 +168,8 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 
 | Feature | What it does | For | Screens |
 |---|---|---|---|
+| First steps | What a new society enters, from the homes to the first bills. It ticks itself off and says what is missing. Steps can be skipped, and nothing is blocked | Office | `/setup` |
+| Reported problems | What people say does not work in the application. The office answers, or passes it on to us without the name | Office | `/problems` |
 | Society | Name, time zone, language. An account can have several societies | Administrators | `/societies` |
 | People and roles | Invite, give roles, and make roles of your own | Administrators | `/people`, `/roles` |
 | Audit trail | Who did what, and when. Copied daily to storage where it cannot be changed | Administrators, auditor | `/audit` |
@@ -178,6 +184,7 @@ State of 2 January 2027. **Not open for real customers yet:** [what is missing](
 | Customers | Accounts, trials, suspending. A suspended account can read, and its gate goes on | Our staff | `/accounts` |
 | Plans, prices, invoices | Prices for each unit and month; payments are entered by hand. No GST yet | Our staff | `/pricing`, `/invoices` |
 | Support | Ask to look into a society | Our staff | `/support` |
+| Reports from societies | Problems that an office passed on. We answer the office | Our staff | `/passed-problems` |
 | Account recovery | Two of us let somebody back in | Our staff | `/recovery` |
 | Installations | Customers with a server of their own | Our staff | `/installations` |
 | Trial | An installation full of invented people, with one command. A strip on each screen says not to enter real ones, and its emails go to one mailbox instead of the world. [How it works](docs/runbooks/trial.md) | Our staff | On every screen of a trial |

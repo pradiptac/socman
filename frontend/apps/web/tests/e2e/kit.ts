@@ -32,6 +32,11 @@ export const test = base.extend<{ problems: string[] }>({
 export { expect };
 
 export async function signIn(page: Page, email: string, secret = password) {
+  // Each worker is a computer of its own. From a single one, so many people signing in would be stopped as an attack.
+  const address = `10.9.0.${Number(process.env.TEST_WORKER_INDEX) + 1}`;
+  await page.route("**/auth/login", (route) =>
+    route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": address } }),
+  );
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(secret);

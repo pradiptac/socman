@@ -78,13 +78,15 @@ Try to break it, too: wrong codes, two people at the same time, the back button,
 
 ## Write down what you find
 
-One line for each thing, in a list that all can write in:
+At the end of every screen is **Report a problem**. Press it where it happened, and write:
 
-| Day | Who | Where | What happened | What you expected | How bad: stops me, annoys me, idea |
-|---|---|---|---|---|---|
-| 3 | Guard | Gate, new visitor | *example: could not find flat B-201* | *typing 201 is enough* | annoys me |
+- what you did, and what you expected. *Example: I typed 201 and did not find flat B-201.*
+- how bad it is: it stops me, it annoys me, or it is an idea.
 
-A picture of the screen helps. If an error shows a number at its end, write it down: with it we find the cause.
+A picture of the screen helps. If an error shows a number at its end, write it down: with it we find the cause. The screen and the time go along by themselves.
+Person 1 finds all of them under **Reported problems**, answers what an answer solves, and presses **Pass on** for the rest.
+
+The button itself does not work? Then write to person 1.
 
 **Stop at once and tell us if** somebody sees what is not theirs, or a sum is wrong.
 
@@ -103,6 +105,6 @@ All of it in the Console of the server:
 
 ## The end
 
-1. Collect the list, and delete the app from the phones.
+1. Print **Reported problems**, without the tick at "Only those that wait", or save it as PDF. Delete the app from the phones.
 2. **Delete the server** at the provider ("Destroy", with its disk). Turning it off is not enough: it goes on costing money. Nothing else is left.
-3. We go through the list together: what is mended first, and what comes before [real people](../operations/release-readiness.md).
+3. We go through the reports together: what is mended first, and what comes before [real people](../operations/release-readiness.md).

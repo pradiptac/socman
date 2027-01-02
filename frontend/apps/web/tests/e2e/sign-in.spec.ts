@@ -101,7 +101,9 @@ test("finds a screen by its name, and moves around on a phone", async ({ page, b
   await expect(phone.getByRole("heading", { name: /^Hello/ })).toBeVisible();
   const menu = phone.getByRole("button", { name: "Menu" });
   await menu.click();
-  await expect(phone.locator("#menu").getByRole("link", { name: "Reports" })).toBeVisible();
+  await expect(
+    phone.locator("#menu").getByRole("link", { name: "Reports", exact: true }),
+  ).toBeVisible();
   await inspect(phone, "phone-menu-society");
   await phone.keyboard.press("Escape");
   await expect(menu).toHaveAttribute("aria-expanded", "false");

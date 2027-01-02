@@ -123,6 +123,10 @@ export function Privacy({ contact }: { contact?: string }) {
             your home.
           </li>
           <li>
+            <strong>A problem that you report,</strong> the office. If it passes the report on, we
+            see what you wrote, but not your name.
+          </li>
+          <li>
             <strong>Our own staff,</strong> only if the society allows it for a limited time. The
             society sees what they opened.
           </li>
@@ -152,7 +156,10 @@ export function Privacy({ contact }: { contact?: string }) {
       </Part>
       <Part title="What you can do">
         <List>
-          <li>See your data: most of it is in the app. Ask the office for the rest.</li>
+          <li>
+            See your data: most of it is in the app, and under “Your sign-in” you can download a
+            copy. Ask the office for the rest.
+          </li>
           <li>Correct it: in the app, or ask the office.</li>
           <li>Take back an agreement, for example to be in the list of neighbours: in the app.</li>
           <li>

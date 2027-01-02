@@ -456,5 +456,18 @@ office cancels later bookings of a home that leaves, after confirming; Hindi for
 | Pay by name in the books | One total | Who reads the accounts has no reason to know it (ADR-0078) |
 | All bookings of a home can be cancelled | Not those at clubs | They belong to a member (ADR-0067) |
 
+## 28. What Phase 26 built differently
+
+The owner approved on 2027-01-02: reports of problems go to the office, which can pass one on to us; a list of first steps that ticks itself off and blocks nothing; help in plain words on the most important screens; meter readings from Excel; lower bills for
+shops with a second person, and a link of 90 days to their own bills; and a file with one's own data after the password. Left out again: online payment, elections, GST and TDS reports, visitor photos and calls.
+
+| Expected | Built | Why |
+|---|---|---|
+| A report shows what was on the screen | The address and the time only, and a picture if the person adds one | A screen holds data of others (ADR-0080) |
+| We see who reported | Only the office does | We need the fault, not the person (ADR-0080) |
+| A bill of a shop can go below what was paid | At most what is open | It has no account for what is too much (ADR-0082) |
+| The application emails the link | The office sends it | Nobody has to confirm the address of a shop first (ADR-0082) |
+| The copy holds everything about a person | Not the audit trail, and no files | The first names others; the second are in the application already (ADR-0083) |
+
 Tax, cooperative-society and DPDP rules need qualified legal review, as §13.5 already says. No such
 rule is assumed in this repository.

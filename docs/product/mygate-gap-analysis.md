@@ -3,7 +3,7 @@
 Compared on 26 December 2026: the public list at mygate.com/offerings against our code (database, endpoints and screens),
 not against our plans. MyGate's list is their own advertising. We did not try their product.
 
-**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, Phase 15 bills and money, Phase 17 shared places and the helpdesk, Phase 18 polls and groups, Phase 19 pets, adverts and ratings, Phase 20 the apps, Phase 21 what the app stores ask for, Phase 22 the gaps in the office, Phase 23 money and daily use, Phase 24 smaller gaps, and Phase 25 pay and spare parts in the accounts and the office in Hindi. The tables show the state after it.
+**Since then:** Phase 13 built the safety and gate part, Phase 14 the languages and the start of a society, Phase 15 bills and money, Phase 17 shared places and the helpdesk, Phase 18 polls and groups, Phase 19 pets, adverts and ratings, Phase 20 the apps, Phase 21 what the app stores ask for, Phase 22 the gaps in the office, Phase 23 money and daily use, Phase 24 smaller gaps, Phase 25 pay and spare parts in the accounts and the office in Hindi, and Phase 26 an easier start, help on the screens and bills for shops online. The tables show the state after it.
 
 **Yes** works today. **Partly** works in a simpler way. **No** is missing. **Left out** was decided on purpose.
 
@@ -91,7 +91,7 @@ installations for one customer, and support that sees a society only after it ag
 | Late payers cannot ask for help | No | We advise against it for water, lifts and safety |
 | Time to close by kind and building | Yes | |
 | Equipment, contracts and reminders, meter readings | Yes | |
-| Stock with minimum, use, price and place | Yes | The value is not posted to the accounts |
+| Stock with minimum, use, price and place | Yes | The value goes into the accounts once a month, if the society wants it |
 
 ### Gate, vehicles and staff
 
@@ -157,4 +157,6 @@ another company starts early because contracts take time.
 | 22 Gaps in the office, **built** | Moving out, rental agreements, charges for some homes, bill prefixes, late fees back, payments from files, kinds in detail, value of stock | |
 | 23 Money and daily use, **built** | Parking fees, shops and others, prices in steps, budget by month, limits and waiting for places, repairs by skill and shift, visitors who ask, own start page | |
 | 24 Smaller gaps, **built** | Who came to a place, a pause after frequent cancelling, a new code each day, pay of household help, fixed deposits, advances for one purpose, bills from files, small shops | Lawyer on selling food |
+| 25 Speed and the office, **built** | 1,000 people at once, pay and spare parts in the accounts, later bookings of a home that leaves, office in Hindi | Accountant on pay and store |
+| 26 Easy to begin with, **built** | Report a problem, first steps, help on the screens, readings from files, lower bills for shops and a link to them, a copy of one's own data | Lawyer on the copy |
 | Later, if customers ask | Prepaid meters by brand, cabs, laboratories, home services | One contract each |

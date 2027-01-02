@@ -259,6 +259,9 @@ const asked: Record<Correction["kind"], string> = {
   get payer_bill() {
     return t("Cancel bill");
   },
+  get payer_credit() {
+    return t("Take something off bill");
+  },
   get payer_payment() {
     return t("Undo payment");
   },

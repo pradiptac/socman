@@ -2,6 +2,8 @@
 
 ## A new society, in this order
 
+**First steps**, in the menu and on Home, shows what is done and what is missing. It ticks itself off. Skip what you do not need.
+
 1. **Society details**: name, time zone, and the language for everyone who has not chosen their own.
 2. **Units**: buildings, floors, units. **Many of them? Bring in lists**, see below.
 3. **People**: invite the colleagues and give each the smallest role that is enough. **At least two administrators**, so that one can help the other.
@@ -65,6 +67,10 @@ as a board, with a column for each stage.
 ## A code for visitors at the gate
 
 **Gates**, "Code for visitors", print it, and put it up where the guard sees who stands there. Visitors then type who they are, and the home is asked. The guard still lets them in. If somebody misuses it, make a new code: the old one stops at once.
+
+## Somebody says that the application does not work
+
+**Reported problems**. Try it yourself with "Open the screen". If an explanation is enough, answer it. If not, **Pass on**: we see the words and your society, not the name. Look at the picture first, and do not pass on a report that names people. Our answer comes back to you, and you answer the person.
 
 ## Your own start page
 

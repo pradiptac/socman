@@ -1,4 +1,5 @@
 import { expect, inspect, signIn, test, turnOnTwoStep } from "./kit";
+import { readInHindi } from "./hindi";
 
 const csv = (name: string, ...rows: string[]) => ({
   name,
@@ -121,6 +122,27 @@ test("a society begins with its lists", async ({ page, browser }) => {
 test("a society makes a role of its own", async ({ page }) => {
   await signIn(page, "willow.office@example.com");
   await turnOnTwoStep(page);
+
+  // What a new society still has to enter. Lists of the test before have ticked off some of it.
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await page.getByRole("link", { name: /of the first steps (is|are) open$/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "First steps" })).toBeVisible();
+  const step = (name: string) => page.getByRole("listitem").filter({ hasText: name });
+  await expect(step("Enter the homes").getByText("Done", { exact: true })).toBeVisible();
+  await inspect(page, "setup");
+  await expect(step("Send the first bills").getByText("The treasurer does this.")).toBeVisible();
+  await expect(step("Send the first bills").getByRole("link")).toHaveCount(0);
+  await step("Enter the emergency numbers").getByRole("button", { name: /^Skip/ }).click();
+  await expect(step("Enter the emergency numbers").getByText("Skipped")).toBeVisible();
+  await step("Enter the emergency numbers")
+    .getByRole("button", { name: /^Take up/ })
+    .click();
+  await expect(
+    step("Enter the emergency numbers").getByText("Open", { exact: true }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await inspect(page, "phone-setup");
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole("link", { name: "Roles" }).click();
   await page.getByRole("button", { name: "Make your own role" }).click();
   const dialog = page.getByRole("dialog");
@@ -151,6 +173,7 @@ test("a society makes a role of its own", async ({ page }) => {
   await page.getByRole("button", { name: "End this role" }).click();
   await dialog.getByRole("button", { name: "End role" }).click();
   await expect(page.getByText("The role Festivals has ended.")).toBeVisible();
+  await readInHindi(page, ["/setup"]);
 });
 
 test("a notice and a document reach one unit", async ({ page, browser }) => {

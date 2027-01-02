@@ -54,6 +54,15 @@ func (s *Service) EnrolMFA(ctx context.Context, p *authorization.Principal, pass
 	return Enrolment{Secret: key.Secret(), URI: key.URL()}, err
 }
 
+// Confirm asks for the password again, for what another package wants to be sure about.
+func (s *Service) Confirm(ctx context.Context, p *authorization.Principal, password string) error {
+	forget, err := s.confirm(ctx, p, password)
+	if err != nil {
+		return err
+	}
+	return s.db.SystemTx(ctx, func(q *dbgen.Queries) error { return forget(ctx, q) })
+}
+
 // confirm asks for the password again. The function that it returns forgets the attempts after a success.
 func (s *Service) confirm(ctx context.Context, p *authorization.Principal, password string) (func(context.Context, *dbgen.Queries) error, error) {
 	forget, err := s.throttle(ctx, loginLimits(ctx, p.Email))

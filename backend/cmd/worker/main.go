@@ -115,6 +115,7 @@ func run() error {
 		}
 	}
 	go metrics.Repeat(ctx, "sweep", time.Hour, inTx(jobs.Sweep))
+	go metrics.Repeat(ctx, "data copies", 5*time.Minute, inTx(jobs.RemoveCopies))
 	go metrics.Repeat(ctx, "watch", time.Minute, inTx(jobs.Watch))
 
 	ready := func(ctx context.Context) error { return errors.Join(db.Ping(ctx), client.Ping()) }

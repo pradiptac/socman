@@ -50,6 +50,9 @@ UNION ALL SELECT 'Bills of others that count more or less money than was paid on
     FROM finance.payer_bills b WHERE b.paid_minor <> (SELECT COALESCE(sum(p.amount_minor), 0) FROM finance.payer_payments p WHERE p.bill_id = b.id AND p.status = 'received')
 UNION ALL SELECT 'Bills that were reduced by more or less than was approved', count(*)
     FROM finance.invoices i LEFT JOIN reduced r ON r.invoice_id = i.id WHERE i.credited_minor <> COALESCE(r.amount, 0)
+UNION ALL SELECT 'Bills of others that were reduced by more or less than was approved', count(*)
+    FROM finance.payer_bills b WHERE b.credited_minor <> (SELECT COALESCE(sum(r.amount_minor), 0) FROM finance.payer_correction_lines r
+        JOIN finance.corrections c ON c.id = r.correction_id AND c.status = 'approved' JOIN finance.payer_bill_lines l ON l.id = r.payer_bill_line_id WHERE l.bill_id = b.id)
 UNION ALL SELECT 'Books with a gap in the numbers of their entries, bills or payments', count(*) FROM (
     SELECT book_id FROM finance.journals WHERE number IS NOT NULL GROUP BY book_id HAVING max(number) <> count(*)
     UNION ALL SELECT book_id FROM finance.invoices WHERE number IS NOT NULL GROUP BY book_id HAVING max(number) <> count(*)

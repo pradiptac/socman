@@ -9,6 +9,7 @@ import { z } from "zod";
 import { ActionDialog, Done, FormDialog, Input } from "@/components/forms";
 import {
   Button,
+  buttonLook,
   Empty,
   Field,
   FormError,
@@ -183,9 +184,17 @@ export function MeterReadings({ id }: { id: string }) {
                 action={
                   records &&
                   open?.name !== "enter" && (
-                    <Button variant="primary" onClick={() => show({ name: "enter" })}>
-                      {t("Enter readings")}
-                    </Button>
+                    <div className="flex flex-wrap gap-3">
+                      <Link
+                        href={`/bring-in?list=readings&meter=${meter.id}`}
+                        className={buttonLook("secondary")}
+                      >
+                        {t("Bring in from Excel")}
+                      </Link>
+                      <Button variant="primary" onClick={() => show({ name: "enter" })}>
+                        {t("Enter readings")}
+                      </Button>
+                    </div>
                   )
                 }
               />

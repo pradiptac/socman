@@ -41,6 +41,7 @@ const (
 	MembershipManage      = "iam.membership.manage"
 	SocietySettingsView   = "society.settings.view"
 	SocietySettingsManage = "society.settings.manage"
+	ProblemManage         = "society.problem.manage"
 	AuditEventView        = "audit.event.view"
 
 	OrganizationManage   = "tenant.organization.manage"

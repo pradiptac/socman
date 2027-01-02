@@ -67,7 +67,7 @@ export function AssetDetails({ id }: { id: string }) {
                   <div className="flex flex-wrap gap-3">
                     {inUse && may("maintenance.ticket.create") && (
                       <Button variant="primary" onClick={() => show({ name: "report" })}>
-                        {t("Report a problem")}
+                        {t("Report a fault")}
                       </Button>
                     )}
                     {inUse && manages && (

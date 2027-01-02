@@ -49,6 +49,7 @@ describe("navigation", () => {
       "Invoices",
       "Plans and prices",
       "Support access",
+      "Reports from societies",
     ]);
     const admin = person("tenant", ["tenant.subscription.view", "tenant.support.view"]);
     expect(labels(admin)).toEqual(["Plan and invoices", "Support access"]);
@@ -221,6 +222,7 @@ describe("navigation", () => {
       "Home",
       "Messages",
       "Society details",
+      "First steps",
       "Roles",
     ]);
     expect(labels(person("tenant", permissions))).toEqual(["Societies", "Companies", "Roles"]);
